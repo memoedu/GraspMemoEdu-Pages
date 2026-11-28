@@ -1,8 +1,8 @@
-import {t, translateMessage} from './i18n.js?v=f4e8cccd42a8abae';
-import {subjectHref, subjectLabel} from './subjects.js?v=f4e8cccd42a8abae';
-import {catalogPath, workspaceLayout} from './catalog-workspace.js?v=f4e8cccd42a8abae';
-import {renderReviewSections} from './review-directory.js?v=f4e8cccd42a8abae';
-import {createReviewTaskStarter} from './review-papers.js?v=f4e8cccd42a8abae';
+import {t, translateMessage} from './i18n.js?v=9dd8139ba57474ad';
+import {subjectHref, subjectLabel} from './subjects.js?v=9dd8139ba57474ad';
+import {catalogPath, workspaceLayout} from './catalog-workspace.js?v=9dd8139ba57474ad';
+import {renderReviewSections} from './review-directory.js?v=9dd8139ba57474ad';
+import {createReviewTaskStarter} from './review-papers.js?v=9dd8139ba57474ad';
 
 const encode = encodeURIComponent;
 
@@ -237,7 +237,7 @@ export function createFreeStudyView({root, request, scopedRequest, savedCourseRo
       const clips = node('section', 'clipperLibrary');
       header.after(clips);
       try {
-        const {mountClipperLibrary} = await import('./clipper-library.js?v=f4e8cccd42a8abae');
+        const {mountClipperLibrary} = await import('./clipper-library.js?v=9dd8139ba57474ad');
         if (isCurrent() && clips.isConnected) mountClipperLibrary({root: clips, request, node, control, link, isCurrent});
       } catch (error) {
         if (isCurrent() && clips.isConnected) clips.append(node('p', 'fieldError', error.message));
