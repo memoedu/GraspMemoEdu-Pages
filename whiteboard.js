@@ -1,15 +1,48 @@
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=f4e8cccd42a8abae';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=f4e8cccd42a8abae';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=f4e8cccd42a8abae';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=f4e8cccd42a8abae';
-import {whiteboardDocument} from './whiteboard-editor.js?v=f4e8cccd42a8abae';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, whiteboardTutorMode} from './whiteboard-tutor.js?v=f4e8cccd42a8abae';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=9dd8139ba57474ad';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=9dd8139ba57474ad';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=9dd8139ba57474ad';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=9dd8139ba57474ad';
+import {whiteboardDocument} from './whiteboard-editor.js?v=9dd8139ba57474ad';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, whiteboardTutorMode} from './whiteboard-tutor.js?v=9dd8139ba57474ad';
 
 const boards = new WeakMap();
 const work = new Map();
 let preparedBoard;
 let presentedBoard;
 const casPreference = 'graspmemoedu:whiteboard-cas';
+const releaseBase = 'https://raw.githubusercontent.com/Rowan-memoedu/AnnotationCapture/release-channel';
+let editorRequest, editorCheckedAt = 0, editorDigest, editorHtml = whiteboardDocument;
+
+async function releasedEditor() {
+  if (!editorRequest && Date.now() - editorCheckedAt > 60000) {
+    editorCheckedAt = Date.now();
+    editorRequest = refreshEditor().catch(() => {}).finally(() => { editorRequest = undefined; });
+  }
+  await editorRequest;
+  return editorHtml;
+}
+
+async function refreshEditor() {
+  const options = {credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(3500)};
+  const response = await fetch(releaseBase + '/current.json', {...options, cache: 'no-cache'});
+  if (!response.ok) return;
+  const release = await response.json();
+  const asset = release.whiteboard;
+  if (release.schema !== 1 || asset?.protocol !== 1 || !/^[a-f0-9]{40}$/.test(asset.source) ||
+      !/^[a-f0-9]{64}$/.test(asset.sha256) || !Number.isInteger(asset.size) ||
+      asset.size <= 0 || asset.size > 4 * 1024 * 1024 || asset.sha256 === editorDigest) return;
+  const url = releaseBase + '/web/' + asset.source + '/whiteboard.html';
+  if (asset.url !== url) return;
+  const html = await fetch(url, options);
+  if (!html.ok) return;
+  const bytes = await html.arrayBuffer();
+  if (bytes.byteLength !== asset.size) return;
+  const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
+    byte => byte.toString(16).padStart(2, '0')).join('');
+  if (hash !== asset.sha256) return;
+  editorHtml = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+  editorDigest = hash;
+}
 
 export function whiteboardCasEnabled() {
   try { return localStorage.getItem(casPreference) !== 'off'; } catch { return true; }
@@ -129,7 +162,6 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     geometry = value;
     tutorSelection?.repaint();
   });
-  frame.srcdoc = english ? whiteboardDocument.replace('lang="zh-CN"', 'lang="en"') : whiteboardDocument;
   const divider = node('div', 'whiteboardDivider');
   divider.tabIndex = 0;
   divider.setAttribute('role', 'separator');
@@ -203,7 +235,12 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   const dismiss = control(header, '收起', 'Close', () => toggle());
   const surface = node('div', 'whiteboardSurface'), overlay = node('div', 'tutorBoardOverlay');
   overlay.hidden = true;
-  surface.append(frame, overlay);
+  surface.append(overlay);
+  void releasedEditor().then(html => {
+    if (closed) return;
+    frame.srcdoc = english ? html.replace('lang="zh-CN"', 'lang="en"') : html;
+    surface.prepend(frame);
+  });
 
   const math = node('div', 'whiteboardMath');
   const expression = node('input');
