@@ -1,10 +1,10 @@
-.clipperToggle[aria-pressed="true"],
+.clipperToggle[aria-pressed="true"], [data-question-tool="marking"][aria-pressed="true"],
 .clipperTabs [aria-pressed="true"] {
   background: var(--workspace-hover, var(--accent-pale, #e2efe8));
   color: var(--accent, #24634d);
 }
 
-.clipperActions, .clipperWorkspace, .clipperLibrary {
+.clipperActions, .contentMarkActions, .clipperWorkspace, .clipperLibrary {
   --clipper-ink: var(--text, #192c26);
   --clipper-surface: var(--paper, #fff);
   --clipper-line: var(--selection-border, #d2ded7);
@@ -13,8 +13,8 @@
   color: var(--clipper-ink);
 }
 
-.clipperActions[hidden] { display: none; }
-.clipperActions {
+:is(.clipperActions, .contentMarkActions)[hidden] { display: none; }
+:is(.clipperActions, .contentMarkActions) {
   position: fixed;
   z-index: 70;
   box-sizing: border-box;
@@ -27,7 +27,7 @@
   background: var(--clipper-surface);
   box-shadow: 0 4px 12px #142c251f;
 }
-.clipperActions button {
+:is(.clipperActions, .contentMarkActions) button {
   border: 0;
   border-radius: 5px;
   padding: .35rem .62rem;
@@ -36,7 +36,40 @@
   font: inherit;
   cursor: pointer;
 }
-.clipperActions button:hover, .clipperActions button:focus-visible { background: var(--clipper-tint); }
+:is(.clipperActions, .contentMarkActions) button:hover,
+:is(.clipperActions, .contentMarkActions) button:focus-visible { background: var(--clipper-tint); }
+
+:root {
+  --content-mark-yellow: #ffea75;
+  --content-mark-ink: #28231b;
+  --content-mark-muted: #777;
+}
+::highlight(content-mark-highlight) { background-color: var(--content-mark-yellow); color: var(--content-mark-ink); }
+::highlight(content-mark-card) { text-decoration: underline dashed var(--link-color) 2px; text-underline-offset: 6px; }
+::highlight(content-mark-delete) { color: var(--content-mark-muted); }
+.contentMarkFormula-highlight { background: var(--content-mark-yellow); color: var(--content-mark-ink); }
+.contentMarkFormula-card { border-bottom: 2px dashed var(--link-color); }
+.contentMarkFormula-delete { opacity: .45; }
+.contentMarkMenu { flex-direction: column; align-items: stretch; }
+.contentMarkMenu button { text-align: start; }
+.contentMarkStatus:not(:empty) {
+  position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%);
+  z-index: 71; padding: .45rem .75rem; border-radius: 8px;
+  color: var(--text); background: var(--paper); border: 1px solid var(--selection-border);
+  max-width: calc(100vw - 2rem);
+}
+.contentMarkDialog {
+  box-sizing: border-box; width: min(35rem, calc(100% - 2rem)); max-height: calc(100% - 2rem);
+  color: var(--text); background: var(--paper); border: 1px solid var(--selection-border);
+  border-radius: 12px; padding: 1.25rem;
+}
+.contentMarkDialog h2 { margin: 0 0 .9rem; font-size: 1.2rem; }
+.contentMarkDialog blockquote { margin: 0 0 1rem; max-height: 9rem; overflow: auto; }
+.contentMarkDialog blockquote, .clipperMarkedQuote { white-space: pre-wrap; overflow-wrap: anywhere; }
+.contentMarkDialog .annotationCommentField { display: grid; gap: .4rem; }
+.contentMarkDialog textarea { box-sizing: border-box; width: 100%; min-height: 7rem; resize: vertical; }
+.contentMarkDialogActions { display: flex; justify-content: flex-end; gap: .5rem; }
+.contentMarkCardLayout > .clipperTutorPoints { width: auto; max-height: none; border: 0; padding: 0; }
 
 .clipperLineStage { position: relative; }
 .clipperLineLayer { pointer-events: none; }

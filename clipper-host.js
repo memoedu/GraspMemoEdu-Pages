@@ -1,5 +1,5 @@
-import {getLanguage} from './i18n.js?v=70608fa2e51ba528';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=70608fa2e51ba528';
+import {getLanguage} from './i18n.js?v=4e36da3de09f2fb8';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=4e36da3de09f2fb8';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
@@ -34,6 +34,27 @@ export async function replayRecording(owner){
   const db=await archive(owner);
   try{const key=await db.get('meta','lastRecording');if(key)await play(owner,key);}
   finally{db.close();}
+}
+
+export async function mountMarkedMemoryPoints(layout, {item, request, identity, live, language}) {
+  const owner = identity();
+  const current = () => live() && owner === identity();
+  const guardedRequest = async (...args) => {
+    if (!current()) throw new Error(tx('账号已切换。', 'Your account changed.'));
+    const result = await request(...args);
+    if (!current()) throw new Error(tx('账号已切换。', 'Your account changed.'));
+    return result;
+  };
+  const prefs = await guardedRequest('clipper/settings');
+  const flow = mountTutorPoints(layout, {archive: () => archive(owner), request: guardedRequest, live: current, language,
+    timeout: prefs.values.contentTimeoutSeconds * 1000 + 5000});
+  const {anchor, id, route, snapshot} = item;
+  const draft = [id, snapshot, anchor.start, anchor.end].join(':');
+  const source = {text: anchor.exact, title: document.title, route, markId: id, tutor: true};
+  void flow.restore(draft, source).then(restored => {
+    if (!restored && current()) flow.start(draft, source, []);
+  });
+  return flow.dispose;
 }
 export async function clipperPng(input){
   const bitmap = input instanceof Blob ? await createImageBitmap(input) : null;

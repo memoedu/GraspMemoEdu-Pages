@@ -1,4 +1,4 @@
-import {renderPlainMath} from './math-presentation.js?v=70608fa2e51ba528';
+import {renderPlainMath} from './math-presentation.js?v=4e36da3de09f2fb8';
 
 const archiveKey = id => 'tutor-points:' + id;
 
@@ -84,7 +84,14 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
         return {id: point.id, input: child.input, saved};
       });
       checks.push({parent: parent.input, points});
-      group.append(parent.label, summary, children);
+      group.append(parent.label, summary);
+      if (state.source.markId) {
+        const quote = element('blockquote', state.source.text);
+        quote.className = 'atomicSourceMark clipperMarkedQuote';
+        quote.setAttribute('aria-label', labels('引用原文', 'Quoted source'));
+        group.append(quote);
+      }
+      group.append(children);
       tree.append(group);
     }
   }
@@ -140,7 +147,8 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
           images = state.imageHashes.map(hash => files['assets/' + hash + '.png']);
         } finally { db.close(); }
       }
-      const result = await workflow('tutor-points', {question: state.source.text, images: images || [], language: modelLanguage()});
+      const result = await workflow('tutor-points', {question: state.source.text, images: images || [], language: modelLanguage(),
+        ...(state.source.markId ? {mark_id: state.source.markId} : {})});
       state.chunks = result.chunks;
       state.message = '';
       persist(state);
@@ -165,7 +173,8 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
     state.message = '';
     refresh();
     try {
-      const {saved} = await workflow('tutor-cards', {points, question, title: title.slice(0, 400), route, language: modelLanguage()});
+      const {saved} = await workflow('tutor-cards', {points, question, title: title.slice(0, 400), route, language: modelLanguage(),
+        ...(state.source.markId ? {mark_id: state.source.markId} : {})});
       for (const {point_id, card_id} of saved) {
         state.selected.delete(point_id);
         state.saved.set(point_id, card_id);
@@ -200,7 +209,7 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
       draftId = id;
       active = states.get(id);
       refresh();
-      if (active || !source.tutor) return;
+      if (active || !source.tutor) return Boolean(active);
       try {
         const db = await archive();
         try {
@@ -211,6 +220,7 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
           }
         } finally { db.close(); }
       } catch {} // An unavailable side panel must not prevent the conversation from reopening.
+      return Boolean(active);
     },
     dispose: () => controller.abort(),
   };
