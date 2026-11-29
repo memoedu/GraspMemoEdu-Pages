@@ -1,23 +1,23 @@
-import {t, translateMessage} from './i18n.js?v=d7a6aeafbc89b3ed';
-import {setQuestionTools} from './question-tools.js?v=d7a6aeafbc89b3ed';
-import {voiceAnswerPending} from './voice-input.js?v=d7a6aeafbc89b3ed';
-import {answerEditor, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks} from './learning-ui.js?v=d7a6aeafbc89b3ed';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=d7a6aeafbc89b3ed';
-import {createLearningCache} from './learning-cache.js?v=d7a6aeafbc89b3ed';
-import {helpableContent, reportableContent} from './content-report.js?v=d7a6aeafbc89b3ed';
-import {prepareMathContent} from './math-presentation.js?v=d7a6aeafbc89b3ed';
+import {t, translateMessage} from './i18n.js?v=91753bbd39b06029';
+import {setQuestionTools} from './question-tools.js?v=91753bbd39b06029';
+import {voiceAnswerPending} from './voice-input.js?v=91753bbd39b06029';
+import {answerEditor, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks} from './learning-ui.js?v=91753bbd39b06029';
+import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=91753bbd39b06029';
+import {createLearningCache} from './learning-cache.js?v=91753bbd39b06029';
+import {helpableContent, reportableContent} from './content-report.js?v=91753bbd39b06029';
+import {prepareMathContent} from './math-presentation.js?v=91753bbd39b06029';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=d7a6aeafbc89b3ed';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=d7a6aeafbc89b3ed';
-import {selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=d7a6aeafbc89b3ed';
-import {chunkPeek} from './memory-chunk.js?v=d7a6aeafbc89b3ed';
-import {pointAssessment} from './point-assessment.js?v=d7a6aeafbc89b3ed';
-import {trainingAudio} from './training-audio.js?v=d7a6aeafbc89b3ed';
-import {learningHint} from './beginner-hints.js?v=d7a6aeafbc89b3ed';
-import {createClipMaterialRenderer} from './clipper-library.js?v=d7a6aeafbc89b3ed';
+import {createContentTimer} from './content-timer.js?v=91753bbd39b06029';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=91753bbd39b06029';
+import {selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=91753bbd39b06029';
+import {chunkPeek} from './memory-chunk.js?v=91753bbd39b06029';
+import {pointAssessment} from './point-assessment.js?v=91753bbd39b06029';
+import {trainingAudio} from './training-audio.js?v=91753bbd39b06029';
+import {learningHint} from './beginner-hints.js?v=91753bbd39b06029';
+import {createClipMaterialRenderer} from './clipper-library.js?v=91753bbd39b06029';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -294,7 +294,7 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       else if (selected + 1 < state.items.length) await select(selected + 1);
       else await submit();
     } catch (failure) { if (e === epoch) error(failure); }
-    finally { if (e === epoch) { busy = false; render(); } }
+    finally { if (e === epoch) busy = false; }
   }
   function poll(e) {
     clearTimeout(pollTimer);
@@ -318,11 +318,13 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
     const item = state.items[selected], refs = reader.refs, main = refs.stepCard;
     if (item.clip) clipMaterial = createClipMaterialRenderer(request, error);
     renderReviewReader(refs, {...state, selected, onSelect: select});
-    const heading = node('div', 'stepHeader'); heading.append(node('h2', 'stepTitle', t('training.exercise', {number: selected + 1})), node('span', 'stepCounter', t(state.mode === 'paper' ? 'paper.paperMode' : 'paper.questionMode')));
+    const heading = node('div', 'stepHeader');
+    heading.append(node('h2', 'stepTitle', t('training.exercise', {number: selected + 1})),
+      node('span', 'stepCounter', t(item.self_rated_only ? 'paper.singles' : state.mode === 'paper' ? 'paper.paperMode' : 'paper.questionMode')));
     setQuestionTools(main, item);
     let stem = content(item, 'question', item.html); main.replaceChildren(heading);
     if (state.phase === 'done') main.append(node('p', 'completionBanner', t('paper.finished')), node('p', '', t('paper.summary', {correct: state.items.filter(q => q.result?.correct).length, count: state.items.length})));
-    main.append(node('p', 'inputHint beginnerOnly', t(state.mode === 'paper' ? 'paper.paperHint' : 'paper.questionHint')));
+    if (!item.self_rated_only) main.append(node('p', 'inputHint beginnerOnly', t(state.mode === 'paper' ? 'paper.paperHint' : 'paper.questionHint')));
     const type = choiceTypeField(item.interaction); if (type) main.append(type); main.append(stem);
     if (item.multi_step) stem = renderMultiStep(main, item.multi_step, {decorate:(body,kind) => {
       if (item.content_context) helpableContent(body, item.content_context, `${kind}:${item.content_context.question_id}`, item.content_version);
