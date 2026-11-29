@@ -1,0 +1,1 @@
+import e from"./PowerToWebPicture-D0DoZIXB.js";import{K as o,o as r}from"./index-8WbD_6Gy.js";import"./vitepress-B_nV2KMk.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const s={__name:"appendix-1cd6a4557ff0969888ee91",setup(t){return(p,a)=>(r(),o(e,{strip:"network-connection",panel:2,alt:"浏览器与服务器握手、验证证书并建立加密连接"}))}};export{s as default};

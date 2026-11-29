@@ -1,0 +1,1 @@
+import r from"./PowerToWebPicture-D0DoZIXB.js";import{K as e,o}from"./index-8WbD_6Gy.js";import"./vitepress-B_nV2KMk.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const n={__name:"appendix-ed720cd89b3a4238bf24b1",setup(p){return(t,a)=>(o(),e(r,{strip:"program-process",panel:0,alt:"点击浏览器图标后操作系统找到并检查程序文件"}))}};export{n as default};

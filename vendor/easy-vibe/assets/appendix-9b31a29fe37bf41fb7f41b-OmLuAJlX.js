@@ -1,0 +1,1 @@
+import e from"./PowerToWebPicture-D0DoZIXB.js";import{K as o,o as r}from"./index-8WbD_6Gy.js";import"./vitepress-B_nV2KMk.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const m={__name:"appendix-9b31a29fe37bf41fb7f41b",setup(t){return(p,a)=>(r(),o(e,{strip:"network-connection",panel:0,alt:"浏览器把网址拆成协议、主机、端口和路径"}))}};export{m as default};

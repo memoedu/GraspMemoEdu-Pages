@@ -1,7 +1,8 @@
-import {mountMermaid} from './vendor/mermaid/index.js?v=561c1a638862c635';
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=561c1a638862c635';
-import {t} from './i18n.js?v=561c1a638862c635';
-import {prepareMathContent} from './math-presentation.js?v=561c1a638862c635';
+import {mountMermaid} from './vendor/mermaid/index.js?v=ccf1086ea32b9f3b';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=ccf1086ea32b9f3b';
+import {t} from './i18n.js?v=ccf1086ea32b9f3b';
+import {prepareMathContent} from './math-presentation.js?v=ccf1086ea32b9f3b';
+import {mountInteractiveDemos} from './interactive-demo.js?v=ccf1086ea32b9f3b';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -80,6 +81,7 @@ export function enhanceSourceContent(root) {
   if (root.dataset.sourceEnhanced) return;
   root.dataset.sourceEnhanced = 'true';
   root.classList.add('sourceReading');
+  mountInteractiveDemos(root);
   const book = Boolean(root.querySelector('[data-body-layout="prose"]'));
   root.classList.toggle('sourceBook', book);
   // Block images and their adjacent original captions share one alignment.

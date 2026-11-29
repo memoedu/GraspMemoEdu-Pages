@@ -1,0 +1,6 @@
+Easy-Vibe by Datawhale
+https://github.com/datawhalechina/easy-vibe/tree/3488e2538a78fff49ebcab46bbd2dae117976077
+https://github.com/datawhalechina/easy-vibe/tree/960cf96ec796631394a6f5060b0978a672c2b240
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+
+The player adapts the upstream Vue components for use in GraspMemoEdu.

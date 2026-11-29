@@ -1,0 +1,1 @@
+import{A as a,f as s}from"./index-8WbD_6Gy.js";const n=()=>({lang:s("zh-CN")});function r(t){const e=t.replace(/(?:\.md|\.html|\/index|\/)$/,"");return Object.hasOwn(a,e)?"#/subjects/cs/topic/"+a[e]:t.startsWith("/images/power-to-web/")?"."+t:new URL(t.replace(/^\//,""),"https://datawhalechina.github.io/easy-vibe/").href}export{n as u,r as w};

@@ -1,0 +1,1 @@
+import r from"./PowerToWebPicture-D0DoZIXB.js";import{K as e,o}from"./index-8WbD_6Gy.js";import"./vitepress-B_nV2KMk.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const n={__name:"appendix-c634ef05575b168d850094",setup(p){return(t,a)=>(o(),e(r,{strip:"program-process",panel:2,alt:"浏览器线程经过调度后由 CPU 执行并启动不同功能模块"}))}};export{n as default};

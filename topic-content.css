@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=561c1a638862c635');
+@import url('./vendor/book-font/font.css?v=ccf1086ea32b9f3b');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -255,3 +255,9 @@
 /* Inline SVG diagrams authored alongside Markdown explanations */
 .courseContent .sourceDiagram { margin-block: 1rem; max-width: 100%; overflow-x: auto; text-align: center; }
 .courseContent .sourceDiagram > svg { display: block; max-width: 100%; height: auto; margin-inline: auto; }
+.sourceReading .interactiveDemoFrame {
+  display: block;
+  width: 100%;
+  height: 360px;
+  border: 0;
+}

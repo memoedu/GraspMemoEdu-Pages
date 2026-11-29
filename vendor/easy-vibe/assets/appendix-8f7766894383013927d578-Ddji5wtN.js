@@ -1,0 +1,1 @@
+import o from"./PowerToWebPicture-D0DoZIXB.js";import{K as e,o as r}from"./index-8WbD_6Gy.js";import"./vitepress-B_nV2KMk.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const s={__name:"appendix-8f7766894383013927d578",setup(t){return(p,n)=>(r(),e(o,{strip:"network-connection",panel:1,alt:"DNS 沿着多级服务器把域名变成服务器位置"}))}};export{s as default};

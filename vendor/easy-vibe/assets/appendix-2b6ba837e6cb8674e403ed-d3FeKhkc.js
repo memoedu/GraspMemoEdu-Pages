@@ -1,0 +1,1 @@
+import e from"./PowerToWebPicture-D0DoZIXB.js";import{K as r,o as t}from"./index-8WbD_6Gy.js";import"./vitepress-B_nV2KMk.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const n={__name:"appendix-2b6ba837e6cb8674e403ed",setup(o){return(p,a)=>(t(),r(e,{strip:"os-startup",panel:1,alt:"内核统一管理内存、硬盘、键盘、屏幕和网卡"}))}};export{n as default};

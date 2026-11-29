@@ -1,6 +1,6 @@
-import {t, translateMessage} from './i18n.js?v=561c1a638862c635';
-import {subjectHref, subjectLabel} from './subjects.js?v=561c1a638862c635';
-import {catalogPath, workspaceLayout} from './catalog-workspace.js?v=561c1a638862c635';
+import {t, translateMessage} from './i18n.js?v=ccf1086ea32b9f3b';
+import {subjectHref, subjectLabel} from './subjects.js?v=ccf1086ea32b9f3b';
+import {catalogPath, workspaceLayout} from './catalog-workspace.js?v=ccf1086ea32b9f3b';
 
 const encode = encodeURIComponent;
 

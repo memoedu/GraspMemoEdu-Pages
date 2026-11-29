@@ -1,0 +1,1 @@
+import e from"./PowerToWebPicture-D0DoZIXB.js";import{K as r,o as t}from"./index-8WbD_6Gy.js";import"./vitepress-B_nV2KMk.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const n={__name:"appendix-aef27e6efe8ae173435ac8",setup(o){return(a,p)=>(t(),r(e,{strip:"os-startup",panel:2,alt:"从内核到系统服务再到桌面的启动层次"}))}};export{n as default};

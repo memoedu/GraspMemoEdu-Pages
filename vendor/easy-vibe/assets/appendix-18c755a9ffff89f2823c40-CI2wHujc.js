@@ -1,0 +1,1 @@
+import r from"./PowerToWebPicture-D0DoZIXB.js";import{K as o,o as e}from"./index-8WbD_6Gy.js";import"./vitepress-B_nV2KMk.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const n={__name:"appendix-18c755a9ffff89f2823c40",setup(t){return(a,p)=>(e(),o(r,{strip:"boot-hardware",panel:2,alt:"UEFI 检查硬件并找到系统盘启动项"}))}};export{n as default};

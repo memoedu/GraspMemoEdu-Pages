@@ -1,0 +1,1 @@
+import e from"./DataTrackingDemo-CDlphbat.js";import{K as o,o as a}from"./index-8WbD_6Gy.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const _={__name:"appendix-1476e56314271e91759b11",setup(r){return(t,p)=>(a(),o(e,{tab:"model"}))}};export{_ as default};

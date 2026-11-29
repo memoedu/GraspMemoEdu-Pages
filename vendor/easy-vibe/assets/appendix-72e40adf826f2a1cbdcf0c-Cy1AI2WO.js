@@ -1,0 +1,1 @@
+import r from"./PowerToWebPicture-D0DoZIXB.js";import{K as e,o}from"./index-8WbD_6Gy.js";import"./vitepress-B_nV2KMk.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const s={__name:"appendix-72e40adf826f2a1cbdcf0c",setup(t){return(a,p)=>(o(),e(r,{strip:"boot-hardware",panel:1,alt:"CPU 从固定入口进入主板固件的过程"}))}};export{s as default};

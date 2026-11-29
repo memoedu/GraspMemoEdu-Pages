@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.js?v=561c1a638862c635';
+import {getLanguage} from './i18n.js?v=ccf1086ea32b9f3b';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);

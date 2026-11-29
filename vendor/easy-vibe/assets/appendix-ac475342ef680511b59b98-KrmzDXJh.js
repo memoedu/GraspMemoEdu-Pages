@@ -1,0 +1,1 @@
+import r from"./PowerToWebPicture-D0DoZIXB.js";import{K as t,o as e}from"./index-8WbD_6Gy.js";import"./vitepress-B_nV2KMk.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const n={__name:"appendix-ac475342ef680511b59b98",setup(o){return(p,a)=>(e(),t(r,{strip:"os-startup",panel:0,alt:"引导程序把内核从系统盘装入内存并交给 CPU"}))}};export{n as default};

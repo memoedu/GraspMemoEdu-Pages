@@ -1,0 +1,1 @@
+import r from"./PowerToWebPicture-D0DoZIXB.js";import{K as e,o as t}from"./index-8WbD_6Gy.js";import"./vitepress-B_nV2KMk.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const s={__name:"appendix-d28bb384ccc3fa587482a6",setup(o){return(p,a)=>(t(),e(r,{strip:"http-render",panel:1,alt:"浏览器根据 HTML 继续取得样式、脚本和图片资源"}))}};export{s as default};

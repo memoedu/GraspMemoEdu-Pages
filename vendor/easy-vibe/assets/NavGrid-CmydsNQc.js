@@ -1,0 +1,1 @@
+import{_ as o}from"./_plugin-vue_export-helper-DlAUqK2U.js";import{c as r,U as t,o as a}from"./index-8WbD_6Gy.js";const s={},c={class:"nav-grid"};function n(e,d){return a(),r("div",c,[t(e.$slots,"default",{},void 0,!0)])}const i=o(s,[["render",n],["__scopeId","data-v-72ae1ab7"]]);export{i as default};

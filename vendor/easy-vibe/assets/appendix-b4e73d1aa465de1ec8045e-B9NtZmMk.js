@@ -1,0 +1,1 @@
+import e from"./PowerToWebPicture-D0DoZIXB.js";import{K as r,o}from"./index-8WbD_6Gy.js";import"./vitepress-B_nV2KMk.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const s={__name:"appendix-b4e73d1aa465de1ec8045e",setup(t){return(a,p)=>(o(),r(e,{strip:"boot-hardware",panel:0,alt:"从按下电源到 CPU 开始工作的过程"}))}};export{s as default};

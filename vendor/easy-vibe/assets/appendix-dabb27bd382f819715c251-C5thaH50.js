@@ -1,0 +1,1 @@
+import a from"./DataTrackingDemo-CDlphbat.js";import{K as e,o}from"./index-8WbD_6Gy.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const m={__name:"appendix-dabb27bd382f819715c251",setup(r){return(t,p)=>(o(),e(a,{tab:"pipeline"}))}};export{m as default};

@@ -1,0 +1,1 @@
+import e from"./PowerToWebPicture-D0DoZIXB.js";import{K as r,o}from"./index-8WbD_6Gy.js";import"./vitepress-B_nV2KMk.js";import"./_plugin-vue_export-helper-DlAUqK2U.js";const n={__name:"appendix-ecf8b045ae86126d3be9aa",setup(a){return(p,t)=>(o(),r(e,{strip:"program-process",panel:1,alt:"浏览器程序被放入独立的进程内存空间"}))}};export{n as default};
