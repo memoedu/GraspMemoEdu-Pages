@@ -1,9 +1,10 @@
-import {getLanguage} from './i18n.js?v=70608fa2e51ba528';
-import {learningSelectionBlock} from './content-report.js?v=70608fa2e51ba528';
-import {captureSelection, formulaAt, formulaSelector, readingSourceSelector} from './clipper-selection.js?v=70608fa2e51ba528';
-import {createClipperLines} from './clipper-lines.js?v=70608fa2e51ba528';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=70608fa2e51ba528';
-import {clipperAcquisition} from './clipper-acquisition.js?v=70608fa2e51ba528';
+import {getLanguage} from './i18n.js?v=4e36da3de09f2fb8';
+import {learningSelectionBlock} from './content-report.js?v=4e36da3de09f2fb8';
+import {captureSelection, formulaAt, formulaSelector, readingSourceSelector} from './clipper-selection.js?v=4e36da3de09f2fb8';
+import {createClipperLines} from './clipper-lines.js?v=4e36da3de09f2fb8';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=4e36da3de09f2fb8';
+import {clipperAcquisition} from './clipper-acquisition.js?v=4e36da3de09f2fb8';
+import {selectionActions} from './selection-actions.js?v=4e36da3de09f2fb8';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -117,11 +118,8 @@ export function installClipper({request, identity}) {
   toggle.classList.add('clipperToggle');
   const acquisition = clipperAcquisition({label: label(), text: clipText, onOpen: openSource, pageSource, externalSource});
   const extension = toolbarExtension(toggle, (panel, hide) => acquisition.render(panel, hide, toggle));
-  const actions = document.createElement('div');
-  actions.className = 'clipperActions';
-  actions.setAttribute('role', 'group');
-  actions.hidden = true;
-  document.body.append(actions);
+  const surface = selectionActions('clipper', 1);
+  const {element: actions} = surface;
   let prefs, pending, imageSelection;
   let owner, enabled = false, selection, app, hover, loading = false, frame = 0;
   const lineSelectors = new Map();
@@ -183,14 +181,7 @@ export function installClipper({request, identity}) {
 
   function positionSelection() {
     const rect = selection && !currentModal() && (selection.ranges ? selection.anchor?.getBoundingClientRect() : selection.range.getBoundingClientRect());
-    actions.hidden = !actions.childElementCount || !rect || rect.bottom <= 0 || rect.top >= innerHeight || (!rect.width && !rect.height);
-    if (actions.hidden) return;
-    const anchorX = selection.ranges ? rect.right - actions.offsetWidth : rect.left;
-    const left = Math.max(8, Math.min(anchorX, innerWidth - actions.offsetWidth - 8));
-    const bottom = rect.bottom + actions.offsetHeight + 12;
-    const top = Math.max(6, Math.min(innerHeight - actions.offsetHeight - 6,
-      bottom <= innerHeight ? rect.bottom + 6 : rect.top - actions.offsetHeight - 6));
-    Object.assign(actions.style, {left: left + 'px', top: top + 'px'});
+    surface.place(rect, Boolean(selection?.ranges));
   }
 
   function showSelection() {
@@ -212,7 +203,7 @@ export function installClipper({request, identity}) {
   }
 
   function preload() {
-    return import('./clipper-workspace.js?v=70608fa2e51ba528').then(module => {
+    return import('./clipper-workspace.js?v=4e36da3de09f2fb8').then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
     });
@@ -290,7 +281,6 @@ export function installClipper({request, identity}) {
   window.addEventListener('storage', event => {
     if (owner && event.key === enabledKey(owner)) updateEnabled(clipperEnabled(owner));
   });
-  actions.addEventListener('pointerdown', event => event.preventDefault());
   actions.addEventListener('focusout', queueSelection);
   window.addEventListener('copy', event => {
     if (event.defaultPrevented || !event.clipboardData || elementOf(event.target)?.closest(EDITING) || currentModal()) return;
@@ -341,7 +331,7 @@ export function installClipper({request, identity}) {
       if (!actions.hidden) { event.preventDefault(); actions.firstElementChild.focus({preventScroll: true}); }
     }
   }, true);
-  window.addEventListener('hashchange', () => { acquisition.stop(); extension.hide(); clearLines(); imageSelection=null; selection = null; actions.hidden = true; });
+  window.addEventListener('hashchange', () => { acquisition.stop(); extension.hide(); clearLines(); imageSelection=null; selection = null; surface.place(null); });
   const contentObserver = new MutationObserver(records => {
     if (enabled && records.some(record => [...record.addedNodes, ...record.removedNodes]
       .some(node => node.nodeType === Node.ELEMENT_NODE && (node.matches(CONTENT) || node.querySelector(CONTENT))))) syncLines();

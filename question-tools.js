@@ -1,9 +1,9 @@
-import {setVoiceContext} from './voice-context.js?v=70608fa2e51ba528';
-import {getLanguage} from './i18n.js?v=70608fa2e51ba528';
-import {calculatorToolGroups} from './calculator.js?v=70608fa2e51ba528';
-import {unrestrictedCalculator} from './calculator-policy.js?v=70608fa2e51ba528';
-import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=70608fa2e51ba528';
-import {questionWhiteboard} from './whiteboard-answer.js?v=70608fa2e51ba528';
+import {setVoiceContext} from './voice-context.js?v=4e36da3de09f2fb8';
+import {getLanguage} from './i18n.js?v=4e36da3de09f2fb8';
+import {calculatorToolGroups} from './calculator.js?v=4e36da3de09f2fb8';
+import {unrestrictedCalculator} from './calculator-policy.js?v=4e36da3de09f2fb8';
+import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=4e36da3de09f2fb8';
+import {questionWhiteboard} from './whiteboard-answer.js?v=4e36da3de09f2fb8';
 
 const toolbars = new WeakMap();
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -172,7 +172,7 @@ function toolButton({id, label, icon: path, open}, message, english, expanded = 
   return button;
 }
 
-export function installToolbars(host, voice, clipper, topicTools) {
+export function installToolbars(host, voice, clipper, topicTools, marking) {
   const label = () => getLanguage() === 'en' ? 'Input tools' : '输入工具';
   const pageToolbar = createToolbar(label(), 'horizontal');
   const calculatorStatus = document.createElement('div');
@@ -182,7 +182,7 @@ export function installToolbars(host, voice, clipper, topicTools) {
   host.append(pageToolbar);
   const globalTools = document.createElement('div');
   globalTools.className = 'questionToolGroup globalToolGroup';
-  globalTools.append(voice, ...[clipper?.item].filter(Boolean));
+  globalTools.append(voice, ...[clipper?.item, marking].filter(Boolean));
   let modalToolbar, calculatorPage, calculatorLanguage;
   let pageCalculators = [];
   const sync = () => {
@@ -197,7 +197,7 @@ export function installToolbars(host, voice, clipper, topicTools) {
       modalToolbar.classList.add('dialogTools');
       modal.prepend(modalToolbar);
     }
-    const hasGlobalTools = !voice.hidden || Boolean(clipper && !clipper.item.hidden);
+    const hasGlobalTools = !voice.hidden || Boolean(clipper && !clipper.item.hidden) || Boolean(marking && !marking.hidden);
     const hasTopicTools = Boolean(topicTools && !topicTools.hidden);
     const learningPage = suspendCalculatorRestrictions ?
       [...document.querySelectorAll(learningPageSelector)].find(page =>

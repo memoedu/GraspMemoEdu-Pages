@@ -1,0 +1,149 @@
+import {formulaSelector, mathSource} from './clipper-selection.js?v=4e36da3de09f2fb8';
+
+const ROOTS = '#portalContent, #lessonContent';
+const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
+const PARAGRAPH = 'p, li, td, th, pre, blockquote, h1, h2, h3, h4, h5, h6, [data-paragraph]';
+const SEPARATOR = 'p,li,tr,pre,blockquote,h1,h2,h3,h4,h5,h6,br,[data-paragraph]';
+export const editing = 'input,textarea,select,[contenteditable]:not([contenteditable="false"])';
+export const excluded = 'button,' + editing + ',[hidden],[inert],' +
+  'nav,[role="navigation"],[role="toolbar"],[data-content-actions],[aria-hidden="true"],script,style,template,.sourceCodeLanguage';
+const elementOf = node => node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+
+function blockFor(node) {
+  const element = elementOf(node), root = element?.closest(ROOTS);
+  if (!root || element.closest(excluded)) return null;
+  const block = element.closest(BLOCK) || element.closest(PARAGRAPH);
+  return block && root.contains(block) && block !== root ? block : null;
+}
+
+function blockKey(block) {
+  const route = [];
+  for (let node = block; !node.matches(ROOTS); node = node.parentElement) {
+    let index = 0;
+    for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+      if (sibling.localName === node.localName) index++;
+    }
+    route.unshift(node.localName + ':' + index);
+  }
+  return [block.closest(ROOTS).id, ...route].join('/');
+}
+
+function blockAt(key) {
+  const [root, ...path] = key.split('/');
+  let block = document.getElementById(root);
+  for (const part of path) {
+    const [tag, index] = part.split(':');
+    if (!block) return null;
+    block = [...block.children].filter(child => child.localName === tag)[Number(index)];
+  }
+  return block?.matches(BLOCK + ',' + PARAGRAPH) && !block.closest(excluded) ? block : null;
+}
+
+function project(block) {
+  const pieces = [];
+  let text = '';
+  function append(node, value, type = 'text') {
+    if (!value) return;
+    pieces.push({node, type, start: text.length, end: text.length + value.length});
+    text += value;
+  }
+  function visit(node) {
+    if (node.nodeType === Node.TEXT_NODE) { append(node, node.data); return; }
+    if (node.nodeType !== Node.ELEMENT_NODE || node.matches(excluded)) return;
+    if (node.matches(formulaSelector)) {
+      const latex = mathSource(node);
+      if (latex) { append(node, '$' + latex + '$', 'formula'); return; }
+    }
+    for (const child of node.childNodes) visit(child);
+    if (node !== block && node.matches(SEPARATOR) && !text.endsWith('\n')) append(node, '\n', 'break');
+  }
+  visit(block);
+  return {pieces, text};
+}
+
+function point(piece, offset) {
+  if (piece.type === 'text') return [piece.node, offset];
+  const position = [...piece.node.parentNode.childNodes].indexOf(piece.node);
+  return [piece.node.parentNode, position + Number(piece.type === 'break' || offset > 0)];
+}
+
+function offsetAt(pieces, node, offset, end) {
+  const boundary = document.createRange();
+  boundary.setStart(node, offset);
+  boundary.collapse(true);
+  for (const piece of pieces) {
+    if (piece.node === node && piece.type === 'text') return piece.start + offset;
+    if (piece.type === 'formula' && piece.node.contains(node)) return end ? piece.end : piece.start;
+    if (boundary.comparePoint(...point(piece, 0)) >= 0) return piece.start;
+  }
+  return pieces.at(-1)?.end ?? 0;
+}
+
+export function selectionAnchor(selection = document.getSelection()) {
+  if (!selection?.rangeCount || selection.isCollapsed) return null;
+  const range = selection.getRangeAt(0);
+  const block = blockFor(range.startContainer);
+  if (!block || block !== blockFor(range.endContainer)) return null;
+  const key = blockKey(block);
+  if (key.length > 240) return null;
+  const {pieces, text} = project(block);
+  const from = offsetAt(pieces, range.startContainer, range.startOffset, false);
+  const to = offsetAt(pieces, range.endContainer, range.endOffset, true);
+  const exact = text.slice(from, to);
+  const size = [...exact].length;
+  if (!exact.trim() || size > 8000) return null;
+  const before = [...text.slice(0, from)];
+  return {range: range.cloneRange(), block: key, text, anchor: {
+    start: before.length, end: before.length + size, exact,
+    prefix: before.slice(-48).join(''), suffix: [...text.slice(to)].slice(0, 48).join(''),
+  }};
+}
+
+export async function snapshot(text) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function locate(text, anchor) {
+  const chars = [...text];
+  const at = chars.slice(0, anchor.start).join('').length;
+  const prefix = start => text.slice(0, start).endsWith(anchor.prefix);
+  const suffix = end => text.slice(end).startsWith(anchor.suffix);
+  const end = at + anchor.exact.length;
+  if (text.slice(at, end) === anchor.exact && prefix(at) && suffix(end)) return at;
+  let match = -1;
+  for (let start = text.indexOf(anchor.exact); start >= 0; start = text.indexOf(anchor.exact, start + 1)) {
+    if (!prefix(start) && !suffix(start)) continue;
+    if (match >= 0) return -1;
+    match = start;
+  }
+  return match;
+}
+
+export function resolveMarks(items) {
+  const projections = new Map(), resolved = [];
+  for (const item of items) {
+    if (!projections.has(item.block)) {
+      const block = blockAt(item.block);
+      projections.set(item.block, block && project(block));
+    }
+    const projection = projections.get(item.block);
+    if (!projection) continue;
+    const {text, pieces} = projection;
+    const start = locate(text, item.anchor);
+    if (start < 0) continue;
+    const end = start + item.anchor.exact.length;
+    const hits = pieces.filter(piece => piece.start < end && piece.end > start);
+    const ranges = [], formulas = [];
+    for (const piece of hits) {
+      if (piece.type === 'formula') formulas.push(piece.node);
+      if (piece.type !== 'text') continue;
+      const range = document.createRange();
+      range.setStart(...point(piece, Math.max(0, start - piece.start)));
+      range.setEnd(...point(piece, Math.min(piece.end, end) - piece.start));
+      ranges.push(range);
+    }
+    resolved.push({item, ranges, formulas});
+  }
+  return resolved;
+}
