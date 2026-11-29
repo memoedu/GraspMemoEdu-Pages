@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=9dd8139ba57474ad');
+@import url('./vendor/book-font/font.css?v=0bbed1cb25be8974');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -232,3 +232,26 @@
 .hyperskillInteraction > .sourceTable { overflow-x: auto; }
 .hyperskillCodeEditor { font-family: Consolas, monospace; white-space: pre; tab-size: 4; font-size: .9rem; }
 .hyperskillEditorActions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: .75rem; }
+
+/* Japanese grammar content and furigana typography */
+.courseContent ruby, .atomicQuestion ruby { ruby-align: center; ruby-position: over; }
+.courseContent rt, .atomicQuestion rt { font-size: .58em; font-weight: 500; color: var(--muted, #626c76); line-height: 1.2; user-select: none; }
+.courseContent rp, .atomicQuestion rp { display: none; }
+.courseContent .jp-ex, .courseContent .jp-bad-ex, .courseContent .jp-tip, .courseContent .jp-expl, .atomicQuestion .jp-card {
+  margin-block: .85rem; padding: .75rem 1rem; border-radius: 6px;
+  border: 1px solid var(--ma-border, #dce2e7); background: var(--answer-background, #fafbfc);
+}
+.courseContent .jp-bad-ex { border-left: 3px solid var(--answer-false, #b42328); background: var(--answer-false-background, #fff3f2); }
+.courseContent .jp-tip { border-left: 3px solid var(--subject-accent, var(--ma-navy, #23384d)); }
+.courseContent .jp-ja, .atomicQuestion .jp-ja { font-size: 1.08em; font-weight: 500; line-height: 1.9; }
+.courseContent .jp-romaji, .atomicQuestion .jp-romaji { font-size: .88em; color: var(--muted, #626c76); }
+.courseContent .jp-zh, .atomicQuestion .jp-zh { font-size: .95em; margin-top: .2rem; }
+.courseContent .jp-note { color: var(--muted, #626c76); font-size: .92em; margin-left: .25em; }
+.courseContent .jp-bad { color: var(--answer-false, #b42328); font-weight: 600; }
+.courseContent .jp-table { border-collapse: collapse; width: 100%; margin-block: 1rem; }
+.courseContent .jp-table th, .courseContent .jp-table td { border: 1px solid var(--ma-border, #dce2e7); padding: .5rem .75rem; text-align: left; }
+.courseContent .jp-table th { background: var(--soft-blue, #f3f6f8); font-weight: 600; }
+
+/* Inline SVG diagrams authored alongside Markdown explanations */
+.courseContent .sourceDiagram { margin-block: 1rem; max-width: 100%; overflow-x: auto; text-align: center; }
+.courseContent .sourceDiagram > svg { display: block; max-width: 100%; height: auto; margin-inline: auto; }

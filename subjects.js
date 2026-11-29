@@ -1,4 +1,4 @@
-import { getLanguage, t } from './i18n.js?v=9dd8139ba57474ad';
+import { getLanguage, t } from './i18n.js?v=0bbed1cb25be8974';
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -12,10 +12,10 @@ const link = (text, href, className) => {
 const decode = value => { try { return decodeURIComponent(value); } catch { return value; } };
 // One Math reference palette, with subject hue/chroma and emphasis strength.
 // Math and violet keep matching luminance; other accents have stronger contrast.
-export const subjectHues = {math: null, physics: 26, biology: 145, english: 275, chinese: 9, chemistry: 0, cs: 185};
+export const subjectHues = {math: null, physics: 26, biology: 145, english: 275, chinese: 9, chemistry: 0, cs: 185, japanese: 350};
 // Violet needs less chroma to remain a restrained deep purple at the same luminance.
-const subjectChroma = {english: .55};
-const subjectEmphasis = {physics: .75, biology: .75, chinese: .75};
+const subjectChroma = {english: .55, japanese: .4};
+const subjectEmphasis = {physics: .75, biology: .75, chinese: .75, japanese: .72};
 const monochromeInk = new Set(['--ma-navy', '--ma-blue', '--link-color', '--score-color', '--progress-complete']);
 export const mathPalette = {
   "--ma-navy": "#1e194e",
@@ -81,7 +81,7 @@ export function subjectPalette(subjectId = 'math') {
   return palette;
 }
 const accent = subject => subjectPalette(subject?.id)['--link-color'];
-const emblems = { math: '∑', physics: 'φ', english: 'Aa', chinese: '文', biology: '叶', chemistry: '⚗', cs: 'CS' };
+const emblems = { math: '∑', physics: 'φ', english: 'Aa', chinese: '文', biology: '叶', chemistry: '⚗', cs: 'CS', japanese: 'あ' };
 // Selected together for homepage cards and the subject navbar: P2 / B3 / C2.
 const subjectMarks = {"physics":"<path d=\"M9 8h22M20 8v3l9 17M10 28a19 19 0 0 0 17 4\" /><circle cx=\"29\" cy=\"28\" r=\"4\" fill=\"currentColor\" stroke=\"none\"/>","biology":"<path d=\"M33 20c0 9-5 14-14 13S6 30 6 21 9 7 18 7 33 10 33 20Z\"/><circle cx=\"20\" cy=\"20\" r=\"5\"/><path d=\"m11 16 2-2m13 13 2-2m-15 2 2 1\"/>","chemistry":"<path d=\"m20 5 13 7v16l-13 7-13-7V12ZM20 10l8 5m0 10-8 5M12 15v10\"/>"};
 
@@ -193,7 +193,7 @@ export function applySubjectTheme(subject, { home = false } = {}) {
 }
 
 export function subjectLogo(subject) {
-  if (!subject) return new URL('./favicon.svg?v=9dd8139ba57474ad', import.meta.url).href;
+  if (!subject) return new URL('./favicon.svg?v=0bbed1cb25be8974', import.meta.url).href;
   const color = subjectPalette(subject.id)[subjectMarks[subject.id] ? '--link-color' : '--ma-navy'];
   const mark = subjectMarks[subject.id]
     ? '<g stroke="' + color + '" color="' + color + '" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + subjectMarks[subject.id] + '</g>'

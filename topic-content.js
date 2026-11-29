@@ -1,11 +1,47 @@
-import {mountMermaid} from './vendor/mermaid/index.js?v=9dd8139ba57474ad';
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=9dd8139ba57474ad';
-import {t} from './i18n.js?v=9dd8139ba57474ad';
-import {prepareMathContent} from './math-presentation.js?v=9dd8139ba57474ad';
+import {mountMermaid} from './vendor/mermaid/index.js?v=0bbed1cb25be8974';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=0bbed1cb25be8974';
+import {t} from './i18n.js?v=0bbed1cb25be8974';
+import {prepareMathContent} from './math-presentation.js?v=0bbed1cb25be8974';
 
-export function referenceHref(target) {
+export function referenceHref(target, anchor) {
+  if (target.bank_id) {
+    const base = [target.subject_id, target.bank_id, target.group_id].map(encodeURIComponent);
+    const params = new URLSearchParams({card: '1', question: target.question_id, attempt: target.attempt_id,
+      version: target.version, field: target.field, anchor});
+    return `#/subjects/${base[0]}/banks/${base[1]}/${base[2]}?${params}`;
+  }
   const base = `#/subjects/${encodeURIComponent(target.subject_id)}/topic/${encodeURIComponent(target.topic_id)}`;
-  return target.node_id ? `${base}?node=${encodeURIComponent(target.node_id)}` : base;
+  if (!target.node_id) return base;
+  const params = new URLSearchParams({node: target.node_id});
+  if (target.version) params.set('version', target.version);
+  return `${base}?${params}`;
+}
+
+// Bind links to the author's existing words within the already-visible question field.
+export function mountFieldReferences(body, references, field) {
+  if (!references) return;
+  body.dataset.referenceField = field;
+  body.tabIndex = -1;
+  for (const item of references.outgoing) {
+    const link = document.createElement('a');
+    link.href = referenceHref(item.target, item.target_anchor);
+    link.textContent = item.label;
+    link.dataset.targetAnchor = item.target_anchor;
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    let text;
+    while ((text = walker.nextNode())) {
+      if (text.parentElement.closest('a,svg,math,mjx-container,button')) continue;
+      const pos = text.data.indexOf(item.label);
+      if (pos < 0) continue;
+      const match = text.splitText(pos);
+      match.splitText(item.label.length);
+      match.replaceWith(link);
+      break;
+    }
+    if (!text) {
+      const line = document.createElement('p'); line.append(link); body.append(line);
+    }
+  }
 }
 
 export function enhanceTopicContent(root, references) {
@@ -25,7 +61,7 @@ export function enhanceTopicContent(root, references) {
     const source = link.closest('[id^="node-"]')?.id.slice(5);
     const ref = references?.outgoing?.find(item => item.source_node_id === source && item.target_rem_id === link.dataset.targetRemId);
     if (ref?.status === 'resolved' && ref.target) {
-      link.href = referenceHref(ref.target);
+      link.href = referenceHref(ref.target, ref.target_anchor);
       link.removeAttribute('aria-disabled');
       link.removeAttribute('title');
     } else {

@@ -1,25 +1,27 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=9dd8139ba57474ad';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=9dd8139ba57474ad';
-import {answerReady, answerEmpty} from './question-input.js?v=9dd8139ba57474ad';
-import {createLearningCache} from './learning-cache.js?v=9dd8139ba57474ad';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=9dd8139ba57474ad';
-import {helpableContent} from './content-report.js?v=9dd8139ba57474ad';
-import {ratingChoices, selfAssessmentChoices} from './self-assessment.js?v=9dd8139ba57474ad';
-import {pointAssessment} from './point-assessment.js?v=9dd8139ba57474ad';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=9dd8139ba57474ad';
-import {learningHint} from './beginner-hints.js?v=9dd8139ba57474ad';
+import {t, translateMessage, getLanguage} from './i18n.js?v=0bbed1cb25be8974';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=0bbed1cb25be8974';
+import {answerReady, answerEmpty} from './question-input.js?v=0bbed1cb25be8974';
+import {createLearningCache} from './learning-cache.js?v=0bbed1cb25be8974';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=0bbed1cb25be8974';
+import {helpableContent} from './content-report.js?v=0bbed1cb25be8974';
+import {ratingChoices, selfAssessmentChoices} from './self-assessment.js?v=0bbed1cb25be8974';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=0bbed1cb25be8974';
+import {prerequisiteStudy} from './memory-chunk.js?v=0bbed1cb25be8974';
+import {mountFieldReferences} from './topic-content.js?v=0bbed1cb25be8974';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=0bbed1cb25be8974';
+import {learningHint} from './beginner-hints.js?v=0bbed1cb25be8974';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=9dd8139ba57474ad';
-import {setQuestionTools} from './question-tools.js?v=9dd8139ba57474ad';
-import {voiceAnswerPending} from './voice-input.js?v=9dd8139ba57474ad';
-import {questionWhiteboard} from './whiteboard-answer.js?v=9dd8139ba57474ad';
-import {checkpointWhiteboard} from './whiteboard.js?v=9dd8139ba57474ad';
-import {rubberDuck} from './rubber-duck.js?v=9dd8139ba57474ad';
+import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=0bbed1cb25be8974';
+import {setQuestionTools} from './question-tools.js?v=0bbed1cb25be8974';
+import {voiceAnswerPending} from './voice-input.js?v=0bbed1cb25be8974';
+import {questionWhiteboard} from './whiteboard-answer.js?v=0bbed1cb25be8974';
+import {checkpointWhiteboard} from './whiteboard.js?v=0bbed1cb25be8974';
+import {rubberDuck} from './rubber-duck.js?v=0bbed1cb25be8974';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -52,6 +54,7 @@ export function createTrainingView(bridge) {
   let selectedRoot = null;
   const expandedCatalog = new Map();
   let reviewCard = false, reviewQuestion = null;
+  let fieldFocus = null;
   let selectedIntroduction = null;
   let hyperskillBusy = false;
   let hyperskillAvailability = null, hyperskillProbe = null, hyperskillRecovery = null;
@@ -169,6 +172,7 @@ export function createTrainingView(bridge) {
     if (embedded) setQuestionTools(embedded.toolAnchor);
     reader?.destroy(); reader = null;
     reviewCard = false; reviewQuestion = null;
+    fieldFocus = null;
     mathStyle?.remove(); mathStyle = null; embedded = null;
   }
   function error(container, failure, retry) {
@@ -180,6 +184,11 @@ export function createTrainingView(bridge) {
   }
   async function open(path, params) {
     cacheAccess = getAccess();
+    fieldFocus = params.has('field') ? {field: params.get('field'), anchor: params.get('anchor'),
+      question: params.get('question'), attempt: params.get('attempt'), version: params.get('version')} : null;
+    if (fieldFocus && (!fieldFocus.attempt || !fieldFocus.version || !fieldFocus.anchor || params.get('card') !== '1')) {
+      throw new Error(t('reader.referenceUnavailable'));
+    }
     reviewCard = params.get('review') === '1' || params.get('card') === '1';
     reviewQuestion = reviewCard ? params.get('question') : null;
     selectedRoot = reviewCard ? null : params.get('root');
@@ -386,9 +395,9 @@ export function createTrainingView(bridge) {
     try {
       const previous = attemptId || (!fresh && q.latest_attempt_id);
       let state;
-      if (!fresh) state = previous ? attempts.get(previous) : group.reader_states?.[questionId];
+      if (!fresh && !fieldFocus) state = previous ? attempts.get(previous) : group.reader_states?.[questionId];
       if (!state) main.replaceChildren(node('p', '', t('training.loading')));
-      if (!state && previous) state = await request('training/state?' + query({attempt_id: previous}));
+      if (!state && previous) state = await request('training/state?' + query({attempt_id: previous}), {fresh: Boolean(fieldFocus)});
       else if (!state) {
         const openKey = `${group.bank_id}:${group.id}:${questionId}:open`;
         const requestId = read('submission', openKey) || crypto.randomUUID();
@@ -399,9 +408,21 @@ export function createTrainingView(bridge) {
       }
       if (!alive(e, s)) return;
       if (state.bank_id !== group.bank_id || state.group_id !== group.id || state.question_id !== questionId) throw new Error(t('portal.this.page.does.not.exist.24'));
-      if (!embedded) history.replaceState(null, '', (bridge.readerHref || href)(groupPath(group.bank_id, group.id, questionId)
+      if (fieldFocus && (fieldFocus.attempt !== state.attempt_id || fieldFocus.question !== state.question_id
+          || fieldFocus.version !== state.version || !state.field_references?.[fieldFocus.field]?.anchors.includes(fieldFocus.anchor))) {
+        throw new Error(t('reader.referenceUnavailable'));
+      }
+      if (!embedded && !fieldFocus) history.replaceState(null, '', (bridge.readerHref || href)(groupPath(group.bank_id, group.id, questionId)
         + (reviewCard ? '&card=1&attempt=' + encode(state.attempt_id) : '')));
       current = remember(state); startClock(state); renderSidebar(); renderQuestion();
+      if (fieldFocus) {
+        const field = [...main.querySelectorAll('[data-reference-field]')].find(el => el.dataset.referenceField === fieldFocus.field);
+        if (field) {
+          field.dataset.sourceAnchor = fieldFocus.anchor;
+          field.focus({preventScroll: true}); field.scrollIntoView({block: 'center'});
+        }
+        fieldFocus = null;
+      }
       if(state.hyperskill && !state.hyperskill.local_only && !state.hyperskill.local_ide && !state.preview && state.phase==='answer' && state.can_submit) void warmHyperskill(state,e);
     } catch (failure) { if (alive(e, s)) error(main, failure, () => select(questionId, fresh, attemptId)); }
   }
@@ -417,7 +438,8 @@ export function createTrainingView(bridge) {
       group_id: state.group_id, question_id: state.question_id};
     const result = state.phase === 'done' ? state.result : null;
     const feedback = result && !outline ? {correct: Boolean(result.stop_requested || result.self_rating > 1 || result.correct),
-      title: result.stop_requested ? t('training.stopped') : result.self_rating && !state.multi_step ? t('training.selfResult', {rating: t(ratingKeys[result.self_rating])}) : t(result.correct ? 'training.correct' : 'training.incorrect'),
+      title: result.proof_ratings ? t('training.proofRecorded', {count: Object.keys(result.proof_ratings).length})
+        : result.stop_requested ? t('training.stopped') : result.self_rating && !state.multi_step ? t('training.selfResult', {rating: t(ratingKeys[result.self_rating])}) : t(result.correct ? 'training.correct' : 'training.incorrect'),
       reason: result.reason, details: [
         state.stopped && !result.stop_requested ? t('training.stopped') : result.practice_only && !state.stopped ? t('training.practice') : null,
         state.due_at ? t('training.nextDue', {time: formatDate(state.due_at)}) : null]} : null;
@@ -448,8 +470,10 @@ export function createTrainingView(bridge) {
       counter: t('reader.modulePosition', {current: index + 1, total: group.questions.length}), toolAnchor: embedded?.toolAnchor ?? main,
       showSubmittedInteraction: !outline && state.phase !== 'answer', submittedId: 'trainingSubmittedInteraction',
       showExplanation: !outline,
-      showAnswer: Boolean(!outline && state.answer_display && state.phase === 'done'), feedback, feedbackClass: 'trainingVerdict',
+      showAnswer: Boolean(!outline && state.answer_display && (state.phase === 'done' || state.proof_rubric?.length)), feedback, feedbackClass: 'trainingVerdict',
       referenceSource: state, decorate: (body, kind) => {
+        const field = kind === 'explanation' ? 'explanation_html' : 'html';
+        mountFieldReferences(body, state.field_references?.[field], field);
         const blockKind = state.multi_step && kind === 'question' ? 'context' : kind;
         helpableContent(body, reportContext, `${blockKind}:${state.question_id}`, state.version);
         if (kind === 'question' && state.can_learn && !outline && !state.linked_points) {
@@ -480,6 +504,17 @@ export function createTrainingView(bridge) {
         }
         return body;
       }});
+    const access = evidenceAccess(state.evidence_access, href, gap => prerequisiteStudy(gap.point_id, point => {
+      const params = new URLSearchParams({study_point: point});
+      if (!state.preview) {
+        params.set('attempt_id', state.attempt_id);
+        return request('training/state?' + params);
+      }
+      params.set('bank_id', state.bank_id); params.set('group_id', state.group_id);
+      params.set('reader', '1'); params.set('study_question', state.question_id);
+      return request('training/group?' + params);
+    }, href('/topic/' + encodeURIComponent(gap.topic_id))));
+    if (access) main.append(access);
     if (result?.assessment_result) {
       const assessed = pointAssessment(result.assessment_result, state.question.interaction);
       if (assessed) main.append(assessed);
@@ -487,6 +522,10 @@ export function createTrainingView(bridge) {
     reader.refs.footerPosition.textContent = t('reader.modulePosition', {current: index + 1, total: group.questions.length});
     reader.refs.saveStatus.textContent = state.preview ? '' : t(state.submission_status === 'pending' || state.submission_status === 'running' ? '答案已提交，正在判题' : '学习进度已保存');
     let primary; const extra = [];
+    if (state.phase === 'answer' && state.evidence_access?.unlocked === false) {
+      navigationFor(state.question_id);
+      return;
+    }
     if (outline) {
       const signedIn = getAccess()?.role === 'account';
       outlineControl = rubberDuck(main, state, {
@@ -583,7 +622,52 @@ export function createTrainingView(bridge) {
         main.append(receipts);
       }
     }
-    if (!state.academy && !state.hyperskill && (state.phase === 'shown' || state.phase === 'done' && (state.result.self_rating || state.result.stop_requested))) {
+    if (state.proof_rubric?.length) {
+      const form = node('form', 'proofAssessment'), controls = new Map();
+      form.append(node('p', '', t('training.proofCriterionHelp')));
+      const saved = read('proof-marks', state.attempt_id);
+      let draft = {};
+      try { draft = saved ? JSON.parse(saved) : {}; } catch {}
+      const marks = state.result?.proof_ratings || draft;
+      for (const criterion of state.proof_rubric) {
+        const label = node('label', 'formField', criterion.criterion);
+        const select = node('select');
+        const skip = node('option', '', t('training.proofSkip')); skip.value = ''; select.append(skip);
+        for (let rating = 1; rating <= 4; rating++) {
+          const option = node('option', '', t(ratingKeys[rating]));
+          option.value = String(rating); select.append(option);
+        }
+        select.value = marks[criterion.id] ? String(marks[criterion.id]) : '';
+        const eligible = !state.evidence_access || state.evidence_access.eligible_point_ids.includes(criterion.point_id);
+        select.disabled = state.phase === 'done' || !state.can_submit || !eligible;
+        if (!eligible && state.phase !== 'done') label.append(node('small', 'inputHint', t('evidence.checkBlocked')));
+        label.append(select); form.append(label); controls.set(criterion.id, select);
+      }
+      const values = () => Object.fromEntries([...controls].filter(([, c]) => !c.disabled && c.value).map(([id,c]) => [id, Number(c.value)]));
+      if (state.phase === 'shown' && state.can_submit) {
+        const submit = node('button', 'primaryButton', t('training.proofSubmit'));
+        submit.type = 'submit'; form.append(submit);
+        submit.disabled = Object.keys(values()).length === 0;
+        form.addEventListener('change', () => {
+          const chosen = values();
+          save('proof-marks', state.attempt_id, JSON.stringify(chosen));
+          submit.disabled = Object.keys(chosen).length === 0;
+        });
+        form.addEventListener('submit', async event => {
+          event.preventDefault(); submit.disabled = true;
+          try {
+            const next = await post('proof-rating', {attempt_id: state.attempt_id, ratings: values()});
+            save('proof-marks', state.attempt_id, null);
+            if (!alive(e,s)) return;
+            current = next; await refreshGroup(e,s); if (alive(e,s)) renderQuestion();
+          } catch (failure) {
+            if (alive(e,s)) { error(main, failure); submit.disabled = false; }
+          }
+        });
+      }
+      main.append(form);
+    }
+    if (!state.proof_rubric_count && !state.academy && !state.hyperskill && (state.phase === 'shown' || state.phase === 'done' && (state.result.self_rating || state.result.stop_requested))) {
       const ratings = selfAssessmentChoices(state, {canStop: true,
         selected: state.result?.stop_requested ? 5 : state.result?.self_rating,
         disabled: state.phase === 'done' || !state.can_self_rate || !state.can_submit,
@@ -899,10 +983,11 @@ export function createTrainingView(bridge) {
         const next = await request('training/group?' + query({bank_id: group.bank_id, group_id: group.id, reader: 1}), {fresh: true});
         if (e !== epoch || revision !== change || writes || outlineControl?.busy) return;
         const old = current;
-        const sidebarChanged = JSON.stringify(group.questions) !== JSON.stringify(next.questions);
+        const nextGroup = cardGroup(next);
+        const sidebarChanged = JSON.stringify(group.questions) !== JSON.stringify(nextGroup.questions);
         const versionChanged = group.version !== next.version;
         if (versionChanged) { attempts.clear(); histories.clear(); }
-        group = cardGroup(next);
+        group = nextGroup;
         if (embedded && sidebarChanged) embedded.onChange();
         for (const value of Object.values(next.reader_states || {})) remember(value);
         for (const [id, value] of Object.entries(next.reader_histories || {})) histories.set(id + ':0', value);

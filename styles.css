@@ -357,6 +357,12 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
 .feedback.atomicFeedback { display: block; overflow-wrap: anywhere; }
 .atomicFeedback > strong { display: block; margin-bottom: 8px; }
 .atomicFeedback > p { margin: 8px 0; }
+.evidenceAccess { margin: 1rem 0; overflow-wrap: anywhere; }
+.evidenceAccess h3 { font-size: 1rem; }
+.evidenceAccess ul { padding-inline-start: 1.5rem; }
+.evidenceAccess li + li { margin-top: .75rem; }
+.evidenceActions { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.evidenceAccess summary { cursor: pointer; }
 .pointAssessment { margin: 16px 0; }
 .pointAssessment h3 { font-size: 14px; margin-bottom: 10px; }
 .pointAssessment li + li { margin-top: 10px; }
@@ -372,6 +378,7 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
 .submittedAnswer summary { cursor: pointer; width: fit-content; }
 .submittedAnswerBody { color: var(--ma-ink); background: #fafafa; border-left: 2px solid var(--subtle-accent-border); margin: 9px 0 0; padding: 9px 12px; font-size: 13px; }
 .submittedAnswerBody p { margin: 0; }
+.literalMathViewport { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: middle; }
 .literalMath { font-size: 1em; }
 .submittedAnswer pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ma-ink); background: #fafafa; border-left: 2px solid var(--subtle-accent-border); margin: 9px 0 0; padding: 9px 12px; font: inherit; font-size: 13px; }
 .waiting { display: flex; align-items: center; gap: 10px; margin-top: 22px; color: #657787; font-size: 13px; }

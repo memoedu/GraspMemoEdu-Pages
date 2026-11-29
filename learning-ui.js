@@ -1,17 +1,17 @@
-import {t, learningTitle} from './i18n.js?v=9dd8139ba57474ad';
-import {attachFormulaEditing} from './formula-input.js?v=9dd8139ba57474ad';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=9dd8139ba57474ad';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=9dd8139ba57474ad';
-import {enhanceTopicContent} from './topic-content.js?v=9dd8139ba57474ad';
-import {prepareMathContent} from './math-presentation.js?v=9dd8139ba57474ad';
-import {sourceAttributions} from './memory-chunk.js?v=9dd8139ba57474ad';
-import {mountPassageBlanks} from './composite-input.js?v=9dd8139ba57474ad';
-import {placeContentActions} from './content-report.js?v=9dd8139ba57474ad';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=9dd8139ba57474ad';
-import {setQuestionTools} from './question-tools.js?v=9dd8139ba57474ad';
-import {enableVoiceAnswer} from './voice-input.js?v=9dd8139ba57474ad';
-import {mountAnswerConversion} from './answer-conversion.js?v=9dd8139ba57474ad';
-import {fromWhiteboard} from './whiteboard-answer.js?v=9dd8139ba57474ad';
+import {t, learningTitle} from './i18n.js?v=0bbed1cb25be8974';
+import {attachFormulaEditing} from './formula-input.js?v=0bbed1cb25be8974';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=0bbed1cb25be8974';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=0bbed1cb25be8974';
+import {enhanceTopicContent} from './topic-content.js?v=0bbed1cb25be8974';
+import {prepareMathContent} from './math-presentation.js?v=0bbed1cb25be8974';
+import {sourceAttributions} from './memory-chunk.js?v=0bbed1cb25be8974';
+import {mountPassageBlanks} from './composite-input.js?v=0bbed1cb25be8974';
+import {placeContentActions} from './content-report.js?v=0bbed1cb25be8974';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=0bbed1cb25be8974';
+import {setQuestionTools} from './question-tools.js?v=0bbed1cb25be8974';
+import {enableVoiceAnswer} from './voice-input.js?v=0bbed1cb25be8974';
+import {mountAnswerConversion} from './answer-conversion.js?v=0bbed1cb25be8974';
+import {fromWhiteboard} from './whiteboard-answer.js?v=0bbed1cb25be8974';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -341,7 +341,7 @@ export function answerEditor(step, stem, value, {formId = 'answerForm', inputId 
   }
   const label = node(structured ? 'p' : 'label', 'answerLabel', t('你的答案')); label.htmlFor = inputId;
   const input = control?.input || node('textarea', 'answerInput');
-  input.id = inputId; input.name = 'answer'; input.rows = 3; input.maxLength = step.interaction?.version === 2 ? 16384 : 2000;
+  input.id = inputId; input.name = 'answer'; input.rows = 3; input.maxLength = step.max_answer_length ?? (step.interaction?.version === 2 ? 16384 : 2000);
   input.spellcheck = false; input.autocomplete = 'off'; input.value = value;
   const error = node('p', 'inputError', t(step.interaction?.type === 'choice' ? 'question.choiceRequired' : structured ? 'question.itemsRequired' : '请先填写答案。'));
   error.id = inputId === 'answerInput' ? 'answerError' : `${inputId}Error`; error.hidden = true;

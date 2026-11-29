@@ -1,7 +1,7 @@
-import {t} from './i18n.js?v=9dd8139ba57474ad';
-import {enhanceSourceContent} from './topic-content.js?v=9dd8139ba57474ad';
-import {prepareAnswerContent} from './self-assessment.js?v=9dd8139ba57474ad';
-import {helpableContent} from './content-report.js?v=9dd8139ba57474ad';
+import {t, translateMessage} from './i18n.js?v=0bbed1cb25be8974';
+import {enhanceSourceContent} from './topic-content.js?v=0bbed1cb25be8974';
+import {prepareAnswerContent} from './self-assessment.js?v=0bbed1cb25be8974';
+import {helpableContent} from './content-report.js?v=0bbed1cb25be8974';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -167,6 +167,51 @@ export function memoryChunk(chunk, {topicId, version} = {}) {
 }
 
 let dialogSequence = 0;
+function readingDialog(open, heading, closeLabel) {
+  const dialog = node('dialog', 'memoryChunkDialog'), id = `memory-chunk-${++dialogSequence}`;
+  const header = node('header', 'memoryChunkDialogHeader');
+  const title = node('h2', '', heading); title.id = id;
+  dialog.setAttribute('aria-labelledby', id);
+  const close = node('button', 'secondaryButton memoryChunkClose', closeLabel);
+  close.type = 'button'; close.addEventListener('click', () => dialog.close());
+  header.append(title, close);
+  const body = node('div', 'memoryChunkDialogBody'); body.id = `${id}-body`;
+  dialog.append(header, body); open.after(dialog);
+  dialog.addEventListener('click', event => { if (event.target === dialog) {
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  }});
+  dialog.addEventListener('close', () => { dialog.remove(); open.focus({preventScroll: true}); }, {once: true});
+  return {dialog, body, id};
+}
+
+export function prerequisiteStudy(pointId, loadMaterial, topicHref) {
+  const open = node('button', 'textButton evidenceStudyButton', t('evidence.study'));
+  open.type = 'button'; open.dataset.readOnly = 'true'; open.setAttribute('aria-haspopup', 'dialog');
+  open.addEventListener('click', async () => {
+    const {dialog, body} = readingDialog(open, t('evidence.material'), t('atomic.backCurrent'));
+    body.setAttribute('aria-busy', 'true');
+    body.append(node('p', 'inputHint', t('students.loading')));
+    dialog.showModal();
+    try {
+      const material = await loadMaterial(pointId);
+      if (!dialog.isConnected || !dialog.open) return;
+      if (material?.point_id !== pointId || typeof material.text !== 'string') throw new Error(t('reader.referenceUnavailable'));
+      const point = node('p', 'courseContent', material.text);
+      body.replaceChildren(prepareAnswerContent(point));
+      if (material.chunk) body.append(memoryChunk(material.chunk, {topicId: material.topic_id, version: material.version}));
+      if (topicHref) {
+        const link = node('a', 'subjectBack', t('evidence.openTopic')); link.href = topicHref; body.append(link);
+      }
+    } catch (error) {
+      if (!dialog.isConnected || !dialog.open) return;
+      const message = node('p', 'fieldError', translateMessage(error.message));
+      message.setAttribute('role', 'alert'); body.replaceChildren(message);
+    } finally { body.removeAttribute('aria-busy'); }
+  });
+  return open;
+}
+
 export function chunkPeek(chunks, options = {}) {
   if (!chunks?.length) return null;
   const actions = node('div', 'atomicChunkActions');
@@ -174,15 +219,7 @@ export function chunkPeek(chunks, options = {}) {
   open.type = 'button'; open.dataset.readOnly = 'true';
   open.setAttribute('aria-haspopup', 'dialog');
   open.addEventListener('click', () => {
-    const dialog = node('dialog', 'memoryChunkDialog'), id = `memory-chunk-${++dialogSequence}`;
-    const header = node('header', 'memoryChunkDialogHeader');
-    const title = node('h2', '', t('atomic.chunk')); title.id = id;
-    dialog.setAttribute('aria-labelledby', id);
-    const close = node('button', 'secondaryButton memoryChunkClose', t('atomic.closeChunk'));
-    close.type = 'button'; close.addEventListener('click', () => dialog.close());
-    header.append(title, close);
-    const body = node('div', 'memoryChunkDialogBody'); body.id = `${id}-body`;
-    dialog.append(header);
+    const {dialog, body, id} = readingDialog(open, t('atomic.chunk'), t('atomic.closeChunk'));
     let tabs;
     const select = index => {
       body.replaceChildren(memoryChunk(chunks[index], options));
@@ -205,14 +242,9 @@ export function chunkPeek(chunks, options = {}) {
         });
         tabs.append(tab);
       });
-      dialog.append(tabs); body.setAttribute('aria-labelledby', `${id}-tab-0`);
+      body.before(tabs); body.setAttribute('aria-labelledby', `${id}-tab-0`);
     }
-    dialog.append(body); select(0); actions.append(dialog);
-    dialog.addEventListener('click', event => { if (event.target === dialog) {
-      const rect = dialog.getBoundingClientRect();
-      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
-    }});
-    dialog.addEventListener('close', () => { dialog.remove(); open.focus({preventScroll: true}); }, {once: true});
+    select(0);
     dialog.showModal(); body.querySelector('.atomicSourceViewport').focus({preventScroll: true});
   });
   actions.append(open); return actions;

@@ -1,7 +1,7 @@
 // Hallmark · component: answer feedback · theme: existing learning UI.
 // Read-only states: submitted item results and point results; absent results stay absent.
 // Shared feedback for optional item-to-point assessment. Content labels stay authored.
-import {t} from './i18n.js?v=9dd8139ba57474ad';
+import {t} from './i18n.js?v=0bbed1cb25be8974';
 
 // Server-produced display evidence also covers questions without point mappings.
 export function answerAssessment(source) {
@@ -72,5 +72,73 @@ export function pointAssessment(result, interaction) {
     row.append(basis); list.append(row);
   }
   section.append(title, list);
+  return section;
+}
+
+// The server owns eligibility and evidence strength. Only display the published point labels.
+export function evidenceAccess(access, href, studyButton) {
+  if (!access) return null;
+  const element = (tag, text) => {
+    const item = document.createElement(tag);
+    if (text !== undefined) item.textContent = text;
+    return item;
+  };
+  const section = element('section');
+  section.className = 'evidenceAccess';
+  section.dataset.unlocked = String(access.unlocked);
+  const heading = !access.unlocked ? 'evidence.blocked'
+    : access.blocked_point_ids.length ? 'evidence.partial' : 'evidence.ready';
+  section.append(element('h3', t(heading)));
+  const reasons = {
+    missing_evidence: 'evidence.missing', failed_evidence: 'evidence.failed',
+    required_check: 'evidence.required', restricted_prerequisite: 'evidence.restricted', review_due: 'evidence.reviewDue', review_failed: 'evidence.reviewFailed',
+  };
+  const levels = ['evidence.none', 'evidence.recognition', 'evidence.recall', 'evidence.proof'];
+  const list = element('ul'), remaining = element('ul');
+  for (const [index, gap] of (access.blockers || []).entries()) {
+    const row = element('li');
+    if (gap.title) row.append(element('strong', gap.title));
+    if (reasons[gap.reason]) row.append(element('div', t(reasons[gap.reason])));
+    if (gap.criterion) row.append(element('div', gap.criterion));
+    if (levels[gap.required_level]) {
+      const required = t(levels[gap.required_level]);
+      row.append(element('div', levels[gap.earned_level]
+        ? t('evidence.levels', {earned: t(levels[gap.earned_level]), required})
+        : t('evidence.level', {required})));
+    }
+    const actions = element('div');
+    actions.className = 'evidenceActions';
+    const review = gap.reason === 'review_due' || gap.reason === 'review_failed';
+    if (!review && gap.point_id && studyButton) {
+      actions.append(studyButton(gap));
+    } else if (review || gap.topic_id) {
+      const link = element('a', t(review ? 'evidence.review' : 'evidence.study'));
+      link.href = href(review ? '/reviews' : '/topic/' + encodeURIComponent(gap.topic_id));
+      actions.append(link);
+    }
+    const card = gap.practice_card;
+    if (!review && card?.topic_id && card.card_id) {
+      const link = element('a', t('evidence.practiceCard'));
+      link.className = 'evidencePracticeLink';
+      const params = new URLSearchParams({evidence_card: card.card_id});
+      link.href = href('/topic/' + encodeURIComponent(card.topic_id) + '?' + params);
+      actions.append(link);
+    }
+    for (const alt of gap.alternatives || []) {
+      if (!alt.bank_id || !alt.group_id || !alt.question_id || !alt.title) continue;
+      const link = element('a', t('evidence.practice', {title: alt.title}));
+      const params = new URLSearchParams({question: alt.question_id});
+      link.href = href('/banks/' + encodeURIComponent(alt.bank_id) + '/' + encodeURIComponent(alt.group_id) + '?' + params);
+      actions.append(link);
+    }
+    if (actions.childElementCount) row.append(actions);
+    (index < 3 ? list : remaining).append(row);
+  }
+  if (list.childElementCount) section.append(list);
+  if (remaining.childElementCount) {
+    const more = element('details');
+    more.append(element('summary', t('evidence.more', {count: remaining.childElementCount})), remaining);
+    section.append(more);
+  }
   return section;
 }

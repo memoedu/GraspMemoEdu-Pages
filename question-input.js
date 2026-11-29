@@ -1,8 +1,9 @@
-import {t} from './i18n.js?v=9dd8139ba57474ad';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=9dd8139ba57474ad';
-import {setOptionContent} from './math-presentation.js?v=9dd8139ba57474ad';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=9dd8139ba57474ad';
-import {enhanceSourceContent} from './topic-content.js?v=9dd8139ba57474ad';
+import {t} from './i18n.js?v=0bbed1cb25be8974';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=0bbed1cb25be8974';
+import {kanaInputOptions} from './kana-input.js?v=0bbed1cb25be8974';
+import {setOptionContent} from './math-presentation.js?v=0bbed1cb25be8974';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=0bbed1cb25be8974';
+import {enhanceSourceContent} from './topic-content.js?v=0bbed1cb25be8974';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -239,9 +240,15 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
     root.append(list);
   }
   function mountBlanks() {
+    const kana = !disabled && spec.blanks.some(blank => blank.input_method === 'kana_romaji')
+      ? kanaInputOptions(root, t) : null;
     passageFields = mountPassageBlanks(stem, spec.blanks, (blank, number) => {
       const field = passageTextField('inlineBlank passageBlankField passageBlankText');
       field.dataset.blankId = blank.id; field.dataset.controlId = blank.id;
+      if (blank.input_method === 'kana_romaji') {
+        field.lang = 'ja';
+        kana?.attach(field);
+      }
       field.maxLength = 2000; field.autocomplete = 'off'; field.spellcheck = false;
       field.setAttribute('aria-label', blank.label || t('question.blank', {number}));
       if (formId) field.setAttribute('form', formId);

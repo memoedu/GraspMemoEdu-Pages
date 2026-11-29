@@ -1,11 +1,11 @@
 // UI strings only. Course HTML, names, answers and explanations never enter this module.
-import {trainingMessages} from './training-messages.js?v=9dd8139ba57474ad';
-import {readerMessages} from './reader-messages.js?v=9dd8139ba57474ad';
-import {portalMessages} from './portal-messages.js?v=9dd8139ba57474ad';
-import {staticMessages} from './static-messages.js?v=9dd8139ba57474ad';
+import {trainingMessages} from './training-messages.js?v=0bbed1cb25be8974';
+import {readerMessages} from './reader-messages.js?v=0bbed1cb25be8974';
+import {portalMessages} from './portal-messages.js?v=0bbed1cb25be8974';
+import {staticMessages} from './static-messages.js?v=0bbed1cb25be8974';
 
-import {paperMessages} from './review-paper-messages.js?v=9dd8139ba57474ad';
-import {academyMessages} from './academy-messages.js?v=9dd8139ba57474ad';
+import {paperMessages} from './review-paper-messages.js?v=0bbed1cb25be8974';
+import {academyMessages} from './academy-messages.js?v=0bbed1cb25be8974';
 
 export const LANGUAGE_KEY = 'graspmemoedu:ui-language';
 // Read the previous namespace once on the same origin. Renaming the public
@@ -58,6 +58,14 @@ export function t(key, params = {}) {
 
 // Only API operational errors belong here. A judge's explanation is course content.
 const errors = {
+  '当前知识点有暂停或在途作答。': 'This point is paused or has an answer awaiting grading.',
+  '当前没有补证练习。': 'There is no active evidence check to return from.',
+  '当前没有可用此卡补足的证据。': 'This card cannot fill a current evidence gap.',
+  '请先完成关联知识点的必要检测或到期复习。': 'Complete the required checks or due reviews for the linked memory points first.',
+  '所选检查项的先修尚未满足，请重新载入。': 'The selected criteria have unmet prerequisites. Reload to see the available checks.',
+  '请为本次完成的证明检查项选择评分。': 'Rate the proof criteria you completed on this attempt.',
+  '证明检查项或评分无效。': 'The proof criterion or rating is invalid.',
+  '请完成该记忆点的全部检查项，或留待下次。': 'Rate every criterion for this memory point or leave it for a later attempt.',
   '主动暂停功能已移除。': 'Manual pausing has been removed.',
   '6 小时后可再次学习。': 'You can study again after 6 hours.',
   '跳过记录已更新，请刷新后重试。': 'Skipped modules have changed. Refresh and try again.',
