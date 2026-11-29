@@ -1,6 +1,5 @@
 .clipperToggle[aria-pressed="true"],
-.clipperTabs [aria-pressed="true"],
-.clipperLibrary [aria-pressed="true"] {
+.clipperTabs [aria-pressed="true"] {
   background: var(--workspace-hover, var(--accent-pale, #e2efe8));
   color: var(--accent, #24634d);
 }
@@ -137,7 +136,7 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 .clipperCheck { display: flex; align-items: center; gap: .4rem; padding-block: .45rem; }
 .clipperText { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
 .clipperText .mathDisplay { max-width: 100%; overflow: auto; }
-.clipperSource, .clipperMessage, .clipperSense, .clipperReview {
+.clipperSource, .clipperMessage, .clipperSense {
   border: 1px solid var(--clipper-line);
   border-radius: 7px;
   padding: .6rem .75rem;
@@ -155,15 +154,14 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 }
 .clipperEditor .clipperButtons { grid-column: 1 / -1; }
 .clipperCards:not(:empty) { margin-top: .75rem; }
-.clipperMessage .clipperText + .clipperText, .clipperReview .clipperText + .clipperText {
+.clipperMessage .clipperText + .clipperText {
   border-top: 1px solid var(--clipper-line);
   padding-top: .45rem;
   margin-top: .45rem;
 }
-.clipperMessage .clipperButtons, .clipperReview .clipperButtons, .clipperReview > button { margin-top: .6rem; }
+.clipperMessage .clipperButtons { margin-top: .6rem; }
 .clipperLibrary { margin-block: .85rem 1.5rem; min-width: 0; }
 .clipperLibraryBody { margin-top: .65rem; }
-.clipperLibraryGroup h3, .clipperLibraryDay h4 { margin-block: .75rem .4rem; }
 .clipperLibraryItem { border-top: 1px solid var(--clipper-line); padding-block: .45rem; }
 .clipperLibraryItem summary > div { display: inline; }
 .clipperExport { margin-bottom: .55rem; }

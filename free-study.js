@@ -1,15 +1,38 @@
-import {t, translateMessage} from './i18n.js?v=0bbed1cb25be8974';
-import {subjectHref, subjectLabel} from './subjects.js?v=0bbed1cb25be8974';
-import {catalogPath, workspaceLayout} from './catalog-workspace.js?v=0bbed1cb25be8974';
-import {renderReviewSections} from './review-directory.js?v=0bbed1cb25be8974';
-import {createReviewTaskStarter} from './review-papers.js?v=0bbed1cb25be8974';
+import {t, translateMessage} from './i18n.js?v=d7a6aeafbc89b3ed';
+import {subjectHref, subjectLabel} from './subjects.js?v=d7a6aeafbc89b3ed';
+import {catalogPath, workspaceLayout} from './catalog-workspace.js?v=d7a6aeafbc89b3ed';
 
 const encode = encodeURIComponent;
 
 export function createFreeStudyView({root, request, scopedRequest, savedCourseRoot, taskTree, node, control, link, loading}) {
   let dispose = () => {};
 
-  async function open({subjects, canReview, canClip, isCurrent}) {
+  async function reviewLinks(subjects) {
+    const selection = (await request('free-study')).subjects.filter(entry => entry.show_reviews);
+    const enabled = subjects.filter(subject => selection.some(entry => entry.subject_id === subject.id));
+    if (!enabled.length) return null;
+    const section = node('section', 'incompleteTasks');
+    section.append(node('h2', 'trainingSectionTitle', t('freeStudy.subjectReviews')));
+    const results = await Promise.allSettled(enabled.map(subject => scopedRequest('free-study/course-reviews', undefined, subject.id)));
+    for (const [index, subject] of enabled.entries()) {
+      const group = node('section', 'courseTree');
+      const href = path => subjectHref(subject.id, path.replace(/^#/, ''));
+      group.append(link(subjectLabel(subject), href('/reviews'), 'secondaryButton'));
+      const result = results[index];
+      if (result.status === 'rejected') {
+        group.append(node('p', 'fieldError', translateMessage(result.reason.message)));
+      } else if (result.value.tasks.length) {
+        const list = node('div', 'courseTree');
+        const target = task => href(task.start_href + (task.start_href.includes('?') ? '&' : '?') + 'course=' + encode(task.course_id));
+        taskTree(list, {...result.value, course: {id: `free-study:${subject.id}`}}, {review: true, target});
+        group.append(node('h3', 'trainingSectionTitle', t('freeStudy.courseReviews')), list);
+      }
+      section.append(group);
+    }
+    return section;
+  }
+
+  async function open({subjects, isCurrent}) {
     let selection = (await request('free-study')).subjects;
     if (!isCurrent()) return;
 
@@ -43,73 +66,13 @@ export function createFreeStudyView({root, request, scopedRequest, savedCourseRo
     dialog.append(dialogHeader, field, chooser, editor);
     const current = id => selection.find(entry => entry.subject_id === id);
 
-    let reviewGeneration = 0, editGeneration = 0;
-    const timers = new Set();
-    function clearReviews() {
-      ++reviewGeneration;
-      for (const timer of timers) clearTimeout(timer);
-      timers.clear();
-    }
+    let editGeneration = 0;
     dispose = () => {
-      clearReviews();
       ++editGeneration;
       if (dialog.open) dialog.close();
     };
 
-    function renderReviews(section, subject) {
-      const generation = reviewGeneration;
-      const active = () => isCurrent() && generation === reviewGeneration;
-      const read = (path, options) => scopedRequest(path, options, subject.id);
-      const href = path => subjectHref(subject.id, path.replace(/^#/, ''));
-      const start = createReviewTaskStarter({request: read, href, isCurrent: active});
-      const inbox = node('div'), courses = node('div');
-      section.append(node('h3', 'trainingSectionTitle', t('paper.title')));
-      if (!canReview) {
-        section.append(node('p', 'inputHint', t('portal.learning.is.not.enabled.for.your.account.please.contact.your.admi.55')));
-        return;
-      }
-      section.append(inbox, courses);
-
-      function refresh(target, path, render) {
-        let previous;
-        target.append(loading());
-        async function load() {
-          try {
-            if (previous === undefined || !document.hidden) {
-              const data = await read(path);
-              if (!active()) return;
-              const signature = JSON.stringify(data);
-              if (previous !== signature) {
-                target.replaceChildren();
-                render(data);
-                previous = signature;
-              }
-            }
-          } catch (error) {
-            if (!active()) return;
-            previous = undefined;
-            target.replaceChildren(node('p', 'fieldError', translateMessage(error.message)));
-          }
-          if (!active()) return;
-          const timer = setTimeout(() => { timers.delete(timer); void load(); }, 15000);
-          timers.add(timer);
-        }
-        void load();
-      }
-
-      refresh(inbox, 'review-papers/inbox', data => renderReviewSections(inbox, data, {taskTree, start}));
-      refresh(courses, 'free-study/course-reviews', data => {
-        if (!data.tasks.length) return;
-        courses.append(node('h4', 'trainingSectionTitle', t('freeStudy.courseReviews')));
-        const list = node('div', 'courseTree');
-        const target = task => href(task.start_href + (task.start_href.includes('?') ? '&' : '?') + 'course=' + encode(task.course_id));
-        taskTree(list, {...data, course: {id: `free-study:${subject.id}`}}, {review: true, target});
-        courses.append(list);
-      });
-    }
-
     function render() {
-      clearReviews();
       tasks.replaceChildren();
       sidebar.replaceChildren();
       sidebar.hidden = !selection.length;
@@ -140,12 +103,7 @@ export function createFreeStudyView({root, request, scopedRequest, savedCourseRo
         }
         if (entry.banks.length) section.append(collection(t('training.banks'), entry.banks.map(bank =>
           link(bank.title, subjectHref(subject.id, catalogPath('banks', bank.id))))));
-        if (!entry.course && !entry.banks.length && !entry.show_reviews) section.append(node('p', 'inputHint', t('freeStudy.noContent')));
-        if (entry.show_reviews) {
-          const review = node('div', 'freeStudyReviews');
-          section.append(review);
-          renderReviews(review, subject);
-        }
+        if (!entry.course && !entry.banks.length) section.append(node('p', 'inputHint', t('freeStudy.noContent')));
         tasks.append(section);
       }
     }
@@ -233,19 +191,8 @@ export function createFreeStudyView({root, request, scopedRequest, savedCourseRo
     dialog.addEventListener('cancel', event => { if (close.disabled) event.preventDefault(); });
     market.disabled = !subjects.length;
     root.replaceChildren(header, layout, dialog);
-    if (canClip) {
-      const clips = node('section', 'clipperLibrary');
-      header.after(clips);
-      try {
-        const {mountClipperLibrary} = await import('./clipper-library.js?v=0bbed1cb25be8974');
-        if (isCurrent() && clips.isConnected) mountClipperLibrary({root: clips, request, node, control, link, isCurrent});
-      } catch (error) {
-        if (isCurrent() && clips.isConnected) clips.append(node('p', 'fieldError', error.message));
-      }
-      if (!isCurrent()) return;
-    }
     render();
   }
 
-  return {open, stop: () => { dispose(); dispose = () => {}; }};
+  return {open, reviewLinks, stop: () => { dispose(); dispose = () => {}; }};
 }

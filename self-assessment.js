@@ -1,8 +1,8 @@
-import {t} from './i18n.js?v=0bbed1cb25be8974';
-import {answerEmpty} from './question-input.js?v=0bbed1cb25be8974';
-import {prepareMathContent, renderPlainMath, setOptionContent} from './math-presentation.js?v=0bbed1cb25be8974';
-import {answerAssessment} from './point-assessment.js?v=0bbed1cb25be8974';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=0bbed1cb25be8974';
+import {t} from './i18n.js?v=d7a6aeafbc89b3ed';
+import {answerEmpty} from './question-input.js?v=d7a6aeafbc89b3ed';
+import {prepareMathContent, renderPlainMath, setOptionContent} from './math-presentation.js?v=d7a6aeafbc89b3ed';
+import {answerAssessment} from './point-assessment.js?v=d7a6aeafbc89b3ed';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=d7a6aeafbc89b3ed';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;
@@ -195,7 +195,7 @@ export function selfAssessment(question, input, {disabled = false, reveal, rate,
   if (!question.can_self_rate) return null;
   const box = element('div', 'selfAssessment');
   if (!question.revealed) {
-    box.append(showAnswerButton(reveal, {disabled, input: input ?? null}));
+    box.append(showAnswerButton(reveal, {disabled, input: input ?? undefined}));
     return box;
   }
   const reference = referenceAnswer(question); if (reference) box.append(reference);
