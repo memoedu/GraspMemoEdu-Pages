@@ -1,8 +1,8 @@
-import './annotation-comment.js?v=e0fe39edb51a55d6';
-import {clipText as tx} from './clipper.js?v=e0fe39edb51a55d6';
-import {currentModal} from './question-tools.js?v=e0fe39edb51a55d6';
-import {selectionActions} from './selection-actions.js?v=e0fe39edb51a55d6';
-import {editing, excluded, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=e0fe39edb51a55d6';
+import './annotation-comment.js?v=014141e44f70ee1f';
+import {clipText as tx} from './clipper.js?v=014141e44f70ee1f';
+import {currentModal} from './question-tools.js?v=014141e44f70ee1f';
+import {selectionActions} from './selection-actions.js?v=014141e44f70ee1f';
+import {editing, excluded, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=014141e44f70ee1f';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -238,7 +238,8 @@ export function installContentMarking({request, identity, scope, openCards, togg
   }
 
   function at(event) {
-    if (!active() || currentModal() || event.target.closest(excluded)) return [];
+    if (!active() || currentModal() || !event.target.closest('#portalContent,#lessonContent') ||
+        event.target.closest(excluded)) return [];
     return painted.filter(({ranges, formulas}) => [...ranges.flatMap(range => [...range.getClientRects()]), ...formulas.map(node => node.getBoundingClientRect())]
       .some(rect => event.clientX >= rect.left && event.clientX <= rect.right &&
         event.clientY >= rect.top && event.clientY <= rect.bottom)).map(({item}) => item);
@@ -283,11 +284,15 @@ export function installContentMarking({request, identity, scope, openCards, togg
   document.addEventListener('click', event => {
     if (!menu.contains(event.target)) menu.hidden = true;
     if (!document.getSelection()?.isCollapsed || event.ctrlKey || event.metaKey || event.altKey ||
-        event.shiftKey || event.target.closest('a,summary,[role="button"]')) return;
+        event.shiftKey) return;
     const marks = at(event);
+    if (marks.some(item => item.kind === 'delete')) return;
     const mark = marks.find(item => item.kind === 'card') || marks.find(item => item.kind === 'highlight');
-    if (mark) comment(mark);
-  });
+    if (!mark) return;
+    event.preventDefault();
+    event.stopPropagation();
+    comment(mark);
+  }, true);
   document.addEventListener('contextmenu', event => {
     const marks = at(event);
     if (!marks.length) return;

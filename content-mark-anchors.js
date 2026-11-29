@@ -1,11 +1,11 @@
-import {formulaSelector, mathSource} from './clipper-selection.js?v=e0fe39edb51a55d6';
+import {formulaSelector, mathSource} from './clipper-selection.js?v=014141e44f70ee1f';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
 const PARAGRAPH = 'p, li, td, th, pre, blockquote, h1, h2, h3, h4, h5, h6, [data-paragraph]';
 const SEPARATOR = 'p,li,tr,pre,blockquote,h1,h2,h3,h4,h5,h6,br,[data-paragraph]';
 export const editing = 'input,textarea,select,[contenteditable]:not([contenteditable="false"])';
-export const excluded = 'button,' + editing + ',[hidden],[inert],' +
+export const excluded = 'button,[role="button"],' + editing + ',[hidden],[inert],' +
   'nav,[role="navigation"],[role="toolbar"],[data-content-actions],[aria-hidden="true"],script,style,template,.sourceCodeLanguage';
 const elementOf = node => node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
 
