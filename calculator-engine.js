@@ -1,6 +1,6 @@
 import {assignableVariable, constants, expressionExtensions, functions, normalizeVariableName, operators, permitsConstant,
   permitsCustomFunctions, permitsExtension, permitsKey, permitsModule, toolOperation}
-  from './calculator-policy.js?v=91753bbd39b06029';
+  from './calculator-policy.js?v=561c1a638862c635';
 
 export class CalculationError extends Error {
   constructor(code) {
@@ -13,10 +13,10 @@ const ensure = (value, code = 'invalid') => {
   if (!value) throw new CalculationError(code);
 };
 const checkKey = (config, key, tier) => ensure(permitsKey(config, key, tier), 'restricted');
-const core = () => import('./vendor/calculator/core.mjs?v=91753bbd39b06029');
-const advanced = () => import('./vendor/calculator/advanced.mjs?v=91753bbd39b06029');
-const applied = () => import('./vendor/calculator/applied.mjs?v=91753bbd39b06029');
-const symbolicEngine = () => import('./vendor/calculator/symbolic.mjs?v=91753bbd39b06029');
+const core = () => import('./vendor/calculator/core.mjs?v=561c1a638862c635');
+const advanced = () => import('./vendor/calculator/advanced.mjs?v=561c1a638862c635');
+const applied = () => import('./vendor/calculator/applied.mjs?v=561c1a638862c635');
+const symbolicEngine = () => import('./vendor/calculator/symbolic.mjs?v=561c1a638862c635');
 const moduleLoaders = {
   integral: advanced, probability: advanced, statistics: advanced, modular: advanced, programmer: advanced,
   symbolic: symbolicEngine, machine_learning: applied, chemistry: applied, signal: applied,
@@ -381,13 +381,14 @@ function expressionPlan(math, value, config, {variable, answer, degrees = false,
   const tree = math.parse(source);
   const evaluate = compile(tree, 0);
   if (symbolic && /\blogBase\s*\(/.test(source)) {
-    tree.traverse(node => {
+    const normalized = tree.cloneDeep();
+    normalized.traverse(node => {
       if (node.isFunctionNode && node.fn.name === 'logBase') {
         node.fn.name = 'log';
         node.args.reverse();
       }
     });
-    return {source: tree.toString(), evaluate};
+    return {source: normalized.toString(), inputSource: source, evaluate, tree};
   }
   return {source, evaluate, tree};
 }
@@ -646,15 +647,53 @@ function selectedArrayOperation(math, {op, fn}, values) {
   return math[fn](...values);
 }
 
-async function simplifySelectedArray(expression, config) {
-  const [math, {nerdamer}] = await Promise.all([core(), symbolicEngine()]);
-  const {tree} = expressionPlan(math, inputText(expression, 400), config, {
-    symbolic: true, freeSymbols: true, selectionArithmetic: true,
+function exactLiterals({tree, source, inputSource = source}) {
+  const tokens = (inputSource.match(/[\p{L}_][\p{L}\p{M}\p{Nd}_₀-₉⁰¹²³⁴⁵⁶⁷⁸⁹]*|(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?/giu) ?? [])
+    .filter(token => /^[.0-9]/.test(token));
+  const literals = new Map();
+  tree.traverse(node => {
+    if (!node.isConstantNode) return;
+    const token = tokens[literals.size];
+    ensure(token !== undefined, 'unsupported');
+    const [coefficient, exponent = '0'] = token.toLowerCase().split('e');
+    const [whole, fraction = ''] = coefficient.split('.');
+    const power = Number(exponent) - fraction.length;
+    ensure(Math.abs(power) <= 512, 'limit');
+    const digits = BigInt(whole + fraction);
+    literals.set(node, power < 0 ? '(' + digits + '/' + 10n ** BigInt(-power) + ')'
+      : String(digits * 10n ** BigInt(power)));
   });
+  ensure(literals.size === tokens.length, 'unsupported');
+  return literals;
+}
+
+function roundSelectedDecimal(text, places) {
+  const ratio = /^(-?)(\d+)\/(\d+)$/.exec(text);
+  const decimal = /^(-?)(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(text);
+  if (!ratio && !decimal) return null;
+  const [, sign, whole, fraction = '', exponent = '0'] = ratio ?? decimal;
+  const power = ratio ? 0 : Number(exponent) - fraction.length;
+  const numerator = BigInt(ratio ? whole : whole + fraction) * 10n ** BigInt(Math.max(0, power) + places);
+  const denominator = ratio ? BigInt(fraction) : 10n ** BigInt(Math.max(0, -power));
+  const rounded = (numerator * 2n + denominator) / (2n * denominator);
+  const value = String(rounded).padStart(places + 1, '0');
+  const tail = places ? value.slice(-places).replace(/0+$/, '') : '';
+  return (rounded ? sign : '') + (places ? value.slice(0, -places) : value) + (tail ? '.' + tail : '');
+}
+
+async function simplifySelectedExpression(expression, config, options) {
+  const [math, {nerdamer}] = await Promise.all([core(), symbolicEngine()]);
+  const plan = expressionPlan(math, inputText(expression, 400), config, {
+    symbolic: true, freeSymbols: options?.freeSymbols ?? true, selectionArithmetic: true,
+  });
+  const {tree} = plan;
+  const literals = options ? exactLiterals(plan) : undefined;
   const divisors = new Set();
   let budget = 1200;
   const scalar = (op, left, right) => {
-    ensure(['+', '-', '*', '/', '^'].includes(op), 'unsupported');
+    ensure(['+', '-', '*', '/', '^', '!', 'mod'].includes(op), 'unsupported');
+    if (op === '!') return `(${left})!`;
+    if (op === 'mod') return `mod(${left},${right})`;
     const result = right === undefined ? `${op}(${left})` : `(${left})${op}(${right})`;
     ensure(--budget >= 0 && result.length <= 512, 'limit');
     if (op === '/' || op === '^' && /^-\(\d+(?:\.\d+)?\)$/.test(right)) divisors.add(op === '/' ? right : left);
@@ -677,14 +716,19 @@ async function simplifySelectedArray(expression, config) {
         : items.every(cell => !Array.isArray(cell))), 'matrix_dimensions');
       return items;
     }
-    if (!node.args) return node.toString();
+    if (!node.args) return literals?.get(node) ?? node.toString();
     const args = node.args.map(expand);
     const [left, right] = args;
     const [leftArray, rightArray] = args.map(Array.isArray);
     if (node.isFunctionNode) {
       ensure(!args.some(Array.isArray), 'domain');
-      return node.fn.name === 'logBase' ? 'log(' + args.slice().reverse().join(',') + ')'
-        : node.fn.name + '(' + args.join(',') + ')';
+      const name = node.fn.name;
+      if (name === 'logBase') return `log(${right},${left})`;
+      if (['nCr', 'nPr', 'combinations', 'permutations'].includes(name)) {
+        const combinations = ['nCr', 'combinations'].includes(name);
+        return `factorial(${left})/(factorial((${left})-(${right}))${combinations ? `*factorial(${right})` : ''})`;
+      }
+      return (name === 'ln' ? 'log' : name) + '(' + args.join(',') + ')';
     }
     const {op} = node;
     if (!leftArray && !rightArray) return scalar(op, left, right);
@@ -702,17 +746,33 @@ async function simplifySelectedArray(expression, config) {
   const expanded = expand(tree);
   const simplify = value => {
     try {
-      return nerdamer.simplify(value).toString();
-    } catch {
+      const result = nerdamer.simplify(value);
+      ensure(!/(?:^|[^\p{L}])(?:Inf(?:inity)?|NaN)(?=$|[^\p{L}])/u.test(result.toString()), 'domain');
+      return result;
+    } catch (error) {
+      if (error instanceof CalculationError) throw error;
+      if (/division by zero/i.test(error.message)) throw new CalculationError('domain');
       throw new CalculationError('unsupported');
     }
   };
-  const nonZero = [...new Set([...divisors].map(simplify))].filter(value => {
-    ensure(value !== '0', 'domain');
-    return !/^-?\d+(?:\/\d+)?$/.test(value);
-  });
+  const nonZero = [...new Set([...divisors].map(simplify).filter(value => {
+    ensure(value.toString() !== '0', 'domain');
+    return value.variables().length > 0;
+  }).map(value => value.toString()))];
   const value = map(expanded, simplify);
-  return {text: formatted(math, value), ...(nonZero.length ? {nonZero} : {})};
+  const format = result => {
+    if (options?.decimalPlaces === undefined) return result.toString();
+    const normalized = result.toString();
+    if (/^-?\d+$/.test(normalized)) return normalized;
+    const numeric = roundSelectedDecimal(normalized, options.decimalPlaces);
+    if (numeric !== null) return numeric;
+    if (result.variables().length > 0) return normalized;
+    return roundSelectedDecimal(result.evaluate().toString(), options.decimalPlaces) ?? normalized;
+  };
+  const text = formatted(math, map(value, format));
+  const latex = options?.latex && !Array.isArray(value)
+    ? text === value.toString() ? value.latex() : text : undefined;
+  return {text, ...(latex === undefined ? {} : {latex}), ...(nonZero.length ? {nonZero} : {})};
 }
 
 function namedFormula(expression) {
@@ -727,17 +787,25 @@ function namedFormula(expression) {
   return {label, expression: right.trim()};
 }
 
-export async function calculateSelectedFormula({expression: selection, config = {level: 'cas'}, cas = true, memory}) {
+export async function calculateSelectedFormula({expression: selection, config = {level: 'cas'}, cas = true, memory,
+  exact = false, decimalPlaces, latex = false}) {
   const {label, expression} = namedFormula(selection);
   const input = {expression};
   const allowSymbolic = cas && permitsModule(config, 'symbolic');
+  if (exact || decimalPlaces !== undefined) {
+    checkKey(config, 'evaluate');
+    if (cas) checkKey(config, 'simplify');
+    ensure(decimalPlaces === undefined || Number.isInteger(decimalPlaces) && decimalPlaces >= 0 && decimalPlaces <= 14, 'limit');
+    const result = await simplifySelectedExpression(expression, config, {freeSymbols: allowSymbolic, decimalPlaces, latex});
+    return label ? {...result, label, text: label + ' = ' + result.text} : result;
+  }
   const simplify = closedExpression => calculate({config, module: 'symbolic', operation: 'simplify', input, closedExpression});
   let result;
   try {
     result = await calculate({config, module: 'expression', operation: 'evaluate', input, memory, selectionArithmetic: true});
   } catch (error) {
     if (!allowSymbolic || error.code !== 'unassigned') throw error;
-    result = expression.includes('[') ? await simplifySelectedArray(expression, config) : await simplify(false);
+    result = expression.includes('[') ? await simplifySelectedExpression(expression, config) : await simplify(false);
   }
   if (!label) return result;
   if (allowSymbolic && Number.isFinite(result.numeric) && !Number.isSafeInteger(result.numeric)) {
