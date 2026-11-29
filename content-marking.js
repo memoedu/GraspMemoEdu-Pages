@@ -1,8 +1,8 @@
-import './annotation-comment.js?v=4e36da3de09f2fb8';
-import {clipText as tx} from './clipper.js?v=4e36da3de09f2fb8';
-import {currentModal} from './question-tools.js?v=4e36da3de09f2fb8';
-import {selectionActions} from './selection-actions.js?v=4e36da3de09f2fb8';
-import {editing, excluded, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=4e36da3de09f2fb8';
+import './annotation-comment.js?v=e0fe39edb51a55d6';
+import {clipText as tx} from './clipper.js?v=e0fe39edb51a55d6';
+import {currentModal} from './question-tools.js?v=e0fe39edb51a55d6';
+import {selectionActions} from './selection-actions.js?v=e0fe39edb51a55d6';
+import {editing, excluded, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=e0fe39edb51a55d6';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -244,7 +244,12 @@ export function installContentMarking({request, identity, scope, openCards, togg
         event.clientY >= rect.top && event.clientY <= rect.bottom)).map(({item}) => item);
   }
 
-  for (const kind of KINDS) actions.append(button(labels(kind), () => void apply(kind, selected())));
+  const shortcuts = {highlight: 'Control+H', card: 'Control+U', delete: 'Delete Backspace'};
+  for (const kind of KINDS) {
+    const control = button(labels(kind), () => void apply(kind, selected()));
+    control.setAttribute('aria-keyshortcuts', shortcuts[kind]);
+    actions.append(control);
+  }
   actions.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       document.getSelection()?.removeAllRanges();
