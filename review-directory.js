@@ -1,4 +1,4 @@
-import {t, getLanguage} from './i18n.js?v=e89b81b54da532a6';
+import {t, getLanguage} from './i18n.js?v=70608fa2e51ba528';
 
 export function paperNumber(number) {
   if (getLanguage() !== 'zh-CN') return t('paper.number', {number});
@@ -14,17 +14,17 @@ export function paperNumber(number) {
   return t('paper.number', {number: number < 10000 ? han(number) : number});
 }
 
-export function renderReviewDirectory(root, data, {courseSidebar, taskTree, start, personal}) {
+export function renderReviewDirectory(root, data, {courseSidebar, taskTree, start, personal, hidePapers}) {
   const element = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
   const layout = element('div', 'dashboardLayout'), body = element('div', 'dashboardTasks');
   const summary = {course: {id: 'reviews', title: t('paper.title'), progress: 0}};
   layout.append(courseSidebar(summary, {training: true, review: true, allMaterials: data.all_materials, href: '/reviews', questionCount: data.due_count,
     onProgress: () => body.scrollIntoView({block: 'start'})}), body);
   root.replaceChildren(layout);
-  return renderReviewSections(body, data, {taskTree, start, personal});
+  return renderReviewSections(body, data, {taskTree, start, personal, hidePapers});
 }
 
-function renderReviewSections(body, data, {taskTree, start, personal}) {
+function renderReviewSections(body, data, {taskTree, start, personal, hidePapers}) {
   const element = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
   function render(data, container) {
     const tasks = data.tasks.map(item => ({...item, entry: item, topic_id: item.id, type: 'Review',
@@ -42,7 +42,7 @@ function renderReviewSections(body, data, {taskTree, start, personal}) {
     const container = element('div', 'courseTree'); cards.append(container); render(tree, container);
   }
   if (!data.trees?.length) cards.append(element('p', 'portalEmpty', t('paper.none')));
-  if (data.all_materials || personal) return body;
+  if (data.all_materials || hidePapers) return body;
   const papers = element('section', 'incompleteTasks'); papers.dataset.reviewKind = 'paper';
   papers.append(element('h2', 'trainingSectionTitle', t('paper.papers')), element('p', 'inputHint beginnerOnly', t('paper.overlap')));
   body.append(papers);

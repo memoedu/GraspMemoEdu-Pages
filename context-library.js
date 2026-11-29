@@ -1,5 +1,5 @@
-import {ct, contextError} from './context-library-messages.js?v=e89b81b54da532a6';
-import {sourceAttributions} from './memory-chunk.js?v=e89b81b54da532a6';
+import {ct, contextError} from './context-library-messages.js?v=70608fa2e51ba528';
+import {sourceAttributions} from './memory-chunk.js?v=70608fa2e51ba528';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -172,7 +172,7 @@ export function createContextLibraryView(bridge) {
     root.replaceChildren();
     const view = node('section', 'contextLibrary');
     view.dataset.learningPage = '';
-    view.append(button(ct('返回阅读材料'), () => show(), 'textButton'));
+    view.append(button(ct('返回阅读材料'), () => bridge.returnToDirectory?.() || show(), 'textButton'));
     view.append(node('h1', 'lessonTitle', data.material.title));
     view.append(node('p', 'inputHint beginnerOnly', ct('点击带下划线的词查看释义；也可以选中文字后查词并保留疑惑。')));
     if (data.preview) view.append(node('p', 'inputHint', ct('管理员临时预览：阅读标记不写入正式学习记录。')));
@@ -218,6 +218,18 @@ export function createContextLibraryView(bridge) {
     if (sources) view.append(sources);
     records = node('section', 'readingSaved'); view.append(records); root.append(view); renderRecords();
   }
+  function directory(items, {open = item => show(item.topic_id, item.id), empty, title = ct('阅读材料')} = {}) {
+    const view = node('section', 'contextLibrary'); view.append(node('h1', 'lessonTitle', title));
+    if (!items.length) view.append(node('p', 'inputHint', empty || ct('当前课程还没有阅读材料。可以先从学习页进入课程。')));
+    const list = node('ul', 'readingMaterialList');
+    for (const item of items) {
+      const row = node('li'); row.append(button(item.title, () => open(item), 'textButton'));
+      row.append(node('p', 'inputHint', item.subject_title ? item.subject_title + ' · ' + item.topic_title : item.topic_title));
+      list.append(row);
+    }
+    view.append(list); root.replaceChildren(view);
+    return view;
+  }
   async function show(topicId = null, materialId = null) {
     stop(); destroyed = false; topic = topicId; const ticket = epoch;
     root.replaceChildren(node('p', 'inputHint', ct('正在读取阅读材料…')));
@@ -229,14 +241,7 @@ export function createContextLibraryView(bridge) {
       } else {
         const result = await call('context-library' + (topicId ? '?topic_id=' + encodeURIComponent(topicId) : ''));
         if (ticket !== epoch || destroyed) return;
-        const view = node('section', 'contextLibrary'); view.append(node('h1', 'lessonTitle', ct('阅读材料')));
-        if (!result.items.length) view.append(node('p', 'inputHint', ct('当前课程还没有阅读材料。可以先从学习页进入课程。')));
-        const list = node('ul', 'readingMaterialList');
-        for (const item of result.items) {
-          const row = node('li'); row.append(button(item.title, () => show(item.topic_id, item.id), 'textButton'));
-          row.append(node('p', 'inputHint', item.topic_title)); list.append(row);
-        }
-        view.append(list); root.replaceChildren(view);
+        directory(result.items);
       }
     } catch (error) {
       if (ticket === epoch && !destroyed) {
@@ -245,5 +250,5 @@ export function createContextLibraryView(bridge) {
       }
     }
   }
-  return {show, stop};
+  return {show, directory, stop};
 }

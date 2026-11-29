@@ -1,4 +1,4 @@
-import {freeStudySection, parsePlatformRoute} from './subjects.js?v=e89b81b54da532a6';
+import {freeStudyTab, parsePlatformRoute} from './subjects.js?v=70608fa2e51ba528';
 
 const siteRoot = new URL('./', import.meta.url);
 const freeStudy = {id: 'free-study', directory: 'pwa-free-study/', home: '#/free-study', installLabel: 'pwa.installFreeStudy'};
@@ -14,7 +14,7 @@ const topicPage = path => /^\/topic\/[^/]+(?:\/content)?$/.test(path);
 const reviewPage = path => /^\/review\/[^/]+\/[^/]+$/.test(path);
 
 function sectionFor({subjectId, path, params}) {
-  if (freeStudySection({subjectId, path})) return freeStudy;
+  if (freeStudyTab({subjectId, path, params})) return freeStudy;
   if (subjectId === 'math' && (coursePage(path) ||
       (params.get('course') && (topicPage(path) || reviewPage(path))))) return mathCourses;
   return site;
@@ -41,11 +41,12 @@ export function restorableHash(app, hash) {
   const route = parsePlatformRoute(hash);
   const {subjectId, path, params} = route;
   if (!routeInPwaScope(app, route)) return false;
-  if (!subjectId) return Boolean(freeStudySection(route)) || /^\/(?:settings|progress|help|qa(?:\/[^/]+)?|admin\/(?:pauses|students))?$/.test(path);
+  if (!subjectId) return Boolean(freeStudyTab(route)) || /^\/(?:settings|progress|help|qa(?:\/[^/]+)?|admin\/(?:pauses|students))?$/.test(path);
   // A review without an existing session can start new work on open.
   if (reviewPage(path)) return !path.endsWith('/atomic') && Boolean(params.get('session'));
   if (/^\/banks(?:\/[^/]+){0,2}$/.test(path)) return params.get('review') !== '1' && params.get('card') !== '1';
-  return coursePage(path) || topicPage(path) || /^\/(?:reading|guide|reviews)$/.test(path);
+  return coursePage(path) || topicPage(path) || /^\/(?:reading|guide|reviews)$/.test(path)
+    || freeStudyTab(route) === 'reviews' && /^\/reviews\/[^/]+$/.test(path);
 }
 
 export function observeScopeDeparture(app, reset) {
