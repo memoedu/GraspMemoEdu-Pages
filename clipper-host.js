@@ -1,5 +1,5 @@
-import {getLanguage} from './i18n.js?v=e0fe39edb51a55d6';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=e0fe39edb51a55d6';
+import {getLanguage} from './i18n.js?v=014141e44f70ee1f';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=014141e44f70ee1f';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
