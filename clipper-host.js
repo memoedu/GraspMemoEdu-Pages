@@ -1,5 +1,5 @@
-import {getLanguage} from './i18n.js?v=33c6964c5b3b6cc4';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=33c6964c5b3b6cc4';
+import {getLanguage} from './i18n.js?v=e89b81b54da532a6';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=e89b81b54da532a6';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
@@ -7,6 +7,12 @@ const frameUrl=new URL('index.html',base);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
+function loadRules(request) {
+  return rules ||= request('clipper/rules').catch(error => { rules = null; throw error; });
+}
+export function warmFloating(request, preferences) {
+  return Promise.all([preferences(), loadRules(request)]);
+}
 function stopAudio(){activeAudio?.pause();if(activeAudio?.src)URL.revokeObjectURL(activeAudio.src);activeAudio=null;}
 async function archive(owner){const {localArchive}=await import(new URL('storage.js',base));return localArchive(owner);}
 async function play(owner,key,enabled=true){
@@ -50,29 +56,43 @@ export async function clipperPng(input){
 }
 
 async function collect(source){
-  const {encoded}=await import(new URL('storage.js',base));
-  const images=await Promise.all((source.assets||[]).map(async img=>{
-    const blob = await clipperPng(img);
-    const digest=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());
-    return {data:await encoded(blob),role:'question',hash:[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('')};
-  }));
+  async function image(data, bytes) {
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return {data, role: 'question', hash: [...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('')};
+  }
+  let images = [];
+  if (source.tutorImages?.length) {
+    // The tutor-context endpoint already validated these PNGs and encoded them for transport.
+    images = await Promise.all(source.tutorImages.map(data =>
+      image(data, Uint8Array.from(atob(data), char => char.charCodeAt(0)))));
+  } else if (source.assets?.length) {
+    const {encoded} = await import(new URL('storage.js',base));
+    images = await Promise.all(source.assets.map(async asset => {
+      const blob = await clipperPng(asset);
+      const [data, bytes] = await Promise.all([encoded(blob), blob.arrayBuffer()]);
+      return image(data, bytes);
+    }));
+  }
   const resolve=value=>(value||'').replace(/\(clipper-image:(\d+)\)/g,(all,id)=>images[id]?'(asset:'+images[id].hash+')':all);
   return {images,source:{title:source.title,route:source.route,text:resolve(source.text),prefix:resolve(source.prefix),suffix:resolve(source.suffix),isImage:source.isImage,tutor:source.tutor}};
 }
 export async function mountFloating(session,{request,identity,preferences,language}){
   const owner=identity(), epoch=session.kind==='read'?++latestPlayback:latestPlayback;
   const live=()=>!!owner&&identity()===owner&&!session.closed;
-  const ruleRequest=rules||=request('clipper/rules').catch(e=>{rules=null;throw e;});
-  const [prefs,defaults,material]=await Promise.all([preferences(),ruleRequest,collect(session.source)]);
   if(!live())return;
+  let prefs, defaults, material, source, prepareFirstQuestion;
+  const startup = Promise.all([warmFloating(request, preferences), collect(session.source)])
+    .then(([[settings, rules], captured]) => {
+      prefs = settings; defaults = rules; material = captured; source = material.source;
+      prepareFirstQuestion = Boolean(source.tutor);
+    });
   const doc=session.panel.ownerDocument, frame=doc.createElement('iframe');
   frame.title=tx('零碎知识简藏操作页','Knowledge Clipper workspace');
   frame.className='clipperFeatureFrame';frame.allow='clipboard-read; clipboard-write; autoplay';frame.src=frameUrl;
   const layout=doc.createElement('div');
   layout.className='clipperFrameLayout';
   layout.append(frame);
-  let channel,savedId=null,source=material.source,tutor;
-  let prepareFirstQuestion=Boolean(source.tutor);
+  let channel,savedId=null,tutor,frameLoad=0;
   const tutorPoints=()=>tutor??=mountTutorPoints(layout,{archive:()=>archive(owner),request,live,language,
     timeout:prefs.values.contentTimeoutSeconds*1000+5000});
   session.pause=()=>{if(audioOwner===owner)stopAudio();};
@@ -105,8 +125,10 @@ export async function mountFloating(session,{request,identity,preferences,langua
     }
     return response;
   };
-  frame.addEventListener('load',()=>{
-    if(!live())return;
+  frame.addEventListener('load',async()=>{
+    const loading=++frameLoad;
+    try { await startup; } catch { return; }
+    if(!live()||loading!==frameLoad)return;
     channel?.close();const pair=new MessageChannel();const port=pair.port1;channel=port;
     port.onmessage=async({data})=>{
       if(!live()||!data||typeof data.id!=='number')return;
@@ -120,4 +142,5 @@ export async function mountFloating(session,{request,identity,preferences,langua
       frameUrl.origin,[pair.port2]);
   });
   session.panel.append(layout);
+  await startup;
 }

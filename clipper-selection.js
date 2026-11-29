@@ -1,5 +1,5 @@
-import {sourceMathLatex} from './math-presentation.js?v=33c6964c5b3b6cc4';
-import {learningSelectionBlock} from './content-report.js?v=33c6964c5b3b6cc4';
+import {sourceMathLatex} from './math-presentation.js?v=e89b81b54da532a6';
+import {learningSelectionBlock} from './content-report.js?v=e89b81b54da532a6';
 
 export const formulaSelector='[data-math-source],[data-tex],.katex-display,.katex,math,mjx-container,.mjpage';
 export const readingSourceSelector = '[data-reading-source]';
@@ -62,7 +62,7 @@ function formulaFragment(formula, range) {
 }
 
 // Assign each emitted character to its original DOM range. Occurrences with identical text retain distinct offsets.
-export function captureSelection(range,root){
+export function captureSelection(range,root,{includeContext=true}={}){
   const a=asElement(range.startContainer), b=asElement(range.endContainer), common=asElement(range.commonAncestorContainer);
   if(!a||!b||!common||!root.contains(common))return null;
   let container=a.closest(paragraph);
@@ -80,6 +80,7 @@ export function captureSelection(range,root){
     return point.compareBoundaryPoints(Range.END_TO_START,range)<=0?-1:1;
   }
   function visit(n,verbatim=false) {
+    if(!includeContext&&!range.intersectsNode(n))return;
     if(n.nodeType===Node.TEXT_NODE){
       const text=n.data;
       const start=n===range.startContainer?range.startOffset:0, end=n===range.endContainer?range.endOffset:text.length;
@@ -164,7 +165,7 @@ export function captureSelection(range,root){
   if(first<0)return null;
   const join=parts=>parts.map(p=>p.s).join('');
   // Code fences wrap the selected code itself, without including unselected code as the target.
-  const before=join(chunks.filter(x=>x.zone<0)), after=join(chunks.filter(x=>x.zone>0));
+  const before=includeContext?join(chunks.filter(x=>x.zone<0)):'', after=includeContext?join(chunks.filter(x=>x.zone>0)):'';
   const middle=join(chunks.filter(p=>p.zone===0));
   const text=middle.trim();
   if(!text)return null;
