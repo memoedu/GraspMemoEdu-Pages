@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=0bbed1cb25be8974';
-import {formulaAt, formulaSelector} from './clipper-selection.js?v=0bbed1cb25be8974';
-import {drawLineMarquee, marqueeHitsLine, measureLineBands} from './content-lines.js?v=0bbed1cb25be8974';
+import {t} from './i18n.js?v=91753bbd39b06029';
+import {formulaAt, formulaSelector} from './clipper-selection.js?v=91753bbd39b06029';
+import {drawLineMarquee, marqueeHitsLine, measureLineBands} from './content-lines.js?v=91753bbd39b06029';
 
 const readingSurface = '.courseContent,.answerContent,[data-help-block]';
 const ignored = '[hidden],[inert],[aria-hidden="true"],[data-content-actions],[role="toolbar"],.sourceCodeLanguage,script,style,template,button,input,textarea,select,dialog,[contenteditable="true"]';

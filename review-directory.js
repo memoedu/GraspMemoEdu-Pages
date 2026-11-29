@@ -1,4 +1,4 @@
-import {t, getLanguage} from './i18n.js?v=0bbed1cb25be8974';
+import {t, getLanguage} from './i18n.js?v=91753bbd39b06029';
 
 export function paperNumber(number) {
   if (getLanguage() !== 'zh-CN') return t('paper.number', {number});
@@ -14,21 +14,21 @@ export function paperNumber(number) {
   return t('paper.number', {number: number < 10000 ? han(number) : number});
 }
 
-export function renderReviewDirectory(root, data, {courseSidebar, taskTree, start, href}) {
+export function renderReviewDirectory(root, data, {courseSidebar, taskTree, start, personal}) {
   const element = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
   const layout = element('div', 'dashboardLayout'), body = element('div', 'dashboardTasks');
   const summary = {course: {id: 'reviews', title: t('paper.title'), progress: 0}};
   layout.append(courseSidebar(summary, {training: true, review: true, allMaterials: data.all_materials, href: '/reviews', questionCount: data.due_count,
     onProgress: () => body.scrollIntoView({block: 'start'})}), body);
   root.replaceChildren(layout);
-  return renderReviewSections(body, data, {taskTree, start});
+  return renderReviewSections(body, data, {taskTree, start, personal});
 }
 
-export function renderReviewSections(body, data, {taskTree, start}) {
+function renderReviewSections(body, data, {taskTree, start, personal}) {
   const element = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
   function render(data, container) {
     const tasks = data.tasks.map(item => ({...item, entry: item, topic_id: item.id, type: 'Review',
-      title: item.kind === 'paper' ? paperNumber(item.paper_number || 1) : item.title,
+      title: item.kind === 'paper' ? paperNumber(item.paper_number || 1) : item.title || t('freeStudy.personalCard'),
       question_count: item.count, time_limit_minutes: item.time_limit_minutes || item.timing?.limit_minutes,
       started: item.active || item.can_resume, dependency_ready: !item.paused && item.can_resume !== false,
       progress: item.count && item.done ? item.done / item.count * 100 : 0}));
@@ -37,12 +37,12 @@ export function renderReviewSections(body, data, {taskTree, start}) {
   }
   // Source kind locates content and its grader; every single review is a card.
   const cards = element('section', 'incompleteTasks'); cards.dataset.reviewKind = 'atomic';
-  cards.append(element('h2', 'trainingSectionTitle', t('paper.atomicCards'))); body.append(cards);
+  cards.append(element('h2', 'trainingSectionTitle', t(personal ? 'paper.singles' : 'paper.atomicCards'))); body.append(cards);
   for (const tree of data.trees || []) {
     const container = element('div', 'courseTree'); cards.append(container); render(tree, container);
   }
   if (!data.trees?.length) cards.append(element('p', 'portalEmpty', t('paper.none')));
-  if (data.all_materials) return body;
+  if (data.all_materials || personal) return body;
   const papers = element('section', 'incompleteTasks'); papers.dataset.reviewKind = 'paper';
   papers.append(element('h2', 'trainingSectionTitle', t('paper.papers')), element('p', 'inputHint beginnerOnly', t('paper.overlap')));
   body.append(papers);

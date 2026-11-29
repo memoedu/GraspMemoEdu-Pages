@@ -217,7 +217,6 @@ body { padding-top: 50px; }
 .freeStudySubject h2 { scroll-margin-top: 84px; }
 .freeStudyLinks { display: grid; gap: 8px; padding-inline-start: 20px; margin: 0 0 18px; overflow-wrap: anywhere; }
 .freeStudyLinks a { color: var(--ma-navy); }
-.freeStudyReviews { margin-top: 20px; }
 .freeStudyMarket select { display: block; width: 100%; min-height: 36px; font: inherit; }
 .freeStudyMarket fieldset { min-width: 0; max-height: 35dvh; overflow: auto; border: 1px solid var(--ma-border); margin: 14px 0 0; }
 .freeStudyMarket .freeStudyOption { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 7px 0; font-weight: 400; overflow-wrap: anywhere; }
