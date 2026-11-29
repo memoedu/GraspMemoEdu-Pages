@@ -1,12 +1,12 @@
-import {inheritVoiceContext} from './voice-context.js?v=ccf1086ea32b9f3b';
+import {inheritVoiceContext} from './voice-context.js?v=33c6964c5b3b6cc4';
 import {assignableVariable, basedLogKey, constants, expressionCompletions, expressionExtensions, keypad, levels, memoryRegisters,
   normalizeVariableName, permitsBasedLog, permitsConstant, permitsCustomFunctions, permitsExtension, permitsKey, permitsModule,
-  scientificCategories} from './calculator-policy.js?v=ccf1086ea32b9f3b';
-import {calculateImmediate} from './calculator-engine.js?v=ccf1086ea32b9f3b';
-import {toolInputs} from './calculator-inputs.js?v=ccf1086ea32b9f3b';
-import {setInputCompletions} from './autocomplete.js?v=ccf1086ea32b9f3b';
-import {nativeFunctionCompletions} from './formula-catalog.js?v=ccf1086ea32b9f3b';
-import {answerTarget, answerConversionChange} from './answer-conversion.js?v=ccf1086ea32b9f3b';
+  scientificCategories} from './calculator-policy.js?v=33c6964c5b3b6cc4';
+import {calculateImmediate} from './calculator-engine.js?v=33c6964c5b3b6cc4';
+import {toolInputs} from './calculator-inputs.js?v=33c6964c5b3b6cc4';
+import {setInputCompletions} from './autocomplete.js?v=33c6964c5b3b6cc4';
+import {nativeFunctionCompletions} from './formula-catalog.js?v=33c6964c5b3b6cc4';
+import {answerTarget, answerConversionChange} from './answer-conversion.js?v=33c6964c5b3b6cc4';
 
 let active = null;
 const create = (tag, className = '', text) => {
@@ -253,7 +253,7 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
     working = false;
   }
   function startWorker() {
-    return worker ||= new Worker(new URL('./calculator-worker.js?v=ccf1086ea32b9f3b', import.meta.url), {type: 'module'});
+    return worker ||= new Worker(new URL('./calculator-worker.js?v=33c6964c5b3b6cc4', import.meta.url), {type: 'module'});
   }
   function warmOnInput(event, sourceModule) {
     if (warming || event.target.matches('.calculatorStorageName')) return;

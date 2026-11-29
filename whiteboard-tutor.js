@@ -1,6 +1,6 @@
-import {drawLineMarquee, listenContentMarquee, marqueeHitsLine} from './content-lines.js?v=ccf1086ea32b9f3b';
-import {captureSelection, formulaAt} from './clipper-selection.js?v=ccf1086ea32b9f3b';
-import {clipperPng} from './clipper-host.js?v=ccf1086ea32b9f3b';
+import {drawLineMarquee, listenContentMarquee, marqueeHitsLine} from './content-lines.js?v=33c6964c5b3b6cc4';
+import {captureSelection, formulaAt} from './clipper-selection.js?v=33c6964c5b3b6cc4';
+import {clipperPng} from './clipper-host.js?v=33c6964c5b3b6cc4';
 
 const preference = 'graspmemoedu:whiteboard-tutor';
 export function whiteboardTutorMode() {

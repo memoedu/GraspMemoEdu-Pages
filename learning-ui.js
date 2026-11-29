@@ -1,17 +1,17 @@
-import {t, learningTitle} from './i18n.js?v=ccf1086ea32b9f3b';
-import {attachFormulaEditing} from './formula-input.js?v=ccf1086ea32b9f3b';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=ccf1086ea32b9f3b';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=ccf1086ea32b9f3b';
-import {enhanceTopicContent} from './topic-content.js?v=ccf1086ea32b9f3b';
-import {prepareMathContent} from './math-presentation.js?v=ccf1086ea32b9f3b';
-import {sourceAttributions} from './memory-chunk.js?v=ccf1086ea32b9f3b';
-import {mountPassageBlanks} from './composite-input.js?v=ccf1086ea32b9f3b';
-import {placeContentActions} from './content-report.js?v=ccf1086ea32b9f3b';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=ccf1086ea32b9f3b';
-import {setQuestionTools} from './question-tools.js?v=ccf1086ea32b9f3b';
-import {enableVoiceAnswer} from './voice-input.js?v=ccf1086ea32b9f3b';
-import {mountAnswerConversion} from './answer-conversion.js?v=ccf1086ea32b9f3b';
-import {fromWhiteboard} from './whiteboard-answer.js?v=ccf1086ea32b9f3b';
+import {t, learningTitle} from './i18n.js?v=33c6964c5b3b6cc4';
+import {attachFormulaEditing} from './formula-input.js?v=33c6964c5b3b6cc4';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=33c6964c5b3b6cc4';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=33c6964c5b3b6cc4';
+import {enhanceTopicContent} from './topic-content.js?v=33c6964c5b3b6cc4';
+import {prepareMathContent} from './math-presentation.js?v=33c6964c5b3b6cc4';
+import {sourceAttributions} from './memory-chunk.js?v=33c6964c5b3b6cc4';
+import {mountPassageBlanks} from './composite-input.js?v=33c6964c5b3b6cc4';
+import {placeContentActions} from './content-report.js?v=33c6964c5b3b6cc4';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=33c6964c5b3b6cc4';
+import {setQuestionTools} from './question-tools.js?v=33c6964c5b3b6cc4';
+import {enableVoiceAnswer} from './voice-input.js?v=33c6964c5b3b6cc4';
+import {mountAnswerConversion} from './answer-conversion.js?v=33c6964c5b3b6cc4';
+import {fromWhiteboard} from './whiteboard-answer.js?v=33c6964c5b3b6cc4';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
