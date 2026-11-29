@@ -1,9 +1,9 @@
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=33c6964c5b3b6cc4';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=33c6964c5b3b6cc4';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=33c6964c5b3b6cc4';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=33c6964c5b3b6cc4';
-import {whiteboardDocument} from './whiteboard-editor.js?v=33c6964c5b3b6cc4';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, whiteboardTutorMode} from './whiteboard-tutor.js?v=33c6964c5b3b6cc4';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=e89b81b54da532a6';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=e89b81b54da532a6';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=e89b81b54da532a6';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=e89b81b54da532a6';
+import {whiteboardDocument} from './whiteboard-editor.js?v=e89b81b54da532a6';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=e89b81b54da532a6';
 
 const boards = new WeakMap();
 const work = new Map();
@@ -549,7 +549,9 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     submit.textContent = tutoring ? tutorSelection ? local('确定', 'Confirm') : local('解惑', 'Explain this') : local('提交', 'Submit');
     submit.classList.toggle('whiteboardTutor', tutoring);
     submit.toggleAttribute('aria-busy', Boolean(tutorRequest));
-    submit.disabled = busy || Boolean(tutorRequest) || !ready || (!tutoring && (!state.options.submit || !state.options.editable));
+    const canSelectContent = tutoring && (!state.options.tutor.question || whiteboardTutorMode() === 'selection');
+    submit.disabled = busy || Boolean(tutorRequest) || (!ready && !canSelectContent) ||
+      (!tutoring && (!state.options.submit || !state.options.editable));
     folder.disabled = busy || !ready;
     dismiss.disabled = busy;
     if (ready && !busy) void port.send('lock', !state.options.editable || !!tutorSelection || !!tutorRequest).catch(() => {});
@@ -572,14 +574,16 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
 
   async function primaryAction() {
     if (!state.options.tutor) return submitBoard();
-    if (!ready || busy || tutorRequest || !state.options.isCurrent()) return;
+    if (busy || tutorRequest || !state.options.isCurrent()) return;
     const current = state.options;
     if (!tutorAvailable()) {
       status.textContent = local('请登录后使用零碎知识简藏解惑。', 'Sign in to use Knowledge Clipper.');
       return;
     }
     const root = () => workspace.firstElementChild;
-    const mode = tutorSelection || whiteboardTutorMode() === 'selection' ? 'selection' : 'direct';
+    const mode = tutorSelection || !current.tutor.question || whiteboardTutorMode() === 'selection' ? 'selection' : 'direct';
+    if (!ready && mode === 'direct') return;
+    warmWhiteboardTutoring();
     const hint = count => {
       status.textContent = count ? local(`已选 ${count} 处，点击「确定」解惑。按 Esc 取消。`, `${count} selected. Confirm to ask or press Esc to cancel.`)
         : local('点击整块或拖动框选正文、题面、答案或白板。按 Esc 取消。', 'Click a block or drag over content or the board. Press Esc to cancel.');
@@ -644,6 +648,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
         }
       }
     }
+    if (tutorSelection || tutorRequest) return;
     status.textContent = imageMissing ? local('已恢复笔迹，原归档的 PNG 文件已缺失。', 'Work restored. The original PNG is missing.')
       : root || !state.options.submit ? '' : local('选择本机归档目录后即可保存白板。', 'Choose a local archive folder to save whiteboards.');
   }
@@ -712,17 +717,20 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
 
   status.textContent = loading;
   refresh();
-  const restored = loadSaved().catch(() => { status.textContent = ioError(); });
+  const restored = loadSaved().catch(() => { if (!tutorSelection && !tutorRequest) status.textContent = ioError(); });
   void Promise.all([port.ready, restored]).then(() => {
     if (closed) return;
     ready = true;
     frame.inert = false;
     refresh();
-    if (!state.options.submit && shown && document.activeElement === launcher) expression.focus({preventScroll: true});
+    if (!state.options.submit && shown && !tutorSelection && !tutorRequest &&
+        document.activeElement === launcher) expression.focus({preventScroll: true});
   }).catch(() => {
     if (closed) return;
     loadFailed = true;
-    status.textContent = local('白板载入失败，收起后重试。', 'Could not load the whiteboard. Close and reopen it to retry.');
+    if (!tutorSelection && !tutorRequest) {
+      status.textContent = local('白板载入失败，收起后重试。', 'Could not load the whiteboard. Close and reopen it to retry.');
+    }
   });
   return state;
 }

@@ -1,5 +1,5 @@
-import {clipText as tx, openClipperPopup} from './clipper.js?v=33c6964c5b3b6cc4';
-import {mountFloating, replayRecording} from './clipper-host.js?v=33c6964c5b3b6cc4';
+import {clipText as tx, openClipperPopup} from './clipper.js?v=e89b81b54da532a6';
+import {mountFloating, replayRecording, warmFloating} from './clipper-host.js?v=e89b81b54da532a6';
 
 const title = () => tx('零碎知识简藏', 'Knowledge Clipper');
 const toolName = {
@@ -183,5 +183,5 @@ export function createClipperWorkspace({request,identity,preferences,language}) 
   }
 
   window.addEventListener('pagehide', close);
-  return {open,close,replay:()=>replayRecording(identity())};
+  return {open,close,replay:()=>replayRecording(identity()),warm:()=>warmFloating(request,preferences)};
 }

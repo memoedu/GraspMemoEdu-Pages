@@ -1,9 +1,9 @@
-import {getLanguage} from './i18n.js?v=33c6964c5b3b6cc4';
-import {learningSelectionBlock} from './content-report.js?v=33c6964c5b3b6cc4';
-import {captureSelection, formulaAt, formulaSelector, readingSourceSelector} from './clipper-selection.js?v=33c6964c5b3b6cc4';
-import {createClipperLines} from './clipper-lines.js?v=33c6964c5b3b6cc4';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=33c6964c5b3b6cc4';
-import {clipperAcquisition} from './clipper-acquisition.js?v=33c6964c5b3b6cc4';
+import {getLanguage} from './i18n.js?v=e89b81b54da532a6';
+import {learningSelectionBlock} from './content-report.js?v=e89b81b54da532a6';
+import {captureSelection, formulaAt, formulaSelector, readingSourceSelector} from './clipper-selection.js?v=e89b81b54da532a6';
+import {createClipperLines} from './clipper-lines.js?v=e89b81b54da532a6';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=e89b81b54da532a6';
+import {clipperAcquisition} from './clipper-acquisition.js?v=e89b81b54da532a6';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -212,7 +212,7 @@ export function installClipper({request, identity}) {
   }
 
   function preload() {
-    return import('./clipper-workspace.js?v=33c6964c5b3b6cc4').then(module => {
+    return import('./clipper-workspace.js?v=e89b81b54da532a6').then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
     });
@@ -353,5 +353,6 @@ export function installClipper({request, identity}) {
   window.addEventListener('clipper-settings-changed',invalidate);
   try {const channel=new BroadcastChannel('clipper-settings');channel.onmessage=invalidate;window.addEventListener('pagehide',()=>channel.close(),{once:true});}catch{}
   refresh();
-  return {extension, refresh, openAsk: source => openSource('ask', {route: clipRoute(), title: document.title, ...source})};
+  return {extension, refresh, warmAsk: () => preload().then(workspace => workspace.warm()),
+    openAsk: source => openSource('ask', {route: clipRoute(), title: document.title, ...source})};
 }

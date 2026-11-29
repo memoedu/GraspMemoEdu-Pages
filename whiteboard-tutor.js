@@ -1,6 +1,6 @@
-import {drawLineMarquee, listenContentMarquee, marqueeHitsLine} from './content-lines.js?v=33c6964c5b3b6cc4';
-import {captureSelection, formulaAt} from './clipper-selection.js?v=33c6964c5b3b6cc4';
-import {clipperPng} from './clipper-host.js?v=33c6964c5b3b6cc4';
+import {drawLineMarquee, listenContentMarquee, marqueeHitsLine} from './content-lines.js?v=e89b81b54da532a6';
+import {captureSelection, formulaAt} from './clipper-selection.js?v=e89b81b54da532a6';
+import {clipperPng} from './clipper-host.js?v=e89b81b54da532a6';
 
 const preference = 'graspmemoedu:whiteboard-tutor';
 export function whiteboardTutorMode() {
@@ -14,14 +14,21 @@ export function setWhiteboardTutorMode(mode) {
 let host;
 export function configureWhiteboardTutor(options) { host = options; }
 export function tutorAvailable() { return Boolean(host?.identity()); }
+export function warmWhiteboardTutoring() { void host?.warm().catch(() => {}); }
 
 const contentSelector = '.courseContent, [data-help-block], .answerContent, .submittedAnswer > :not(summary), .feedbackReason, [data-tutor-content]';
 const excluded = 'button,input,select,textarea,[data-content-actions],[role="toolbar"],[hidden],[inert],[aria-hidden="true"]';
 const visible = element => element.getClientRects().length && !element.closest('[hidden],[inert]') &&
   !element.closest('details:not([open])') && getComputedStyle(element).visibility === 'visible';
 function blocksOn(root, question) {
-  const elements = [...root.querySelectorAll(contentSelector)].filter(visible);
-  return elements.filter(element => !elements.some(parent => parent !== element && parent.contains(element)))
+  const elements = new Set([...root.querySelectorAll(contentSelector)].filter(visible));
+  return [...elements].filter(element => {
+    for (let parent = element.parentElement?.closest(contentSelector); parent && root.contains(parent);
+      parent = parent.parentElement?.closest(contentSelector)) {
+      if (elements.has(parent)) return false;
+    }
+    return true;
+  })
     .map(element => {
       let kind = element.dataset.tutorContent;
       if (!kind) {
@@ -38,24 +45,31 @@ function blocksOn(root, question) {
 function whole(element) {
   const range = document.createRange();
   range.selectNodeContents(element);
-  return captureSelection(range, element);
+  return captureSelection(range, element, {includeContext: false});
 }
 
 function partial(element, box) {
   const range = document.createRange(), runs = [];
+  function textRuns(node, start, end) {
+    range.setStart(node, start);
+    range.setEnd(node, end);
+    const rects = [...range.getClientRects()].filter(rect => rect.width > 0 && rect.height > 0);
+    const first = rects[0];
+    if (!first || !rects.some(rect => marqueeHitsLine(box, rect))) return;
+    // Keep runs already covered by the box and split only where it crosses a line or a word.
+    let middle = start + Math.floor((end - start) / 2);
+    if (node.data.charCodeAt(middle) >= 0xdc00 && node.data.charCodeAt(middle) <= 0xdfff) middle++;
+    if (end - start === 1 || middle >= end ||
+        (rects.length === 1 && box.left <= first.left && box.right >= first.right)) {
+      runs.push({range: range.cloneRange(), rect: first});
+      return;
+    }
+    textRuns(node, start, middle);
+    textRuns(node, middle, end);
+  }
   function visit(node) {
     if (node.nodeType === Node.TEXT_NODE) {
-      if (!node.data.trim()) return;
-      range.selectNodeContents(node);
-      if (!Array.from(range.getClientRects()).some(rect => marqueeHitsLine(box, rect))) return;
-      let offset = 0;
-      for (const char of node.data) {
-        const start = offset;
-        offset += char.length;
-        range.setStart(node, start); range.setEnd(node, offset);
-        const rect = range.getBoundingClientRect();
-        if (marqueeHitsLine(box, rect)) runs.push({range: range.cloneRange(), rect});
-      }
+      if (node.data.trim()) textRuns(node, 0, node.length);
       return;
     }
     if (node.nodeType !== Node.ELEMENT_NODE || node.matches(excluded) || !visible(node)) return;
@@ -108,7 +122,7 @@ export function selectTutorContent({scope, root, surface, overlay, geometry, que
   const {signal} = controller;
   let blocks = [];
   const selected = new Map();
-  let regions = [], allBoard = false, box;
+  let regions = [], allBoard = false, box, paintFrame, lastCount;
   const layer = document.createElement('div'), marquee = document.createElement('div');
   layer.className = 'tutorSelectionLayer';
   marquee.className = 'feedbackMarquee';
@@ -143,7 +157,7 @@ export function selectTutorContent({scope, root, surface, overlay, geometry, que
   wholeBoard.type = 'button';
   wholeBoard.className = 'secondaryButton tutorWholeBoard';
   wholeBoard.textContent = local('整张白板', 'Whole whiteboard');
-  surface.parentElement.before(wholeBoard);
+  overlay.parentElement.before(wholeBoard);
   const regionsLayer = document.createElement('div');
   regionsLayer.className = 'tutorBoardRegions';
   overlay.append(regionsLayer);
@@ -168,11 +182,21 @@ export function selectTutorContent({scope, root, surface, overlay, geometry, que
         return region;
       }));
     }
-    change(selected.size + (allBoard ? 1 : regions.length));
+    const count = selected.size + (allBoard ? 1 : regions.length);
+    if (count !== lastCount) { lastCount = count; change(count); }
+  }
+  function repaint() {
+    if (paintFrame) return;
+    paintFrame = requestAnimationFrame(() => { paintFrame = undefined; paint(); });
   }
   const toggleBoard = () => { allBoard = !allBoard; regions = []; paint(); };
   wholeBoard.addEventListener('click', toggleBoard, {signal});
-  const blockAt = target => blocks.find(({element}) => element.contains(target))?.element;
+  function blockAt(target) {
+    for (let element = target.closest('.tutorSelectable'); element && scope.contains(element);
+      element = element.parentElement?.closest('.tutorSelectable')) {
+      if (focusable.has(element)) return element;
+    }
+  }
   listenContentMarquee(document, {
     signal, captureEvents: true, capture: () => scope,
     accepts(event) {
@@ -195,7 +219,7 @@ export function selectTutorContent({scope, root, surface, overlay, geometry, que
         }
       } else {
         for (const {element} of blocks) {
-          if (!visible(element) || !marqueeHitsLine(box, element.getBoundingClientRect())) continue;
+          if (!marqueeHitsLine(box, element.getBoundingClientRect())) continue;
           const ranges = partial(element, box);
           if (ranges.length) selected.set(element, ranges);
         }
@@ -226,23 +250,25 @@ export function selectTutorContent({scope, root, surface, overlay, geometry, que
     else selected.set(element, true);
     paint();
   }, {signal});
-  const observer = new ResizeObserver(paint);
+  const observer = new ResizeObserver(repaint);
   observer.observe(surface);
   scope.addEventListener('toggle', event => {
     if (event.target instanceof HTMLDetailsElement) { refreshBlocks(); paint(); }
   }, {signal, capture: true});
   paint();
   return {
-    repaint: paint,
+    repaint,
     value() {
       return {blocks: blocks.filter(({element}) => visible(element) && selected.has(element)).map(({element, kind}) => {
         const picked = selected.get(element);
-        return {kind, ...merge(picked === true ? [whole(element)] : picked.map(range => captureSelection(range, element)))};
+        return {kind, ...merge(picked === true ? [whole(element)] :
+          picked.map(range => captureSelection(range, element, {includeContext: false})))};
       }), board: allBoard || regions.length > 0, regions: allBoard ? [] : regions};
     },
     dispose() {
       controller.abort();
       observer.disconnect();
+      cancelAnimationFrame(paintFrame);
       delete document.body.dataset.tutorSelecting;
       scope.classList.remove('tutorSelecting');
       CSS.highlights?.delete('tutor-content');
@@ -270,18 +296,20 @@ export async function openWhiteboardTutoring({mode, root, question, correct, sub
   if (mode === 'direct' && submitted && !blocks.some(block => block.kind === 'submitted')) {
     blocks.push({kind: 'submitted', text: submitted, assets: []});
   }
-  const board = selection?.board || mode === 'direct' ? await snapshot() : null;
+  const [encodedBlocks, board] = await Promise.all([
+    Promise.all(blocks.map(async ({kind, text, assets}) => ({
+      kind, text, images: await Promise.all(assets.map(async image => base64(await clipperPng(image)))),
+    }))),
+    selection?.board || mode === 'direct' ? snapshot().then(board => base64(board.png)) : null,
+  ]);
   signal.throwIfAborted();
   const prepared = await host.request('clipper/tutor-context', {method: 'POST', signal, body: {
     mode, language, correct: mode === 'direct' ? correct : undefined,
-    blocks: await Promise.all(blocks.map(async ({kind, text, assets}) => ({
-      kind, text, images: await Promise.all(assets.map(async image => base64(await clipperPng(image)))),
-    }))),
-    board: board ? await base64(board.png) : undefined,
+    blocks: encodedBlocks,
+    board: board || undefined,
     regions: selection?.regions || [],
   }});
   signal.throwIfAborted();
   if (account !== host.identity()) return;
-  const assets = prepared.images.map(data => new Blob([Uint8Array.from(atob(data), char => char.charCodeAt(0))], {type: 'image/png'}));
-  await host.open({text: prepared.text, assets, tutor: true});
+  await host.open({text: prepared.text, tutorImages: prepared.images, tutor: true});
 }
