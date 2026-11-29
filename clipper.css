@@ -106,6 +106,54 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 .clipperPanels { flex: 1; overflow: auto; min-height: 0; }
 .clipperPanel.clipperSharedPanel { padding: 0; max-width: none; height: calc(100% - 2.4rem); min-height: 220px; }
 .clipperFeatureFrame { display: block; width: 100%; height: 100%; border: 0; }
+.clipperSharedPanel { container-type: inline-size; }
+.clipperFrameLayout { height: 100%; }
+.clipperTutorLayout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 31%); }
+.clipperTutorLayout > iframe { min-width: 0; min-height: 0; }
+.clipperTutorPoints {
+  min-height: 0;
+  overflow: auto;
+  padding: .85rem .85rem 0;
+  border-inline-start: 1px solid var(--clipper-line);
+  overflow-wrap: anywhere;
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.clipperTutorPoints h2 { margin: 0 0 .5rem; font-size: 1rem; }
+.clipperTutorPoints ul { margin: 0; padding: 0; list-style: none; }
+.clipperTutorPoints > ul > li + li { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--clipper-line); }
+.clipperTutorPoints ul ul { margin: .25rem 0 .4rem .53rem; padding-inline-start: .6rem; border-inline-start: 1px solid var(--clipper-line); }
+.clipperTutorPoints label { align-items: flex-start; gap: .45rem; padding: .42rem .25rem; }
+.clipperTutorPoints label > span { min-width: 0; }
+.clipperTutorPoints .mathDisplay { max-width: 100%; overflow: auto; }
+.clipperTutorPoints label:has(input:enabled) { cursor: pointer; }
+.clipperTutorPoints input { flex: none; margin: .27rem 0 0; accent-color: var(--clipper-accent); }
+.clipperTutorPoints label:has(input:active), .clipperTutorPoints label:has(input:focus-visible) { background: var(--clipper-tint); }
+.clipperTutorPoints :is(input, button):focus-visible { outline: 2px solid var(--clipper-accent); outline-offset: 2px; }
+.clipperTutorPoints button:active:not(:disabled) { transform: translateY(1px); }
+.clipperTutorPoints button:disabled { opacity: .55; cursor: not-allowed; }
+.clipperTutorPoints .clipperTutorChunk { font-weight: 650; }
+.clipperTutorSummary { margin: 0 0 .25rem 1.5rem; }
+.clipperTutorSaved { display: block; margin: -.2rem 0 .25rem 1.5rem; color: var(--clipper-accent); font-size: .8rem; }
+.clipperTutorActions {
+  position: sticky;
+  bottom: 0;
+  padding: .5rem 0;
+  background: var(--clipper-surface);
+}
+.clipperTutorActions button { min-height: 44px; }
+.clipperTutorPoints [hidden], .clipperTutorStatus:empty { display: none; }
+.clipperTutorStatus { margin: .35rem 0 0; }
+.clipperTutorStatus[data-state=error] { color: var(--danger, #992c2c); }
+.clipperTutorStatus[data-state=success] { color: var(--clipper-accent); }
+@media (hover: hover) {
+  .clipperTutorPoints label:has(input:enabled):hover { background: var(--clipper-tint); }
+}
+@container (max-width: 650px) {
+  .clipperTutorLayout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(12rem, 1fr) minmax(6rem, 35%); }
+  .clipperTutorPoints { border-inline-start: 0; border-top: 1px solid var(--clipper-line); }
+  .clipperTutorPoints label { min-height: 44px; }
+}
 .clipperSettings { max-width: 50rem; }
 .clipperSetting { display: grid; grid-template-columns: minmax(10rem,1fr) minmax(0,1.3fr); align-items: start; gap: .8rem; margin: .5rem 0; }
 .clipperSetting input[type=checkbox] { justify-self: start; }

@@ -1,4 +1,5 @@
-import {getLanguage} from './i18n.js?v=ccf1086ea32b9f3b';
+import {getLanguage} from './i18n.js?v=33c6964c5b3b6cc4';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=33c6964c5b3b6cc4';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
@@ -56,7 +57,7 @@ async function collect(source){
     return {data:await encoded(blob),role:'question',hash:[...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('')};
   }));
   const resolve=value=>(value||'').replace(/\(clipper-image:(\d+)\)/g,(all,id)=>images[id]?'(asset:'+images[id].hash+')':all);
-  return {images,source:{title:source.title,route:source.route,text:resolve(source.text),prefix:resolve(source.prefix),suffix:resolve(source.suffix),isImage:source.isImage}};
+  return {images,source:{title:source.title,route:source.route,text:resolve(source.text),prefix:resolve(source.prefix),suffix:resolve(source.suffix),isImage:source.isImage,tutor:source.tutor}};
 }
 export async function mountFloating(session,{request,identity,preferences,language}){
   const owner=identity(), epoch=session.kind==='read'?++latestPlayback:latestPlayback;
@@ -67,15 +68,25 @@ export async function mountFloating(session,{request,identity,preferences,langua
   const doc=session.panel.ownerDocument, frame=doc.createElement('iframe');
   frame.title=tx('零碎知识简藏操作页','Knowledge Clipper workspace');
   frame.className='clipperFeatureFrame';frame.allow='clipboard-read; clipboard-write; autoplay';frame.src=frameUrl;
-  let channel,savedId=null,source=material.source;
+  const layout=doc.createElement('div');
+  layout.className='clipperFrameLayout';
+  layout.append(frame);
+  let channel,savedId=null,source=material.source,tutor;
+  let prepareFirstQuestion=Boolean(source.tutor);
+  const tutorPoints=()=>tutor??=mountTutorPoints(layout,{archive:()=>archive(owner),request,live,language,
+    timeout:prefs.values.contentTimeoutSeconds*1000+5000});
   session.pause=()=>{if(audioOwner===owner)stopAudio();};
-  session.dispose=()=>{session.pause();channel?.close();};
+  session.dispose=()=>{session.pause();channel?.close();tutor?.dispose();};
   const operation=async(name,data)=>{
     if(!live())throw new Error(tx('账号已切换。','Your account changed.'));
     if(name==='play')return epoch<latestPlayback?false:play(owner,data.key,data.play);
     if(name==='settings'){window.location.hash='#/settings/knowledge-clipper';return true;}
     if(name==='checkpoint'){savedId=data;return true;}
-    if(name==='resume'){savedId=data.id;source=data.source;frame.src=frameUrl;return true;}
+    if(name==='resume'){
+      savedId=data.id;source=data.source;prepareFirstQuestion=false;
+      if(tutor||source.tutor)void tutorPoints().restore(savedId,source);
+      frame.src=frameUrl;return true;
+    }
     if(name==='save'){
       const origin={text:source.text.slice(0,18000),context:(data.context||'').slice(0,18000),title:source.title,route:source.route};
       const {context,...item}=data;
@@ -85,7 +96,14 @@ export async function mountFloating(session,{request,identity,preferences,langua
     if(name==='reference')return request('clipper/reference',{method:'POST',body:{url:data},timeout:14000});
     if(!['model','ocr','speech'].includes(name))throw new Error('Unsupported clipper operation');
     const seconds=name==='ocr'?prefs.values.mineruTimeoutSeconds:prefs.values.contentTimeoutSeconds;
-    return request('clipper/workflow',{method:'POST',body:{operation:name,input:data},timeout:seconds*1000+5000});
+    const response=request('clipper/workflow',{method:'POST',body:{operation:name,input:data},timeout:seconds*1000+5000});
+    // The shared editor automatically sends the first turn of a new Ask session.
+    if(name==='model'&&prepareFirstQuestion&&savedId){
+      prepareFirstQuestion=false;
+      const firstId=savedId,firstSource=source;
+      queueMicrotask(()=>{if(live()&&savedId===firstId)tutorPoints().start(firstId,firstSource,material.images);});
+    }
+    return response;
   };
   frame.addEventListener('load',()=>{
     if(!live())return;
@@ -97,9 +115,9 @@ export async function mountFloating(session,{request,identity,preferences,langua
     };
     frame.contentWindow.postMessage({kind:'knowledge-clipper:open',owner,language:language(),images:savedId?[]:material.images,
       options:{action:session.kind,source,values:session.source.originalExcerpt?{...prefs.values,quickExcerpt:true}:prefs.values,
-        model:session.source.tutor && material.images.length ? prefs.imageModel : prefs.model,
+        model:source.tutor && !savedId && material.images.length ? prefs.imageModel : prefs.model,
         imageModel:prefs.imageModel,defaults:defaults.rules,overrides:prefs.rules,savedId}},
       frameUrl.origin,[pair.port2]);
   });
-  session.panel.append(frame);
+  session.panel.append(layout);
 }

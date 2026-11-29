@@ -1,4 +1,4 @@
-import { getLanguage, t } from './i18n.js?v=ccf1086ea32b9f3b';
+import { getLanguage, t } from './i18n.js?v=33c6964c5b3b6cc4';
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -201,7 +201,7 @@ export function applySubjectTheme(subject, { home = false } = {}) {
 }
 
 export function subjectLogo(subject) {
-  if (!subject) return new URL('./favicon.svg?v=ccf1086ea32b9f3b', import.meta.url).href;
+  if (!subject) return new URL('./favicon.svg?v=33c6964c5b3b6cc4', import.meta.url).href;
   const color = subjectPalette(subject.id)[subjectMarks[subject.id] ? '--link-color' : '--ma-navy'];
   const mark = subjectMarks[subject.id]
     ? '<g stroke="' + color + '" color="' + color + '" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + subjectMarks[subject.id] + '</g>'
