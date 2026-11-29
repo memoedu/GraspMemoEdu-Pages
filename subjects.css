@@ -9,6 +9,53 @@
   --platform-serif: Georgia, "Times New Roman", "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, serif;
 }
 body.platformTheme { background: var(--platform-paper); }
+
+/* Independent study uses the standard component geometry with its own paper and ink. */
+html:has(body.freeStudyTheme) {
+  --free-study-paper: #f7f3e8;
+  background-color: var(--free-study-paper);
+}
+body.freeStudyTheme {
+  --free-study-card: #fffdf6;
+  --free-study-rule: #d8cfb5;
+  --free-study-green: #315a47;
+  --free-study-deep: #223f34;
+  --free-study-tint: #e9eddd;
+  --free-study-gold: #927531;
+  --ma-navy: var(--free-study-deep);
+  --ma-blue: var(--free-study-green);
+  --link-color: var(--free-study-green);
+  --link-hover: var(--free-study-deep);
+  --button-hover: var(--free-study-deep);
+  --button-active: var(--free-study-deep);
+  --primary-text: var(--free-study-card);
+  --subject-accent: var(--free-study-green);
+  --soft-blue: var(--free-study-tint);
+  --ma-border: var(--free-study-rule);
+  background-color: var(--free-study-paper);
+}
+.freeStudyTheme .topRibbon {
+  background: linear-gradient(90deg, var(--free-study-card), var(--free-study-tint));
+  border-bottom-color: var(--free-study-rule);
+  box-shadow: inset 0 2px var(--free-study-gold);
+}
+.freeStudyTheme .mainNavigation a { color: var(--free-study-deep); }
+.freeStudyTheme .mainNavigation a.active {
+  background-color: var(--free-study-tint);
+  border-bottom-color: var(--free-study-green);
+}
+.freeStudyTheme :is(.courseChoice, .courseOverview, .portalTask, .step, .guidePage, .contextLibrary) {
+  background-color: var(--free-study-card);
+  border-color: var(--free-study-rule);
+  box-shadow: inset 2px 0 var(--free-study-rule);
+}
+.freeStudyTheme :is(.catalogPanel, .readingMaterialList, .clipperLibraryItem) {
+  border-color: var(--free-study-rule);
+}
+.freeStudyTheme .catalogCourse[aria-pressed="true"] {
+  border-color: var(--free-study-green);
+  background-color: var(--free-study-tint);
+}
 .subjectHome { font-family: var(--platform-serif); }
 .platformTheme .topRibbon { background: #fdfbf7; border-bottom-color: var(--platform-rule); }
 .platformTheme .topBarContainer { gap: 0; }

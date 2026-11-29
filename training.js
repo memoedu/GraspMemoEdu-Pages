@@ -1,27 +1,27 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=e89b81b54da532a6';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=e89b81b54da532a6';
-import {answerReady, answerEmpty} from './question-input.js?v=e89b81b54da532a6';
-import {createLearningCache} from './learning-cache.js?v=e89b81b54da532a6';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=e89b81b54da532a6';
-import {helpableContent} from './content-report.js?v=e89b81b54da532a6';
-import {ratingChoices, selfAssessmentChoices} from './self-assessment.js?v=e89b81b54da532a6';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=e89b81b54da532a6';
-import {prerequisiteStudy} from './memory-chunk.js?v=e89b81b54da532a6';
-import {mountFieldReferences} from './topic-content.js?v=e89b81b54da532a6';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=e89b81b54da532a6';
-import {learningHint} from './beginner-hints.js?v=e89b81b54da532a6';
+import {t, translateMessage, getLanguage} from './i18n.js?v=70608fa2e51ba528';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=70608fa2e51ba528';
+import {answerReady, answerEmpty} from './question-input.js?v=70608fa2e51ba528';
+import {createLearningCache} from './learning-cache.js?v=70608fa2e51ba528';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=70608fa2e51ba528';
+import {helpableContent} from './content-report.js?v=70608fa2e51ba528';
+import {ratingChoices, selfAssessmentChoices} from './self-assessment.js?v=70608fa2e51ba528';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=70608fa2e51ba528';
+import {prerequisiteStudy} from './memory-chunk.js?v=70608fa2e51ba528';
+import {mountFieldReferences} from './topic-content.js?v=70608fa2e51ba528';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=70608fa2e51ba528';
+import {learningHint} from './beginner-hints.js?v=70608fa2e51ba528';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=e89b81b54da532a6';
-import {setQuestionTools} from './question-tools.js?v=e89b81b54da532a6';
-import {voiceAnswerPending} from './voice-input.js?v=e89b81b54da532a6';
-import {questionWhiteboard} from './whiteboard-answer.js?v=e89b81b54da532a6';
-import {checkpointWhiteboard} from './whiteboard.js?v=e89b81b54da532a6';
-import {rubberDuck} from './rubber-duck.js?v=e89b81b54da532a6';
+import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=70608fa2e51ba528';
+import {setQuestionTools} from './question-tools.js?v=70608fa2e51ba528';
+import {voiceAnswerPending} from './voice-input.js?v=70608fa2e51ba528';
+import {questionWhiteboard} from './whiteboard-answer.js?v=70608fa2e51ba528';
+import {checkpointWhiteboard} from './whiteboard.js?v=70608fa2e51ba528';
+import {rubberDuck} from './rubber-duck.js?v=70608fa2e51ba528';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -182,7 +182,7 @@ export function createTrainingView(bridge) {
     if (retry) box.append(button(t('training.retry'), 'secondaryButton', retry));
     container.append(box);
   }
-  async function open(path, params) {
+  async function open(path, params, workspace = null) {
     cacheAccess = getAccess();
     fieldFocus = params.has('field') ? {field: params.get('field'), anchor: params.get('anchor'),
       question: params.get('question'), attempt: params.get('attempt'), version: params.get('version')} : null;
@@ -196,19 +196,21 @@ export function createTrainingView(bridge) {
     root.replaceChildren(node('p', '', t('training.loading')));
     const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
     if (parts.length === 1) {
-      const data = await request('training/catalog'); if (e !== epoch) return;
-      const bankCard = (bank, rootId = null) => {
+      const data = workspace ? {banks: workspace.entries} : await request('training/catalog'); if (e !== epoch) return;
+      const bankCard = (bank, rootId = bank.root_id || null) => {
         const card = node('article', 'courseChoice');
         card.dataset.bankId = bank.id;
         card.dataset.dependencyReady = String(bank.dependency_ready !== false);
-        card.append(node('h2', '', bank.title), node('p', 'courseDescription', bank.description),
-          link(t('training.train'), catalogPath('banks', bank.id, rootId), 'primaryButton courseLearn'));
+        card.append(node('h2', '', bank.title), node('p', 'courseDescription', bank.description || bank.subject_title || ''));
+        const target = catalogPath('banks', bank.id, rootId);
+        card.append(link(t('training.train'), workspace ? workspace.href(bank.subject_id, target) : target,
+          'primaryButton courseLearn'));
         return card;
       };
       const {heading, grid} = catalogView({title: t('training.banks'), entries: data.banks,
         renderEntry: bankCard, expanded: expandedCatalog, keyPrefix: 'select:bank'});
       root.replaceChildren(heading, grid); grid.before(bridge.taskVisibilityOptions(root));
-      if (!data.banks.length) grid.append(node('p', 'portalEmpty', t('training.empty')));
+      if (!data.banks.length) grid.append(node('p', 'portalEmpty', t(workspace ? 'freeStudy.selectContent' : 'training.empty')));
     } else if (parts.length === 2) {
       const bank = await readBank(parts[1], selectedRoot); if (e !== epoch) return;
       const renderBank = bank => {

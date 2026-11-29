@@ -1,4 +1,4 @@
-import { getLanguage, t } from './i18n.js?v=e89b81b54da532a6';
+import { getLanguage, t } from './i18n.js?v=70608fa2e51ba528';
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -94,10 +94,30 @@ export function subjectHref(subjectId, path = '/courses') {
 
 export function freeStudySection({subjectId, path} = {}) {
   if (subjectId) return null;
-  if (path === '/free-study') return 'courses';
-  if (path === '/free-study/reading') return 'reading';
+  if (path === '/free-study' || path === '/free-study/courses') return 'courses';
+  const section = path?.match(/^\/free-study\/(banks|reading|guide)$/)?.[1];
+  if (section) return section;
   if (path === '/free-study/cards' || /^\/free-study\/reviews(?:\/[^/]+)?$/.test(path)) return 'reviews';
   return null;
+}
+
+export function freeStudyTab(route = {}) {
+  const tab = route.params?.get('workspace');
+  if (route.subjectId && ['courses', 'banks', 'reviews', 'reading', 'guide'].includes(tab)) return tab;
+  if (route.path?.startsWith('/qa') && tab === 'qa') return 'qa';
+  return freeStudySection(route);
+}
+
+export function freeStudyHref(section) {
+  if (section === 'qa') return '#/qa?workspace=qa';
+  return section === 'courses' ? '#/free-study' : `#/free-study/${section}`;
+}
+
+export function withFreeStudyTab(hash, tab) {
+  const [path, search] = hash.split('?');
+  const params = new URLSearchParams(search);
+  params.set('workspace', tab);
+  return path + '?' + params;
 }
 
 export function parsePlatformRoute(hash = '#/') {
@@ -201,7 +221,7 @@ export function applySubjectTheme(subject, { home = false } = {}) {
 }
 
 export function subjectLogo(subject) {
-  if (!subject) return new URL('./favicon.svg?v=e89b81b54da532a6', import.meta.url).href;
+  if (!subject) return new URL('./favicon.svg?v=70608fa2e51ba528', import.meta.url).href;
   const color = subjectPalette(subject.id)[subjectMarks[subject.id] ? '--link-color' : '--ma-navy'];
   const mark = subjectMarks[subject.id]
     ? '<g stroke="' + color + '" color="' + color + '" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + subjectMarks[subject.id] + '</g>'

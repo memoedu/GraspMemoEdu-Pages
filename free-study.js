@@ -1,198 +1,104 @@
-import {t, translateMessage} from './i18n.js?v=e89b81b54da532a6';
-import {subjectHref, subjectLabel} from './subjects.js?v=e89b81b54da532a6';
-import {catalogPath, workspaceLayout} from './catalog-workspace.js?v=e89b81b54da532a6';
+import {t} from './i18n.js?v=70608fa2e51ba528';
+import {subjectLabel} from './subjects.js?v=70608fa2e51ba528';
+import {catalogPath} from './catalog-workspace.js?v=70608fa2e51ba528';
+import {createReviewTaskStarter} from './review-papers.js?v=70608fa2e51ba528';
 
-const encode = encodeURIComponent;
+const same = (left, right) => left.kind === right.kind && left.id === right.id &&
+  (left.root_id || null) === (right.root_id || null) && (left.topic_id || null) === (right.topic_id || null);
 
-export function createFreeStudyView({root, request, scopedRequest, savedCourseRoot, taskTree, node, control, link, loading}) {
-  let dispose = () => {};
+export function createFreeStudyView({request, scopedRequest, getSubjects, sourceHref, taskTree, node}) {
+  const read = async section => (await request('free-study/selection?section=' + section)).selection;
+  const scoped = (path, subject) => scopedRequest(path, undefined, subject);
 
-  async function reviewLinks(subjects) {
-    const selection = (await request('free-study')).subjects.filter(entry => entry.show_reviews);
-    const enabled = subjects.filter(subject => selection.some(entry => entry.subject_id === subject.id));
-    if (!enabled.length) return null;
-    const section = node('section', 'incompleteTasks');
-    section.append(node('h2', 'trainingSectionTitle', t('freeStudy.subjectReviews')));
-    const results = await Promise.allSettled(enabled.map(subject => scopedRequest('free-study/course-reviews', undefined, subject.id)));
-    for (const [index, subject] of enabled.entries()) {
-      const group = node('section', 'courseTree');
-      const href = path => subjectHref(subject.id, path.replace(/^#/, ''));
-      group.append(link(subjectLabel(subject), href('/reviews'), 'secondaryButton'));
-      const result = results[index];
-      if (result.status === 'rejected') {
-        group.append(node('p', 'fieldError', translateMessage(result.reason.message)));
-      } else if (result.value.tasks.length) {
-        const list = node('div', 'courseTree');
-        const target = task => href(task.start_href + (task.start_href.includes('?') ? '&' : '?') + 'course=' + encode(task.course_id));
-        taskTree(list, {...result.value, course: {id: `free-study:${subject.id}`}}, {review: true, target});
-        group.append(node('h3', 'trainingSectionTitle', t('freeStudy.courseReviews')), list);
-      }
-      section.append(group);
+  async function collections(section, subject) {
+    const requested = [
+      ...(['courses', 'reviews'].includes(section) ? [['course', 'catalog', 'courses', item => item.available]] : []),
+      ...(['banks', 'reviews'].includes(section) ? [['bank', 'training/catalog', 'banks', () => true]] : []),
+      ...(section === 'reading' ? [['reading', 'context-library', 'items', () => true]] : []),
+    ];
+    if (section === 'guide') {
+      const entry = getSubjects().find(item => item.id === subject);
+      return [{kind: 'guide', items: [{id: subject, title: subjectLabel(entry)}]}];
     }
-    return section;
+    return Promise.all(requested.map(async ([kind, path, key, visible]) =>
+      ({kind, items: (await scoped(path, subject))[key].filter(visible)})));
   }
 
-  async function open({subjects, isCurrent}) {
-    let selection = (await request('free-study')).subjects;
-    if (!isCurrent()) return;
-
-    const title = node('h1', 'portalPageTitle', t('freeStudy.title'));
-    const market = control(t('freeStudy.market'), 'secondaryButton', () => edit());
-    market.setAttribute('aria-haspopup', 'dialog');
-    const header = node('header', 'freeStudyHeader');
-    header.append(title, market);
-    const sidebar = node('nav', 'freeStudySidebar');
-    sidebar.setAttribute('aria-label', t('freeStudy.selectedSubjects'));
-    const {layout, tasks} = workspaceLayout(sidebar);
-    layout.classList.add('freeStudyLayout');
-
-    const dialog = node('dialog', 'identityDialog freeStudyMarket');
-    dialog.setAttribute('aria-labelledby', 'freeStudyMarketTitle');
-    const dialogTitle = node('h2', '', t('freeStudy.market'));
-    dialogTitle.id = 'freeStudyMarketTitle';
-    const dialogHeader = node('div', 'dialogHeading');
-    const close = control(t('freeStudy.close'), 'textButton', () => dialog.close());
-    dialogHeader.append(dialogTitle, close);
-    const chooser = node('select');
-    chooser.id = 'freeStudySubject';
-    const field = node('label', '', t('freeStudy.subject'));
-    field.htmlFor = chooser.id;
-    for (const subject of subjects) {
-      const option = node('option', '', subjectLabel(subject));
-      option.value = subject.id;
-      chooser.append(option);
-    }
-    const editor = node('div');
-    dialog.append(dialogHeader, field, chooser, editor);
-    const current = id => selection.find(entry => entry.subject_id === id);
-
-    let editGeneration = 0;
-    dispose = () => {
-      ++editGeneration;
-      if (dialog.open) dialog.close();
+  async function picker(section, subject) {
+    const [data, selection] = await Promise.all([collections(section, subject), read(section)]);
+    let selected = selection[subject] || [];
+    return {
+      collections: data,
+      selected: entry => selected.some(current => same(current, entry)),
+      async toggle(entry) {
+        const result = await request('free-study/selection', {method: 'POST', body: {
+          section, subject_id: subject, entry, selected: !selected.some(current => same(current, entry)),
+        }});
+        selected = result.entries;
+      },
     };
-
-    function render() {
-      tasks.replaceChildren();
-      sidebar.replaceChildren();
-      sidebar.hidden = !selection.length;
-      layout.classList.toggle('freeStudyEmpty', !selection.length);
-      if (!selection.length) {
-        tasks.append(node('p', 'portalEmpty', t('freeStudy.empty')));
-        return;
-      }
-      for (const subject of subjects) {
-        const entry = current(subject.id);
-        if (!entry) continue;
-        const section = node('section', 'freeStudySubject');
-        const id = `freeStudy-${subject.id}`;
-        const heading = node('h2', '', subjectLabel(subject));
-        heading.id = id;
-        section.setAttribute('aria-labelledby', id);
-        const bar = node('header', 'freeStudyHeader');
-        bar.append(heading, control(t('freeStudy.edit'), 'textButton', () => edit(subject.id)));
-        section.append(bar);
-        sidebar.append(control(subjectLabel(subject), 'textButton', () => {
-          heading.tabIndex = -1;
-          heading.focus({preventScroll: true});
-          heading.scrollIntoView({block: 'start'});
-        }));
-        if (entry.course) {
-          const coursePath = catalogPath('courses', entry.course.id, savedCourseRoot(entry.course.id, subject.id));
-          section.append(collection(t('freeStudy.currentCourse'), [link(entry.course.title, subjectHref(subject.id, coursePath))]));
-        }
-        if (entry.banks.length) section.append(collection(t('training.banks'), entry.banks.map(bank =>
-          link(bank.title, subjectHref(subject.id, catalogPath('banks', bank.id))))));
-        if (!entry.course && !entry.banks.length) section.append(node('p', 'inputHint', t('freeStudy.noContent')));
-        tasks.append(section);
-      }
-    }
-
-    function collection(title, links) {
-      const section = node('div');
-      const list = node('ul', 'freeStudyLinks');
-      for (const anchor of links) {
-        const item = node('li'); item.append(anchor); list.append(item);
-      }
-      section.append(node('h3', 'trainingSectionTitle', title), list);
-      return section;
-    }
-
-    function checkbox(label, checked) {
-      const row = node('label', 'freeStudyOption'), input = node('input');
-      input.type = 'checkbox'; input.checked = checked;
-      row.append(input, node('span', '', label));
-      return {row, input};
-    }
-
-    async function loadEditor() {
-      const subjectId = chooser.value, generation = ++editGeneration;
-      const active = () => isCurrent() && dialog.open && generation === editGeneration;
-      editor.replaceChildren(loading());
-      try {
-        const data = await scopedRequest('free-study/banks', undefined, subjectId);
-        if (!active()) return;
-        const entry = current(subjectId);
-        const selected = new Set(entry?.banks.map(bank => bank.id));
-        const banks = node('fieldset', 'freeStudyOptions');
-        banks.append(node('legend', '', t('training.banks')));
-        const inputs = new Map();
-        for (const bank of data.banks) {
-          const {row, input} = checkbox(bank.title, selected.has(bank.id));
-          banks.append(row); inputs.set(bank.id, input);
-        }
-        if (!inputs.size) banks.append(node('p', 'inputHint', t('freeStudy.noBanks')));
-        const reviews = checkbox(t('freeStudy.showReviews'), Boolean(entry?.show_reviews));
-        const actions = node('div', 'dialogActions');
-        const status = node('p', 'fieldError');
-        status.setAttribute('role', 'alert');
-        const save = control(t(entry ? 'freeStudy.save' : 'freeStudy.add'), 'primaryButton', () => submit(true));
-        const remove = control(t('freeStudy.remove'), 'textButton', () => submit(false));
-        if (entry) actions.append(remove);
-        actions.append(save);
-        editor.replaceChildren(node('p', 'inputHint', t('freeStudy.courseFollows')), banks, reviews.row, status, actions);
-
-        async function submit(enabled) {
-          if (save.disabled) return;
-          const bankIds = [...inputs].filter(([, input]) => input.checked).map(([id]) => id);
-          chooser.disabled = close.disabled = banks.disabled = reviews.input.disabled = save.disabled = remove.disabled = true;
-          status.textContent = '';
-          let saved = false;
-          try {
-            const result = await request('free-study', {method: 'POST', body: {
-              subject_id: subjectId, enabled, bank_ids: enabled ? bankIds : [], show_reviews: enabled && reviews.input.checked,
-            }});
-            if (!isCurrent()) return;
-            selection = result.subjects;
-            saved = true;
-            if (active()) dialog.close();
-            render();
-          } catch (error) {
-            if (active()) status.textContent = translateMessage(error.message);
-          } finally {
-            chooser.disabled = close.disabled = banks.disabled = reviews.input.disabled = save.disabled = remove.disabled = false;
-            if (saved) market.focus();
-          }
-        }
-      } catch (error) {
-        if (active()) editor.replaceChildren(node('p', 'fieldError', translateMessage(error.message)),
-          control(t('freeStudy.retry'), 'secondaryButton', () => void loadEditor()));
-      }
-    }
-
-    function edit(subjectId = subjects.find(subject => !current(subject.id))?.id || subjects[0]?.id) {
-      if (!subjectId || chooser.disabled) return;
-      chooser.value = subjectId;
-      dialog.showModal();
-      void loadEditor();
-    }
-
-    chooser.addEventListener('change', () => void loadEditor());
-    dialog.addEventListener('cancel', event => { if (close.disabled) event.preventDefault(); });
-    market.disabled = !subjects.length;
-    root.replaceChildren(header, layout, dialog);
-    render();
   }
 
-  return {open, reviewLinks, stop: () => { dispose(); dispose = () => {}; }};
+  async function entries(section) {
+    const selection = await read(section);
+    const sections = await Promise.all(getSubjects().filter(subject => selection[subject.id]?.length).map(async subject => {
+      const catalog = await collections(section, subject.id);
+      return selection[subject.id].flatMap(entry => {
+        const item = catalog.find(group => group.kind === entry.kind)?.items.find(item =>
+          item.id === entry.id && (!entry.topic_id || item.topic_id === entry.topic_id));
+        if (!item) return [];
+        const root = entry.root_id && item.outline?.find(unit => unit.id === entry.root_id);
+        if (entry.root_id && !root) return [];
+        const parents = new Map(item.outline?.map(unit => [unit.id, unit.parent_id]));
+        const outline = root ? item.outline.filter(unit => {
+          if (unit.id === root.id) return false;
+          let parent = unit.parent_id;
+          while (parent && parent !== root.id) parent = parents.get(parent);
+          return parent === root.id;
+        }).map(unit => ({...unit, parent_id: unit.parent_id === root.id ? null : unit.parent_id})) : item.outline;
+        return [{...item, ...(root ? {title: root.title, description: '', root_id: root.id, outline} : {}),
+          subject_id: subject.id, subject_title: subjectLabel(subject)}];
+      });
+    }));
+    return sections.flat();
+  }
+
+  function reviewContext(isCurrent) {
+    const starters = new Map();
+    function starter(subject) {
+      if (!starters.has(subject)) starters.set(subject, createReviewTaskStarter({
+        request: (path, options) => scopedRequest(path + '?selected=1', options, subject),
+        href: path => sourceHref(subject, path, 'reviews'), isCurrent,
+      }));
+      return starters.get(subject);
+    }
+    return {
+      async load() {
+        const selection = await read('reviews');
+        const sources = getSubjects().filter(subject => selection[subject.id]?.length);
+        return Promise.all(sources.map(async subject => {
+          const [inbox, course] = await Promise.all([
+            scoped('review-papers/inbox?selected=1', subject.id),
+            scoped('free-study/course-reviews?selected=true', subject.id),
+          ]);
+          return {subject: subject.id, title: subjectLabel(subject), inbox, course};
+        }));
+      },
+      start: task => starter(task.subject_id)(task),
+      courseTasks(target, result) {
+        if (!result.course.tasks.length) return;
+        const list = node('div', 'courseTree');
+        const url = task => {
+          const [path, query] = task.start_href.replace(/^#/, '').split('?');
+          const params = new URLSearchParams(query);
+          params.set('course', task.course_id);
+          return sourceHref(result.subject, path + '?' + params, 'reviews');
+        };
+        taskTree(list, {...result.course, course: {id: 'review:' + result.subject}}, {review: true, target: url});
+        target.append(node('h3', 'trainingSectionTitle', t('freeStudy.courseReviews')), list);
+      },
+    };
+  }
+
+  return {entries, picker, reviewContext};
 }
