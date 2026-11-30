@@ -1,22 +1,22 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=6de1d253f5d74607';
-import {attachFormulaEditing} from './formula-input.js?v=6de1d253f5d74607';
-import {setQuestionTools} from './question-tools.js?v=6de1d253f5d74607';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=6de1d253f5d74607';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=6de1d253f5d74607';
-import {mountAnswerConversion} from './answer-conversion.js?v=6de1d253f5d74607';
-import {selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=6de1d253f5d74607';
-import {reportableContent} from './content-report.js?v=6de1d253f5d74607';
-import {createLearningCache} from './learning-cache.js?v=6de1d253f5d74607';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=6de1d253f5d74607';
-import {enhanceSourceContent} from './topic-content.js?v=6de1d253f5d74607';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=6de1d253f5d74607';
-import {topicProgress, topicHistory, readingFields, readingSectionHeading} from './learning-ui.js?v=6de1d253f5d74607';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=6de1d253f5d74607';
-import {trainingAudio} from './training-audio.js?v=6de1d253f5d74607';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=6de1d253f5d74607';
-import {learningHint} from './beginner-hints.js?v=6de1d253f5d74607';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=6de1d253f5d74607';
-import {checkpointWhiteboard} from './whiteboard.js?v=6de1d253f5d74607';
+import {t, translateMessage, getLanguage} from './i18n.js?v=311c38d2caef8c19';
+import {attachFormulaEditing} from './formula-input.js?v=311c38d2caef8c19';
+import {setQuestionTools} from './question-tools.js?v=311c38d2caef8c19';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=311c38d2caef8c19';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=311c38d2caef8c19';
+import {mountAnswerConversion} from './answer-conversion.js?v=311c38d2caef8c19';
+import {selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=311c38d2caef8c19';
+import {reportableContent} from './content-report.js?v=311c38d2caef8c19';
+import {createLearningCache} from './learning-cache.js?v=311c38d2caef8c19';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=311c38d2caef8c19';
+import {enhanceSourceContent} from './topic-content.js?v=311c38d2caef8c19';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=311c38d2caef8c19';
+import {topicProgress, topicHistory, readerStepTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=311c38d2caef8c19';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=311c38d2caef8c19';
+import {trainingAudio} from './training-audio.js?v=311c38d2caef8c19';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=311c38d2caef8c19';
+import {learningHint} from './beginner-hints.js?v=311c38d2caef8c19';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=311c38d2caef8c19';
+import {checkpointWhiteboard} from './whiteboard.js?v=311c38d2caef8c19';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -358,7 +358,7 @@ export function createAtomicView(bridge) {
       introduction: section => {
         const previous = state.unified_history?.find(item => item.introduction_id === section.id);
         const current = section.id === (state.introduction_id || state.learning_sections?.[0]?.id);
-        const row = button(section.title.replace(/^Introduction(?=\s*[:：]|$)/i, t('Introduction')),
+        const row = button(readerStepTitle({...section, kind: 'introduction'}),
           () => { selected = current ? 'introduction' : previous.id; render(); });
         row.classList.add('topicHistoryIntroduction');
         row.disabled = current ? !state.introduction : !previous;

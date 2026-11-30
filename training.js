@@ -1,27 +1,27 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=6de1d253f5d74607';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=6de1d253f5d74607';
-import {answerReady, answerEmpty} from './question-input.js?v=6de1d253f5d74607';
-import {createLearningCache} from './learning-cache.js?v=6de1d253f5d74607';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=6de1d253f5d74607';
-import {helpableContent} from './content-report.js?v=6de1d253f5d74607';
-import {ratingChoices, selfAssessmentChoices} from './self-assessment.js?v=6de1d253f5d74607';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=6de1d253f5d74607';
-import {prerequisiteStudy} from './memory-chunk.js?v=6de1d253f5d74607';
-import {mountFieldReferences} from './topic-content.js?v=6de1d253f5d74607';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=6de1d253f5d74607';
-import {learningHint} from './beginner-hints.js?v=6de1d253f5d74607';
+import {t, translateMessage, getLanguage} from './i18n.js?v=311c38d2caef8c19';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=311c38d2caef8c19';
+import {answerReady, answerEmpty} from './question-input.js?v=311c38d2caef8c19';
+import {createLearningCache} from './learning-cache.js?v=311c38d2caef8c19';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=311c38d2caef8c19';
+import {helpableContent} from './content-report.js?v=311c38d2caef8c19';
+import {ratingChoices, selfAssessmentChoices} from './self-assessment.js?v=311c38d2caef8c19';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=311c38d2caef8c19';
+import {prerequisiteStudy} from './memory-chunk.js?v=311c38d2caef8c19';
+import {mountFieldReferences} from './topic-content.js?v=311c38d2caef8c19';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=311c38d2caef8c19';
+import {learningHint} from './beginner-hints.js?v=311c38d2caef8c19';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=6de1d253f5d74607';
-import {setQuestionTools} from './question-tools.js?v=6de1d253f5d74607';
-import {voiceAnswerPending} from './voice-input.js?v=6de1d253f5d74607';
-import {questionWhiteboard} from './whiteboard-answer.js?v=6de1d253f5d74607';
-import {checkpointWhiteboard} from './whiteboard.js?v=6de1d253f5d74607';
-import {rubberDuck} from './rubber-duck.js?v=6de1d253f5d74607';
+import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=311c38d2caef8c19';
+import {setQuestionTools} from './question-tools.js?v=311c38d2caef8c19';
+import {voiceAnswerPending} from './voice-input.js?v=311c38d2caef8c19';
+import {questionWhiteboard} from './whiteboard-answer.js?v=311c38d2caef8c19';
+import {checkpointWhiteboard} from './whiteboard.js?v=311c38d2caef8c19';
+import {rubberDuck} from './rubber-duck.js?v=311c38d2caef8c19';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -265,7 +265,7 @@ export function createTrainingView(bridge) {
       refs.topicHomeLink.textContent = '← ' + t(reviewCard ? 'paper.back' : 'training.back');
       refs.topicFeedbackButton.hidden = true;
       refs.lessonTitle.textContent = reviewCard ? group.questions[0].title : group.title;
-      reader.frame.querySelector('.eyebrow').textContent = t(reviewCard ? 'paper.title' : group.questions.length ? 'lesson.topic' : 'reader.introductionTask');
+      reader.frame.querySelector('.eyebrow').textContent = t(reviewCard ? 'paper.title' : group.questions.length ? 'lesson.topic' : 'reader.readingTask');
       reader.frame.querySelector('.lessonToolbar').hidden = true;
       renderSidebar();
       visibilityHandler = () => {

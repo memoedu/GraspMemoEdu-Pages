@@ -1,17 +1,17 @@
-import {t, learningTitle} from './i18n.js?v=6de1d253f5d74607';
-import {attachFormulaEditing} from './formula-input.js?v=6de1d253f5d74607';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=6de1d253f5d74607';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=6de1d253f5d74607';
-import {enhanceTopicContent} from './topic-content.js?v=6de1d253f5d74607';
-import {prepareMathContent} from './math-presentation.js?v=6de1d253f5d74607';
-import {sourceAttributions} from './memory-chunk.js?v=6de1d253f5d74607';
-import {mountPassageBlanks} from './composite-input.js?v=6de1d253f5d74607';
-import {placeContentActions} from './content-report.js?v=6de1d253f5d74607';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=6de1d253f5d74607';
-import {setQuestionTools} from './question-tools.js?v=6de1d253f5d74607';
-import {enableVoiceAnswer} from './voice-input.js?v=6de1d253f5d74607';
-import {mountAnswerConversion} from './answer-conversion.js?v=6de1d253f5d74607';
-import {fromWhiteboard} from './whiteboard-answer.js?v=6de1d253f5d74607';
+import {t, learningTitle} from './i18n.js?v=311c38d2caef8c19';
+import {attachFormulaEditing} from './formula-input.js?v=311c38d2caef8c19';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=311c38d2caef8c19';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=311c38d2caef8c19';
+import {enhanceTopicContent} from './topic-content.js?v=311c38d2caef8c19';
+import {prepareMathContent} from './math-presentation.js?v=311c38d2caef8c19';
+import {sourceAttributions} from './memory-chunk.js?v=311c38d2caef8c19';
+import {mountPassageBlanks} from './composite-input.js?v=311c38d2caef8c19';
+import {placeContentActions} from './content-report.js?v=311c38d2caef8c19';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=311c38d2caef8c19';
+import {setQuestionTools} from './question-tools.js?v=311c38d2caef8c19';
+import {enableVoiceAnswer} from './voice-input.js?v=311c38d2caef8c19';
+import {mountAnswerConversion} from './answer-conversion.js?v=311c38d2caef8c19';
+import {fromWhiteboard} from './whiteboard-answer.js?v=311c38d2caef8c19';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -26,7 +26,7 @@ const action = (label, cls, onClick, disabled = false) => {
 
 export function lessonTaskLabel(task, fallback) {
   if (task.topic_kind === 'introduction' && !task.has_practice) {
-    return t(task.content_update ? 'reader.introductionUpdate' : 'reader.introductionTask');
+    return t(task.content_update ? 'reader.readingUpdate' : 'reader.readingTask');
   }
   return fallback || t('portal.lesson') + (task.retake ? t('portal.retake') : '');
 }
