@@ -1,23 +1,23 @@
-import {t, translateMessage} from './i18n.js?v=014141e44f70ee1f';
-import {setQuestionTools} from './question-tools.js?v=014141e44f70ee1f';
-import {voiceAnswerPending} from './voice-input.js?v=014141e44f70ee1f';
-import {answerEditor, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks} from './learning-ui.js?v=014141e44f70ee1f';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=014141e44f70ee1f';
-import {createLearningCache} from './learning-cache.js?v=014141e44f70ee1f';
-import {helpableContent, reportableContent} from './content-report.js?v=014141e44f70ee1f';
-import {prepareMathContent} from './math-presentation.js?v=014141e44f70ee1f';
+import {t, translateMessage} from './i18n.js?v=6de1d253f5d74607';
+import {setQuestionTools} from './question-tools.js?v=6de1d253f5d74607';
+import {voiceAnswerPending} from './voice-input.js?v=6de1d253f5d74607';
+import {answerEditor, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks} from './learning-ui.js?v=6de1d253f5d74607';
+import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=6de1d253f5d74607';
+import {createLearningCache} from './learning-cache.js?v=6de1d253f5d74607';
+import {helpableContent, reportableContent} from './content-report.js?v=6de1d253f5d74607';
+import {prepareMathContent} from './math-presentation.js?v=6de1d253f5d74607';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=014141e44f70ee1f';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=014141e44f70ee1f';
-import {selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=014141e44f70ee1f';
-import {chunkPeek} from './memory-chunk.js?v=014141e44f70ee1f';
-import {pointAssessment} from './point-assessment.js?v=014141e44f70ee1f';
-import {trainingAudio} from './training-audio.js?v=014141e44f70ee1f';
-import {learningHint} from './beginner-hints.js?v=014141e44f70ee1f';
-import {createClipMaterialRenderer} from './clipper-library.js?v=014141e44f70ee1f';
+import {createContentTimer} from './content-timer.js?v=6de1d253f5d74607';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=6de1d253f5d74607';
+import {selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=6de1d253f5d74607';
+import {chunkPeek} from './memory-chunk.js?v=6de1d253f5d74607';
+import {pointAssessment} from './point-assessment.js?v=6de1d253f5d74607';
+import {trainingAudio} from './training-audio.js?v=6de1d253f5d74607';
+import {learningHint} from './beginner-hints.js?v=6de1d253f5d74607';
+import {createClipMaterialRenderer} from './clipper-library.js?v=6de1d253f5d74607';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -47,6 +47,7 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
   let clipMaterial = null;
   let contentTimer = null, timeoutSync = false, timeoutRetry = null, timerElement = null;
   let activityTimer = null, activitySession = null, activityChain = Promise.resolve();
+  let watchingIdea = false;
   function acceptGrading(next) {
     const previous = state;
     state = next;
@@ -95,8 +96,8 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
   const anchor = (label, target, cls = '') => { const x = node('a', cls, label); x.href = target; return x; };
   function content(item, kind, value) {
     if (item.clip) {
-      const element = node('div', 'courseContent');
-      element.append(clipMaterial.render(item.clip, kind === 'question' ? 'front' : 'back'));
+      const element = item.clip.structured ? html(value) : node('div', 'courseContent');
+      if (!item.clip.structured) element.append(clipMaterial.render(item.clip, kind === 'question' ? 'front' : 'back'));
       if (kind === 'question' && item.clip.source.route) {
         element.append(anchor(item.clip.source.title || t('freeStudy.source'), item.clip.source.route, 'textButton'));
       }
@@ -131,6 +132,7 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
     audioControl?.dispose(); audioControl = null;
     clipMaterial?.stop(); clipMaterial = null;
     void activity(false, true).catch(() => {}); clearTimeout(activityTimer); activitySession = null;
+    watchingIdea = false;
     remember(); clock(); ++epoch; clearTimeout(pollTimer); clearTimeout(saveTimer);
     contentTimer?.destroy(); contentTimer = null; timerElement = null; clearTimeout(timeoutRetry); timeoutSync = false;
     document.removeEventListener('visibilitychange', visibility);
@@ -151,7 +153,7 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       const [inbox, subjects] = await Promise.all([
         personal && !personal.includePersonal ? {items: [], active: [], trees: [], due_count: 0} :
           request('review-papers/inbox' + (allMaterials ? '?materials=1' : '')),
-        personal?.load() || [],
+        personal?.load?.() || [],
       ]);
       if (e !== epoch) return;
       const data = {...inbox};
@@ -166,8 +168,12 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       }
       const body = renderReviewDirectory(root, data, {courseSidebar, taskTree,
         start: item => personal && item.subject_id ? personal.start(item) : start(item),
-        personal: Boolean(personal), hidePapers: Boolean(personal && !subjects.length)});
-      if (personal?.includePersonal) body.prepend(anchor(t('freeStudy.allCards'), href('/free-study/cards'), 'secondaryButton'));
+        personal: Boolean(personal), practice: Boolean(personal?.practice), hidePapers: Boolean(personal && !subjects.length)});
+      if (personal?.includePersonal) {
+        if (personal.practice) body.prepend(anchor(t('paper.back'), href('/free-study/reviews'), 'secondaryButton'));
+        else body.prepend(anchor(t('freeStudy.allCards'), href('/free-study/cards'), 'secondaryButton'),
+          anchor(t('freeStudy.practice'), href('/free-study/reviews?practice=1'), 'secondaryButton'));
+      }
       else if (getAccess()?.is_admin) body.prepend(anchor(t(allMaterials ? 'paper.back' : 'admin.allCards'), href(allMaterials ? '/reviews' : '/reviews?materials=1'), 'secondaryButton'));
       if (data.next_due_at) body.append(node('p', 'inputHint', t('atomic.availableAt', {time: formatDate(data.next_due_at)})));
       for (const subject of subjects) personal.courseTasks(body, subject);
@@ -311,7 +317,8 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
   }
   function poll(e) {
     clearTimeout(pollTimer);
-    if (state?.phase !== 'grading' || state.job_status === 'error') return;
+    const watching = watchingIdea && state?.phase === 'answer';
+    if (!watching && (state?.phase !== 'grading' || state.job_status === 'error')) return;
     pollTimer = setTimeout(async () => {
       try {
         const next = await request('review-papers/state?paper_id=' + encodeURIComponent(state.id));
@@ -320,7 +327,21 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
         if (state.job_status === 'judged') { save('submission', 'pending', null); progressChanged(); }
         render(); poll(e);
       } catch (failure) { if (e === epoch) { error(failure); poll(e); } }
-    }, 700);
+    }, watching ? 2000 : 700);
+  }
+  async function openIdea() {
+    if (busy) return;
+    const e = epoch;
+    busy = true;
+    try {
+      const {url} = await post('study-idea', {paper_id: state.id});
+      if (e !== epoch) return;
+      if (!/^graspmemoedu:\/\/academy\/study\?ticket=[A-Za-z0-9_-]{40,100}$/.test(url)) throw new Error(t('paper.ideaUnavailable'));
+      location.href = url;
+      watchingIdea = true;
+      poll(e);
+    } catch (failure) { if (e === epoch) error(failure); }
+    finally { if (e === epoch) busy = false; }
   }
   function render() {
     if (!reader || !state) return;
@@ -352,6 +373,10 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       const controls = selfAssessment(item, null, {disabled: !state.can_submit, reveal: revealCurrent, rate: rateCurrent,
         explanation: html(item.explanation_html)});
       if (controls) stem.closest('.multiStepPart').append(controls);
+    } else if (state.phase === 'answer' && state.can_edit !== false && !item.completed && item.local_java) {
+      const open = button(t('paper.openIdea'), 'primaryButton', openIdea);
+      open.disabled = !state.can_submit;
+      main.append(open, node('p', 'inputHint', t('paper.ideaCheckHint')));
     } else if (state.phase === 'answer' && state.can_edit !== false && !item.completed) {
       const editor = answerEditor(item, stem, item.answer, {formId: 'paperAnswerForm', inputId: 'paperAnswer', submitId: 'paperSubmit'}); input = editor.input;
       const label = item.multi_step ? 'question.submitStep' : state.mode === 'question' ? 'paper.submitOne' : selected < state.items.length - 1 ? 'paper.next' : 'paper.submitAll'; editor.submit.textContent = t(label);
@@ -370,7 +395,7 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       if (item.revealed) { editor.submit.hidden = true; if (input.questionControl) input.questionControl.setDisabled(true); else input.disabled = true; }
     } else if (!item.multi_step && item.interaction && item.interaction.type !== 'text') {
       main.append(questionInput(item.interaction, {id: 'paperReadAnswer', stem, value: item.answer, disabled: true, feedback: item.choice_feedback}).element);
-    } else if (!item.multi_step && !item.self_rated_only) {
+    } else if (!item.multi_step && !item.self_rated_only && !item.local_java) {
       const answer = node('textarea', 'answerInput'); answer.value = item.answer; answer.disabled = true;
       answer.rows = 3; answer.setAttribute('aria-label', t('你的答案')); main.append(answer);
     }
