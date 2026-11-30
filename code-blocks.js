@@ -1,17 +1,11 @@
-import {t} from './i18n.js?v=311fba0663d98b17';
-import {mountMermaid} from './vendor/mermaid/index.js?v=311fba0663d98b17';
-
-const languageClass = /^language-([a-z0-9_+#.-]+)$/i;
-const shellLanguages = new Map([
-  ['bash', 'bash'], ['sh', 'bash'], ['shell', 'bash'], ['shellscript', 'bash'],
-  ['powershell', 'powershell'], ['pwsh', 'powershell'], ['ps1', 'powershell'],
-  ['cmd', 'cmd'], ['dos', 'cmd'], ['bat', 'cmd'], ['batch', 'cmd'],
-]);
+import {t} from './i18n.js?v=89f4274023411d21';
+import {mountMermaid} from './vendor/mermaid/index.js?v=89f4274023411d21';
+import {codeLanguage, shellExample} from './shell-examples.js?v=89f4274023411d21';
 
 const browserLanguages = new Map([
   ['javascript', 'javascript'], ['js', 'javascript'], ['mjs', 'javascript'],
   ['typescript', 'typescript'], ['ts', 'typescript'], ['python', 'python'], ['py', 'python'],
-  ['html', 'html'], ['css', 'css'], ...[...shellLanguages].filter(([, shell]) => shell === 'bash'),
+  ['html', 'html'], ['css', 'css'],
   ['c', 'c'], ['cpp', 'cpp'], ['c++', 'cpp'], ['cc', 'cpp'],
 ]);
 
@@ -54,13 +48,35 @@ function prepareDiagram(pre, code) {
   code.classList.add('mermaid-source');
 }
 
+function runExample(block, example, execute) {
+  if (example?.kind !== 'transcript') return execute();
+  if (block.querySelector(':scope > .sourceCodeCommandPreview')) return;
+  const dialog = element('dialog', 'sourceCodeDialog sourceCodeCommandPreview');
+  const title = element('h2', '', t('code.commandPreview'));
+  dialog.setAttribute('aria-label', title.textContent);
+  const snippet = element('pre', '');
+  snippet.textContent = example.source;
+  snippet.tabIndex = 0;
+  const controls = element('div', 'sourceCodeActions');
+  const cancel = action(controls, 'code.close', () => dialog.close());
+  action(controls, 'code.runCommand', () => {
+    dialog.close();
+    dialog.remove();
+    void execute();
+  });
+  dialog.addEventListener('close', () => dialog.remove(), {once: true});
+  dialog.append(title, element('p', '', t('code.commandPreviewHint')), snippet, controls);
+  block.append(dialog);
+  dialog.showModal();
+  cancel.focus();
+}
+
 let highlightRuntime;
 export function mountCodeBlocks(root) {
   for (const pre of root.querySelectorAll('pre')) {
     if (pre.closest('.local-mermaid,.sourceCodeBlock')) continue;
     const code = pre.querySelector(':scope > code');
-    const displayed = [...(code?.classList || []), ...pre.classList]
-      .map(value => languageClass.exec(value)?.[1]).find(Boolean);
+    const displayed = codeLanguage([...(code?.classList || []), ...pre.classList]);
     const language = displayed?.toLowerCase();
     if (language === 'mermaid' && code) {
       prepareDiagram(pre, code);
@@ -77,26 +93,32 @@ export function mountCodeBlocks(root) {
     status.setAttribute('role', 'status');
     status.dataset.contentActions = '';
     copyAction(actions, source, code || pre, status);
-    const runtime = browserLanguages.get(language);
-    if (runtime && source.trim()) {
-      const run = action(actions, 'code.run', async () => {
+    const detected = shellExample(language, source);
+    const importedKind = pre.dataset.shellExample;
+    const example = importedKind && detected && importedKind !== detected.kind
+      ? {kind: 'ambiguous'} : detected;
+    const shell = example?.shell;
+    const runtime = shell ? (shell === 'bash' ? shell : null) : browserLanguages.get(language);
+    const runSource = example ? example.source : source;
+    if (example?.kind === 'ambiguous') status.textContent = t('code.commandAmbiguous');
+    if (runtime && runSource?.trim()) {
+      const run = action(actions, 'code.run', () => runExample(block, example, async () => {
         try {
-          const runner = await import('./code-runner.js?v=311fba0663d98b17');
-          runner.openRunner(block, runtime, source);
+          const runner = await import('./code-runner.js?v=89f4274023411d21');
+          runner.openRunner(block, runtime, runSource);
         } catch { status.textContent = t('code.runnerUnavailable'); }
-      });
+      }));
       run.classList.add('sourceCodeRun');
     }
-    const shell = shellLanguages.get(language);
-    if (shell && source.trim() && /Windows/i.test(navigator.userAgent)) {
-      action(actions, 'code.terminal', async () => {
+    if (shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
+      action(actions, 'code.terminal', () => runExample(block, example, async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=311fba0663d98b17');
-          await terminal.sendToTerminal(block, shell, source, status);
+          const terminal = await import('./code-terminal.js?v=89f4274023411d21');
+          await terminal.sendToTerminal(block, shell, runSource, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
-      });
+      }));
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=311fba0663d98b17');
+        const terminal = await import('./code-terminal.js?v=89f4274023411d21');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));
@@ -107,7 +129,7 @@ export function mountCodeBlocks(root) {
     pre.tabIndex = 0;
     pre.setAttribute('aria-label', t('code.source', {language: displayed || ''}).trim());
     if (code && language && source.length <= 150_000) {
-      highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=311fba0663d98b17');
+      highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=89f4274023411d21');
       void highlightRuntime.then(({highlight}) => {
         const markup = highlight(source, language);
         if (markup !== null) code.innerHTML = markup;

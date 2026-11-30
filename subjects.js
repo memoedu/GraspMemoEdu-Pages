@@ -1,4 +1,4 @@
-import { getLanguage, t } from './i18n.js?v=311fba0663d98b17';
+import { getLanguage, t } from './i18n.js?v=89f4274023411d21';
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -102,7 +102,7 @@ export function freeStudySection({subjectId, path} = {}) {
 }
 
 export function freeStudyTab(route = {}) {
-  const tab = route.params?.get('workspace');
+  const tab = route.params?.get('workspace') || route.topicOrigin?.workspace;
   if (route.subjectId && ['courses', 'banks', 'reviews', 'reading', 'guide'].includes(tab)) return tab;
   if (route.path?.startsWith('/qa') && tab === 'qa') return 'qa';
   return freeStudySection(route);
@@ -221,7 +221,7 @@ export function applySubjectTheme(subject, { home = false } = {}) {
 }
 
 export function subjectLogo(subject) {
-  if (!subject) return new URL('./favicon.svg?v=311fba0663d98b17', import.meta.url).href;
+  if (!subject) return new URL('./favicon.svg?v=89f4274023411d21', import.meta.url).href;
   const color = subjectPalette(subject.id)[subjectMarks[subject.id] ? '--link-color' : '--ma-navy'];
   const mark = subjectMarks[subject.id]
     ? '<g stroke="' + color + '" color="' + color + '" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + subjectMarks[subject.id] + '</g>'
