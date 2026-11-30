@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=4cfa841ebe3dca5c';
-import {mountMermaid} from './vendor/mermaid/index.js?v=4cfa841ebe3dca5c';
-import {codeLanguage, shellExample} from './shell-examples.js?v=4cfa841ebe3dca5c';
+import {t} from './i18n.js?v=4e510c0c2fe6d110';
+import {mountMermaid} from './vendor/mermaid/index.js?v=4e510c0c2fe6d110';
+import {codeLanguage, shellExample} from './shell-examples.js?v=4e510c0c2fe6d110';
 
 const browserLanguages = new Map([
   ['javascript', 'javascript'], ['js', 'javascript'], ['mjs', 'javascript'],
@@ -111,7 +111,7 @@ export function mountCodeBlocks(root) {
     if (runtime && runSource?.trim()) {
       const run = action(actions, 'code.run', () => runExample(block, example, async () => {
         try {
-          const runner = await import('./code-runner.js?v=4cfa841ebe3dca5c');
+          const runner = await import('./code-runner.js?v=4e510c0c2fe6d110');
           runner.openRunner(block, runtime, runSource, javaExecutor);
         } catch { status.textContent = t('code.runnerUnavailable'); }
       }));
@@ -120,12 +120,12 @@ export function mountCodeBlocks(root) {
     if (shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
       action(actions, 'code.terminal', () => runExample(block, example, async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=4cfa841ebe3dca5c');
+          const terminal = await import('./code-terminal.js?v=4e510c0c2fe6d110');
           await terminal.sendToTerminal(block, shell, runSource, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
       }));
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=4cfa841ebe3dca5c');
+        const terminal = await import('./code-terminal.js?v=4e510c0c2fe6d110');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));
@@ -136,7 +136,7 @@ export function mountCodeBlocks(root) {
     pre.tabIndex = 0;
     pre.setAttribute('aria-label', t('code.source', {language: displayed || ''}).trim());
     if (code && language && source.length <= 150_000) {
-      highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=4cfa841ebe3dca5c');
+      highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=4e510c0c2fe6d110');
       void highlightRuntime.then(({highlight}) => {
         const markup = highlight(source, language);
         if (markup !== null) code.innerHTML = markup;
