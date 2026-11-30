@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=8be455ba1aadc300';
+import {t} from './i18n.js?v=a767cdf3b7340e48';
 
 const blocks = new WeakMap();
 const helpBlocks = new WeakMap();

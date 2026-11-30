@@ -1,35 +1,35 @@
-import { t, getLanguage, setLanguage, locale, translateMessage, learningTitle } from "./i18n.js?v=8be455ba1aadc300";
-import {attachFormulaEditing} from './formula-input.js?v=8be455ba1aadc300';
-import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=8be455ba1aadc300';
-import {remnoteTopicLink, topicBindingPath} from './topic-sync-navigation.js?v=8be455ba1aadc300';
-import { createReviewView } from "./review.js?v=8be455ba1aadc300";
-import { renderCourseGraph } from "./course-graph.js?v=8be455ba1aadc300";
-import {questionInput, choiceTypeField} from './question-input.js?v=8be455ba1aadc300';
-import {lessonTaskLabel, readingFields, readingSectionHeading} from './learning-ui.js?v=8be455ba1aadc300';
-import {enhanceTopicContent} from './topic-content.js?v=8be455ba1aadc300';
-import {reportableContent, placeContentActions, installContentReporting, installHelpRequests} from './content-report.js?v=8be455ba1aadc300';
-import {createCatalogPicker} from './catalog-picker.js?v=8be455ba1aadc300';
-import {catalogPath, courseWorkspaceId, createWorkspaceLocations, catalogView, workspaceLayout, courseDisplayEntries} from './catalog-workspace.js?v=8be455ba1aadc300';
-import {createAtomicView} from './atomic.js?v=8be455ba1aadc300';
-import {ideaFeedback, ideaFeedbackHash, ideaFeedbackId, ideaSetupSection, renderIdeaSetupSection} from './idea-setup.js?v=8be455ba1aadc300';
-import {sourceAttributions} from './memory-chunk.js?v=8be455ba1aadc300';
-import {createTrainingView} from './training.js?v=8be455ba1aadc300';
-import {createFocusMode, focusReaderRoute} from './focus-mode.js?v=8be455ba1aadc300';
+import { t, getLanguage, setLanguage, locale, translateMessage, learningTitle } from "./i18n.js?v=a767cdf3b7340e48";
+import {attachFormulaEditing} from './formula-input.js?v=a767cdf3b7340e48';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=a767cdf3b7340e48';
+import {remnoteTopicLink, topicBindingPath} from './topic-sync-navigation.js?v=a767cdf3b7340e48';
+import { createReviewView } from "./review.js?v=a767cdf3b7340e48";
+import { renderCourseGraph } from "./course-graph.js?v=a767cdf3b7340e48";
+import {questionInput, choiceTypeField} from './question-input.js?v=a767cdf3b7340e48';
+import {lessonTaskLabel, readingFields, readingSectionHeading} from './learning-ui.js?v=a767cdf3b7340e48';
+import {enhanceTopicContent} from './topic-content.js?v=a767cdf3b7340e48';
+import {reportableContent, placeContentActions, installContentReporting, installHelpRequests} from './content-report.js?v=a767cdf3b7340e48';
+import {createCatalogPicker} from './catalog-picker.js?v=a767cdf3b7340e48';
+import {catalogPath, courseWorkspaceId, createWorkspaceLocations, catalogView, workspaceLayout, courseDisplayEntries} from './catalog-workspace.js?v=a767cdf3b7340e48';
+import {createAtomicView} from './atomic.js?v=a767cdf3b7340e48';
+import {ideaFeedback, ideaFeedbackHash, ideaFeedbackId, ideaSetupSection, renderIdeaSetupSection} from './idea-setup.js?v=a767cdf3b7340e48';
+import {sourceAttributions} from './memory-chunk.js?v=a767cdf3b7340e48';
+import {createTrainingView} from './training.js?v=a767cdf3b7340e48';
+import {createFocusMode, focusReaderRoute} from './focus-mode.js?v=a767cdf3b7340e48';
 import { subjectHref, parsePlatformRoute, freeStudySection, freeStudyTab, freeStudyHref, withFreeStudyTab,
-  renderSubjectHome, renderSubjectEmpty, applySubjectTheme, subjectLabel, subjectLogo } from "./subjects.js?v=8be455ba1aadc300";
+  renderSubjectHome, renderSubjectEmpty, applySubjectTheme, subjectLabel, subjectLogo } from "./subjects.js?v=a767cdf3b7340e48";
 
-import {createPaperView} from './review-papers.js?v=8be455ba1aadc300';
-import {createFreeStudyView} from './free-study.js?v=8be455ba1aadc300';
-import {createContextLibraryView} from './context-library.js?v=8be455ba1aadc300';
+import {createPaperView} from './review-papers.js?v=a767cdf3b7340e48';
+import {createFreeStudyView} from './free-study.js?v=a767cdf3b7340e48';
+import {createContextLibraryView} from './context-library.js?v=a767cdf3b7340e48';
 
-import {renderTaskTree, enhanceMarkdownOutline, orderTopicSiblings} from './task-tree.js?v=8be455ba1aadc300';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=8be455ba1aadc300';
-import {createHelpFeedback, feedbackDetails} from './help-feedback.js?v=8be455ba1aadc300';
-import {createStudentDashboard} from './student-dashboard.js?v=8be455ba1aadc300';
-import {autocompleteGroups, autocompleteEnabled, setAutocompleteEnabled, setInputCompletions} from './autocomplete.js?v=8be455ba1aadc300';
-import {whiteboardCasEnabled, setWhiteboardCasEnabled} from './whiteboard.js?v=8be455ba1aadc300';
-import {whiteboardTutorMode, setWhiteboardTutorMode} from './whiteboard-tutor.js?v=8be455ba1aadc300';
-import {currentPwa, isStandalone, installEntry, routeInPwaScope, pwaLocationKey, restorableHash, observeScopeDeparture} from './pwa-location.js?v=8be455ba1aadc300';
+import {renderTaskTree, enhanceMarkdownOutline, orderTopicSiblings} from './task-tree.js?v=a767cdf3b7340e48';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=a767cdf3b7340e48';
+import {createHelpFeedback, feedbackDetails} from './help-feedback.js?v=a767cdf3b7340e48';
+import {createStudentDashboard} from './student-dashboard.js?v=a767cdf3b7340e48';
+import {autocompleteGroups, autocompleteEnabled, setAutocompleteEnabled, setInputCompletions} from './autocomplete.js?v=a767cdf3b7340e48';
+import {whiteboardCasEnabled, setWhiteboardCasEnabled} from './whiteboard.js?v=a767cdf3b7340e48';
+import {whiteboardTutorMode, setWhiteboardTutorMode} from './whiteboard-tutor.js?v=a767cdf3b7340e48';
+import {currentPwa, isStandalone, installEntry, routeInPwaScope, pwaLocationKey, restorableHash, observeScopeDeparture} from './pwa-location.js?v=a767cdf3b7340e48';
 
 const $ = (id) => document.getElementById(id);
 const node = (tag, className = "", text) => {
@@ -54,7 +54,7 @@ const roundButton = (text, action) => control(text, "portalStart", action);
 export function initPortal(bridge) {
   let chatModule, attachChatEditor, renderChatMarkdown;
   async function loadChat() {
-    const module = await (chatModule ||= import('./vendor/chat/chat.js?v=8be455ba1aadc300').catch(error => { chatModule = null; throw error; }));
+    const module = await (chatModule ||= import('./vendor/chat/chat.js?v=a767cdf3b7340e48').catch(error => { chatModule = null; throw error; }));
     ({attachChatEditor, renderChatMarkdown} = module);
     module.configureChatImages(ident => bridge.request('help-images?image_id=' + encode(ident)));
   }
@@ -578,7 +578,7 @@ export function initPortal(bridge) {
         root.replaceChildren(node('p', 'notice', getLanguage() === 'en' ?
           'Sign in to choose which account receives your desktop clips.' : '请登录要接收桌面剪藏的账号。'), signIn);
       } else if (path === "/settings/knowledge-clipper" && bridge.getAccess()?.role === "account") {
-        const {clipperSettings} = await import('./clipper-settings.js?v=8be455ba1aadc300');
+        const {clipperSettings} = await import('./clipper-settings.js?v=a767cdf3b7340e48');
         document.title = pageTitle(getLanguage() === 'en' ? 'Knowledge Clipper' : '零碎知识简藏');
         const access = bridge.getAccess();
         const page = await clipperSettings({request:call,node,owner:access.learner_id,
@@ -856,7 +856,7 @@ export function initPortal(bridge) {
       const library = node('section', 'clipperLibrary');
       if (!archive) root.append(node('h2', 'trainingSectionTitle', t('freeStudy.excerpts')));
       root.append(library);
-      const {mountClipperLibrary} = await import('./clipper-library.js?v=8be455ba1aadc300');
+      const {mountClipperLibrary} = await import('./clipper-library.js?v=a767cdf3b7340e48');
       if (isCurrent()) stopClipLibrary = mountClipperLibrary({root: library, kind: archive ? 'card' : 'excerpt',
         request: bridge.request, node, control, link, loading, isCurrent});
     } else {
@@ -2118,7 +2118,7 @@ export function initPortal(bridge) {
         if (!data.student.enabled) detail.append(node('p', 'fieldError', t('students.accountDisabled')));
         if (!own) {
           detail.append(qualifications(data.student));
-          const {studentTopicGroups} = await import('./topic-sync-groups.js?v=8be455ba1aadc300');
+          const {studentTopicGroups} = await import('./topic-sync-groups.js?v=a767cdf3b7340e48');
           if (!current()) return;
           detail.append(studentTopicGroups({request:bridge.request, learnerId, node, control}));
         }

@@ -1,9 +1,9 @@
-import './annotation-comment.js?v=8be455ba1aadc300';
-import {clipText as tx} from './clipper.js?v=8be455ba1aadc300';
-import {createReadingToolWindow} from './clipper-workspace.js?v=8be455ba1aadc300';
-import {currentModal} from './question-tools.js?v=8be455ba1aadc300';
-import {selectionActions} from './selection-actions.js?v=8be455ba1aadc300';
-import {editing, excluded, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=8be455ba1aadc300';
+import './annotation-comment.js?v=a767cdf3b7340e48';
+import {clipText as tx} from './clipper.js?v=a767cdf3b7340e48';
+import {createReadingToolWindow} from './clipper-workspace.js?v=a767cdf3b7340e48';
+import {currentModal} from './question-tools.js?v=a767cdf3b7340e48';
+import {selectionActions} from './selection-actions.js?v=a767cdf3b7340e48';
+import {editing, excluded, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=a767cdf3b7340e48';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
