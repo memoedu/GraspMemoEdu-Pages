@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=5aeb30652e59416d';
+import {t} from './i18n.js?v=4cfa841ebe3dca5c';
 
-const workerURL = new URL('./vendor/code-blocks/runner.js?v=5aeb30652e59416d', import.meta.url);
+const workerURL = new URL('./vendor/code-blocks/runner.js?v=4cfa841ebe3dca5c', import.meta.url);
 const maxOutput = 48_000;
 const panels = new WeakMap();
 let stopCurrent;
@@ -39,13 +39,14 @@ function preview(language, source) {
   return frame;
 }
 
-export function openRunner(block, runtime, source) {
+export function openRunner(block, runtime, source, javaExecutor) {
   const existing = panels.get(block);
   if (existing) {
     existing.run();
     return;
   }
   const visual = runtime === 'html' || runtime === 'css';
+  const remoteJava = runtime === 'java';
   const panel = element('section', 'sourceCodeResult');
   panel.dataset.contentActions = '';
   panel.setAttribute('aria-label', t('code.result'));
@@ -81,10 +82,12 @@ export function openRunner(block, runtime, source) {
     runButton.disabled = true;
     stopButton.disabled = false;
     let worker;
+    let remote;
     let timeout;
     let outputLength = 0;
     const finish = (key, params) => {
       worker?.terminate();
+      remote?.abort();
       clearTimeout(timeout);
       if (stopCurrent === finish) stopCurrent = undefined;
       stop = undefined;
@@ -94,6 +97,26 @@ export function openRunner(block, runtime, source) {
     };
     stop = finish;
     stopCurrent = finish;
+    if (remoteJava) {
+      if (!javaExecutor) return finish('code.runnerUnavailable');
+      remote = new AbortController();
+      status.textContent = t('code.compiling');
+      void javaExecutor({source, stdin: input.value}, remote.signal).then(result => {
+        if (stop !== finish) return;
+        if (!block.isConnected) return finish('code.cancelled');
+        output.textContent = result.stdout + result.stderr;
+        if (result.timed_out) return finish('code.timeout');
+        if (result.output_truncated) return finish('code.outputLimit');
+        finish(result.exit_code === 0 ? 'code.complete' : 'code.exit', {code: result.exit_code});
+      }).catch(error => {
+        if (stop === finish) {
+          finish(error.code === 'java_account_required' ? 'code.javaLogin'
+            : error.code === 'java_busy' || error.code === 'rate_limited' ? 'code.javaBusy'
+            : 'code.runnerUnavailable');
+        }
+      });
+      return;
+    }
     try {
       worker = new Worker(workerURL, {type: 'module'});
       timeout = setTimeout(() => finish('code.timeout'), 75_000);
@@ -128,7 +151,7 @@ export function openRunner(block, runtime, source) {
 
   const runButton = action(controls, 'code.runAgain', run);
   const stopButton = action(controls, 'code.stop', () => stop?.('code.cancelled'));
-  stopButton.hidden = visual;
+  stopButton.hidden = visual || remoteJava;
   stopButton.disabled = true;
   action(controls, 'code.close', () => {
     stop?.('code.cancelled');
