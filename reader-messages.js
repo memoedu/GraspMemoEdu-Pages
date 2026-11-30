@@ -54,6 +54,7 @@ export const readerMessages = {
   'reader.cooldown': ['6 小时后可再次学习 · {time}', 'You can study again after 6 hours · {time}'],
   'reader.introductionTask': ['引论', 'Introduction'],
   'reader.introductionUpdate': ['引论更新', 'Updated introduction'],
+  'reader.body': ['正文', 'Reading'],
   'reader.updatedNotice': ['阅读内容已更新，请阅读本次内容。原完成记录和课程进度已保留。', 'The reading content has changed. Read the updated content; your original completion and course progress are preserved.'],
   'reader.readingProgress': ['已阅读 {progress}%', '{progress}% read'],
   'reader.readingComplete': ['阅读记录已保存，可通过学习记录回看引论。', 'Your reading is saved. Use the learning history to revisit this introduction.'],
