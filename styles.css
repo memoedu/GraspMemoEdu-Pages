@@ -668,6 +668,7 @@ body[data-subject="english"] .passageBlankField:disabled { opacity: 1; }
 .courseContent pre { overflow-x: auto; max-width: 100%; white-space: pre; }
 .courseContent .mathDisplay { display: block; max-width: 100%; overflow-x: auto; margin: 12px 0; }
 .courseContent img { max-width: 100%; height: auto; }
+.courseContent .readingArchiveVideo { display: block; border: 0; width: min(100%, 640px); aspect-ratio: 16 / 9; }
 .sourceReferences a { display: block; overflow-wrap: anywhere; }
 .sourceReadingBlock .mjpage { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
 .sourceReadingBlock .mjpage__block { display: block; margin: 12px 0; }
