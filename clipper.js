@@ -1,10 +1,10 @@
-import {getLanguage} from './i18n.js?v=1022fcea67e838e4';
-import {learningSelectionBlock} from './content-report.js?v=1022fcea67e838e4';
-import {captureSelection, formulaAt, formulaSelector, readingSourceSelector} from './clipper-selection.js?v=1022fcea67e838e4';
-import {createClipperLines} from './clipper-lines.js?v=1022fcea67e838e4';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=1022fcea67e838e4';
-import {clipperAcquisition} from './clipper-acquisition.js?v=1022fcea67e838e4';
-import {selectionActions} from './selection-actions.js?v=1022fcea67e838e4';
+import {getLanguage} from './i18n.js?v=e6293abd5a2caed9';
+import {learningSelectionBlock} from './content-report.js?v=e6293abd5a2caed9';
+import {captureSelection, formulaAt, formulaSelector, readingSourceSelector} from './clipper-selection.js?v=e6293abd5a2caed9';
+import {createClipperLines} from './clipper-lines.js?v=e6293abd5a2caed9';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=e6293abd5a2caed9';
+import {clipperAcquisition} from './clipper-acquisition.js?v=e6293abd5a2caed9';
+import {selectionActions} from './selection-actions.js?v=e6293abd5a2caed9';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -118,10 +118,11 @@ export function installClipper({request, identity}) {
   toggle.classList.add('clipperToggle');
   const acquisition = clipperAcquisition({label: label(), text: clipText, onOpen: openSource, pageSource, externalSource});
   const extension = toolbarExtension(toggle, (panel, hide) => acquisition.render(panel, hide, toggle));
-  const surface = selectionActions('clipper', 1);
-  const {element: actions} = surface;
   let prefs, pending, imageSelection;
   let owner, enabled = false, selection, app, hover, loading = false, frame = 0;
+  const surface = selectionActions('clipper', 1, 'clipperActions', () =>
+    !document.body.hasAttribute('data-marking-preset') || (imageSelection && selection === imageSelection));
+  const {element: actions} = surface;
   const lineSelectors = new Map();
   function captureLines() {
     for (const selector of lineSelectors.values()) {
@@ -204,7 +205,7 @@ export function installClipper({request, identity}) {
   }
 
   function preload() {
-    return import('./clipper-workspace.js?v=1022fcea67e838e4').then(module => {
+    return import('./clipper-workspace.js?v=e6293abd5a2caed9').then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
     });
@@ -297,7 +298,10 @@ export function installClipper({request, identity}) {
   document.addEventListener('selectionchange', queueSelection);
   document.addEventListener('pointerover', event => { hover = event.target; }, true);
   document.addEventListener('pointerdown', event => {
-    if(!actions.contains(event.target))imageSelection=null;
+    if (imageSelection && !actions.contains(event.target)) {
+      imageSelection = null;
+      showSelection();
+    }
   }, true);
   document.addEventListener('pointerup', event => {
     const picture=elementOf(event.target)?.closest('img');
