@@ -1,5 +1,5 @@
-import {t} from './i18n.js?v=311fba0663d98b17';
-import {mountMermaid} from './vendor/mermaid/index.js?v=311fba0663d98b17';
+import {t} from './i18n.js?v=9136a257ee1d07a0';
+import {mountMermaid} from './vendor/mermaid/index.js?v=9136a257ee1d07a0';
 
 const languageClass = /^language-([a-z0-9_+#.-]+)$/i;
 const shellLanguages = new Map([
@@ -81,7 +81,7 @@ export function mountCodeBlocks(root) {
     if (runtime && source.trim()) {
       const run = action(actions, 'code.run', async () => {
         try {
-          const runner = await import('./code-runner.js?v=311fba0663d98b17');
+          const runner = await import('./code-runner.js?v=9136a257ee1d07a0');
           runner.openRunner(block, runtime, source);
         } catch { status.textContent = t('code.runnerUnavailable'); }
       });
@@ -91,12 +91,12 @@ export function mountCodeBlocks(root) {
     if (shell && source.trim() && /Windows/i.test(navigator.userAgent)) {
       action(actions, 'code.terminal', async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=311fba0663d98b17');
+          const terminal = await import('./code-terminal.js?v=9136a257ee1d07a0');
           await terminal.sendToTerminal(block, shell, source, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
       });
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=311fba0663d98b17');
+        const terminal = await import('./code-terminal.js?v=9136a257ee1d07a0');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));
@@ -107,7 +107,7 @@ export function mountCodeBlocks(root) {
     pre.tabIndex = 0;
     pre.setAttribute('aria-label', t('code.source', {language: displayed || ''}).trim());
     if (code && language && source.length <= 150_000) {
-      highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=311fba0663d98b17');
+      highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=9136a257ee1d07a0');
       void highlightRuntime.then(({highlight}) => {
         const markup = highlight(source, language);
         if (markup !== null) code.innerHTML = markup;

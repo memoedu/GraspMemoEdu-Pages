@@ -241,6 +241,7 @@ body { padding-top: 50px; }
 .maintenanceNote { margin: 17px 0 0; }
 .portalStart { border: 0; border-radius: 17px; padding: 7px 20px; background: var(--link-color); color: var(--primary-text, #fff); font-weight: var(--primary-weight, 400); font-size: 14px; line-height: 20px; }
 .portalStart:hover { background: var(--link-hover); }
+a.portalStart, a.taskToggle { text-decoration: none; }
 .portalStart.prerequisiteBlocked { min-width: 238px; max-width: 100%; padding-inline: 22px; background: #e5e5e5; color: #777; cursor: not-allowed; }
 .taskCompleted { border-radius: 0; padding: 0; }
 button.taskCompleted:hover { border-color: var(--task-hover-border); }
