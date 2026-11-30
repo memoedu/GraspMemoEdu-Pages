@@ -1,8 +1,8 @@
-import {renderPlainMath} from './math-presentation.js?v=014141e44f70ee1f';
+import {renderPlainMath} from './math-presentation.js?v=6de1d253f5d74607';
 
 const archiveKey = id => 'tutor-points:' + id;
 
-export function mountTutorPoints(layout, {archive, request, live, language, timeout}) {
+export function mountTutorPoints(layout, {archive, request, live, language, timeout, studyAuthoring}) {
   const controller = new AbortController();
   const {signal} = controller;
   const doc = layout.ownerDocument;
@@ -80,6 +80,13 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
         const saved = element('span', labels('已制卡', 'Card saved'));
         saved.className = 'clipperTutorSaved';
         row.append(child.label, saved);
+        if (point.candidate) {
+          const {reason, kind} = point.candidate;
+          const detail = element('p', kind === 'practice' ? `${labels('练习', 'Practice')} · ${reason}` : reason);
+          detail.className = 'clipperTutorSummary';
+          renderPlainMath(detail);
+          row.append(detail);
+        }
         children.append(row);
         return {id: point.id, input: child.input, saved};
       });
@@ -131,7 +138,19 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
   }
 
   function workflow(operation, input) {
-    return request('clipper/workflow', {method: 'POST', body: {operation, input}, signal, timeout});
+    const limit = operation.startsWith('study-') ? 2 * timeout + 10000 : timeout;
+    return request('clipper/workflow', {method: 'POST', body: {operation, input}, signal, timeout: limit});
+  }
+
+  function groupCandidates(candidates) {
+    const chunks = new Map();
+    for (const candidate of candidates) {
+      const {id, subject, group, groupSummary, knowledge} = candidate;
+      const key = `${subject}:${group}`;
+      if (!chunks.has(key)) chunks.set(key, {title: group, summary: groupSummary, points: []});
+      chunks.get(key).points.push({id, text: knowledge, candidate});
+    }
+    return [...chunks.values()];
   }
 
   async function extract(state, initialImages) {
@@ -147,9 +166,12 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
           images = state.imageHashes.map(hash => files['assets/' + hash + '.png']);
         } finally { db.close(); }
       }
-      const result = await workflow('tutor-points', {question: state.source.text, images: images || [], language: modelLanguage(),
-        ...(state.source.markId ? {mark_id: state.source.markId} : {})});
-      state.chunks = result.chunks;
+      const subject = state.source.route?.match(/^#\/subjects\/([^/]+)/)?.[1];
+      const result = await workflow(studyAuthoring ? 'study-points' : 'tutor-points', {
+        question: state.source.text, images: images || [], language: modelLanguage(),
+        ...(studyAuthoring && subject ? {subject} : {}), ...(state.source.markId ? {mark_id: state.source.markId} : {})});
+      state.chunks = studyAuthoring ? groupCandidates(result.candidates) : result.chunks;
+      if (studyAuthoring) state.selected = new Set(result.candidates.filter(point => point.priority === 'recommended').map(point => point.id));
       state.message = '';
       persist(state);
     } catch (error) {
@@ -167,20 +189,25 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
     if (!state || state.busy || !state.selected.size) return;
     const points = state.chunks.flatMap(chunk => chunk.points.filter(point => state.selected.has(point.id))
       .map(point => ({...point, chunk: chunk.title})));
+    const shared = points.every(point => point.candidate);
     const {text: question, title = '', route = ''} = state.source;
     state.busy = 'cards';
     state.error = false;
     state.message = '';
     refresh();
     try {
-      const {saved} = await workflow('tutor-cards', {points, question, title: title.slice(0, 400), route, language: modelLanguage(),
+      const {saved} = await workflow(shared ? 'study-cards' : 'tutor-cards', {
+        ...(shared ? {candidates: points.map(point => point.candidate)} : {points}),
+        question, title: title.slice(0, 400), route, language: modelLanguage(),
         ...(state.source.markId ? {mark_id: state.source.markId} : {})});
       for (const {point_id, card_id} of saved) {
         state.selected.delete(point_id);
         state.saved.set(point_id, card_id);
       }
-      state.message = labels(`已保存 ${saved.length} 张闪卡，可在个人复习中查看。`,
-        `${saved.length} flashcards saved to personal review.`);
+      const practices = saved.filter(item => item.kind === 'practice').length;
+      state.message = practices ? labels(`已导入 ${saved.length - practices} 张卡片、${practices} 道练习。`,
+        `Imported ${saved.length - practices} cards and ${practices} exercises.`) :
+        labels(`已保存 ${saved.length} 张闪卡，可在个人复习中查看。`, `${saved.length} flashcards saved to personal review.`);
       persist(state);
     } catch (error) {
       state.error = true;

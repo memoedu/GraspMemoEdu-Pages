@@ -1,4 +1,4 @@
-import {t, getLanguage} from './i18n.js?v=014141e44f70ee1f';
+import {t, getLanguage} from './i18n.js?v=6de1d253f5d74607';
 
 export function paperNumber(number) {
   if (getLanguage() !== 'zh-CN') return t('paper.number', {number});
@@ -14,17 +14,17 @@ export function paperNumber(number) {
   return t('paper.number', {number: number < 10000 ? han(number) : number});
 }
 
-export function renderReviewDirectory(root, data, {courseSidebar, taskTree, start, personal, hidePapers}) {
+export function renderReviewDirectory(root, data, {courseSidebar, taskTree, start, personal, practice, hidePapers}) {
   const element = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
   const layout = element('div', 'dashboardLayout'), body = element('div', 'dashboardTasks');
-  const summary = {course: {id: 'reviews', title: t('paper.title'), progress: 0}};
+  const summary = {course: {id: 'reviews', title: t(practice ? 'freeStudy.practice' : 'paper.title'), progress: 0}};
   layout.append(courseSidebar(summary, {training: true, review: true, allMaterials: data.all_materials, href: '/reviews', questionCount: data.due_count,
     onProgress: () => body.scrollIntoView({block: 'start'})}), body);
   root.replaceChildren(layout);
-  return renderReviewSections(body, data, {taskTree, start, personal, hidePapers});
+  return renderReviewSections(body, data, {taskTree, start, personal, practice, hidePapers});
 }
 
-function renderReviewSections(body, data, {taskTree, start, personal, hidePapers}) {
+function renderReviewSections(body, data, {taskTree, start, personal, practice, hidePapers}) {
   const element = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
   function render(data, container) {
     const tasks = data.tasks.map(item => ({...item, entry: item, topic_id: item.id, type: 'Review',
@@ -37,7 +37,7 @@ function renderReviewSections(body, data, {taskTree, start, personal, hidePapers
   }
   // Source kind locates content and its grader; every single review is a card.
   const cards = element('section', 'incompleteTasks'); cards.dataset.reviewKind = 'atomic';
-  cards.append(element('h2', 'trainingSectionTitle', t(personal ? 'paper.singles' : 'paper.atomicCards'))); body.append(cards);
+  cards.append(element('h2', 'trainingSectionTitle', t(practice ? 'freeStudy.practice' : personal ? 'paper.singles' : 'paper.atomicCards'))); body.append(cards);
   for (const tree of data.trees || []) {
     const container = element('div', 'courseTree'); cards.append(container); render(tree, container);
   }

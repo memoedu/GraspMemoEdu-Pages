@@ -1,5 +1,5 @@
-import {getLanguage} from './i18n.js?v=014141e44f70ee1f';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=014141e44f70ee1f';
+import {getLanguage} from './i18n.js?v=6de1d253f5d74607';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=6de1d253f5d74607';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
@@ -47,7 +47,7 @@ export async function mountMarkedMemoryPoints(layout, {item, request, identity, 
   };
   const prefs = await guardedRequest('clipper/settings');
   const flow = mountTutorPoints(layout, {archive: () => archive(owner), request: guardedRequest, live: current, language,
-    timeout: prefs.values.contentTimeoutSeconds * 1000 + 5000});
+    timeout: prefs.values.contentTimeoutSeconds * 1000 + 5000, studyAuthoring: prefs.studyAuthoring});
   const {anchor, id, route, snapshot} = item;
   const draft = [id, snapshot, anchor.start, anchor.end].join(':');
   const source = {text: anchor.exact, title: document.title, route, markId: id, tutor: true};
@@ -115,7 +115,7 @@ export async function mountFloating(session,{request,identity,preferences,langua
   layout.append(frame);
   let channel,savedId=null,tutor,frameLoad=0;
   const tutorPoints=()=>tutor??=mountTutorPoints(layout,{archive:()=>archive(owner),request,live,language,
-    timeout:prefs.values.contentTimeoutSeconds*1000+5000});
+    timeout:prefs.values.contentTimeoutSeconds*1000+5000,studyAuthoring:prefs.studyAuthoring});
   session.pause=()=>{if(audioOwner===owner)stopAudio();};
   session.dispose=()=>{session.pause();channel?.close();tutor?.dispose();};
   const operation=async(name,data)=>{
