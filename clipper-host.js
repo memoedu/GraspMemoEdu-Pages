@@ -1,11 +1,12 @@
-import {getLanguage} from './i18n.js?v=4e510c0c2fe6d110';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=4e510c0c2fe6d110';
+import {getLanguage} from './i18n.js?v=696d6fa4e3396f1a';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=696d6fa4e3396f1a';
+import {markedText} from './content-mark-anchors.js?v=696d6fa4e3396f1a';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
 const frameUrl=new URL('index.html',base);
 const chatUrl = new URL('chat/index.html', base);
-const readingStyle = new URL('./clipper.css?v=4e510c0c2fe6d110', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=696d6fa4e3396f1a', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -76,8 +77,8 @@ export async function mountMarkedMemoryPoints(layout, {item, request, identity, 
   const flow = mountTutorPoints(layout, {archive: () => archive(owner), request: guardedRequest, live: current, language,
     timeout: prefs.values.contentTimeoutSeconds * 1000 + 5000, studyAuthoring: prefs.studyAuthoring});
   const {anchor, id, route, snapshot} = item;
-  const draft = [id, snapshot, anchor.start, anchor.end].join(':');
-  const source = {text: anchor.exact, title: document.title, route, markId: id, tutor: true};
+    const draft = item.fragments ? [id, item.revision].join(':') : [id, snapshot, anchor.start, anchor.end].join(':');
+    const source = {text: markedText(item), title: document.title, route, markId: id, tutor: true};
   void flow.restore(draft, source).then(restored => {
     if (!restored && current()) flow.start(draft, source, []);
   });

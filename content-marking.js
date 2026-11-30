@@ -1,9 +1,10 @@
-import './annotation-comment.js?v=4e510c0c2fe6d110';
-import {clipText as tx} from './clipper.js?v=4e510c0c2fe6d110';
-import {createReadingToolWindow} from './clipper-workspace.js?v=4e510c0c2fe6d110';
-import {currentModal} from './question-tools.js?v=4e510c0c2fe6d110';
-import {selectionActions} from './selection-actions.js?v=4e510c0c2fe6d110';
-import {editing, excluded, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=4e510c0c2fe6d110';
+import './annotation-comment.js?v=696d6fa4e3396f1a';
+import {clipText as tx} from './clipper.js?v=696d6fa4e3396f1a';
+import {captureClipboard} from './clipper-selection.js?v=696d6fa4e3396f1a';
+import {createReadingToolWindow} from './clipper-workspace.js?v=696d6fa4e3396f1a';
+import {currentModal} from './question-tools.js?v=696d6fa4e3396f1a';
+import {selectionActions} from './selection-actions.js?v=696d6fa4e3396f1a';
+import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=696d6fa4e3396f1a';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -31,6 +32,25 @@ function button(text, callback, className = '') {
   return node;
 }
 
+function markedClipboard(ranges, knownContent = true) {
+  const common = ranges[0]?.commonAncestorContainer;
+  const element = common?.nodeType === Node.ELEMENT_NODE ? common : common?.parentElement;
+  const root = element?.closest('#portalContent,#lessonContent');
+  return root && ranges.every(range => root.contains(range.commonAncestorContainer))
+    ? captureClipboard(ranges, root, {knownContent}) : null;
+}
+
+async function writeClipboard(material) {
+  if (!material.content || !globalThis.ClipboardItem || !navigator.clipboard.write) {
+    await navigator.clipboard.writeText(material.text);
+    return;
+  }
+  await navigator.clipboard.write([new ClipboardItem({
+    'text/plain': new Blob([material.text], {type: 'text/plain'}),
+    'text/html': new Blob([material.content.innerHTML], {type: 'text/html'}),
+  })]);
+}
+
 export function installContentMarking({request, identity, scope, openCards, toggle, extension}) {
   const supported = Boolean(globalThis.CSS?.highlights && globalThis.Highlight && globalThis.crypto?.subtle);
   const {element: actions, place} = selectionActions('marking', 0, 'contentMarkActions');
@@ -41,13 +61,19 @@ export function installContentMarking({request, identity, scope, openCards, togg
   document.body.append(menu, notice);
   let owner, route, connection, generation = 0, enabled = false, loading, queue = Promise.resolve();
   let items = new Map(), painted = [], formulaStyles = new Map(), frame = 0, notifyTimer, dialog;
-  let gesture, preset, pointer, pickingWithKeys = false;
+  let gesture, preset, pointer, pickingWithKeys = false, skipPreset = false;
+  const mergeIds = new Set();
+  let merging = false;
   function setPreset(kind) {
     preset = kind;
     document.body.toggleAttribute('data-marking-preset', Boolean(kind));
   }
   const active = () => supported && Boolean(owner) && owner === identity() && connection === scope() && route === routeOf();
   const canSelect = () => active() && enabled && !currentModal() && !document.body.hasAttribute('data-tutor-selecting');
+  function heldRange() {
+    const range = gesture?.held && gesture.pick.range;
+    return range && !range.collapsed && canSelect() && range.commonAncestorContainer.isConnected ? range.cloneRange() : null;
+  }
   function selected() {
     if (!canSelect()) return null;
     const native = document.getSelection();
@@ -87,6 +113,18 @@ export function installContentMarking({request, identity, scope, openCards, togg
         if (!formulaStyles.has(formula)) formulaStyles.set(formula, new Set());
         formulaStyles.get(formula).add(kind);
         formula.classList.add('contentMarkFormula-' + kind);
+      }
+    }
+    const chosen = painted.filter(entry => mergeIds.has(entry.item.id));
+    if (!chosen.length) CSS.highlights.delete('content-mark-merge');
+    else {
+      const highlight = new Highlight(...chosen.flatMap(entry => entry.ranges));
+      highlight.priority = KINDS.length;
+      CSS.highlights.set('content-mark-merge', highlight);
+      for (const {formulas} of chosen) for (const formula of formulas) {
+        if (!formulaStyles.has(formula)) formulaStyles.set(formula, new Set());
+        formulaStyles.get(formula).add('merge');
+        formula.classList.add('contentMarkFormula-merge');
       }
     }
   }
@@ -132,6 +170,8 @@ export function installContentMarking({request, identity, scope, openCards, togg
       generation++;
       gesture = pointer = null;
       pickingWithKeys = false;
+      skipPreset = false;
+      mergeIds.clear();
       extension.hide();
       queue = Promise.resolve();
       loading = null;
@@ -194,7 +234,8 @@ export function installContentMarking({request, identity, scope, openCards, togg
     const {pick} = current, intent = ++current.intent;
     try {
       // Start the clipboard operation during the trusted event. Serialize its result with the page writes.
-      const clipboard = copy ? navigator.clipboard.writeText(pick.anchor.exact).then(() => null, error => error) : null;
+      const clipboard = copy ? writeClipboard(markedClipboard([pick.range]) || {text: pick.anchor.exact})
+        .then(() => null, error => error) : null;
       current.held = true;
       document.getSelection()?.removeAllRanges();
       current.digest ||= snapshot(pick.text);
@@ -248,7 +289,13 @@ export function installContentMarking({request, identity, scope, openCards, togg
 
   function comment(item) {
     const view = openDialog(tx('追加注释评论', 'Add an annotation comment'));
-    const quote = element('blockquote', item.kind === 'card' ? 'atomicSourceMark' : '', item.anchor.exact);
+    const quote = element('blockquote', item.kind === 'card' ? 'atomicSourceMark' : '');
+    const located = painted.find(entry => entry.item.id === item.id);
+    const material = located?.complete && markedClipboard(located.parts.map(part => part.quote));
+    if (material) {
+      quote.dataset.structuredQuote = '';
+      quote.append(...material.content.childNodes);
+    } else quote.textContent = markedText(item);
     const form = element('form', 'contentMarkCommentForm');
     const status = element('p', 'fieldError');
     const row = element('div', 'contentMarkDialogActions');
@@ -278,7 +325,56 @@ export function installContentMarking({request, identity, scope, openCards, togg
         event.target.closest(excluded)) return [];
     return painted.filter(({ranges, formulas}) => [...ranges.flatMap(range => [...range.getClientRects()]), ...formulas.map(node => node.getBoundingClientRect())]
       .some(rect => event.clientX >= rect.left && event.clientX <= rect.right &&
-        event.clientY >= rect.top && event.clientY <= rect.bottom)).map(({item}) => item);
+        event.clientY >= rect.top && event.clientY <= rect.bottom));
+  }
+
+  function chooseForMerge({item, complete}) {
+    if (merging) return;
+    if (!complete) {
+      showStatus(tx('有片段未能定位，暂不能合并。', 'Some passages could not be located.'));
+      return;
+    }
+    if (mergeIds.has(item.id)) mergeIds.delete(item.id);
+    else {
+      const first = items.get(mergeIds.values().next().value);
+      if (first && first.kind !== item.kind) {
+        showStatus(tx('请选择同类标记。', 'Choose marks of the same type.'));
+        return;
+      }
+      mergeIds.add(item.id);
+    }
+    paint();
+    showStatus(mergeIds.size ? tx(`已选 ${mergeIds.size} 条标记`, `${mergeIds.size} marks selected`) : '');
+  }
+
+  async function mergeSelected() {
+    if (merging || !active() || mergeIds.size < 2) return;
+    const entries = painted.filter(entry => mergeIds.has(entry.item.id));
+    if (entries.length !== mergeIds.size || entries.some(entry => !entry.complete)) {
+      showStatus(tx('标记位置已更新，请重新选择。', 'Mark locations changed. Select them again.'));
+      mergeIds.clear();
+      paint();
+      return;
+    }
+    const current = generation;
+    const marks = entries.map(({item}) => ({id:item.id, revision:item.revision}));
+    const blocks = markedBlocks(entries);
+    merging = true;
+    menu.hidden = true;
+    try {
+      const result = await mutate({action:'merge', marks, blocks});
+      if (result) {
+        mergeIds.clear();
+        paint();
+        showStatus(tx(`已合并 ${marks.length} 条标记`, `Merged ${marks.length} marks`));
+      }
+    } catch (error) {
+      if (current === generation && active()) {
+        mergeIds.clear();
+        paint();
+        showStatus(error.message);
+      }
+    } finally { merging = false; }
   }
 
   const shortcuts = {highlight: 'Control+H', card: 'Control+U', delete: 'Delete Backspace'};
@@ -299,6 +395,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
     if (!active()) return;
     enabled = value;
     gesture = null;
+    skipPreset = false;
     setPreset(kind);
     try { localStorage.setItem(key(), kind || (enabled ? 'yes' : 'no')); } catch {}
     refresh();
@@ -317,7 +414,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
   }
   toggle.addEventListener('click', () => setEnabled(!enabled));
   function finishSelection() {
-    if (!preset || pointer != null || pickingWithKeys || document.getSelection()?.isCollapsed) return;
+    if (!preset || skipPreset || pointer != null || pickingWithKeys || document.getSelection()?.isCollapsed) return;
     const current = selected();
     if (current) void apply(preset, current);
   }
@@ -329,6 +426,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
     if (event.button !== 0 || event.target.closest?.('.contentMarkActions,.clipperWorkspace,.clipperActions,.toolbarExtension')) return;
     gesture = null;
     pointer = event.pointerId;
+    skipPreset = event.altKey;
   }, true);
   document.addEventListener('pointerup', event => {
     if (pointer !== event.pointerId) return;
@@ -344,6 +442,12 @@ export function installContentMarking({request, identity, scope, openCards, togg
   function handleShortcut(event) {
     if (event.key === 'Escape') {
       menu.hidden = true;
+      if (mergeIds.size) {
+        mergeIds.clear();
+        paint();
+        showStatus('');
+        return;
+      }
       if (!dialog && !currentModal() && !event.isComposing && !event.target.closest?.('.toolbarExtension,.clipperWorkspace,' + editing)) {
         gesture = null;
         if (preset) {
@@ -354,7 +458,10 @@ export function installContentMarking({request, identity, scope, openCards, togg
       }
     }
     if (!event.target.closest?.(editing) && /^(Arrow|Home$|End$|Page)/.test(event.key)) {
-      if (event.shiftKey) pickingWithKeys = true;
+      if (event.shiftKey) {
+        pickingWithKeys = true;
+        skipPreset = event.altKey;
+      }
       else gesture = null;
     }
     if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.shiftKey ||
@@ -363,14 +470,38 @@ export function installContentMarking({request, identity, scope, openCards, togg
     const controlled = event.ctrlKey || event.metaKey, key = event.key.toLowerCase();
     const kind = controlled ? {h: 'highlight', u: 'card', x: 'delete'}[key] :
       ['delete', 'backspace'].includes(key) ? 'delete' : null;
+    const cut = controlled && key === 'x';
     const selection = kind && selected();
-    if (!selection) return;
+    if (!selection) {
+      const native = document.getSelection();
+      if (!cut || !canSelect() || !native?.rangeCount || native.isCollapsed) return;
+      const material = markedClipboard([native.getRangeAt(0)], false);
+      if (!material) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const current = generation;
+      void writeClipboard(material).then(() => {
+        if (generation === current && active()) showStatus(tx('已复制选区。灰显需在同一内容块内选择。',
+          'Selection copied. Select within one content block to dim it.'));
+      }, error => {
+        if (generation === current && active()) showStatus(error.message);
+      });
+      return;
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
-    void apply(kind, selection, controlled && key === 'x');
+    void apply(kind, selection, cut);
   }
   document.addEventListener('keydown', handleShortcut, true);
   document.addEventListener('keyup', event => {
+    if (event.key === 'Alt' && !event.altKey) {
+      if (mergeIds.size >= 2) void mergeSelected();
+      else if (mergeIds.size) {
+        mergeIds.clear();
+        paint();
+        showStatus('');
+      }
+    }
     if (!pickingWithKeys || event.shiftKey) return;
     pickingWithKeys = false;
     finishSelection();
@@ -378,9 +509,19 @@ export function installContentMarking({request, identity, scope, openCards, togg
   window.addEventListener('blur', () => { pointer = null; pickingWithKeys = false; });
   document.addEventListener('click', event => {
     if (!menu.contains(event.target)) menu.hidden = true;
-    if (!document.getSelection()?.isCollapsed || event.ctrlKey || event.metaKey || event.altKey ||
+    if (event.altKey && document.getSelection()?.isCollapsed) {
+      const match = at(event).find(({item}) => !mergeIds.size ||
+        item.kind === items.get(mergeIds.values().next().value)?.kind);
+      if (match) {
+        event.preventDefault();
+        event.stopPropagation();
+        chooseForMerge(match);
+      }
+      return;
+    }
+    if (!document.getSelection()?.isCollapsed || event.ctrlKey || event.metaKey ||
         event.shiftKey) return;
-    const marks = at(event);
+    const marks = at(event).map(({item}) => item);
     if (marks.some(item => item.kind === 'delete')) return;
     const mark = marks.find(item => item.kind === 'card') || marks.find(item => item.kind === 'highlight');
     if (!mark) return;
@@ -389,15 +530,49 @@ export function installContentMarking({request, identity, scope, openCards, togg
     comment(mark);
   }, true);
   document.addEventListener('contextmenu', event => {
-    const marks = at(event);
-    if (!marks.length) return;
+    if (!active() || currentModal() || !event.target.closest('#portalContent,#lessonContent') || event.target.closest(excluded)) return;
+    const inside = pick => [...pick.range.getClientRects()].some(rect => event.clientX >= rect.left &&
+      event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom);
+    const native = selectionAnchor();
+    const selection = native || (preset && gesture?.held ? gesture.pick : null);
+    const inSelection = selection && inside(selection);
+    const hits = at(event);
+    const entries = inSelection ? (hits.length ? hits : painted).filter(entry => cutsFor(entry, selection).length) : hits;
+    if (!entries.length) return;
     event.preventDefault();
-    menu.replaceChildren(...marks.map(item => button(tx('清除', 'Clear') + ' ' + labels(item.kind), () => {
-      menu.hidden = true;
-      void mutate({action: 'clear', id: item.id, revision: item.revision}).catch(error => {
-        if (active()) showStatus(error.message);
+    const controls = entries.flatMap(entry => {
+      const {item, complete} = entry;
+      const cuts = inSelection ? cutsFor(entry, selection) : [];
+      const clear = button((cuts.length ? tx('清除选区内的 ', 'Clear selected ') : tx('清除 ', 'Clear ')) + labels(item.kind), () => {
+        menu.hidden = true;
+        gesture = null;
+        document.getSelection()?.removeAllRanges();
+        const command = {id:item.id, revision:item.revision};
+        void mutate(cuts.length ? {...command, action:'trim', cuts} : {...command, action:'clear'}).catch(error => {
+          if (active()) showStatus(error.message);
+        });
       });
-    })));
+      if (!complete) return [clear];
+      const chosen = mergeIds.has(item.id);
+      const select = button((chosen ? tx('移出合并 ', 'Remove from merge ') : tx('加入合并 ', 'Select to merge ')) + labels(item.kind), () => {
+        menu.hidden = true;
+        chooseForMerge(entry);
+      });
+      select.setAttribute('aria-pressed', String(chosen));
+      select.disabled = merging;
+      return [clear, select];
+    });
+    if (mergeIds.size) {
+      const commit = button(tx(`合并所选标记（${mergeIds.size}）`, `Merge selected marks (${mergeIds.size})`), () => void mergeSelected());
+      commit.disabled = merging || mergeIds.size < 2;
+      controls.push(commit, button(tx('取消合并', 'Cancel merge'), () => {
+        menu.hidden = true;
+        mergeIds.clear();
+        paint();
+        showStatus('');
+      }));
+    }
+    menu.replaceChildren(...controls);
     menu.hidden = false;
     menu.style.left = Math.max(8, Math.min(event.clientX, innerWidth - menu.offsetWidth - 8)) + 'px';
     menu.style.top = Math.max(8, Math.min(event.clientY, innerHeight - menu.offsetHeight - 8)) + 'px';
@@ -410,5 +585,5 @@ export function installContentMarking({request, identity, scope, openCards, togg
   observer.observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden']});
   window.addEventListener('pagehide', () => dialog?.close());
   refresh();
-  return {refresh, renderExtension};
+  return {refresh, renderExtension, heldRange};
 }

@@ -1,4 +1,4 @@
-import {formulaSelector, mathSource} from './clipper-selection.js?v=4e510c0c2fe6d110';
+import {formulaSelector, mathSource} from './clipper-selection.js?v=696d6fa4e3396f1a';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
@@ -120,30 +120,59 @@ function locate(text, anchor) {
   return match;
 }
 
+export function markedText(item) {
+  return item.text ?? item.anchor.exact;
+}
+
 export function resolveMarks(items) {
   const projections = new Map(), resolved = [];
   for (const item of items) {
-    if (!projections.has(item.block)) {
-      const block = blockAt(item.block);
-      projections.set(item.block, block && project(block));
+    const fragments = item.fragments ?? [item];
+    const parts = [], ranges = [], formulas = [];
+    for (const [index, fragment] of fragments.entries()) {
+      if (!projections.has(fragment.block)) {
+        const block = blockAt(fragment.block);
+        projections.set(fragment.block, block && {block, ...project(block)});
+      }
+      const projection = projections.get(fragment.block);
+      if (!projection) continue;
+      const {block, text, pieces} = projection;
+      const start = locate(text, fragment.anchor);
+      if (start < 0) continue;
+      const end = start + fragment.anchor.exact.length;
+      const relative = [...text.slice(0, start)].length;
+      const selected = pieces.filter(piece => piece.start < end && piece.end > start);
+      const first = selected[0], last = selected.at(-1);
+      if (!first) continue;
+      const quote = document.createRange();
+      quote.setStart(...point(first, Math.max(0, start - first.start)));
+      quote.setEnd(...point(last, Math.min(last.end, end) - last.start));
+      parts.push({index, block, key:fragment.block, start:relative, end:relative + fragment.anchor.end - fragment.anchor.start, quote});
+      for (const piece of selected) {
+        if (piece.type === 'formula') formulas.push(piece.node);
+        if (piece.type !== 'text') continue;
+        const range = document.createRange();
+        range.setStart(...point(piece, Math.max(0, start - piece.start)));
+        range.setEnd(...point(piece, Math.min(piece.end, end) - piece.start));
+        ranges.push(range);
+      }
     }
-    const projection = projections.get(item.block);
-    if (!projection) continue;
-    const {text, pieces} = projection;
-    const start = locate(text, item.anchor);
-    if (start < 0) continue;
-    const end = start + item.anchor.exact.length;
-    const hits = pieces.filter(piece => piece.start < end && piece.end > start);
-    const ranges = [], formulas = [];
-    for (const piece of hits) {
-      if (piece.type === 'formula') formulas.push(piece.node);
-      if (piece.type !== 'text') continue;
-      const range = document.createRange();
-      range.setStart(...point(piece, Math.max(0, start - piece.start)));
-      range.setEnd(...point(piece, Math.min(piece.end, end) - piece.start));
-      ranges.push(range);
-    }
-    resolved.push({item, ranges, formulas});
+    if (parts.length) resolved.push({item, ranges, formulas, parts, complete: parts.length === fragments.length});
   }
   return resolved;
+}
+
+export function cutsFor(entry, selection) {
+  return entry.parts.filter(part => part.key === selection.block &&
+    part.start < selection.anchor.end && part.end > selection.anchor.start).map(part => ({
+    fragment: part.index,
+    start: Math.max(part.start, selection.anchor.start) - part.start,
+    end: Math.min(part.end, selection.anchor.end) - part.start,
+  }));
+}
+
+export function markedBlocks(entries) {
+  const blocks = new Map(entries.flatMap(entry => entry.parts.map(part => [part.key, part.block])));
+  return [...blocks].sort(([, left], [, right]) =>
+    left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1).map(([key]) => key);
 }

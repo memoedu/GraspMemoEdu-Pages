@@ -1,9 +1,9 @@
-import {sourceMathLatex} from './math-presentation.js?v=4e510c0c2fe6d110';
-import {learningSelectionBlock} from './content-report.js?v=4e510c0c2fe6d110';
+import {sourceMathLatex} from './math-presentation.js?v=696d6fa4e3396f1a';
+import {learningSelectionBlock} from './content-report.js?v=696d6fa4e3396f1a';
 
 export const formulaSelector='[data-math-source],[data-tex],.katex-display,.katex,math,mjx-container,.mjpage';
 export const readingSourceSelector = '[data-reading-source]';
-export const clipboardSurfaceSelector = readingSourceSelector + ',.courseContent,.answerContent';
+export const clipboardSurfaceSelector = readingSourceSelector + ',.courseContent,.answerContent,[data-marking-block]';
 const ignored='script,style,template,[hidden],[inert],button,[role="toolbar"],[data-content-actions],.sourceCodeLanguage,.clipperActions,input,textarea,select,dialog,[contenteditable="true"]';
 const paragraph='p,li,td,th,pre,blockquote,h1,h2,h3,h4,h5,h6,[data-paragraph]';
 const outlineItem = 'li,.outlineNode';
@@ -138,9 +138,9 @@ function appendClipboardRuns(block, runs) {
   }
 }
 
-export function captureClipboard(ranges, root, {lineSelection = false} = {}) {
+export function captureClipboard(ranges, root, {knownContent = false} = {}) {
   const parts = ranges.map(range => captureSelection(range, root, {includeContext: false, clipboard: true})).filter(Boolean);
-  if (!lineSelection && !parts.some(part => part.hasReadingSource || part.hasCompleteFormula)) return null;
+  if (!knownContent && !parts.some(part => part.hasReadingSource || part.hasCompleteFormula)) return null;
   const lines = parts.flatMap(part => part.lines);
   if (!lines.length) return null;
 
@@ -184,7 +184,7 @@ export function captureClipboard(ranges, root, {lineSelection = false} = {}) {
     const text = runs.map(run => run.s).join('');
     return indent + (number == null ? '' : number + '. ') + text.replaceAll('\n', '\n' + indent);
   });
-  return {text: plain.join('\n'), html: rich.innerHTML};
+  return {text: plain.join('\n'), content: rich};
 }
 
 // Assign each emitted character to its original DOM range. Occurrences with identical text retain distinct offsets.
