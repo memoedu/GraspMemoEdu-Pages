@@ -1,10 +1,10 @@
-import {getLanguage} from './i18n.js?v=89f4274023411d21';
-import {learningSelectionBlock} from './content-report.js?v=89f4274023411d21';
-import {captureSelection, formulaAt, formulaSelector, readingSourceSelector} from './clipper-selection.js?v=89f4274023411d21';
-import {createClipperLines} from './clipper-lines.js?v=89f4274023411d21';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=89f4274023411d21';
-import {clipperAcquisition} from './clipper-acquisition.js?v=89f4274023411d21';
-import {selectionActions} from './selection-actions.js?v=89f4274023411d21';
+import {getLanguage} from './i18n.js?v=5aeb30652e59416d';
+import {learningSelectionBlock} from './content-report.js?v=5aeb30652e59416d';
+import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector} from './clipper-selection.js?v=5aeb30652e59416d';
+import {createClipperLines} from './clipper-lines.js?v=5aeb30652e59416d';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=5aeb30652e59416d';
+import {clipperAcquisition} from './clipper-acquisition.js?v=5aeb30652e59416d';
+import {selectionActions} from './selection-actions.js?v=5aeb30652e59416d';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -72,7 +72,7 @@ function captureRange(range) {
   const visible = root || [...document.querySelectorAll(CONTENT)].find(node =>
     node.getClientRects().length && !node.closest('[hidden],[inert]') && range.intersectsNode(node) &&
     (range.comparePoint(node, 0) === 0 && range.comparePoint(node, node.childNodes.length) === 0 ||
-      [...node.querySelectorAll(readingSourceSelector)].some(block => range.intersectsNode(block))));
+      [...node.querySelectorAll(clipboardSurfaceSelector)].some(block => range.intersectsNode(block))));
   if (!visible) return null;
   const bounds = document.createRange();
   bounds.selectNodeContents(visible);
@@ -205,7 +205,7 @@ export function installClipper({request, identity}) {
   }
 
   function preload() {
-    return import('./clipper-workspace.js?v=89f4274023411d21').then(module => {
+    return import('./clipper-workspace.js?v=5aeb30652e59416d').then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
     });
@@ -287,10 +287,11 @@ export function installClipper({request, identity}) {
   window.addEventListener('copy', event => {
     if (event.defaultPrevented || !event.clipboardData || elementOf(event.target)?.closest(EDITING) || currentModal()) return;
     const source = capture() || captureLines();
-    const material = source && captureSource(source);
-    if (!material || (!source.ranges && !material.hasReadingSource && !material.hasCompleteFormula)) return;
-    const text = material.text.replace(/!\[([^\]]*)\]\(clipper-image:\d+\)/g, '$1');
-    event.clipboardData.setData('text/plain', text);
+    if (!source || !source.root.isConnected || source.root.closest('[hidden],[inert]')) return;
+    const material = captureClipboard(source.ranges || [source.range], source.root, {lineSelection: Boolean(source.ranges)});
+    if (!material) return;
+    event.clipboardData.setData('text/plain', material.text);
+    event.clipboardData.setData('text/html', material.html);
     event.preventDefault();
     // A later copy listener can overwrite this event's clipboard with rendered glyphs.
     event.stopImmediatePropagation();
