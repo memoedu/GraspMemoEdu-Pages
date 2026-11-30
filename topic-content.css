@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=9136a257ee1d07a0');
+@import url('./vendor/book-font/font.css?v=89f4274023411d21');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -141,6 +141,7 @@
 .sourceCodeDialog input { box-sizing: border-box; width: 100%; padding: .5rem; }
 .sourceCodeDialog .sourceCodeActions { justify-content: flex-end; }
 .sourceCodeDialog .sourceCodeAction { border-color: var(--source-code-border); }
+.sourceCodeCommandPreview pre { max-height: min(45vh, 24rem); overflow: auto; }
 .sourceCodeDialog [hidden] { display: none; }
 .sourceCodeResult { border-top: 1px solid var(--source-code-border); padding: .65rem .85rem; }
 .sourceCodeResult .sourceCodeActions { justify-content: flex-end; }
