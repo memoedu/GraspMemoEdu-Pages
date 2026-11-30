@@ -1,10 +1,10 @@
-import {getLanguage} from './i18n.js?v=4e510c0c2fe6d110';
-import {learningSelectionBlock} from './content-report.js?v=4e510c0c2fe6d110';
-import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector} from './clipper-selection.js?v=4e510c0c2fe6d110';
-import {createClipperLines} from './clipper-lines.js?v=4e510c0c2fe6d110';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=4e510c0c2fe6d110';
-import {clipperAcquisition} from './clipper-acquisition.js?v=4e510c0c2fe6d110';
-import {selectionActions} from './selection-actions.js?v=4e510c0c2fe6d110';
+import {getLanguage} from './i18n.js?v=69565fcdf2664018';
+import {learningSelectionBlock} from './content-report.js?v=69565fcdf2664018';
+import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=69565fcdf2664018';
+import {createClipperLines} from './clipper-lines.js?v=69565fcdf2664018';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=69565fcdf2664018';
+import {clipperAcquisition} from './clipper-acquisition.js?v=69565fcdf2664018';
+import {selectionActions} from './selection-actions.js?v=69565fcdf2664018';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -112,7 +112,7 @@ function select(node) {
   return range;
 }
 
-export function installClipper({request, identity}) {
+export function installClipper({request, identity, markedRange}) {
   const label = () => clipText('零碎知识简藏', 'Knowledge Clipper');
   const toggle = toolbarAction('clipper', 'M7 3h10l2 2v16l-7-4-7 4V5a2 2 0 0 1 2-2zM9 8h6M9 11h6');
   toggle.classList.add('clipperToggle');
@@ -205,7 +205,7 @@ export function installClipper({request, identity}) {
   }
 
   function preload() {
-    return import('./clipper-workspace.js?v=4e510c0c2fe6d110').then(module => {
+    return import('./clipper-workspace.js?v=69565fcdf2664018').then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
     });
@@ -286,12 +286,13 @@ export function installClipper({request, identity}) {
   actions.addEventListener('focusout', queueSelection);
   window.addEventListener('copy', event => {
     if (event.defaultPrevented || !event.clipboardData || elementOf(event.target)?.closest(EDITING) || currentModal()) return;
-    const source = capture() || captureLines();
+    const held = getSelection()?.isCollapsed && markedRange?.();
+    const source = capture() || (held && captureRange(held)) || captureLines();
     if (!source || !source.root.isConnected || source.root.closest('[hidden],[inert]')) return;
-    const material = captureClipboard(source.ranges || [source.range], source.root, {lineSelection: Boolean(source.ranges)});
+    const material = captureClipboard(source.ranges || [source.range], source.root, {knownContent: Boolean(held || source.ranges)});
     if (!material) return;
     event.clipboardData.setData('text/plain', material.text);
-    event.clipboardData.setData('text/html', material.html);
+    event.clipboardData.setData('text/html', material.content.innerHTML);
     event.preventDefault();
     // A later copy listener can overwrite this event's clipboard with rendered glyphs.
     event.stopImmediatePropagation();
@@ -305,11 +306,11 @@ export function installClipper({request, identity}) {
     }
   }, true);
   document.addEventListener('pointerup', event => {
-    const picture=elementOf(event.target)?.closest('img');
-    if(enabled && !acquisition.selecting && !tutorSelecting() && picture && usable(picture) && !formulaAt(picture) && !picture.closest('a,button,label') && getSelection()?.isCollapsed){
-      const range=document.createRange();range.selectNode(picture);
+    if(enabled && !acquisition.selecting && !tutorSelecting() && getSelection()?.isCollapsed){
+      const range=imageSelectionRange(event.target,usable);
+      if(!range)return;
       const captured=captureRange(range);
-      if(captured){imageSelection={...captured,image:picture};showSelection();}
+      if(captured){imageSelection={...captured,image:elementOf(event.target).closest('img')};showSelection();}
     }
   }, true);
   document.addEventListener('keydown', event => {

@@ -1,8 +1,8 @@
-import {renderPlainMath} from './math-presentation.js?v=4e510c0c2fe6d110';
+import {renderPlainMath} from './math-presentation.js?v=69565fcdf2664018';
 
 const archiveKey = id => 'tutor-points:' + id;
 
-export function mountTutorPoints(layout, {archive, request, live, language, timeout, studyAuthoring}) {
+export function mountTutorPoints(layout, {archive, request, live, language, timeout, studyAuthoring, loadImages}) {
   const controller = new AbortController();
   const {signal} = controller;
   const doc = layout.ownerDocument;
@@ -158,7 +158,7 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
     state.error = false;
     refresh();
     try {
-      let images = initialImages;
+      let images = loadImages ? await loadImages() : initialImages;
       if (!images && state.imageHashes.length) {
         const db = await archive();
         try {
