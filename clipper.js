@@ -1,10 +1,10 @@
-import {getLanguage} from './i18n.js?v=696d6fa4e3396f1a';
-import {learningSelectionBlock} from './content-report.js?v=696d6fa4e3396f1a';
-import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector} from './clipper-selection.js?v=696d6fa4e3396f1a';
-import {createClipperLines} from './clipper-lines.js?v=696d6fa4e3396f1a';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=696d6fa4e3396f1a';
-import {clipperAcquisition} from './clipper-acquisition.js?v=696d6fa4e3396f1a';
-import {selectionActions} from './selection-actions.js?v=696d6fa4e3396f1a';
+import {getLanguage} from './i18n.js?v=69565fcdf2664018';
+import {learningSelectionBlock} from './content-report.js?v=69565fcdf2664018';
+import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=69565fcdf2664018';
+import {createClipperLines} from './clipper-lines.js?v=69565fcdf2664018';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=69565fcdf2664018';
+import {clipperAcquisition} from './clipper-acquisition.js?v=69565fcdf2664018';
+import {selectionActions} from './selection-actions.js?v=69565fcdf2664018';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -205,7 +205,7 @@ export function installClipper({request, identity, markedRange}) {
   }
 
   function preload() {
-    return import('./clipper-workspace.js?v=696d6fa4e3396f1a').then(module => {
+    return import('./clipper-workspace.js?v=69565fcdf2664018').then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
     });
@@ -306,11 +306,11 @@ export function installClipper({request, identity, markedRange}) {
     }
   }, true);
   document.addEventListener('pointerup', event => {
-    const picture=elementOf(event.target)?.closest('img');
-    if(enabled && !acquisition.selecting && !tutorSelecting() && picture && usable(picture) && !formulaAt(picture) && !picture.closest('a,button,label') && getSelection()?.isCollapsed){
-      const range=document.createRange();range.selectNode(picture);
+    if(enabled && !acquisition.selecting && !tutorSelecting() && getSelection()?.isCollapsed){
+      const range=imageSelectionRange(event.target,usable);
+      if(!range)return;
       const captured=captureRange(range);
-      if(captured){imageSelection={...captured,image:picture};showSelection();}
+      if(captured){imageSelection={...captured,image:elementOf(event.target).closest('img')};showSelection();}
     }
   }, true);
   document.addEventListener('keydown', event => {

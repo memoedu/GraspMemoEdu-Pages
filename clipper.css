@@ -52,6 +52,11 @@
 .contentMarkFormula-card { border-bottom: 2px dashed var(--link-color); }
 .contentMarkFormula-delete { opacity: .45; }
 .contentMarkFormula-merge { outline: 2px solid var(--link-color); }
+.contentMarkImage-highlight { box-shadow: 0 0 0 4px var(--content-mark-yellow); }
+.contentMarkImage-card { border-block-end: 2px dashed var(--link-color); }
+.contentMarkImage-delete { filter: grayscale(1); opacity: .45; }
+.contentMarkImage-merge { outline: 2px solid var(--link-color); }
+.contentMarkDialog blockquote img { max-inline-size: 100%; block-size: auto; }
 .contentMarkMenu { flex-direction: column; align-items: stretch; }
 .contentMarkMenu button { text-align: start; }
 .contentMarkStatus:not(:empty) {

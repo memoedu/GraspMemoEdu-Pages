@@ -1,8 +1,10 @@
-import {formulaSelector, mathSource} from './clipper-selection.js?v=696d6fa4e3396f1a';
+import {formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=69565fcdf2664018';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
 const PARAGRAPH = 'p, li, td, th, pre, blockquote, h1, h2, h3, h4, h5, h6, [data-paragraph]';
+const IMAGE_BLOCK = 'figure,picture';
+const IMAGE_KEY = 'images/';
 const SEPARATOR = 'p,li,tr,pre,blockquote,h1,h2,h3,h4,h5,h6,br,[data-paragraph]';
 export const editing = 'input,textarea,select,[contenteditable]:not([contenteditable="false"])';
 export const excluded = 'button,[role="button"],' + editing + ',[hidden],[inert],' +
@@ -12,7 +14,7 @@ const elementOf = node => node?.nodeType === Node.ELEMENT_NODE ? node : node?.pa
 function blockFor(node) {
   const element = elementOf(node), root = element?.closest(ROOTS);
   if (!root || element.closest(excluded)) return null;
-  const block = element.closest(BLOCK) || element.closest(PARAGRAPH);
+  const block = element.closest(BLOCK) || element.closest(PARAGRAPH) || element.closest(IMAGE_BLOCK);
   return block && root.contains(block) && block !== root ? block : null;
 }
 
@@ -36,12 +38,12 @@ function blockAt(key) {
     if (!block) return null;
     block = [...block.children].filter(child => child.localName === tag)[Number(index)];
   }
-  return block?.matches(BLOCK + ',' + PARAGRAPH) && !block.closest(excluded) ? block : null;
+  return block?.matches(BLOCK + ',' + PARAGRAPH + ',' + IMAGE_BLOCK) && !block.closest(excluded) ? block : null;
 }
 
-function project(block) {
+function project(block, images) {
   const pieces = [];
-  let text = '';
+  let text = '', pictureIndex = 0;
   function append(node, value, type = 'text') {
     if (!value) return;
     pieces.push({node, type, start: text.length, end: text.length + value.length});
@@ -50,9 +52,14 @@ function project(block) {
   function visit(node) {
     if (node.nodeType === Node.TEXT_NODE) { append(node, node.data); return; }
     if (node.nodeType !== Node.ELEMENT_NODE || node.matches(excluded)) return;
-    if (node.matches(formulaSelector)) {
+    if (images ? isFormula(node) : node.matches(formulaSelector)) {
       const latex = mathSource(node);
       if (latex) { append(node, '$' + latex + '$', 'formula'); return; }
+    }
+    if (images && node.tagName === 'IMG') {
+      if (node.getClientRects().length && getComputedStyle(node).visibility === 'visible')
+        append(node, imageReference(node, pictureIndex++), 'image');
+      return;
     }
     for (const child of node.childNodes) visit(child);
     if (node !== block && node.matches(SEPARATOR) && !text.endsWith('\n')) append(node, '\n', 'break');
@@ -73,20 +80,23 @@ function offsetAt(pieces, node, offset, end) {
   boundary.collapse(true);
   for (const piece of pieces) {
     if (piece.node === node && piece.type === 'text') return piece.start + offset;
-    if (piece.type === 'formula' && piece.node.contains(node)) return end ? piece.end : piece.start;
+    if ((piece.type === 'formula' || piece.type === 'image') && piece.node.contains(node)) return end ? piece.end : piece.start;
     if (boundary.comparePoint(...point(piece, 0)) >= 0) return piece.start;
   }
   return pieces.at(-1)?.end ?? 0;
 }
 
-export function selectionAnchor(selection = document.getSelection()) {
+export function selectionAnchor(selection = document.getSelection(), projection) {
   if (!selection?.rangeCount || selection.isCollapsed) return null;
   const range = selection.getRangeAt(0);
   const block = blockFor(range.startContainer);
   if (!block || block !== blockFor(range.endContainer)) return null;
-  const key = blockKey(block);
+  const legacyKey = blockKey(block);
+  const images = projection === IMAGE_KEY + legacyKey || (projection === undefined &&
+    [...block.querySelectorAll('img')].some(image => !image.closest(excluded) && range.intersectsNode(image)));
+  const key = images ? IMAGE_KEY + legacyKey : legacyKey;
   if (key.length > 240) return null;
-  const {pieces, text} = project(block);
+  const {pieces, text} = project(block, images);
   const from = offsetAt(pieces, range.startContainer, range.startOffset, false);
   const to = offsetAt(pieces, range.endContainer, range.endOffset, true);
   const exact = text.slice(from, to);
@@ -128,11 +138,12 @@ export function resolveMarks(items) {
   const projections = new Map(), resolved = [];
   for (const item of items) {
     const fragments = item.fragments ?? [item];
-    const parts = [], ranges = [], formulas = [];
+    const parts = [], ranges = [], formulas = [], images = [];
     for (const [index, fragment] of fragments.entries()) {
       if (!projections.has(fragment.block)) {
-        const block = blockAt(fragment.block);
-        projections.set(fragment.block, block && {block, ...project(block)});
+        const rich = fragment.block.startsWith(IMAGE_KEY);
+        const block = blockAt(rich ? fragment.block.slice(IMAGE_KEY.length) : fragment.block);
+        projections.set(fragment.block, block && {block, ...project(block, rich)});
       }
       const projection = projections.get(fragment.block);
       if (!projection) continue;
@@ -150,6 +161,7 @@ export function resolveMarks(items) {
       parts.push({index, block, key:fragment.block, start:relative, end:relative + fragment.anchor.end - fragment.anchor.start, quote});
       for (const piece of selected) {
         if (piece.type === 'formula') formulas.push(piece.node);
+        if (piece.type === 'image') images.push(piece.node);
         if (piece.type !== 'text') continue;
         const range = document.createRange();
         range.setStart(...point(piece, Math.max(0, start - piece.start)));
@@ -157,22 +169,29 @@ export function resolveMarks(items) {
         ranges.push(range);
       }
     }
-    if (parts.length) resolved.push({item, ranges, formulas, parts, complete: parts.length === fragments.length});
+    if (parts.length) resolved.push({item, ranges, formulas, images, parts, complete: parts.length === fragments.length});
   }
   return resolved;
 }
 
 export function cutsFor(entry, selection) {
-  return entry.parts.filter(part => part.key === selection.block &&
-    part.start < selection.anchor.end && part.end > selection.anchor.start).map(part => ({
-    fragment: part.index,
-    start: Math.max(part.start, selection.anchor.start) - part.start,
-    end: Math.min(part.end, selection.anchor.end) - part.start,
-  }));
+  const projections = new Map([[selection.block, selection]]);
+  return entry.parts.flatMap(part => {
+    if (!projections.has(part.key)) {
+      const range = selection.range;
+      const alternate = selectionAnchor({rangeCount: 1, isCollapsed: false, getRangeAt: () => range}, part.key);
+      projections.set(part.key, alternate);
+    }
+    const relevant = projections.get(part.key);
+    if (relevant?.block !== part.key) return [];
+    const start = Math.max(part.start, relevant.anchor.start);
+    const end = Math.min(part.end, relevant.anchor.end);
+    return start < end ? [{fragment:part.index, start:start - part.start, end:end - part.start}] : [];
+  });
 }
 
 export function markedBlocks(entries) {
   const blocks = new Map(entries.flatMap(entry => entry.parts.map(part => [part.key, part.block])));
   return [...blocks].sort(([, left], [, right]) =>
-    left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1).map(([key]) => key);
+    left === right ? 0 : left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1).map(([key]) => key);
 }

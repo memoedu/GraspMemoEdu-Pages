@@ -1,10 +1,10 @@
-import './annotation-comment.js?v=696d6fa4e3396f1a';
-import {clipText as tx} from './clipper.js?v=696d6fa4e3396f1a';
-import {captureClipboard} from './clipper-selection.js?v=696d6fa4e3396f1a';
-import {createReadingToolWindow} from './clipper-workspace.js?v=696d6fa4e3396f1a';
-import {currentModal} from './question-tools.js?v=696d6fa4e3396f1a';
-import {selectionActions} from './selection-actions.js?v=696d6fa4e3396f1a';
-import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=696d6fa4e3396f1a';
+import './annotation-comment.js?v=69565fcdf2664018';
+import {clipText as tx} from './clipper.js?v=69565fcdf2664018';
+import {captureClipboard, imageSelectionRange} from './clipper-selection.js?v=69565fcdf2664018';
+import {createReadingToolWindow} from './clipper-workspace.js?v=69565fcdf2664018';
+import {currentModal} from './question-tools.js?v=69565fcdf2664018';
+import {selectionActions} from './selection-actions.js?v=69565fcdf2664018';
+import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=69565fcdf2664018';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -60,8 +60,8 @@ export function installContentMarking({request, identity, scope, openCards, togg
   menu.hidden = true;
   document.body.append(menu, notice);
   let owner, route, connection, generation = 0, enabled = false, loading, queue = Promise.resolve();
-  let items = new Map(), painted = [], formulaStyles = new Map(), frame = 0, notifyTimer, dialog;
-  let gesture, preset, pointer, pickingWithKeys = false, skipPreset = false;
+  let items = new Map(), painted = [], mediaStyles = new Map(), frame = 0, notifyTimer, dialog;
+  let gesture, preset, pointer, pointerTarget, pickingWithKeys = false, skipPreset = false;
   const mergeIds = new Set();
   let merging = false;
   function setPreset(kind) {
@@ -98,33 +98,22 @@ export function installContentMarking({request, identity, scope, openCards, togg
 
   function paint() {
     if (!supported) return;
-    for (const [formula, kinds] of formulaStyles) {
-      for (const kind of kinds) formula.classList.remove('contentMarkFormula-' + kind);
-    }
-    formulaStyles = new Map();
+    for (const [node, classes] of mediaStyles) node.classList.remove(...classes);
+    mediaStyles = new Map();
     painted = active() ? resolveMarks(items.values()) : [];
-    for (const [priority, kind] of KINDS.entries()) {
-      const ranges = painted.filter(entry => entry.item.kind === kind);
-      if (!ranges.length) { CSS.highlights.delete('content-mark-' + kind); continue; }
-      const highlight = new Highlight(...ranges.flatMap(entry => entry.ranges));
+    for (const [priority, kind] of [...KINDS, 'merge'].entries()) {
+      const entries = painted.filter(({item}) => kind === 'merge' ? mergeIds.has(item.id) : item.kind === kind);
+      if (!entries.length) { CSS.highlights.delete('content-mark-' + kind); continue; }
+      const highlight = new Highlight(...entries.flatMap(entry => entry.ranges));
       highlight.priority = priority;
       CSS.highlights.set('content-mark-' + kind, highlight);
-      for (const entry of ranges) for (const formula of entry.formulas) {
-        if (!formulaStyles.has(formula)) formulaStyles.set(formula, new Set());
-        formulaStyles.get(formula).add(kind);
-        formula.classList.add('contentMarkFormula-' + kind);
-      }
-    }
-    const chosen = painted.filter(entry => mergeIds.has(entry.item.id));
-    if (!chosen.length) CSS.highlights.delete('content-mark-merge');
-    else {
-      const highlight = new Highlight(...chosen.flatMap(entry => entry.ranges));
-      highlight.priority = KINDS.length;
-      CSS.highlights.set('content-mark-merge', highlight);
-      for (const {formulas} of chosen) for (const formula of formulas) {
-        if (!formulaStyles.has(formula)) formulaStyles.set(formula, new Set());
-        formulaStyles.get(formula).add('merge');
-        formula.classList.add('contentMarkFormula-merge');
+      for (const entry of entries) for (const [nodes, prefix] of [
+        [entry.formulas, 'contentMarkFormula-'], [entry.images, 'contentMarkImage-'],
+      ]) for (const node of nodes) {
+        const name = prefix + kind;
+        if (!mediaStyles.has(node)) mediaStyles.set(node, new Set());
+        mediaStyles.get(node).add(name);
+        node.classList.add(name);
       }
     }
   }
@@ -323,7 +312,8 @@ export function installContentMarking({request, identity, scope, openCards, togg
   function at(event) {
     if (!active() || currentModal() || !event.target.closest('#portalContent,#lessonContent') ||
         event.target.closest(excluded)) return [];
-    return painted.filter(({ranges, formulas}) => [...ranges.flatMap(range => [...range.getClientRects()]), ...formulas.map(node => node.getBoundingClientRect())]
+    return painted.filter(({ranges, formulas, images}) => [...ranges.flatMap(range => [...range.getClientRects()]),
+      ...[...formulas, ...images].map(node => node.getBoundingClientRect())]
       .some(rect => event.clientX >= rect.left && event.clientX <= rect.right &&
         event.clientY >= rect.top && event.clientY <= rect.bottom));
   }
@@ -426,7 +416,24 @@ export function installContentMarking({request, identity, scope, openCards, togg
     if (event.button !== 0 || event.target.closest?.('.contentMarkActions,.clipperWorkspace,.clipperActions,.toolbarExtension')) return;
     gesture = null;
     pointer = event.pointerId;
+    pointerTarget = event.target;
     skipPreset = event.altKey;
+  }, true);
+  // Set the native range before the clipper's document listener reads the same click.
+  window.addEventListener('pointerup', event => {
+    if (event.button !== 0 || pointer !== event.pointerId || pointerTarget !== event.target ||
+        !canSelect() || event.altKey || !document.getSelection()?.isCollapsed || at(event).length) return;
+    const range = imageSelectionRange(event.target, image => image.closest('#portalContent,#lessonContent') && !image.closest(excluded));
+    const pick = range && selectionAnchor({rangeCount: 1, isCollapsed: false, getRangeAt: () => range});
+    if (!pick) return;
+    if (preset && document.querySelector('[data-question-tool="clipper"][aria-pressed="true"]')) {
+      // Keep the clipper's explicit image action while applying the marking preset.
+      gesture = {id: crypto.randomUUID(), pick, step: 0, intent: 0, held: false};
+      void apply(preset, gesture);
+      return;
+    }
+    document.getSelection().removeAllRanges();
+    document.getSelection().addRange(range);
   }, true);
   document.addEventListener('pointerup', event => {
     if (pointer !== event.pointerId) return;
@@ -533,7 +540,10 @@ export function installContentMarking({request, identity, scope, openCards, togg
     if (!active() || currentModal() || !event.target.closest('#portalContent,#lessonContent') || event.target.closest(excluded)) return;
     const inside = pick => [...pick.range.getClientRects()].some(rect => event.clientX >= rect.left &&
       event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom);
-    const native = selectionAnchor();
+    const imageRange = imageSelectionRange(event.target, image => !image.closest(excluded));
+    const native = selectionAnchor() || (imageRange && selectionAnchor({
+      rangeCount: 1, isCollapsed: false, getRangeAt: () => imageRange,
+    }));
     const selection = native || (preset && gesture?.held ? gesture.pick : null);
     const inSelection = selection && inside(selection);
     const hits = at(event);

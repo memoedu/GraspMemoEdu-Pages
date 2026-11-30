@@ -1,5 +1,5 @@
-import {sourceMathLatex} from './math-presentation.js?v=696d6fa4e3396f1a';
-import {learningSelectionBlock} from './content-report.js?v=696d6fa4e3396f1a';
+import {sourceMathLatex} from './math-presentation.js?v=69565fcdf2664018';
+import {learningSelectionBlock} from './content-report.js?v=69565fcdf2664018';
 
 export const formulaSelector='[data-math-source],[data-tex],.katex-display,.katex,math,mjx-container,.mjpage';
 export const readingSourceSelector = '[data-reading-source]';
@@ -10,7 +10,7 @@ const outlineItem = 'li,.outlineNode';
 const outlineSection = '.sourceOutlineSection,.guideOutline';
 const outlineBody = '.sourceSectionBody,.guideOutline > .courseUnitBody';
 const asElement=n=>n?.nodeType===1?n:n?.parentElement;
-const isFormula = node => node.matches(formulaSelector) &&
+export const isFormula = node => node.matches(formulaSelector) &&
   (!node.matches('[data-tex]') || node.querySelectorAll('mjx-container,.mjpage').length < 2);
 export const mathSource = sourceMathLatex;
 
@@ -27,6 +27,23 @@ export function formulaAt(node) {
     if (isFormula(candidate)) formula = candidate;
   }
   return formula;
+}
+
+export function imageLabel(image) {
+  return (image.getAttribute('alt') || '图片').replace(/[\[\]\\\n]/g, ' ');
+}
+
+export function imageReference(image, index) {
+  return '![' + imageLabel(image) + '](clipper-image:' + index + ')';
+}
+
+export function imageSelectionRange(node, accepts) {
+  const image = asElement(node)?.closest('img');
+  if (!image || !accepts(image) || formulaAt(image) || image.closest('a,button,label') ||
+      !image.getClientRects().length || getComputedStyle(image).visibility !== 'visible') return null;
+  const range = document.createRange();
+  range.selectNode(image);
+  return range;
 }
 
 function formulaFragment(formula, range) {
@@ -133,7 +150,15 @@ function appendClipboardRuns(block, runs) {
       open.push({tag, node});
       target = node;
     }
-    if (run.kind === 'break') target.append(document.createElement('br'));
+    if (run.image) {
+      const source = run.image.currentSrc || run.image.src;
+      if (/^(https?:|blob:|data:image\/)/i.test(source)) {
+        const image = document.createElement('img');
+        image.src = source;
+        image.alt = run.s;
+        target.append(image);
+      } else target.append(document.createTextNode(run.s));
+    } else if (run.kind === 'break') target.append(document.createElement('br'));
     else target.append(document.createTextNode(run.s));
   }
 }
@@ -236,9 +261,9 @@ export function captureSelection(range,root,{includeContext=true,clipboard=false
     if(n.getAttribute('aria-hidden')==='true')return;
     if(n.tagName==='IMG'){
       // Only the selected image is material; images outside the selection keep their visible label in context.
-      const alt=(n.getAttribute('alt')||'图片').replace(/[\[\]\\\n]/g,' ');
-      if(clipboard)emit(alt,zone,'literal',false,meta);
-      else if(zone===0){emit('!['+alt+'](clipper-image:'+assets.length+')',zone);assets.push(n);}
+      const alt=imageLabel(n);
+      if(clipboard)emit(alt,zone,'literal',false,{...meta,image:n});
+      else if(zone===0){emit(imageReference(n,assets.length),zone);assets.push(n);}
       else emit(alt,zone);
       return;
     }
