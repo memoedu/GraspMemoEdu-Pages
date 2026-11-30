@@ -1,10 +1,14 @@
-import {sourceMathLatex} from './math-presentation.js?v=89f4274023411d21';
-import {learningSelectionBlock} from './content-report.js?v=89f4274023411d21';
+import {sourceMathLatex} from './math-presentation.js?v=5aeb30652e59416d';
+import {learningSelectionBlock} from './content-report.js?v=5aeb30652e59416d';
 
 export const formulaSelector='[data-math-source],[data-tex],.katex-display,.katex,math,mjx-container,.mjpage';
 export const readingSourceSelector = '[data-reading-source]';
+export const clipboardSurfaceSelector = readingSourceSelector + ',.courseContent,.answerContent';
 const ignored='script,style,template,[hidden],[inert],button,[role="toolbar"],[data-content-actions],.sourceCodeLanguage,.clipperActions,input,textarea,select,dialog,[contenteditable="true"]';
 const paragraph='p,li,td,th,pre,blockquote,h1,h2,h3,h4,h5,h6,[data-paragraph]';
+const outlineItem = 'li,.outlineNode';
+const outlineSection = '.sourceOutlineSection,.guideOutline';
+const outlineBody = '.sourceSectionBody,.guideOutline > .courseUnitBody';
 const asElement=n=>n?.nodeType===1?n:n?.parentElement;
 const isFormula = node => node.matches(formulaSelector) &&
   (!node.matches('[data-tex]') || node.querySelectorAll('mjx-container,.mjpage').length < 2);
@@ -61,8 +65,130 @@ function formulaFragment(formula, range) {
   return nodes;
 }
 
+function outlinePosition(element, root) {
+  const parents = [];
+  let item;
+  for (let node = element; node && node !== root; node = node.parentElement) {
+    if (node.matches(outlineItem)) {
+      if (item) parents.push(node);
+      else item = node;
+    } else if (node.matches(outlineBody) && !node.parentElement.matches('li > .guideOutline')) {
+      // A guide's disclosure inside an LI belongs to that same list item.
+      parents.push(node.parentElement);
+    } else if (node.matches('summary') && node.parentElement.matches(outlineSection) &&
+               !node.parentElement.matches('li > .guideOutline')) {
+      item = node.parentElement;
+    }
+  }
+  return {item, parents};
+}
+
+function listNumber(item) {
+  const list = item.parentElement;
+  if (!list?.matches('ol')) return null;
+  const items = [...list.children].filter(child => child.matches('li'));
+  let number = list.hasAttribute('start') ? list.start : list.reversed ? items.length : 1;
+  for (const child of items) {
+    if (child.hasAttribute('value')) number = child.value;
+    if (child === item) return number;
+    number += list.reversed ? -1 : 1;
+  }
+  return null;
+}
+
+function clipboardFormat(element, style, parent) {
+  const tags = [];
+  const link = element.closest('a[href]');
+  const href = link && /^(?:https?:|mailto:|tel:)/i.test(link.href) ? link.href : null;
+  const underline = parent?.underline || style.textDecorationLine.includes('underline') || element.matches('u,ins');
+  const strike = parent?.strike || style.textDecorationLine.includes('line-through') || element.matches('s,del,strike');
+  const pre = element.closest('pre');
+  if (!pre) {
+    if (href) tags.push('a');
+    if (Number(style.fontWeight) >= 600) tags.push('strong');
+    if (/^(italic|oblique)/.test(style.fontStyle)) tags.push('em');
+    if (underline) tags.push('u');
+    if (strike) tags.push('s');
+    const script = element.closest('sub,sup');
+    if (script) tags.push(script.localName);
+    if (element.closest('code')) tags.push('code');
+  }
+  return {tags, href, underline, strike, pre};
+}
+
+function appendClipboardRuns(block, runs) {
+  const open = [];
+  for (const run of runs) {
+    if (run.fence) continue;
+    const {tags = [], href} = run.format || {};
+    let shared = 0;
+    while (shared < tags.length && open[shared]?.tag === tags[shared] &&
+           (tags[shared] !== 'a' || open[shared].node.href === href)) shared += 1;
+    open.length = shared;
+    let target = open.at(-1)?.node || block;
+    for (const tag of tags.slice(shared)) {
+      const node = document.createElement(tag);
+      if (tag === 'a') node.href = href;
+      target.append(node);
+      open.push({tag, node});
+      target = node;
+    }
+    if (run.kind === 'break') target.append(document.createElement('br'));
+    else target.append(document.createTextNode(run.s));
+  }
+}
+
+export function captureClipboard(ranges, root, {lineSelection = false} = {}) {
+  const parts = ranges.map(range => captureSelection(range, root, {includeContext: false, clipboard: true})).filter(Boolean);
+  if (!lineSelection && !parts.some(part => part.hasReadingSource || part.hasCompleteFormula)) return null;
+  const lines = parts.flatMap(part => part.lines);
+  if (!lines.length) return null;
+
+  const rich = document.createElement('div');
+  const copiedItems = new Map();
+  const plain = lines.map(({runs, item, parents, pre}) => {
+    const firstOfItem = item && !copiedItems.has(item);
+    const number = firstOfItem && item.matches('li') ? listNumber(item) : null;
+    const parent = copiedItems.get(parents.find(ancestor => copiedItems.has(ancestor))) || rich;
+    let block;
+    if (item && !firstOfItem) {
+      block = document.createElement('p');
+      copiedItems.get(item).append(block);
+    } else if (firstOfItem || parents.length) {
+      const kind = number == null ? 'ul' : 'ol';
+      let list = parent.lastElementChild;
+      if (list?.localName !== kind) {
+        list = document.createElement(kind);
+        parent.append(list);
+      }
+      block = document.createElement('li');
+      if (number != null) block.value = number;
+      list.append(block);
+    } else {
+      block = document.createElement('p');
+      parent.append(block);
+    }
+    if (firstOfItem) copiedItems.set(item, block);
+
+    if (pre) {
+      const codeBlock = document.createElement('pre');
+      const code = document.createElement('code');
+      codeBlock.append(code);
+      if (block.matches('p')) block.replaceWith(codeBlock);
+      else block.append(codeBlock);
+      block = code;
+    }
+    appendClipboardRuns(block, runs);
+
+    const indent = '\t'.repeat(parents.length);
+    const text = runs.map(run => run.s).join('');
+    return indent + (number == null ? '' : number + '. ') + text.replaceAll('\n', '\n' + indent);
+  });
+  return {text: plain.join('\n'), html: rich.innerHTML};
+}
+
 // Assign each emitted character to its original DOM range. Occurrences with identical text retain distinct offsets.
-export function captureSelection(range,root,{includeContext=true}={}){
+export function captureSelection(range,root,{includeContext=true,clipboard=false}={}){
   const a=asElement(range.startContainer), b=asElement(range.endContainer), common=asElement(range.commonAncestorContainer);
   if(!a||!b||!common||!root.contains(common))return null;
   let container=a.closest(paragraph);
@@ -73,19 +199,20 @@ export function captureSelection(range,root,{includeContext=true}={}){
   const pieces=[], assets=[];
   let hasReadingSource = false;
   let hasCompleteFormula = false;
-  const emit=(s,zone,kind='literal',inlineMath=false)=>{if(s)pieces.push({s,zone,kind,inlineMath});};
+  const emit=(s,zone,kind='literal',inlineMath=false,meta={})=>{if(s)pieces.push({s,zone,kind,inlineMath,...meta});};
   function location(node){
     if(range.intersectsNode(node))return 0;
     const point=document.createRange();point.selectNode(node);
     return point.compareBoundaryPoints(Range.END_TO_START,range)<=0?-1:1;
   }
-  function visit(n,verbatim=false) {
+  function visit(n,verbatim=false,parentFormat) {
     if(!includeContext&&!range.intersectsNode(n))return;
     if(n.nodeType===Node.TEXT_NODE){
       const text=n.data;
       const start=n===range.startContainer?range.startOffset:0, end=n===range.endContainer?range.endOffset:text.length;
-      const part=(s,zone)=>{if(verbatim)emit(s,zone);else for(const run of s.matchAll(/\s+|\S+/gu))
-        emit(run[0],zone,/^\s/u.test(run[0])?'space':'literal');};
+      const meta = clipboard ? {format: parentFormat, element: n.parentElement} : undefined;
+      const part=(s,zone)=>{if(verbatim)emit(s,zone,'literal',false,meta);else for(const run of s.matchAll(/\s+|\S+/gu))
+        emit(run[0],zone,/^\s/u.test(run[0])?'space':'literal',false,meta);};
       if(!range.intersectsNode(n)){part(text,range.comparePoint(n,0)<0?-1:1);return;}
       part(text.slice(0,start),-1);part(text.slice(start,end),0);part(text.slice(end),1);return;
     }
@@ -93,55 +220,55 @@ export function captureSelection(range,root,{includeContext=true}={}){
     const style=getComputedStyle(n);
     if(style.display==='none'||style.visibility==='hidden')return;
     const zone=location(n);
-    if (zone === 0 && n.matches(readingSourceSelector)) hasReadingSource = true;
+    if (zone === 0 && n.matches(clipboard ? clipboardSurfaceSelector : readingSourceSelector)) hasReadingSource = true;
+    const format = clipboard ? clipboardFormat(n, style, parentFormat) : undefined;
+    const meta = clipboard ? {format, element: n} : undefined;
     if(isFormula(n)){
       const fragment = zone === 0 && formulaFragment(n, range);
       if (fragment) {
-        for (const text of fragment) visit(text, true);
+        for (const text of fragment) visit(text, true, format);
         return;
       }
       const formula=mathSource(n);
       if (zone === 0 && formula) hasCompleteFormula = true;
-      emit(formula || formulaLabel(n),zone,'literal',Boolean(formula) && !formula.startsWith('\\[')&&!formula.startsWith('$$'));return;
+      emit(formula || formulaLabel(n),zone,'literal',Boolean(formula) && !formula.startsWith('\\[')&&!formula.startsWith('$$'),meta);return;
     }
     if(n.getAttribute('aria-hidden')==='true')return;
     if(n.tagName==='IMG'){
       // Only the selected image is material; images outside the selection keep their visible label in context.
       const alt=(n.getAttribute('alt')||'图片').replace(/[\[\]\\\n]/g,' ');
-      if(zone===0){emit('!['+alt+'](clipper-image:'+assets.length+')',zone);assets.push(n);}
+      if(clipboard)emit(alt,zone,'literal',false,meta);
+      else if(zone===0){emit('!['+alt+'](clipper-image:'+assets.length+')',zone);assets.push(n);}
       else emit(alt,zone);
       return;
     }
-    if(n.tagName==='BR'){emit('\n',zone,'line');return;}
-    if(n.matches('details:not([open])')){const summary=n.querySelector(':scope > summary');if(summary)visit(summary);return;}
+    if(n.tagName==='BR'){emit('\n',zone,clipboard?'break':'line',false,meta);return;}
+    if(n.matches('details:not([open])')){const summary=n.querySelector(':scope > summary');if(summary)visit(summary,verbatim,format);return;}
     const code=n.tagName==='PRE', inline=n.tagName==='CODE'&&!verbatim;
     const language=code?(n.querySelector('code')?.className||'').match(/(?:^|\s)language-([\w+-]+)/)?.[1]||'':'';
     const fence=code||inline?'`'.repeat(Math.max(code?3:1,...[...n.textContent.matchAll(/`+/g)].map(m=>m[0].length+1))):'';
-    const breakKind=n.tagName==='LI'||n.tagName==='TR'?'line':n.matches('p,pre,blockquote,h1,h2,h3,h4,h5,h6,ul,ol,table,[data-paragraph]')?'paragraph':null;
+    const inlineBlock = clipboard && style.display === 'inline';
+    const breakKind=n.tagName==='LI'||n.tagName==='TR'?'line':!inlineBlock &&
+      (n.matches('p,pre,blockquote,h1,h2,h3,h4,h5,h6,ul,ol,table,[data-paragraph]') ||
+      (clipboard && n.matches('summary,.outlineNode'))) ? 'paragraph' : null;
     const edge=(before)=>{
       const index=[...n.parentNode.childNodes].indexOf(n)+(before?0:1);
       return range.comparePoint(n.parentNode,index);
     };
     if(breakKind)emit('\n',edge(true),breakKind);
-    if(n.tagName==='LI'&&n!==container){
-      const siblings=[...n.parentElement.children].filter(x=>x.tagName==='LI');
+    if(!clipboard&&n.tagName==='LI'&&n!==container){
       const ol = n.parentElement;
-      let index = ol.hasAttribute('start') ? ol.start : ol.reversed ? siblings.length : 1;
-      for (const li of siblings) {
-        if (li.hasAttribute('value')) index = li.value;
-        if (li === n) break;
-        index += ol.reversed ? -1 : 1;
-      }
-      const marker = ol.tagName === 'OL' ? index + '. ' : '- ';
+      const index = listNumber(n);
+      const marker = index == null ? '- ' : index + '. ';
       let indent = '';
       for (let ancestor = ol.parentElement?.closest('li'); ancestor && container.contains(ancestor);
         ancestor = ancestor.parentElement?.closest('li')) indent += '  ';
       emit(indent + marker,edge(true));
     }
     // Fences also enclose a partial selection inside a code block.
-    if(fence)emit(fence+(code?language+'\n':''),zone);
-    for(const child of n.childNodes)visit(child,verbatim||code||inline);
-    if(fence)emit((code?'\n':'')+fence,zone);
+    if(fence)emit(fence+(code?language+'\n':''),zone,'literal',false,clipboard ? {...meta, fence: true} : undefined);
+    for(const child of n.childNodes)visit(child,verbatim||code||inline,format);
+    if(fence)emit((code?'\n':'')+fence,zone,'literal',false,clipboard ? {...meta, fence: true} : undefined);
     if(n.matches('td,th')&&n.nextElementSibling)emit('\t',edge(false),'tab');
     if(breakKind)emit('\n',edge(false),breakKind);
   }
@@ -150,16 +277,32 @@ export function captureSelection(range,root,{includeContext=true}={}){
   const chunks=[];let pending=[];
   const cjk=c=>!!c&&/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}，。；：！？、（）《》]/u.test(c);
   for(const run of pieces){
+    if(clipboard&&run.zone!==0)continue;
     if(run.kind!=='literal'){pending.push(run);continue;}
     if(pending.length&&chunks.length){
-      const p=pending.find(t=>t.kind==='paragraph')||pending.find(t=>t.kind==='line')||pending.find(t=>t.kind==='tab')||pending[0];
+      const p=pending.find(t=>t.kind==='paragraph')||pending.find(t=>t.kind==='line')||
+        pending.find(t=>t.kind==='break')||pending.find(t=>t.kind==='tab')||pending[0];
       const previous=chunks.at(-1),before=previous.s.at(-1),after=run.s[0];
-      let separator=p.kind==='paragraph'?'\n\n':p.kind==='line'?'\n':p.kind==='tab'?'\t':' ';
-      if(p.kind==='line'&&pending.filter(part=>part.kind==='line').length===1&&(previous.inlineMath||run.inlineMath))separator=' ';
+      let separator=p.kind==='paragraph'?(clipboard?'\n':'\n\n'):p.kind==='line'||p.kind==='break'?'\n':p.kind==='tab'?'\t':' ';
+      if(!clipboard&&p.kind==='line'&&pending.filter(part=>part.kind==='line').length===1&&(previous.inlineMath||run.inlineMath))separator=' ';
       if(p.kind==='space'&&pending.some(t=>/[\r\n]/.test(t.s))&&cjk(before)&&cjk(after))separator='';
-      chunks.push({s:separator,zone:p.zone});
+      chunks.push({...p,s:separator});
     }
     pending=[];chunks.push(run);
+  }
+  if (clipboard) {
+    const lines = [];
+    let line;
+    for (const chunk of chunks) {
+      if (chunk.kind === 'paragraph' || chunk.kind === 'line') { line = null; continue; }
+      if (!line) {
+        line = {runs: [], ...outlinePosition(chunk.element, root), pre: chunk.format?.pre};
+        lines.push(line);
+      }
+      line.runs.push(chunk);
+    }
+    return {lines, hasCompleteFormula,
+      hasReadingSource: hasReadingSource || Boolean(container.closest(clipboardSurfaceSelector))};
   }
   const first=chunks.findIndex(v=>v.zone===0);
   if(first<0)return null;
