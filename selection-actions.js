@@ -1,6 +1,6 @@
 const surfaces = new Map();
 
-export function selectionActions(name, order, className = 'clipperActions') {
+export function selectionActions(name, order, className = 'clipperActions', canShow = () => true) {
   const element = document.createElement('div');
   element.className = className;
   element.dataset.selectionActions = name;
@@ -8,7 +8,7 @@ export function selectionActions(name, order, className = 'clipperActions') {
   element.hidden = true;
   element.addEventListener('pointerdown', event => event.preventDefault());
   document.body.append(element);
-  const surface = {element, order};
+  const surface = {element, order, canShow};
   surfaces.set(element, surface);
   return {
     element,
@@ -21,8 +21,8 @@ export function selectionActions(name, order, className = 'clipperActions') {
 }
 
 function layout() {
-  const visible = [...surfaces.values()].filter(({element, rect}) => {
-    element.hidden = !element.childElementCount || !rect || rect.bottom <= 0 ||
+  const visible = [...surfaces.values()].filter(({element, rect, canShow}) => {
+    element.hidden = !element.childElementCount || !rect || !canShow() || rect.bottom <= 0 ||
       rect.top >= innerHeight || (!rect.width && !rect.height);
     return !element.hidden;
   }).sort((a, b) => a.order - b.order);

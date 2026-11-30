@@ -1,9 +1,9 @@
-import './annotation-comment.js?v=1022fcea67e838e4';
-import {clipText as tx} from './clipper.js?v=1022fcea67e838e4';
-import {createReadingToolWindow} from './clipper-workspace.js?v=1022fcea67e838e4';
-import {currentModal} from './question-tools.js?v=1022fcea67e838e4';
-import {selectionActions} from './selection-actions.js?v=1022fcea67e838e4';
-import {editing, excluded, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=1022fcea67e838e4';
+import './annotation-comment.js?v=e6293abd5a2caed9';
+import {clipText as tx} from './clipper.js?v=e6293abd5a2caed9';
+import {createReadingToolWindow} from './clipper-workspace.js?v=e6293abd5a2caed9';
+import {currentModal} from './question-tools.js?v=e6293abd5a2caed9';
+import {selectionActions} from './selection-actions.js?v=e6293abd5a2caed9';
+import {editing, excluded, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=e6293abd5a2caed9';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -102,7 +102,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
   }
 
   function position() {
-    place(selected()?.pick.range.getBoundingClientRect());
+    place(preset ? null : selected()?.pick.range.getBoundingClientRect());
   }
 
   function load() {
@@ -131,7 +131,6 @@ export function installContentMarking({request, identity, scope, openCards, togg
       connection = nextConnection;
       generation++;
       gesture = pointer = null;
-      setPreset(null);
       pickingWithKeys = false;
       extension.hide();
       queue = Promise.resolve();
@@ -141,9 +140,12 @@ export function installContentMarking({request, identity, scope, openCards, togg
       dialog?.close();
       showStatus('');
       if (ownerChanged) {
-        try { enabled = Boolean(owner) && localStorage.getItem(key()) === 'yes'; }
-        catch { enabled = false; }
+        let saved;
+        try { saved = owner && localStorage.getItem(key()); } catch {}
+        setPreset(KINDS.includes(saved) ? saved : null);
+        enabled = saved === 'yes' || Boolean(preset);
       }
+      if (preset) document.getSelection()?.removeAllRanges();
       if (owner) void load();
     }
     const label = tx('标记', 'Mark text');
@@ -293,21 +295,20 @@ export function installContentMarking({request, identity, scope, openCards, togg
       position();
     }
   });
-  function setEnabled(value) {
+  function setEnabled(value, kind = null) {
     if (!active()) return;
     enabled = value;
     gesture = null;
-    setPreset(null);
-    try { localStorage.setItem(key(), enabled ? 'yes' : 'no'); } catch {}
+    setPreset(kind);
+    try { localStorage.setItem(key(), kind || (enabled ? 'yes' : 'no')); } catch {}
     refresh();
     if (enabled) void load();
   }
   function renderExtension(panel, hide) {
     panel.replaceChildren(...KINDS.map(kind => {
       const control = button(labels(kind), () => {
-        setEnabled(true);
-        setPreset(kind);
         document.getSelection()?.removeAllRanges();
+        setEnabled(true, kind);
         hide();
       }, 'secondaryButton');
       control.setAttribute('aria-pressed', String(kind === preset));
@@ -318,10 +319,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
   function finishSelection() {
     if (!preset || pointer != null || pickingWithKeys || document.getSelection()?.isCollapsed) return;
     const current = selected();
-    if (!current) return;
-    const kind = preset;
-    setPreset(null);
-    void apply(kind, current);
+    if (current) void apply(preset, current);
   }
   document.addEventListener('selectionchange', () => {
     position();
@@ -346,9 +344,12 @@ export function installContentMarking({request, identity, scope, openCards, togg
   function handleShortcut(event) {
     if (event.key === 'Escape') {
       menu.hidden = true;
-      if (!dialog && !event.target.closest?.('.toolbarExtension')) {
+      if (!dialog && !currentModal() && !event.isComposing && !event.target.closest?.('.toolbarExtension,.clipperWorkspace,' + editing)) {
         gesture = null;
-        setPreset(null);
+        if (preset) {
+          document.getSelection()?.removeAllRanges();
+          setEnabled(true);
+        }
         place(null);
       }
     }
@@ -366,12 +367,11 @@ export function installContentMarking({request, identity, scope, openCards, togg
     if (!selection) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    setPreset(null);
     void apply(kind, selection, controlled && key === 'x');
   }
   document.addEventListener('keydown', handleShortcut, true);
-  document.addEventListener('keyup', () => {
-    if (!pickingWithKeys) return;
+  document.addEventListener('keyup', event => {
+    if (!pickingWithKeys || event.shiftKey) return;
     pickingWithKeys = false;
     finishSelection();
   }, true);
