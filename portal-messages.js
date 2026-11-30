@@ -776,6 +776,7 @@ export const portalMessages = {
     "设置",
     "Settings"
   ],
+  'portal.focusExitWithFullscreen': ['退出全屏时同时退出专注模式', 'Exit Focus Mode when leaving fullscreen'],
   "portal.display.name.116": [
     "显示名称",
     "Display name"

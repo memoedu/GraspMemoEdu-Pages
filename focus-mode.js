@@ -1,4 +1,18 @@
-import {t} from './i18n.js?v=69565fcdf2664018';
+import {t} from './i18n.js?v=5e8d23be85fe19b8';
+
+const fullscreenExitPreference = 'graspmemoedu:focus-exit-with-fullscreen';
+let exitWithFullscreen = false;
+
+export function focusExitWithFullscreen() {
+  try { return localStorage.getItem(fullscreenExitPreference) === 'on'; }
+  catch { return exitWithFullscreen; }
+}
+
+export function setFocusExitWithFullscreen(enabled) {
+  exitWithFullscreen = enabled;
+  try { localStorage.setItem(fullscreenExitPreference, enabled ? 'on' : 'off'); }
+  catch { /* Keep the preference for this page session. */ }
+}
 
 export function focusReaderRoute({path, params}) {
   return /^\/(?:topic\/[^/]+|review\/[^/]+\/[^/]+)$/.test(path)
@@ -74,7 +88,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     const active = document.fullscreenElement === surface;
     if (active === nativeActive) return;
     nativeActive = active;
-    if (!active && enabled) setEnabled(false);
+    if (!active && enabled && focusExitWithFullscreen()) setEnabled(false);
     else if (active && !enabled) closeFullscreen();
     else render();
   }
@@ -96,9 +110,8 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
   document.addEventListener('fullscreenchange', syncNativeFullscreen, true);
   window.addEventListener('resize', syncNativeFullscreen);
   window.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || event.defaultPrevented || !enabled || !(nativeActive || requesting)
+    if (event.key !== 'Escape' || event.defaultPrevented || !enabled || !nativeActive
         || document.querySelector('dialog[open]')) return;
-    setEnabled(false);
     closeFullscreen();
   });
   toggle.addEventListener('click', () => {
