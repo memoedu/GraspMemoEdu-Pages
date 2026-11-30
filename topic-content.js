@@ -1,8 +1,8 @@
-import {mountMermaid} from './vendor/mermaid/index.js?v=e6293abd5a2caed9';
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=e6293abd5a2caed9';
-import {t} from './i18n.js?v=e6293abd5a2caed9';
-import {prepareMathContent} from './math-presentation.js?v=e6293abd5a2caed9';
-import {mountInteractiveDemos} from './interactive-demo.js?v=e6293abd5a2caed9';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=311fba0663d98b17';
+import {t} from './i18n.js?v=311fba0663d98b17';
+import {prepareMathContent} from './math-presentation.js?v=311fba0663d98b17';
+import {mountInteractiveDemos} from './interactive-demo.js?v=311fba0663d98b17';
+import {mountCodeBlocks} from './code-blocks.js?v=311fba0663d98b17';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -71,8 +71,6 @@ export function enhanceTopicContent(root, references) {
       link.title = t('reader.referenceUnavailable');
     }
   }
-  // Defer until the content is attached, so Mermaid can measure SVG text.
-  queueMicrotask(() => { if (root.isConnected) void mountMermaid(root); });
 }
 
 // Source headings describe document structure, independently of learning cards.
@@ -148,19 +146,7 @@ export function enhanceSourceContent(root) {
       }
     }
   }
-  for (const pre of root.querySelectorAll('pre')) {
-    if (pre.closest('.local-mermaid,.sourceCodeBlock')) continue;
-    const code = pre.querySelector('code');
-    const language = [...(code?.classList || []), ...pre.classList]
-      .find(value => /^language-[a-z0-9_+-]+$/i.test(value))?.slice(9);
-    const block = document.createElement('div'); block.className = 'sourceCodeBlock';
-    if (language) {
-      const label = document.createElement('div'); label.className = 'sourceCodeLanguage';
-      label.textContent = language; block.append(label);
-    }
-    pre.before(block); block.append(pre);
-    pre.tabIndex = 0; pre.setAttribute('aria-label', language ? `${language} 代码` : '代码');
-  }
+  mountCodeBlocks(root);
   for (const table of root.querySelectorAll('table')) {
     if (table.closest('.sourceTable')) continue;
     const frame = document.createElement('div'); frame.className = 'sourceTable'; frame.tabIndex = 0;

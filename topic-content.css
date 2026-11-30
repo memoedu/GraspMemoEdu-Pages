@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=e6293abd5a2caed9');
+@import url('./vendor/book-font/font.css?v=311fba0663d98b17');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -74,14 +74,13 @@
 .introductionUpdateNotice { padding: .75rem 1rem; border-left: 3px solid #806449; background: #faf7f1; }
 
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 */
-.sourceReading {
+.sourceReading, .sourceCodeBlock {
   --source-code-font: Consolas, "Cascadia Mono", "Courier New", monospace;
   --source-code-background: var(--answer-background);
   --source-code-border: var(--ma-border);
   --source-code-ink: var(--ma-ink);
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
+.sourceReading { min-width: 0; overflow-wrap: anywhere; }
 .sourceReading .sourceOutlineSection { margin-block: 1.6rem; min-width: 0; }
 .sourceReading .sourceOutlineSection > summary {
   cursor: pointer; color: var(--ma-navy); list-style-position: outside;
@@ -110,21 +109,75 @@
   color: var(--source-code-ink); background: var(--source-code-background);
   border-radius: 3px; padding: .08em .25em; overflow-wrap: anywhere;
 }
-.sourceReading .sourceCodeBlock {
+.sourceCodeBlock {
   margin-block: 1rem; max-width: 100%; min-width: 0;
   border: 1px solid var(--source-code-border); border-radius: 5px;
   background: var(--source-code-background); color: var(--source-code-ink);
 }
-.sourceReading .sourceCodeLanguage {
-  padding: .35rem .85rem 0; color: var(--muted);
+.sourceCodeHeader {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem;
+  padding: .4rem .85rem 0; min-width: 0;
+}
+.sourceCodeActions { margin-inline-start: auto; display: flex; flex-wrap: wrap; gap: .2rem .35rem; }
+.sourceCodeAction {
+  font: inherit; font-size: .75rem; line-height: 1.35; white-space: nowrap;
+  padding: .26rem .45rem; min-height: 28px; border-radius: 4px;
+  border: 1px solid transparent; background: transparent; color: var(--source-code-ink);
+  cursor: pointer;
+}
+.sourceCodeAction:hover { border-color: var(--source-code-border); }
+.sourceCodeAction:focus-visible { outline: 2px solid var(--ma-blue); outline-offset: 1px; }
+.sourceCodeAction:active { background: var(--subtle-accent-border); }
+.sourceCodeAction:disabled { opacity: .55; cursor: progress; }
+.sourceCodeStatus { padding: 0 .85rem .5rem; color: var(--muted); font-size: .75rem; }
+.sourceCodeStatus:empty { display: none; }
+.sourceCodeDialog {
+  width: min(calc(100% - 2rem), 30rem); box-sizing: border-box;
+  color: var(--ma-ink); background: var(--source-code-background);
+  border: 1px solid var(--source-code-border); border-radius: 6px; padding: 1rem;
+}
+.sourceCodeDialog::backdrop { background: color-mix(in srgb, var(--ma-ink) 35%, transparent); }
+.sourceCodeDialog h2 { margin-top: 0; font-size: 1rem; }
+.sourceCodeDialog input { box-sizing: border-box; width: 100%; padding: .5rem; }
+.sourceCodeDialog .sourceCodeActions { justify-content: flex-end; }
+.sourceCodeDialog .sourceCodeAction { border-color: var(--source-code-border); }
+.sourceCodeDialog [hidden] { display: none; }
+.sourceCodeResult { border-top: 1px solid var(--source-code-border); padding: .65rem .85rem; }
+.sourceCodeResult .sourceCodeActions { justify-content: flex-end; }
+.sourceCodeResult .sourceCodeStatus { padding: .4rem 0 .2rem; }
+.sourceCodeStdin {
+  display: block; width: 100%; box-sizing: border-box; resize: vertical;
+  color: inherit; background: var(--source-code-background); font-family: var(--source-code-font);
+  border: 1px solid var(--source-code-border); border-radius: 4px; padding: .35rem .5rem;
+}
+.sourceCodeResult > pre.sourceCodeOutput {
+  border: 1px solid var(--source-code-border); border-radius: 4px;
+  max-height: 16rem; white-space: pre-wrap; overflow-wrap: anywhere; padding: .6rem;
+}
+.sourceCodeOutput:empty { display: none; }
+.sourceCodePreview {
+  display: block; width: 100%; height: 13rem; border: 1px solid var(--source-code-border);
+  border-radius: 4px; background: var(--answer-background); box-sizing: border-box;
+}
+.sourceCodeLanguage {
+  color: var(--muted); overflow-wrap: anywhere;
   font-size: .75rem; font-family: var(--source-code-font);
 }
-.sourceReading .sourceCodeBlock pre {
+.sourceCodeBlock code {
+  --syntax-keyword: #a32944; --syntax-string: #145a32; --syntax-number: #125496;
+  --syntax-symbol: #6342a1; --syntax-comment: #59636d;
+}
+.sourceCodeBlock :is(.hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-meta) { color: var(--syntax-keyword); }
+.sourceCodeBlock :is(.hljs-string,.hljs-regexp,.hljs-addition) { color: var(--syntax-string); }
+.sourceCodeBlock :is(.hljs-number,.hljs-attribute,.hljs-attr,.hljs-variable) { color: var(--syntax-number); }
+.sourceCodeBlock :is(.hljs-title,.hljs-type,.hljs-built_in,.hljs-selector-class,.hljs-symbol) { color: var(--syntax-symbol); }
+.sourceCodeBlock :is(.hljs-comment,.hljs-quote) { color: var(--syntax-comment); }
+.sourceCodeBlock > pre {
   margin: 0; padding: .75rem .85rem; max-width: 100%; overflow-x: auto;
   white-space: pre; overflow-wrap: normal; tab-size: 4;
   font-family: var(--source-code-font); font-size: .9rem; line-height: 1.65;
 }
-.sourceReading .sourceCodeBlock pre code {
+.sourceCodeBlock > pre code {
   font: inherit; background: transparent; padding: 0;
   white-space: inherit; overflow-wrap: normal;
 }
