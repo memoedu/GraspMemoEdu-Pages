@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=4cfa841ebe3dca5c';
+import {t} from './i18n.js?v=4e510c0c2fe6d110';
 
-const workerURL = new URL('./vendor/code-blocks/runner.js?v=4cfa841ebe3dca5c', import.meta.url);
+const workerURL = new URL('./vendor/code-blocks/runner.js?v=4e510c0c2fe6d110', import.meta.url);
 const maxOutput = 48_000;
 const panels = new WeakMap();
 let stopCurrent;
@@ -18,6 +18,28 @@ function action(parent, label, onClick) {
   button.addEventListener('click', onClick);
   parent.append(button);
   return button;
+}
+
+function outputSection(parent, key, label) {
+  const section = element('section', 'sourceCodeOutputGroup');
+  section.dataset.output = key;
+  section.setAttribute('aria-label', t(label));
+  const output = element('pre', 'sourceCodeOutput');
+  output.tabIndex = 0;
+  section.append(element('div', 'sourceCodeOutputLabel', label), output);
+  section.hidden = true;
+  parent.append(section);
+  return {
+    set(value) {
+      output.textContent = value;
+      section.hidden = !value;
+    },
+    append(value) {
+      if (!value) return;
+      output.append(document.createTextNode(value));
+      section.hidden = false;
+    },
+  };
 }
 
 function preview(language, source) {
@@ -57,9 +79,11 @@ export function openRunner(block, runtime, source, javaExecutor) {
   input.rows = 2;
   input.maxLength = 8192;
   if (!visual) panel.append(input);
-  const output = element('pre', 'sourceCodeOutput');
-  output.tabIndex = 0;
-  output.setAttribute('aria-label', t('code.result'));
+  const outputs = element('div', 'sourceCodeOutputs');
+  const stdout = outputSection(outputs, 'stdout', 'code.stdout');
+  const stderr = outputSection(outputs, 'stderr', 'code.stderr');
+  const request = outputSection(outputs, 'http-request', 'code.httpRequest');
+  const response = outputSection(outputs, 'http-body', 'code.httpBody');
   const status = element('div', 'sourceCodeStatus');
   status.setAttribute('role', 'status');
   let stop;
@@ -78,7 +102,7 @@ export function openRunner(block, runtime, source, javaExecutor) {
     }
     stopCurrent?.('code.cancelled');
     status.textContent = t('code.starting');
-    output.textContent = '';
+    for (const section of [stdout, stderr, request, response]) section.set('');
     runButton.disabled = true;
     stopButton.disabled = false;
     let worker;
@@ -100,13 +124,19 @@ export function openRunner(block, runtime, source, javaExecutor) {
     if (remoteJava) {
       if (!javaExecutor) return finish('code.runnerUnavailable');
       remote = new AbortController();
-      status.textContent = t('code.compiling');
-      void javaExecutor({source, stdin: input.value}, remote.signal).then(result => {
+      status.textContent = t('code.running');
+      void javaExecutor({source, stdin: input.value, structured_output: true}, remote.signal).then(result => {
         if (stop !== finish) return;
         if (!block.isConnected) return finish('code.cancelled');
-        output.textContent = result.stdout + result.stderr;
+        const http = result.http_response;
+        if (http) {
+          request.set(`${http.method} ${http.path} → HTTP ${http.status_code}`);
+          response.set(http.body || t('code.httpEmpty'));
+        }
+        stdout.set(result.stdout);
+        stderr.set(result.stderr);
         if (result.timed_out) return finish('code.timeout');
-        if (result.output_truncated) return finish('code.outputLimit');
+        if (result.output_truncated) return finish('code.outputTruncated');
         finish(result.exit_code === 0 ? 'code.complete' : 'code.exit', {code: result.exit_code});
       }).catch(error => {
         if (stop === finish) {
@@ -121,7 +151,7 @@ export function openRunner(block, runtime, source, javaExecutor) {
       worker = new Worker(workerURL, {type: 'module'});
       timeout = setTimeout(() => finish('code.timeout'), 75_000);
       worker.addEventListener('error', event => {
-        if (event.message) output.textContent = event.message;
+        if (event.message) stderr.set(event.message);
         finish('code.runnerUnavailable');
       });
       worker.addEventListener('message', ({data}) => {
@@ -136,7 +166,7 @@ export function openRunner(block, runtime, source, javaExecutor) {
           timeout = setTimeout(() => finish('code.timeout'), 15_000);
         } else if (data?.type === 'output' && typeof data.text === 'string') {
           const text = data.text.slice(0, maxOutput - outputLength);
-          output.append(document.createTextNode(text));
+          (data.channel === 'stderr' ? stderr : stdout).append(text);
           outputLength += text.length;
           if (outputLength >= maxOutput) finish('code.outputLimit');
         } else if (data?.type === 'done' && Number.isInteger(data.exitCode)) {
@@ -160,7 +190,7 @@ export function openRunner(block, runtime, source, javaExecutor) {
     block.querySelector('.sourceCodeRun')?.focus();
   });
   panel.append(controls, status);
-  if (!visual) panel.append(output);
+  if (!visual) panel.append(outputs);
   block.append(panel);
   panels.set(block, {run});
   run();
