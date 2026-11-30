@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=4cfa841ebe3dca5c';
+import {t} from './i18n.js?v=76ada01425a8f07b';
 
 const icons = {success: '✓', incorrect: '×', warning: 'Ⅱ', info: 'i', schedule: '◷'};
 const seenEvents = new Set();

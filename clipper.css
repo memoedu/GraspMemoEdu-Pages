@@ -47,9 +47,11 @@
 ::highlight(content-mark-highlight) { background-color: var(--content-mark-yellow); color: var(--content-mark-ink); }
 ::highlight(content-mark-card) { text-decoration: underline dashed var(--link-color) 2px; text-underline-offset: 6px; }
 ::highlight(content-mark-delete) { color: var(--content-mark-muted); }
+::highlight(content-mark-merge) { text-decoration: underline solid var(--link-color) 2px; text-underline-offset: 3px; }
 .contentMarkFormula-highlight { background: var(--content-mark-yellow); color: var(--content-mark-ink); }
 .contentMarkFormula-card { border-bottom: 2px dashed var(--link-color); }
 .contentMarkFormula-delete { opacity: .45; }
+.contentMarkFormula-merge { outline: 2px solid var(--link-color); }
 .contentMarkMenu { flex-direction: column; align-items: stretch; }
 .contentMarkMenu button { text-align: start; }
 .contentMarkStatus:not(:empty) {
