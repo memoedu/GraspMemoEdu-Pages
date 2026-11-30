@@ -1,9 +1,9 @@
-import {setVoiceContext} from './voice-context.js?v=612f0ba51abc72b4';
-import {getLanguage} from './i18n.js?v=612f0ba51abc72b4';
-import {calculatorToolGroups} from './calculator.js?v=612f0ba51abc72b4';
-import {unrestrictedCalculator} from './calculator-policy.js?v=612f0ba51abc72b4';
-import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=612f0ba51abc72b4';
-import {questionWhiteboard} from './whiteboard-answer.js?v=612f0ba51abc72b4';
+import {setVoiceContext} from './voice-context.js?v=8be455ba1aadc300';
+import {getLanguage} from './i18n.js?v=8be455ba1aadc300';
+import {calculatorToolGroups} from './calculator.js?v=8be455ba1aadc300';
+import {unrestrictedCalculator} from './calculator-policy.js?v=8be455ba1aadc300';
+import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=8be455ba1aadc300';
+import {questionWhiteboard} from './whiteboard-answer.js?v=8be455ba1aadc300';
 
 const toolbars = new WeakMap();
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -76,14 +76,20 @@ export function toolbarExtension(button, render) {
     clearTimeout(timer);
     if (!active) return;
     active = false;
-    if (popover) panel.hidePopover(); else panel.hidden = true;
+    if (popover) {
+      if (panel.matches(':popover-open')) panel.hidePopover();
+    } else panel.hidden = true;
     button.setAttribute('aria-expanded', 'false');
     window.removeEventListener('scroll', place, true);
     window.removeEventListener('resize', place);
   };
+  const visible = () => popover ? panel.matches(':popover-open') : !panel.hidden;
+  // Moving the toolbar between page and lesson rails can close a native popover by itself.
+  if (popover) panel.addEventListener('toggle', () => { if (active && !visible()) hide(); });
   const show = () => {
     clearTimeout(timer);
-    if (active || item.hidden || button.hidden || button.disabled) return;
+    if (item.hidden || button.hidden || button.disabled) return;
+    if (active && visible()) { place(); return; }
     render(panel, hide);
     panel.setAttribute('aria-label', button.getAttribute('aria-label'));
     if (popover) panel.showPopover(); else panel.hidden = false;
