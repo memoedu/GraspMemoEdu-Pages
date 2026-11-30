@@ -1,10 +1,10 @@
-import {getLanguage} from './i18n.js?v=612f0ba51abc72b4';
-import {learningSelectionBlock} from './content-report.js?v=612f0ba51abc72b4';
-import {captureSelection, formulaAt, formulaSelector, readingSourceSelector} from './clipper-selection.js?v=612f0ba51abc72b4';
-import {createClipperLines} from './clipper-lines.js?v=612f0ba51abc72b4';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=612f0ba51abc72b4';
-import {clipperAcquisition} from './clipper-acquisition.js?v=612f0ba51abc72b4';
-import {selectionActions} from './selection-actions.js?v=612f0ba51abc72b4';
+import {getLanguage} from './i18n.js?v=8be455ba1aadc300';
+import {learningSelectionBlock} from './content-report.js?v=8be455ba1aadc300';
+import {captureSelection, formulaAt, formulaSelector, readingSourceSelector} from './clipper-selection.js?v=8be455ba1aadc300';
+import {createClipperLines} from './clipper-lines.js?v=8be455ba1aadc300';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=8be455ba1aadc300';
+import {clipperAcquisition} from './clipper-acquisition.js?v=8be455ba1aadc300';
+import {selectionActions} from './selection-actions.js?v=8be455ba1aadc300';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -143,7 +143,8 @@ export function installClipper({request, identity}) {
     for (const root of roots) {
       if (lineSelectors.has(root)) lineSelectors.get(root).refresh();
       else lineSelectors.set(root, createClipperLines(root, {
-        onChange: queueSelection, blocked: () => currentModal() || tutorSelecting(), actions,
+        onChange: queueSelection, blocked: () => currentModal() || tutorSelecting() ||
+          document.body.hasAttribute('data-marking-preset'), actions,
       }));
     }
   }
@@ -203,7 +204,7 @@ export function installClipper({request, identity}) {
   }
 
   function preload() {
-    return import('./clipper-workspace.js?v=612f0ba51abc72b4').then(module => {
+    return import('./clipper-workspace.js?v=8be455ba1aadc300').then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
     });

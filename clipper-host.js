@@ -1,9 +1,11 @@
-import {getLanguage} from './i18n.js?v=612f0ba51abc72b4';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=612f0ba51abc72b4';
+import {getLanguage} from './i18n.js?v=8be455ba1aadc300';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=8be455ba1aadc300';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
 const frameUrl=new URL('index.html',base);
+const chatUrl = new URL('chat/index.html', base);
+const readingStyle = new URL('./clipper.css?v=8be455ba1aadc300', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -14,6 +16,31 @@ export function warmFloating(request, preferences) {
   return Promise.all([preferences(), loadRules(request)]);
 }
 function stopAudio(){activeAudio?.pause();if(activeAudio?.src)URL.revokeObjectURL(activeAudio.src);activeAudio=null;}
+
+function styleReadingFrame(frame, panel) {
+  const doc = frame.contentDocument;
+  if (!doc || ![frameUrl.href, chatUrl.href].includes(doc.URL) || doc.documentElement.classList.contains('clipperReadingFrame')) return;
+  const reading = [...document.querySelectorAll('#lessonContent .courseContent,#portalContent .courseContent')]
+    .find(node => node.getClientRects().length) || document.body;
+  const text = getComputedStyle(reading), theme = panel.ownerDocument.defaultView.getComputedStyle(panel);
+  const root = doc.documentElement;
+  root.classList.add('clipperReadingFrame');
+  root.classList.toggle('clipperChatFrame', doc.URL === chatUrl.href);
+  const typography = {font: text.fontFamily, size: text.fontSize, leading: text.lineHeight,
+    ink: text.color, heading: theme.getPropertyValue('--ma-navy'), paper: theme.getPropertyValue('--clipper-surface'),
+    border: theme.getPropertyValue('--clipper-line'), accent: theme.getPropertyValue('--clipper-accent'),
+    tint: theme.getPropertyValue('--clipper-tint')};
+  for (const [key, value] of Object.entries(typography)) root.style.setProperty('--reader-' + key, value);
+  const link = doc.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = readingStyle.href;
+  doc.head.append(link);
+  if (doc.URL === frameUrl.href) {
+    const styleEditor = editor => { if (editor?.localName === 'iframe') styleReadingFrame(editor, panel); };
+    doc.addEventListener('load', event => styleEditor(event.target), true);
+    doc.querySelectorAll('iframe').forEach(styleEditor);
+  }
+}
 async function archive(owner){const {localArchive}=await import(new URL('storage.js',base));return localArchive(owner);}
 async function play(owner,key,enabled=true){
   const db=await archive(owner);
@@ -147,6 +174,7 @@ export async function mountFloating(session,{request,identity,preferences,langua
     return response;
   };
   frame.addEventListener('load',async()=>{
+    styleReadingFrame(frame, session.panel);
     const loading=++frameLoad;
     try { await startup; } catch { return; }
     if(!live()||loading!==frameLoad)return;

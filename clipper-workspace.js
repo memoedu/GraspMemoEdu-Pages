@@ -1,5 +1,5 @@
-import {clipText as tx, openClipperPopup} from './clipper.js?v=612f0ba51abc72b4';
-import {mountFloating, replayRecording, warmFloating} from './clipper-host.js?v=612f0ba51abc72b4';
+import {clipText as tx, openClipperPopup} from './clipper.js?v=8be455ba1aadc300';
+import {mountFloating, replayRecording, warmFloating} from './clipper-host.js?v=8be455ba1aadc300';
 
 const title = () => tx('零碎知识简藏', 'Knowledge Clipper');
 const toolName = {
@@ -22,8 +22,13 @@ function button(doc, label, action, className = 'secondaryButton') {
 }
 
 
-function installStyles(doc) {
-  if (doc === document || doc.head.querySelector('[data-clipper-styles]')) return;
+function installStyles(doc, caption) {
+  if (doc === document) return;
+  doc.title = caption;
+  doc.documentElement.lang = document.documentElement.lang;
+  doc.body.classList.add('clipperWindow');
+  if (document.body.dataset.subject) doc.body.dataset.subject = document.body.dataset.subject;
+  if (doc.head.querySelector('[data-clipper-styles]')) return;
   for (const stylesheet of document.querySelectorAll('link[rel="stylesheet"]')) {
     if (!/(?:styles|subjects|clipper|katex\.min)\.css\b/.test(stylesheet.href)) continue;
     const link = doc.createElement('link');
@@ -32,28 +37,20 @@ function installStyles(doc) {
     link.dataset.clipperStyles = '';
     doc.head.append(link);
   }
-  doc.documentElement.lang = document.documentElement.lang;
-  doc.title = title();
-  doc.body.classList.add('clipperWindow');
 }
 
-export function createClipperWorkspace({request,identity,preferences,language}) {
-  let surface, host, controls, panels, current;
+export function createReadingToolWindow(caption, {className = '', onClose} = {}) {
+  let surface, host, controls, panels;
   let collapsed = false, expanded = false;
-  const sessions = [];
-
 
   function close() {
+    if (!host) return;
     const old = surface;
     surface = null;
     collapsed = expanded = false;
-
-    for (const session of sessions) {session.closed=true;session.dispose?.();}
-    sessions.length = 0;
-    current = null;
-
     host?.remove();
     host = controls = panels = null;
+    onClose?.();
     old?.close();
   }
 
@@ -62,10 +59,12 @@ export function createClipperWorkspace({request,identity,preferences,language}) 
     const previous = surface;
     surface = win;
     const doc = win?.document || document;
-    installStyles(doc);
+    installStyles(doc, caption());
     if (!host) {
       host = create(doc, 'section', '', 'clipperWorkspace');
-      host.setAttribute('aria-label', title());
+      if (className) host.classList.add(className);
+      host.setAttribute('role', 'dialog');
+      host.setAttribute('aria-label', caption());
       controls = create(doc, 'header', '', 'clipperWindowBar');
       panels = create(doc, 'div', '', 'clipperPanels');
       host.append(controls, panels);
@@ -133,14 +132,29 @@ export function createClipperWorkspace({request,identity,preferences,language}) 
     host.classList.toggle('clipperCollapsed', collapsed);
     host.classList.toggle('clipperExpanded', expanded);
     panels.hidden = collapsed;
-    const heading = create(doc, 'strong', title());
+    const heading = create(doc, 'h2', caption());
     controls.replaceChildren(heading, actions, status);
   }
+
+  return {attach, close, get host() { return host; }, get panels() { return panels; },
+    get surface() { return surface; }, get status() { return controls?.querySelector('[role="status"]'); },
+    restore() { if (collapsed) { collapsed = false; renderBar(); } }};
+}
+
+export function createClipperWorkspace({request,identity,preferences,language}) {
+  let current;
+  const sessions = [];
+  const view = createReadingToolWindow(title, {onClose() {
+    for (const session of sessions) {session.closed=true;session.dispose?.();}
+    sessions.length = 0;
+    current = null;
+  }});
+  const close = view.close;
 
   function show(session) {
     if(current!==session)current?.pause?.();
     current = session;
-    const doc = host.ownerDocument;
+    const panels = view.panels, doc = panels.ownerDocument;
     const nav = create(doc, 'nav', '', 'clipperTabs');
     if (sessions.length > 1) {
       nav.setAttribute('aria-label', tx('已打开的剪藏', 'Open clips'));
@@ -157,25 +171,25 @@ export function createClipperWorkspace({request,identity,preferences,language}) 
   }
 
   function open(kind, source, opened) {
-    if (surface?.closed) close();
-    if (!host) attach(opened === undefined ? openClipperPopup() : opened);
+    if (view.surface?.closed) close();
+    if (!view.host) view.attach(opened === undefined ? openClipperPopup() : opened);
     else if (opened) {
-      if (!surface) attach(opened);
+      if (!view.surface) view.attach(opened);
       else opened.close();
     }
-    if (collapsed) { collapsed = false; renderBar(); }
+    view.restore();
     if (sessions.length >= 24) {
       show(current);
-      controls.querySelector('[role="status"]').textContent = tx(
+      view.status.textContent = tx(
         '当前窗口的剪藏已满，保存草稿并关闭窗口后可重新打开。', 'Save your drafts and close this window to start a new clip.');
       return;
     }
-    const doc = host.ownerDocument;
+    const doc = view.panels.ownerDocument;
     const panel = create(doc, 'section', '', 'clipperPanel');
     const session = {kind, source, panel, closed: false};
     sessions.push(session);
     show(session);
-    surface?.focus();
+    view.surface?.focus();
     session.panel.classList.add('clipperSharedPanel');
     mountFloating(session,{request,identity,preferences,language}).catch(error=>{
       if(!session.closed)session.panel.replaceChildren(create(doc,'p',error.message,'fieldError'));

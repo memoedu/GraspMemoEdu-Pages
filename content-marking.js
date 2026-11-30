@@ -1,8 +1,9 @@
-import './annotation-comment.js?v=612f0ba51abc72b4';
-import {clipText as tx} from './clipper.js?v=612f0ba51abc72b4';
-import {currentModal} from './question-tools.js?v=612f0ba51abc72b4';
-import {selectionActions} from './selection-actions.js?v=612f0ba51abc72b4';
-import {editing, excluded, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=612f0ba51abc72b4';
+import './annotation-comment.js?v=8be455ba1aadc300';
+import {clipText as tx} from './clipper.js?v=8be455ba1aadc300';
+import {createReadingToolWindow} from './clipper-workspace.js?v=8be455ba1aadc300';
+import {currentModal} from './question-tools.js?v=8be455ba1aadc300';
+import {selectionActions} from './selection-actions.js?v=8be455ba1aadc300';
+import {editing, excluded, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=8be455ba1aadc300';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -30,7 +31,7 @@ function button(text, callback, className = '') {
   return node;
 }
 
-export function installContentMarking({request, identity, scope, openCards, toggle}) {
+export function installContentMarking({request, identity, scope, openCards, toggle, extension}) {
   const supported = Boolean(globalThis.CSS?.highlights && globalThis.Highlight && globalThis.crypto?.subtle);
   const {element: actions, place} = selectionActions('marking', 0, 'contentMarkActions');
   const menu = element('div', 'contentMarkActions contentMarkMenu');
@@ -40,9 +41,27 @@ export function installContentMarking({request, identity, scope, openCards, togg
   document.body.append(menu, notice);
   let owner, route, connection, generation = 0, enabled = false, loading, queue = Promise.resolve();
   let items = new Map(), painted = [], formulaStyles = new Map(), frame = 0, notifyTimer, dialog;
+  let gesture, preset, pointer, pickingWithKeys = false;
+  function setPreset(kind) {
+    preset = kind;
+    document.body.toggleAttribute('data-marking-preset', Boolean(kind));
+  }
   const active = () => supported && Boolean(owner) && owner === identity() && connection === scope() && route === routeOf();
-  const selected = () => active() && enabled && !currentModal() && !document.body.hasAttribute('data-tutor-selecting')
-    ? selectionAnchor() : null;
+  const canSelect = () => active() && enabled && !currentModal() && !document.body.hasAttribute('data-tutor-selecting');
+  function selected() {
+    if (!canSelect()) return null;
+    const native = document.getSelection();
+    if (!native?.rangeCount || native.isCollapsed) {
+      return gesture?.held && gesture.pick.range.commonAncestorContainer.isConnected ? gesture : null;
+    }
+    const pick = selectionAnchor(native);
+    if (!pick) return null;
+    if (!gesture || gesture.held || gesture.pick.block !== pick.block || gesture.pick.text !== pick.text ||
+        gesture.pick.anchor.start !== pick.anchor.start || gesture.pick.anchor.end !== pick.anchor.end) {
+      gesture = {id: crypto.randomUUID(), pick, step: 0, intent: 0, held: false};
+    }
+    return gesture;
+  }
   const key = () => 'graspmemoedu:marking:enabled:' + owner;
 
   function showStatus(message) {
@@ -83,8 +102,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
   }
 
   function position() {
-    const selection = selected();
-    place(selection?.range.getBoundingClientRect());
+    place(selected()?.pick.range.getBoundingClientRect());
   }
 
   function load() {
@@ -112,6 +130,10 @@ export function installContentMarking({request, identity, scope, openCards, togg
       route = nextRoute;
       connection = nextConnection;
       generation++;
+      gesture = pointer = null;
+      setPreset(null);
+      pickingWithKeys = false;
+      extension.hide();
       queue = Promise.resolve();
       loading = null;
       items.clear();
@@ -126,6 +148,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
     }
     const label = tx('标记', 'Mark text');
     toggle.hidden = !owner;
+    extension.item.hidden = !owner;
     toggle.title = label;
     toggle.setAttribute('aria-label', label);
     toggle.setAttribute('aria-pressed', String(enabled));
@@ -135,7 +158,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
     redraw();
   }
 
-  async function mutate(command) {
+  async function mutate(command, accepted) {
     const current = generation;
     let result;
     const task = queue.then(async () => {
@@ -143,15 +166,19 @@ export function installContentMarking({request, identity, scope, openCards, togg
       await loading;
       if (current !== generation || !active()) return;
       try {
-        result = await request(ENDPOINT, {method: 'POST', body: command});
+        const body = typeof command === 'function' ? await command() : command;
+        if (current !== generation || !active()) return;
+        result = await request(ENDPOINT, {method: 'POST', body});
       } catch (error) {
         if (current === generation && active() && error.status === 409) await load();
         throw error;
       }
       if (current !== generation || !active()) { result = undefined; return; }
-      for (const id of result.merged || []) items.delete(id);
+      for (const id of [...(result.merged || []), ...(result.removed || [])]) items.delete(id);
+      for (const restored of result.restored || []) items.set(restored.id, restored);
       if (result.cleared) items.delete(result.cleared);
       if (result.item) items.set(result.item.id, result.item);
+      accepted?.();
       redraw();
     });
     queue = task.catch(() => {});
@@ -159,67 +186,74 @@ export function installContentMarking({request, identity, scope, openCards, togg
     return result;
   }
 
-  async function apply(kind, selection, copy = false) {
-    if (!selection) return;
+  async function apply(kind, current, copy = false) {
+    if (!current) return;
     const generationAtSelection = generation;
+    const {pick} = current, intent = ++current.intent;
     try {
-      if (copy) await navigator.clipboard.writeText(selection.anchor.exact);
-      const digest = await snapshot(selection.text);
-      if (generation !== generationAtSelection || !active()) return;
-      const native = document.getSelection();
-      if (native?.rangeCount && native.getRangeAt(0).compareBoundaryPoints(Range.START_TO_START, selection.range) === 0 &&
-          native.getRangeAt(0).compareBoundaryPoints(Range.END_TO_END, selection.range) === 0) native.removeAllRanges();
-      const result = await mutate({action: 'mark', route, block: selection.block, snapshot: digest, kind, anchor: selection.anchor});
-      if (kind === 'card' && result?.item) openCardDialog(result.item);
+      // Start the clipboard operation during the trusted event. Serialize its result with the page writes.
+      const clipboard = copy ? navigator.clipboard.writeText(pick.anchor.exact).then(() => null, error => error) : null;
+      current.held = true;
+      document.getSelection()?.removeAllRanges();
+      current.digest ||= snapshot(pick.text);
+      const result = await mutate(async () => {
+        const error = await clipboard;
+        if (error) throw error;
+        return {action: 'mark', route, block: pick.block, snapshot: await current.digest, kind,
+          anchor: pick.anchor, selection: current.id, step: current.step + 1};
+      }, () => current.step++);
+      if (!result || current !== gesture || intent !== current.intent) return;
+      if (kind === 'card') openCardDialog(result.item, current);
+      else if (dialog?.gesture === current) dialog.close();
     } catch (error) {
       if (generation === generationAtSelection && active()) showStatus(error.message);
     }
   }
 
-  function openDialog(title) {
+  function openDialog(title, current) {
     dialog?.close();
-    const node = element('dialog', 'contentMarkDialog');
-    node.setAttribute('data-no-tool-relocation', '');
-    const heading = element('h2', '', title);
-    heading.id = 'contentMarkDialogTitle';
-    node.setAttribute('aria-labelledby', heading.id);
-    node.append(heading);
-    document.body.append(node);
-    dialog = node;
-    node.addEventListener('close', () => {
-      if (dialog === node) dialog = null;
-      node.remove();
+    const view = createReadingToolWindow(() => title, {className: 'contentMarkDialog', onClose() {
+      if (dialog === view) dialog = null;
+      view.dispose?.();
       position();
-    }, {once: true});
-    node.showModal();
+    }});
+    view.gesture = current;
+    dialog = view;
+    view.attach(null);
+    view.host.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing) {
+        event.preventDefault();
+        view.close();
+      } else if (event.target.ownerDocument !== document) handleShortcut(event);
+    });
     position();
-    return node;
+    return view;
   }
 
-  function openCardDialog(item) {
+  function openCardDialog(item, current) {
     if (!active()) return;
-    const node = openDialog(tx('从标记内容制卡', 'Make cards from marked text'));
+    const view = openDialog(tx('从标记内容制卡', 'Make cards from marked text'), current);
     const layout = element('div', 'contentMarkCardLayout');
     const status = element('p', 'fieldError');
-    const close = button(tx('关闭', 'Close'), () => node.close(), 'secondaryButton');
-    node.append(layout, status, close);
-    close.focus();
-    Promise.resolve(openCards(layout, item, () => active() && node.open)).then(dispose => {
-      if (node.open && dispose) node.addEventListener('close', dispose, {once: true});
+    view.panels.append(layout, status);
+    view.host.tabIndex = -1;
+    view.host.focus({preventScroll: true});
+    Promise.resolve(openCards(layout, item, () => active() && Boolean(view.host))).then(dispose => {
+      if (view.host) view.dispose = dispose;
       else dispose?.();
     }).catch(error => { status.textContent = error.message; });
   }
 
   function comment(item) {
-    const node = openDialog(tx('追加注释评论', 'Add an annotation comment'));
+    const view = openDialog(tx('追加注释评论', 'Add an annotation comment'));
     const quote = element('blockquote', item.kind === 'card' ? 'atomicSourceMark' : '', item.anchor.exact);
     const form = element('form', 'contentMarkCommentForm');
     const status = element('p', 'fieldError');
     const row = element('div', 'contentMarkDialogActions');
     const save = element('button', 'primaryButton', tx('保存评论', 'Save comment'));
     save.type = 'submit';
-    row.append(button(tx('取消', 'Cancel'), () => node.close(), 'secondaryButton'), save);
-    node.append(quote, form);
+    row.append(button(tx('取消', 'Cancel'), view.close, 'secondaryButton'), save);
+    view.panels.append(quote, form);
     const input = globalThis.ReadingAnnotationComment.createAnnotationComment(form, {
       label: tx('评论', 'Comment'), value: item.comment, maxLength: 8000,
     });
@@ -229,7 +263,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
       save.disabled = true;
       try {
         const result = await mutate({action: 'comment', id: item.id, revision: item.revision, comment: input.value});
-        if (result && node.open) node.close();
+        if (result && view.host) view.close();
       } catch (error) {
         status.textContent = error.message;
       } finally { save.disabled = false; }
@@ -253,25 +287,78 @@ export function installContentMarking({request, identity, scope, openCards, togg
   }
   actions.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
+      gesture = null;
       document.getSelection()?.removeAllRanges();
       toggle.focus();
+      position();
     }
   });
-  toggle.addEventListener('click', () => {
+  function setEnabled(value) {
     if (!active()) return;
-    enabled = !enabled;
+    enabled = value;
+    gesture = null;
+    setPreset(null);
     try { localStorage.setItem(key(), enabled ? 'yes' : 'no'); } catch {}
     refresh();
     if (enabled) void load();
+  }
+  function renderExtension(panel, hide) {
+    panel.replaceChildren(...KINDS.map(kind => {
+      const control = button(labels(kind), () => {
+        setEnabled(true);
+        setPreset(kind);
+        document.getSelection()?.removeAllRanges();
+        hide();
+      }, 'secondaryButton');
+      control.setAttribute('aria-pressed', String(kind === preset));
+      return control;
+    }));
+  }
+  toggle.addEventListener('click', () => setEnabled(!enabled));
+  function finishSelection() {
+    if (!preset || pointer != null || pickingWithKeys || document.getSelection()?.isCollapsed) return;
+    const current = selected();
+    if (!current) return;
+    const kind = preset;
+    setPreset(null);
+    void apply(kind, current);
+  }
+  document.addEventListener('selectionchange', () => {
+    position();
+    if (preset) requestAnimationFrame(finishSelection);
   });
-  document.addEventListener('selectionchange', position);
+  document.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.target.closest?.('.contentMarkActions,.clipperWorkspace,.clipperActions,.toolbarExtension')) return;
+    gesture = null;
+    pointer = event.pointerId;
+  }, true);
+  document.addEventListener('pointerup', event => {
+    if (pointer !== event.pointerId) return;
+    pointer = null;
+    if (preset) requestAnimationFrame(finishSelection);
+  }, true);
+  document.addEventListener('pointercancel', event => {
+    if (pointer === event.pointerId) pointer = null;
+  });
   window.addEventListener('scroll', position, {capture: true, passive: true});
   window.addEventListener('resize', position);
   window.addEventListener('hashchange', refresh);
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') menu.hidden = true;
+  function handleShortcut(event) {
+    if (event.key === 'Escape') {
+      menu.hidden = true;
+      if (!dialog && !event.target.closest?.('.toolbarExtension')) {
+        gesture = null;
+        setPreset(null);
+        place(null);
+      }
+    }
+    if (!event.target.closest?.(editing) && /^(Arrow|Home$|End$|Page)/.test(event.key)) {
+      if (event.shiftKey) pickingWithKeys = true;
+      else gesture = null;
+    }
     if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.shiftKey ||
-        event.target.closest?.(editing)) return;
+        event.target.closest?.(editing) ||
+        (event.target.closest?.('.clipperWorkspace') && !event.target.closest('.contentMarkDialog'))) return;
     const controlled = event.ctrlKey || event.metaKey, key = event.key.toLowerCase();
     const kind = controlled ? {h: 'highlight', u: 'card', x: 'delete'}[key] :
       ['delete', 'backspace'].includes(key) ? 'delete' : null;
@@ -279,8 +366,16 @@ export function installContentMarking({request, identity, scope, openCards, togg
     if (!selection) return;
     event.preventDefault();
     event.stopImmediatePropagation();
+    setPreset(null);
     void apply(kind, selection, controlled && key === 'x');
+  }
+  document.addEventListener('keydown', handleShortcut, true);
+  document.addEventListener('keyup', () => {
+    if (!pickingWithKeys) return;
+    pickingWithKeys = false;
+    finishSelection();
   }, true);
+  window.addEventListener('blur', () => { pointer = null; pickingWithKeys = false; });
   document.addEventListener('click', event => {
     if (!menu.contains(event.target)) menu.hidden = true;
     if (!document.getSelection()?.isCollapsed || event.ctrlKey || event.metaKey || event.altKey ||
@@ -313,6 +408,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
       (target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement)?.closest('#portalContent,#lessonContent'))) schedule();
   });
   observer.observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden']});
+  window.addEventListener('pagehide', () => dialog?.close());
   refresh();
-  return {refresh};
+  return {refresh, renderExtension};
 }
