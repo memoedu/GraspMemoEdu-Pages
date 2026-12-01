@@ -1,10 +1,10 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=c966bb1dd2922669';
-import {enhanceTopicContent} from './topic-content.js?v=c966bb1dd2922669';
-import {readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=c966bb1dd2922669';
-import {setOptionContent} from './math-presentation.js?v=c966bb1dd2922669';
-import {referenceAnswer} from './self-assessment.js?v=c966bb1dd2922669';
-import {sourceAttributions} from './memory-chunk.js?v=c966bb1dd2922669';
-import {markablePage} from './content-report.js?v=c966bb1dd2922669';
+import {getLanguage, t, translateMessage} from './i18n.js?v=55b961b912023b31';
+import {enhanceTopicContent} from './topic-content.js?v=55b961b912023b31';
+import {readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=55b961b912023b31';
+import {setOptionContent} from './math-presentation.js?v=55b961b912023b31';
+import {referenceAnswer} from './self-assessment.js?v=55b961b912023b31';
+import {sourceAttributions} from './memory-chunk.js?v=55b961b912023b31';
+import {markablePage} from './content-report.js?v=55b961b912023b31';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
