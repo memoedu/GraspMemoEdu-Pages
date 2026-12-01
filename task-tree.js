@@ -106,7 +106,7 @@ export function orderTopicSiblings(entries, topicOf, parentOf = () => null) {
 }
 
 // The same tree renderer serves courses, banks and review source directories.
-export function renderTaskTree(pending, data, {renderTask, expanded, keyPrefix = '', sourceOrder = [], defaultOpen = false, sortTopics = false}) {
+export function renderTaskTree(pending, data, {renderTask, expanded, keyPrefix = '', sourceOrder = [], defaultOpen = false, sortTopics = false, collapseSingletons = true}) {
   const tasks = new Map(data.tasks.map(task => [task.topic_id || task.id, task]));
   const containers = new Map(), rendered = new Set(), cards = new Map();
   const renderCard = task => {
@@ -125,7 +125,7 @@ export function renderTaskTree(pending, data, {renderTask, expanded, keyPrefix =
     if (!needed.has(unit.id)) continue;
     // Collapse only an actual terminal singleton, never a multi-item chapter
     // temporarily reduced by a progress/filter view. Identity stays on the card.
-    if (!parents.has(unit.id) && unit.topic_ids?.length === 1 && tasks.has(unit.topic_ids[0])) {
+    if (collapseSingletons && !parents.has(unit.id) && unit.topic_ids?.length === 1 && tasks.has(unit.topic_ids[0])) {
       const id = unit.topic_ids[0], task = tasks.get(id);
       const card = renderCard({...task, outline_title: unit.title});
       card.dataset.unitId = unit.id;
