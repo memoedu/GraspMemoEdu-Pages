@@ -1,5 +1,5 @@
-import {ct, contextError} from './context-library-messages.js?v=d285a69208e5a23d';
-import {sourceAttributions} from './memory-chunk.js?v=d285a69208e5a23d';
+import {ct, contextError} from './context-library-messages.js?v=0cf52a40dc3dfdae';
+import {sourceAttributions} from './memory-chunk.js?v=0cf52a40dc3dfdae';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;

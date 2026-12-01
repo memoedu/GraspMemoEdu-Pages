@@ -1,7 +1,7 @@
-import {questionInput,answerReady,choiceTypeField} from './question-input.js?v=d285a69208e5a23d';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=d285a69208e5a23d';
-import {enhanceSourceContent} from './topic-content.js?v=d285a69208e5a23d';
-import {mountAnswerConversion} from './answer-conversion.js?v=d285a69208e5a23d';
+import {questionInput,answerReady,choiceTypeField} from './question-input.js?v=0cf52a40dc3dfdae';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=0cf52a40dc3dfdae';
+import {enhanceSourceContent} from './topic-content.js?v=0cf52a40dc3dfdae';
+import {mountAnswerConversion} from './answer-conversion.js?v=0cf52a40dc3dfdae';
 
 export async function localHyperskill(action,body,{timeout=120000}={}) {
   let response;
@@ -20,6 +20,159 @@ export async function localHyperskill(action,body,{timeout=120000}={}) {
 const node=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const parsed=value=>{try{return JSON.parse(value);}catch{return null;}};
 const rich=html=>{const e=node('div','courseContent');e.innerHTML=html||'';enhanceSourceContent(e);return e;};
+
+function enableOrderDrag(list, {entries, levelOf, nested, move}) {
+  let drag, indicator, frame;
+  const clearIndicator = () => {
+    if (!indicator) return;
+    delete indicator.dataset.orderDrop;
+    indicator.style.removeProperty('--order-drop-offset');
+    indicator = null;
+  };
+  const stop = () => {
+    if (!drag) return;
+    const {pointerId} = drag;
+    drag = null;
+    cancelAnimationFrame(frame);
+    clearIndicator();
+    for (const row of list.children) delete row.dataset.orderDragging;
+    if (list.hasPointerCapture(pointerId)) list.releasePointerCapture(pointerId);
+  };
+
+  // The answer is a flat preorder sequence. Consecutive deeper lines move with their parent.
+  function endOfBranch(index, level, rows) {
+    while (index < rows.length && levelOf(rows[index]) > level) index++;
+    return index;
+  }
+
+  function placement(x, y) {
+    const viewport = scrollBounds(drag.scroller);
+    const bounds = list.getBoundingClientRect();
+    if (x < bounds.left || x > bounds.right ||
+        y < Math.max(viewport.top, bounds.top - 6) || y > Math.min(viewport.bottom, bounds.bottom + 6)) return;
+    const rows = Array.from(list.children);
+    const index = rows.findIndex(row => y <= row.getBoundingClientRect().bottom + 4);
+    const target = index === -1 ? rows.length - 1 : index;
+    const rect = rows[target].getBoundingClientRect();
+    const fraction = (y - rect.top) / rect.height;
+    const values = entries();
+    const {from, end, level, deepest, startX, step} = drag;
+    const targetLevel = levelOf(values[target]);
+    const grip = rows[target].firstElementChild.getBoundingClientRect();
+    const relativeX = (x - (grip.left + grip.width / 2)) / step;
+    let boundary, depth, child = false;
+
+    if (target >= from && target < end) {
+      if (!nested || target !== from) return;
+      const delta = Math.round((x - startX) / step);
+      depth = Math.max(0, Math.min(10 - deepest, level + delta, from ? levelOf(values[from - 1]) + 1 : 0));
+      if (!delta || depth === level) return;
+      boundary = depth < level ? endOfBranch(end, depth, values) : from;
+    } else if (nested && fraction > .25 && fraction < .75 && relativeX >= .5) {
+      // A central drop makes this the first child, ahead of any existing children.
+      depth = targetLevel + 1;
+      boundary = target + 1;
+      child = true;
+    } else if (fraction < .5) {
+      depth = targetLevel;
+      boundary = target;
+    } else {
+      // At the lower edge, moving left places the line after the corresponding ancestor.
+      depth = nested ? Math.max(0, Math.min(targetLevel, targetLevel + Math.round(relativeX))) : 0;
+      boundary = endOfBranch(target + 1, depth, values);
+    }
+
+    if (depth + deepest > 10 || (boundary > from && boundary < end)) return;
+    const to = boundary >= end ? boundary - (end - from) : boundary;
+    if (to === from && depth === level) return;
+    // Anchor the insertion line to the adjacent row that will stay in place.
+    const following = boundary === from ? end : boundary;
+    const markerIndex = child ? target : Math.min(following, rows.length - 1);
+    const kind = child ? 'child' : following === rows.length ? 'after' : 'before';
+    return {to, depth, marker: rows[markerIndex], kind, offset: (depth - levelOf(values[markerIndex])) * step};
+  }
+
+  function preview(event) {
+    const drop = placement(event.clientX, event.clientY);
+    clearIndicator();
+    if (drop) {
+      indicator = drop.marker;
+      indicator.dataset.orderDrop = drop.kind;
+      indicator.style.setProperty('--order-drop-offset', `${drop.offset}px`);
+    }
+    return drop;
+  }
+
+  function scrollBounds(scroller) {
+    if (scroller === document.scrollingElement) return {top: 0, bottom: window.innerHeight};
+    const rect = scroller.getBoundingClientRect();
+    return {top: Math.max(0, rect.top), bottom: Math.min(window.innerHeight, rect.bottom)};
+  }
+
+  function scrollAtEdge(event) {
+    cancelAnimationFrame(frame);
+    const {scroller} = drag;
+    const {top, bottom} = scrollBounds(scroller);
+    const edge = 36, y = event.clientY;
+    if (y < top || y > bottom) return;
+    const distance = y < top + edge ? y - top - edge : Math.max(0, y - bottom + edge);
+    if (!distance) return;
+    frame = requestAnimationFrame(() => {
+      const before = scroller.scrollTop;
+      scroller.scrollTop += Math.sign(distance) * Math.ceil(Math.abs(distance) / 4);
+      if (before === scroller.scrollTop || !list.isConnected) return;
+      preview(event);
+      scrollAtEdge(event);
+    });
+  }
+
+  list.addEventListener('pointerdown', event => {
+    const handle = event.target.closest('.hyperskillOrderGrip');
+    if (!handle || !event.isPrimary || event.button !== 0 || drag) return;
+    const from = Number(handle.parentElement.dataset.orderIndex);
+    const values = entries();
+    const level = levelOf(values[from]);
+    const end = endOfBranch(from + 1, level, values);
+    const deepest = Math.max(...values.slice(from, end).map(levelOf)) - level;
+    let scroller = list.parentElement;
+    while (scroller && !(scroller.scrollHeight > scroller.clientHeight &&
+      /^(auto|scroll)$/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+    drag = {from, end, level, deepest, pointerId: event.pointerId, startX: event.clientX,
+      startY: event.clientY, step: parseFloat(getComputedStyle(list).getPropertyValue('--order-step')),
+      scroller: scroller || document.scrollingElement, active: false};
+    list.setPointerCapture(event.pointerId);
+    handle.focus({preventScroll: true});
+  });
+  list.addEventListener('pointermove', event => {
+    if (drag?.pointerId !== event.pointerId) return;
+    if (!drag.active) {
+      if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5) return;
+      drag.active = true;
+      for (let index = drag.from; index < drag.end; index++) list.children[index].dataset.orderDragging = '';
+    }
+    preview(event);
+    scrollAtEdge(event);
+  });
+  list.addEventListener('pointerup', event => {
+    if (drag?.pointerId !== event.pointerId) return;
+    const drop = drag.active ? preview(event) : null;
+    const {from, end} = drag;
+    stop();
+    if (drop) move(from, end - from, drop.to, drop.depth);
+  });
+  for (const name of ['pointercancel', 'lostpointercapture']) {
+    list.addEventListener(name, event => { if (drag?.pointerId === event.pointerId) stop(); });
+  }
+  list.addEventListener('keydown', event => {
+    if (drag && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      stop();
+    }
+  });
+  return stop;
+}
+
 export function hyperskillInput(spec,{value='',disabled=false}={}) {
   const element=node('div','questionInteraction hyperskillInteraction'),input=node('textarea','structuredAnswer');
   input.hidden=true;input.disabled=disabled;element.append(input);
@@ -63,12 +216,37 @@ export function hyperskillInput(spec,{value='',disabled=false}={}) {
   } else if(['hyperskill_sorting','hyperskill_parsons'].includes(spec.type)) {
     const parsons=spec.type==='hyperskill_parsons';
     if(!Array.isArray(current)||current.length!==spec.items.length)current=spec.items.map((_,i)=>parsons?{line_number:i,level:0}:i);
-    const list=node('ol','hyperskillOrdering');element.append(node('p','inputHint beginnerOnly',parsons?'调整代码行顺序与缩进。':'调整各项顺序。'),list);
+    const list=node('ol','hyperskillOrdering');
+    const status=node('span','srOnly');status.setAttribute('role','status');
+    const levelOf=entry=>parsons?entry.level:0;
+    if(!disabled)element.append(node('p','inputHint beginnerOnly',parsons
+      ?'拖动行首手柄调整顺序。移到另一行中部可成为子行，贴下边缘向左拖可减少缩进。'
+      :'拖动行首手柄调整顺序。'));
+    element.append(list,status);
+    const focusMoved=index=>list.children[index]?.querySelector('.hyperskillOrderGrip')?.focus({preventScroll:true});
+    const stopDrag=disabled?()=>{}:enableOrderDrag(list,{
+      entries:()=>current,levelOf,nested:parsons,
+      move(from,count,to,depth) {
+        const delta=depth-levelOf(current[from]);
+        const moved=current.splice(from,count);
+        if(parsons)for(const entry of moved)entry.level+=delta;
+        current.splice(to,0,...moved);
+        emit();draw();focusMoved(to);
+        status.textContent=parsons?`已移至第 ${to+1} 行，缩进 ${depth} 级。`:`已移至第 ${to+1} 项。`;
+      },
+    });
     const draw=()=>{
+      stopDrag();
       list.replaceChildren();
       current.forEach((entry,index)=>{
         const n=parsons?entry.line_number:entry,row=node('li','hyperskillOrderRow'),body=rich(spec.items[n]?.html);
-        if(parsons) {body.classList.add('hyperskillCodeLine');body.style.paddingLeft=`${entry.level*1.1}em`;}
+        row.dataset.orderIndex=index;
+        if(parsons) {body.classList.add('hyperskillCodeLine');row.style.setProperty('--order-level',entry.level);}
+        if(!disabled) {
+          const grip=node('span','hyperskillOrderGrip','⠿');grip.tabIndex=-1;
+          grip.title=`拖动第 ${index+1} 行`;grip.setAttribute('aria-label',grip.title);row.append(grip);
+        }
+        body.classList.add('hyperskillOrderBody');
         const controls=node('div','hyperskillOrderControls');
         for(const [delta,label,title] of [[-1,'↑','上移'],[1,'↓','下移']])
           controls.append(button(label,`第 ${index+1} 行${title}`,()=>{
