@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=0cf52a40dc3dfdae');
+@import url('./vendor/book-font/font.css?v=35bcfbed48038838');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -332,6 +332,8 @@
 .hyperskillTable .courseContent { font-size: .9rem; font-weight: normal; }
 .hyperskillInteraction > .sourceTable { overflow-x: auto; }
 .hyperskillCodeEditor { font-family: Consolas, monospace; white-space: pre; tab-size: 4; font-size: .9rem; }
+.webCodeActions { display: flex; flex-wrap: wrap; gap: .6rem; margin-block: .75rem; }
+.webCodeOutput pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20rem; overflow: auto; }
 .hyperskillEditorActions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: .75rem; }
 
 /* Japanese grammar content and furigana typography */

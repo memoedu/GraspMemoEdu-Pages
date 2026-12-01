@@ -1,9 +1,9 @@
-import {t} from './i18n.js?v=0cf52a40dc3dfdae';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=0cf52a40dc3dfdae';
-import {kanaInputOptions} from './kana-input.js?v=0cf52a40dc3dfdae';
-import {setOptionContent} from './math-presentation.js?v=0cf52a40dc3dfdae';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=0cf52a40dc3dfdae';
-import {enhanceSourceContent} from './topic-content.js?v=0cf52a40dc3dfdae';
+import {t} from './i18n.js?v=35bcfbed48038838';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=35bcfbed48038838';
+import {kanaInputOptions} from './kana-input.js?v=35bcfbed48038838';
+import {setOptionContent} from './math-presentation.js?v=35bcfbed48038838';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=35bcfbed48038838';
+import {enhanceSourceContent} from './topic-content.js?v=35bcfbed48038838';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
