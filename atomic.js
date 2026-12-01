@@ -1,22 +1,22 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=0cf52a40dc3dfdae';
-import {attachFormulaEditing} from './formula-input.js?v=0cf52a40dc3dfdae';
-import {setQuestionTools} from './question-tools.js?v=0cf52a40dc3dfdae';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=0cf52a40dc3dfdae';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=0cf52a40dc3dfdae';
-import {mountAnswerConversion} from './answer-conversion.js?v=0cf52a40dc3dfdae';
-import {selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=0cf52a40dc3dfdae';
-import {reportableContent} from './content-report.js?v=0cf52a40dc3dfdae';
-import {createLearningCache} from './learning-cache.js?v=0cf52a40dc3dfdae';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=0cf52a40dc3dfdae';
-import {enhanceSourceContent} from './topic-content.js?v=0cf52a40dc3dfdae';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=0cf52a40dc3dfdae';
-import {topicProgress, topicHistory, readerStepTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=0cf52a40dc3dfdae';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=0cf52a40dc3dfdae';
-import {trainingAudio} from './training-audio.js?v=0cf52a40dc3dfdae';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=0cf52a40dc3dfdae';
-import {learningHint} from './beginner-hints.js?v=0cf52a40dc3dfdae';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=0cf52a40dc3dfdae';
-import {checkpointWhiteboard} from './whiteboard.js?v=0cf52a40dc3dfdae';
+import {t, translateMessage, getLanguage} from './i18n.js?v=c966bb1dd2922669';
+import {attachFormulaEditing} from './formula-input.js?v=c966bb1dd2922669';
+import {setQuestionTools} from './question-tools.js?v=c966bb1dd2922669';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=c966bb1dd2922669';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=c966bb1dd2922669';
+import {mountAnswerConversion} from './answer-conversion.js?v=c966bb1dd2922669';
+import {selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=c966bb1dd2922669';
+import {reportableContent} from './content-report.js?v=c966bb1dd2922669';
+import {createLearningCache} from './learning-cache.js?v=c966bb1dd2922669';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=c966bb1dd2922669';
+import {enhanceSourceContent} from './topic-content.js?v=c966bb1dd2922669';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=c966bb1dd2922669';
+import {topicProgress, topicHistory, readerStepTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=c966bb1dd2922669';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=c966bb1dd2922669';
+import {trainingAudio} from './training-audio.js?v=c966bb1dd2922669';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=c966bb1dd2922669';
+import {learningHint} from './beginner-hints.js?v=c966bb1dd2922669';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=c966bb1dd2922669';
+import {checkpointWhiteboard} from './whiteboard.js?v=c966bb1dd2922669';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -157,14 +157,17 @@ export function createAtomicView(bridge) {
       }
     } finally { if (active(ticket)) { busy = false; schedule(); } }
   }
-  function marked(html, block, cardId) {
-    return reportableContent(content(html), {topic_id: topic, ...(cardId ? {question_id: cardId} : {})}, block, state.course_version);
+  function marked(html, block, cardId, readingPage = block) {
+    return reportableContent(content(html), {topic_id: topic, reading_page: readingPage,
+      ...(cardId ? {question_id: cardId} : {})}, block, state.course_version);
   }
   function introductionContent(intro, report = true) {
     const attributions = sourceAttributions(intro.source_attributions);
     const extra = node('div'), heading = readingSectionHeading(intro.section);
     readingFields(extra, intro);
-    return [...(heading ? [heading] : []), report ? marked(intro.html, 'introduction') : content(intro.html),
+    const page = state.unified_topic && (intro.introduction_id || intro.id)
+      ? 'introduction:' + (intro.introduction_id || intro.id) : 'introduction';
+    return [...(heading ? [heading] : []), marked(intro.html, report ? 'introduction' : page, null, page),
       ...extra.children, ...(attributions ? [attributions] : [])];
   }
   async function launchAcademy() {

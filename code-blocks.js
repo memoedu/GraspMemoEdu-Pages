@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=0cf52a40dc3dfdae';
-import {mountMermaid} from './vendor/mermaid/index.js?v=0cf52a40dc3dfdae';
-import {codeLanguage, shellExample} from './shell-examples.js?v=0cf52a40dc3dfdae';
+import {t} from './i18n.js?v=c966bb1dd2922669';
+import {mountMermaid} from './vendor/mermaid/index.js?v=c966bb1dd2922669';
+import {codeLanguage, shellExample} from './shell-examples.js?v=c966bb1dd2922669';
 
 const browserLanguages = new Map([
   ['javascript', 'javascript'], ['js', 'javascript'], ['mjs', 'javascript'],
@@ -81,7 +81,7 @@ let javaExecutor;
 function syntaxMarkup(source, language, example) {
   if (syntaxWorker === null) return Promise.resolve(null);
   if (!syntaxWorker) {
-    syntaxWorker = new Worker(new URL('./vendor/code-blocks/syntax.js?v=0cf52a40dc3dfdae', import.meta.url),
+    syntaxWorker = new Worker(new URL('./vendor/code-blocks/syntax.js?v=c966bb1dd2922669', import.meta.url),
       {type: 'module'});
     syntaxWorker.addEventListener('message', ({data}) => syntaxRequests.get(data.id)?.(data.markup));
     syntaxWorker.addEventListener('error', () => {
@@ -110,7 +110,7 @@ async function highlightCode(code, language, source, example) {
     markup = await syntaxMarkup(source, language, example);
   } catch { /* The fallback also works on browsers without the richer syntax engine. */ }
   if (markup == null && example?.kind !== 'transcript') {
-    highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=0cf52a40dc3dfdae');
+    highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=c966bb1dd2922669');
     markup = (await highlightRuntime).highlight(source, language);
   }
   if (markup != null && code.textContent === source) code.innerHTML = markup;
@@ -120,7 +120,7 @@ export function configureJavaExamples(execute) {
   javaExecutor = execute;
 }
 
-export function mountCodeBlocks(root) {
+export function mountCodeBlocks(root, {staticReading = false} = {}) {
   for (const pre of root.querySelectorAll('pre')) {
     if (pre.closest('.local-mermaid,.sourceCodeBlock')) continue;
     let code = pre.querySelector(':scope > code');
@@ -144,7 +144,7 @@ export function mountCodeBlocks(root) {
     const status = element('div', 'sourceCodeStatus');
     status.setAttribute('role', 'status');
     status.dataset.contentActions = '';
-    copyAction(actions, source, code || pre, status);
+    if (!staticReading) copyAction(actions, source, code || pre, status);
     const detected = shellExample(language, source, {withPositions: true});
     const importedKind = pre.dataset.shellExample;
     const example = importedKind && detected && importedKind !== detected.kind
@@ -153,24 +153,24 @@ export function mountCodeBlocks(root) {
     const runtime = shell ? (shell === 'bash' ? shell : null) : browserLanguages.get(language);
     const runSource = example ? example.source : source;
     if (example?.kind === 'ambiguous') status.textContent = t('code.commandAmbiguous');
-    if (runtime && runSource?.trim()) {
+    if (!staticReading && runtime && runSource?.trim()) {
       const run = action(actions, 'code.run', () => runExample(block, example, async () => {
         try {
-          const runner = await import('./code-runner.js?v=0cf52a40dc3dfdae');
+          const runner = await import('./code-runner.js?v=c966bb1dd2922669');
           runner.openRunner(block, runtime, runSource, javaExecutor);
         } catch { status.textContent = t('code.runnerUnavailable'); }
       }));
       run.classList.add('sourceCodeRun');
     }
-    if (shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
+    if (!staticReading && shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
       action(actions, 'code.terminal', () => runExample(block, example, async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=0cf52a40dc3dfdae');
+          const terminal = await import('./code-terminal.js?v=c966bb1dd2922669');
           await terminal.sendToTerminal(block, shell, runSource, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
       }));
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=0cf52a40dc3dfdae');
+        const terminal = await import('./code-terminal.js?v=c966bb1dd2922669');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));
@@ -180,7 +180,7 @@ export function mountCodeBlocks(root) {
     block.append(pre, status);
     pre.tabIndex = 0;
     pre.setAttribute('aria-label', t('code.source', {language: displayed || ''}).trim());
-    if (code && language && source.length <= 150_000) {
+    if (!staticReading && code && language && source.length <= 150_000) {
       void highlightCode(code, language, source, example).catch(() => {});
     }
   }
@@ -188,6 +188,7 @@ export function mountCodeBlocks(root) {
   queueMicrotask(async () => {
     if (!root.isConnected) return;
     await mountMermaid(root);
+    if (staticReading) return;
     for (const details of root.querySelectorAll('.local-mermaid > details:not([data-source-copy])')) {
       const source = details.querySelector('code.mermaid-source');
       if (!source) continue;

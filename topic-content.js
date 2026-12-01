@@ -1,8 +1,8 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=0cf52a40dc3dfdae';
-import {t} from './i18n.js?v=0cf52a40dc3dfdae';
-import {prepareMathContent} from './math-presentation.js?v=0cf52a40dc3dfdae';
-import {mountInteractiveDemos} from './interactive-demo.js?v=0cf52a40dc3dfdae';
-import {mountCodeBlocks} from './code-blocks.js?v=0cf52a40dc3dfdae';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=c966bb1dd2922669';
+import {t} from './i18n.js?v=c966bb1dd2922669';
+import {prepareMathContent} from './math-presentation.js?v=c966bb1dd2922669';
+import {mountInteractiveDemos} from './interactive-demo.js?v=c966bb1dd2922669';
+import {mountCodeBlocks} from './code-blocks.js?v=c966bb1dd2922669';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -45,8 +45,8 @@ export function mountFieldReferences(body, references, field) {
   }
 }
 
-export function enhanceTopicContent(root, references) {
-  enhanceSourceContent(root);
+export function enhanceTopicContent(root, references, options) {
+  enhanceSourceContent(root, options);
   root.dataset.readingSource = '';
   root.classList.add('reading-outline');
   for (const callout of root.querySelectorAll('[data-callout="requirement"]')) {
@@ -75,11 +75,11 @@ export function enhanceTopicContent(root, references) {
 
 // Source headings describe document structure, independently of learning cards.
 // Move the original nodes so formatting, list numbering and code text survive.
-export function enhanceSourceContent(root) {
+export function enhanceSourceContent(root, {staticReading = false} = {}) {
   if (root.dataset.sourceEnhanced) return;
   root.dataset.sourceEnhanced = 'true';
   root.classList.add('sourceReading');
-  mountInteractiveDemos(root);
+  if (!staticReading) mountInteractiveDemos(root);
   const book = Boolean(root.querySelector('[data-body-layout="prose"]'));
   root.classList.toggle('sourceBook', book);
   // Block images and their adjacent original captions share one alignment.
@@ -146,7 +146,7 @@ export function enhanceSourceContent(root) {
       }
     }
   }
-  mountCodeBlocks(root);
+  mountCodeBlocks(root, {staticReading});
   for (const table of root.querySelectorAll('table')) {
     if (table.closest('.sourceTable')) continue;
     const frame = document.createElement('div'); frame.className = 'sourceTable'; frame.tabIndex = 0;
