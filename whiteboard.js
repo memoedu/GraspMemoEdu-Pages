@@ -1,9 +1,9 @@
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=101f6621dfe206c5';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=101f6621dfe206c5';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=101f6621dfe206c5';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=101f6621dfe206c5';
-import {whiteboardDocument} from './whiteboard-editor.js?v=101f6621dfe206c5';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=101f6621dfe206c5';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=88b16e16d454232a';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=88b16e16d454232a';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=88b16e16d454232a';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=88b16e16d454232a';
+import {whiteboardDocument} from './whiteboard-editor.js?v=88b16e16d454232a';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=88b16e16d454232a';
 
 const boards = new WeakMap();
 const work = new Map();

@@ -1,11 +1,11 @@
 // UI strings only. Course HTML, names, answers and explanations never enter this module.
-import {trainingMessages} from './training-messages.js?v=101f6621dfe206c5';
-import {readerMessages} from './reader-messages.js?v=101f6621dfe206c5';
-import {portalMessages} from './portal-messages.js?v=101f6621dfe206c5';
-import {staticMessages} from './static-messages.js?v=101f6621dfe206c5';
+import {trainingMessages} from './training-messages.js?v=88b16e16d454232a';
+import {readerMessages} from './reader-messages.js?v=88b16e16d454232a';
+import {portalMessages} from './portal-messages.js?v=88b16e16d454232a';
+import {staticMessages} from './static-messages.js?v=88b16e16d454232a';
 
-import {paperMessages} from './review-paper-messages.js?v=101f6621dfe206c5';
-import {academyMessages} from './academy-messages.js?v=101f6621dfe206c5';
+import {paperMessages} from './review-paper-messages.js?v=88b16e16d454232a';
+import {academyMessages} from './academy-messages.js?v=88b16e16d454232a';
 
 export const LANGUAGE_KEY = 'graspmemoedu:ui-language';
 // Read the previous namespace once on the same origin. Renaming the public
@@ -84,6 +84,8 @@ const errors = {
   '复习状态已变化，请重新同步；草稿仍保留。': 'The review state changed. Synchronize again; your drafts are retained.',
   '当前模式需要完成整卷后交卷。': 'Complete the whole paper before submitting in this mode.',
   '限时已到，请先等待自动交卷。': 'Time is up. Wait for automatic submission to finish.',
+  '此题没有独立的错题本条目。': 'This question does not have a separate error notebook entry.',
+  '正在判题，请等待结果后再修改错题本。': 'Wait for grading to finish before changing the error notebook.',
   '正在判题，请等待结果后再结束复习。': 'Answers are being checked. Wait for the results before ending this review.',
   '提交权限已变化，请重新进入复习。': 'Submission permissions changed. Open the review again.',
   '请先完成前置知识的学习和待复习内容，并解除前置知识的暂停状态。': 'Complete the prerequisite topics and their pending reviews, and resolve any paused prerequisites first.',
