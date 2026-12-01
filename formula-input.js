@@ -1,7 +1,7 @@
-import {refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=5e8d23be85fe19b8';
-import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=5e8d23be85fe19b8';
-import {getLanguage} from './i18n.js?v=5e8d23be85fe19b8';
-import previews from './vendor/formula/previews.mjs?v=5e8d23be85fe19b8';
+import {refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=19057b15b990939b';
+import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=19057b15b990939b';
+import {getLanguage} from './i18n.js?v=19057b15b990939b';
+import previews from './vendor/formula/previews.mjs?v=19057b15b990939b';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 const style = 'formulaSourceHidden';
@@ -27,7 +27,7 @@ export function activeFormulaField(element) {
 }
 
 function load() {
-  runtime ||= import('./vendor/formula/editor.mjs?v=5e8d23be85fe19b8').catch(error => { runtime = null; throw error; });
+  runtime ||= import('./vendor/formula/editor.mjs?v=19057b15b990939b').catch(error => { runtime = null; throw error; });
   return runtime;
 }
 
