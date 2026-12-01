@@ -1,5 +1,6 @@
-import {ct, contextError} from './context-library-messages.js?v=35bcfbed48038838';
-import {sourceAttributions} from './memory-chunk.js?v=35bcfbed48038838';
+import {ct, contextError} from './context-library-messages.js?v=55b961b912023b31';
+import {sourceAttributions} from './memory-chunk.js?v=55b961b912023b31';
+import {markablePage, readingPageToggle} from './content-report.js?v=55b961b912023b31';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -177,8 +178,14 @@ export function createContextLibraryView(bridge) {
     view.append(node('p', 'inputHint beginnerOnly', ct('点击带下划线的词查看释义；也可以选中文字后查词并保留疑惑。')));
     if (data.preview) view.append(node('p', 'inputHint', ct('管理员临时预览：阅读标记不写入正式学习记录。')));
     const columns = node('div', 'readingColumns'), article = node('article', 'readingArticle');
+    const page = 'material:' + data.material.id, queue = readingPageToggle(data.topic_id, page);
+    if (queue) {
+      const actions = node('div', 'progressivePageActions');
+      actions.append(queue); article.append(actions);
+    }
     for (const paragraph of data.material.paragraphs) {
-      const el = node('p'); el.dataset.paragraph = paragraph.id;
+      const el = markablePage(node('p'), data.topic_id, page, 'paragraph:' + paragraph.id);
+      el.dataset.paragraph = paragraph.id;
       const chars = [...paragraph.text]; let start = 0;
       for (const annotation of data.material.annotations.filter(a => a.paragraph_id === paragraph.id).sort((a, b) => a.start - b.start)) {
         el.append(document.createTextNode(chars.slice(start, annotation.start).join('')));

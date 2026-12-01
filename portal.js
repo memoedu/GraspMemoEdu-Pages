@@ -1,36 +1,37 @@
-import { t, getLanguage, setLanguage, locale, translateMessage, learningTitle } from "./i18n.js?v=35bcfbed48038838";
-import {attachFormulaEditing} from './formula-input.js?v=35bcfbed48038838';
-import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=35bcfbed48038838';
-import {remnoteTopicLink, topicBindingPath} from './topic-sync-navigation.js?v=35bcfbed48038838';
-import { createReviewView } from "./review.js?v=35bcfbed48038838";
-import { renderCourseGraph } from "./course-graph.js?v=35bcfbed48038838";
-import {questionInput, choiceTypeField} from './question-input.js?v=35bcfbed48038838';
-import {lessonTaskLabel, readingFields, readingSectionHeading} from './learning-ui.js?v=35bcfbed48038838';
-import {enhanceTopicContent} from './topic-content.js?v=35bcfbed48038838';
-import {mountCodeBlocks} from './code-blocks.js?v=35bcfbed48038838';
-import {reportableContent, placeContentActions, installContentReporting, installHelpRequests} from './content-report.js?v=35bcfbed48038838';
-import {createCatalogPicker} from './catalog-picker.js?v=35bcfbed48038838';
-import {catalogPath, courseWorkspaceId, createWorkspaceLocations, catalogView, workspaceLayout, courseDisplayEntries} from './catalog-workspace.js?v=35bcfbed48038838';
-import {createAtomicView} from './atomic.js?v=35bcfbed48038838';
-import {ideaFeedback, ideaFeedbackHash, ideaFeedbackId, ideaSetupSection, renderIdeaSetupSection} from './idea-setup.js?v=35bcfbed48038838';
-import {sourceAttributions} from './memory-chunk.js?v=35bcfbed48038838';
-import {createTrainingView} from './training.js?v=35bcfbed48038838';
-import {createFocusMode, focusReaderRoute, focusExitWithFullscreen, setFocusExitWithFullscreen} from './focus-mode.js?v=35bcfbed48038838';
+import { t, getLanguage, setLanguage, locale, translateMessage, learningTitle } from "./i18n.js?v=55b961b912023b31";
+import {attachFormulaEditing} from './formula-input.js?v=55b961b912023b31';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=55b961b912023b31';
+import {remnoteTopicLink, topicBindingPath} from './topic-sync-navigation.js?v=55b961b912023b31';
+import { createReviewView } from "./review.js?v=55b961b912023b31";
+import { renderCourseGraph } from "./course-graph.js?v=55b961b912023b31";
+import {questionInput, choiceTypeField} from './question-input.js?v=55b961b912023b31';
+import {lessonTaskLabel, readingFields, readingSectionHeading} from './learning-ui.js?v=55b961b912023b31';
+import {enhanceTopicContent} from './topic-content.js?v=55b961b912023b31';
+import {mountCodeBlocks} from './code-blocks.js?v=55b961b912023b31';
+import {reportableContent, placeContentActions, installContentReporting, installHelpRequests, installReadingPageToggle} from './content-report.js?v=55b961b912023b31';
+import {createProgressiveReading, progressiveSettingText} from './progressive-reading.js?v=55b961b912023b31';
+import {createCatalogPicker} from './catalog-picker.js?v=55b961b912023b31';
+import {catalogPath, courseWorkspaceId, createWorkspaceLocations, catalogView, workspaceLayout, courseDisplayEntries} from './catalog-workspace.js?v=55b961b912023b31';
+import {createAtomicView} from './atomic.js?v=55b961b912023b31';
+import {ideaFeedback, ideaFeedbackHash, ideaFeedbackId, ideaSetupSection, renderIdeaSetupSection} from './idea-setup.js?v=55b961b912023b31';
+import {sourceAttributions} from './memory-chunk.js?v=55b961b912023b31';
+import {createTrainingView} from './training.js?v=55b961b912023b31';
+import {createFocusMode, focusReaderRoute, focusExitWithFullscreen, setFocusExitWithFullscreen} from './focus-mode.js?v=55b961b912023b31';
 import { subjectHref, parsePlatformRoute, freeStudySection, freeStudyTab, freeStudyHref, withFreeStudyTab,
-  renderSubjectHome, renderSubjectEmpty, applySubjectTheme, subjectLabel, subjectLogo } from "./subjects.js?v=35bcfbed48038838";
+  renderSubjectHome, renderSubjectEmpty, applySubjectTheme, subjectLabel, subjectLogo } from "./subjects.js?v=55b961b912023b31";
 
-import {createPaperView} from './review-papers.js?v=35bcfbed48038838';
-import {createFreeStudyView} from './free-study.js?v=35bcfbed48038838';
-import {createContextLibraryView} from './context-library.js?v=35bcfbed48038838';
+import {createPaperView} from './review-papers.js?v=55b961b912023b31';
+import {createFreeStudyView} from './free-study.js?v=55b961b912023b31';
+import {createContextLibraryView} from './context-library.js?v=55b961b912023b31';
 
-import {renderTaskTree, enhanceMarkdownOutline, orderTopicSiblings} from './task-tree.js?v=35bcfbed48038838';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=35bcfbed48038838';
-import {createHelpFeedback, feedbackDetails} from './help-feedback.js?v=35bcfbed48038838';
-import {createStudentDashboard} from './student-dashboard.js?v=35bcfbed48038838';
-import {autocompleteGroups, autocompleteEnabled, setAutocompleteEnabled, setInputCompletions} from './autocomplete.js?v=35bcfbed48038838';
-import {whiteboardCasEnabled, setWhiteboardCasEnabled} from './whiteboard.js?v=35bcfbed48038838';
-import {whiteboardTutorMode, setWhiteboardTutorMode} from './whiteboard-tutor.js?v=35bcfbed48038838';
-import {currentPwa, isStandalone, installEntry, routeInPwaScope, pwaLocationKey, restorableHash, observeScopeDeparture} from './pwa-location.js?v=35bcfbed48038838';
+import {renderTaskTree, enhanceMarkdownOutline, orderTopicSiblings} from './task-tree.js?v=55b961b912023b31';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=55b961b912023b31';
+import {createHelpFeedback, feedbackDetails} from './help-feedback.js?v=55b961b912023b31';
+import {createStudentDashboard} from './student-dashboard.js?v=55b961b912023b31';
+import {autocompleteGroups, autocompleteEnabled, setAutocompleteEnabled, setInputCompletions} from './autocomplete.js?v=55b961b912023b31';
+import {whiteboardCasEnabled, setWhiteboardCasEnabled} from './whiteboard.js?v=55b961b912023b31';
+import {whiteboardTutorMode, setWhiteboardTutorMode} from './whiteboard-tutor.js?v=55b961b912023b31';
+import {currentPwa, isStandalone, installEntry, routeInPwaScope, pwaLocationKey, restorableHash, observeScopeDeparture} from './pwa-location.js?v=55b961b912023b31';
 
 const $ = (id) => document.getElementById(id);
 const node = (tag, className = "", text) => {
@@ -55,7 +56,7 @@ const roundButton = (text, action) => control(text, "portalStart", action);
 export function initPortal(bridge) {
   let chatModule, attachChatEditor, renderChatMarkdown;
   async function loadChat() {
-    const module = await (chatModule ||= import('./vendor/chat/chat.js?v=35bcfbed48038838').catch(error => { chatModule = null; throw error; }));
+    const module = await (chatModule ||= import('./vendor/chat/chat.js?v=55b961b912023b31').catch(error => { chatModule = null; throw error; }));
     ({attachChatEditor, renderChatMarkdown} = module);
     module.configureChatImages(ident => bridge.request('help-images?image_id=' + encode(ident)));
   }
@@ -243,6 +244,9 @@ export function initPortal(bridge) {
       if (freeStudyTab(currentRoute || undefined) !== 'reading') return false;
       navigate(freeStudyHref('reading')); return true;
     }});
+  const progressive = createProgressiveReading({...bridge, subject: () => currentRoute?.subjectId,
+    request: call, href: localHref, mathStyle});
+  installReadingPageToggle(progressive.toggle);
   const training = createTrainingView({...bridge, request: call, root, href: localHref,
     readerHref: path => focusMode.readerHref(localHref(path)),
     completionAction: focusMode.completion,
@@ -520,7 +524,7 @@ export function initPortal(bridge) {
     let readerOpened = false;
     $('adminLearningNotice').querySelector('.adminAllBlocksLink')?.remove();
     const ticket = ++sequence;
-    stopPageWork(); showMenu(false); collapseTasks();
+    stopPageWork(); bridge.setReadingAppearance(null); showMenu(false); collapseTasks();
     if (graphDialog.open) graphDialog.close();
     root.hidden = false; bridge.leaveTopic();
     root.classList.toggle("reviewShell", currentRoute.path.startsWith("/review/"));
@@ -582,7 +586,14 @@ export function initPortal(bridge) {
         document.title = pageTitle(t("nav.courses")); await renderCourses();
       } else if (path === '/reading') {
         document.title = pageTitle(t('nav.reading'));
-        await contextLibrary.show(params.get('topic'), params.get('material'));
+        if (params.get('progressive') === '1') {
+          await progressive.show(root, params, () => ticket === sequence);
+        } else {
+          await contextLibrary.show(params.get('topic'), params.get('material'));
+          if (ticket === sequence && progressive.enabled() && !params.has('material')) {
+            root.querySelector('.contextLibrary h1')?.after(progressive.entry());
+          }
+        }
       } else if (path === '/banks' || path.startsWith('/banks/')) {
         document.title = pageTitle(t('training.banks')); await training.open(path, params);
       } else if (path === '/reviews' || path.startsWith('/reviews/')) {
@@ -617,7 +628,7 @@ export function initPortal(bridge) {
         root.replaceChildren(node('p', 'notice', getLanguage() === 'en' ?
           'Sign in to choose which account receives your desktop clips.' : '请登录要接收桌面剪藏的账号。'), signIn);
       } else if (path === "/settings/knowledge-clipper" && bridge.getAccess()?.role === "account") {
-        const {clipperSettings} = await import('./clipper-settings.js?v=35bcfbed48038838');
+        const {clipperSettings} = await import('./clipper-settings.js?v=55b961b912023b31');
         document.title = pageTitle(getLanguage() === 'en' ? 'Knowledge Clipper' : '零碎知识简藏');
         const access = bridge.getAccess();
         const page = await clipperSettings({request:call,node,owner:access.learner_id,
@@ -723,6 +734,7 @@ export function initPortal(bridge) {
       if (ticket === sequence) {
         root.inert = false;
         root.removeAttribute('aria-busy');
+        bridge.refreshReadingAppearance();
         focusMode.show(readerOpened);
       }
     }
@@ -895,7 +907,7 @@ export function initPortal(bridge) {
       const library = node('section', 'clipperLibrary');
       if (!archive) root.append(node('h2', 'trainingSectionTitle', t('freeStudy.excerpts')));
       root.append(library);
-      const {mountClipperLibrary} = await import('./clipper-library.js?v=35bcfbed48038838');
+      const {mountClipperLibrary} = await import('./clipper-library.js?v=55b961b912023b31');
       if (isCurrent()) stopClipLibrary = mountClipperLibrary({root: library, kind: archive ? 'card' : 'excerpt',
         request: bridge.request, node, control, link, loading, isCurrent});
     } else {
@@ -1074,7 +1086,15 @@ export function initPortal(bridge) {
       if (!view.training && task.topic_id && bridge.getAccess()?.is_admin) actions.append(link(t('admin.allBlocks'), `/topic/${encode(task.topic_id)}/content`, 'textButton'));
       details.append(actions);
     }
-    card.append(toggle, details); return card;
+    card.append(toggle, details);
+    addTopicReadingToggle(card, task);
+    return card;
+  }
+  function addTopicReadingToggle(card, task) {
+    if (!task.bank_id && task.topic_id && ['Lesson', 'Review', undefined].includes(task.type)) {
+      const button = progressive.toggle(task.topic_id);
+      if (button) { button.classList.add('progressiveTopicToggle'); card.append(button); }
+    }
   }
   function historyCard(task, view = {}) {
     if (task.bank_id) view = {...view, training: true, label: t('training.groups'),
@@ -1092,6 +1112,7 @@ export function initPortal(bridge) {
       actions.append(roundButton(t("portal.review.54"), () => navigate(href)));
       if (!view.training) appendGuestReset(actions, task); card.append(actions);
     }
+    addTopicReadingToggle(card, task);
     return card;
   }
   function appendGuestReset(actions, task) {
@@ -1153,7 +1174,9 @@ export function initPortal(bridge) {
     const open = link('', `/topic/${encode(entry.topic_id)}`, 'taskToggle');
     open.setAttribute('aria-label', `${t('portal.draft')} · ${entry.title}`);
     open.append(taskSummary(entry, false, {label: t('portal.draft')}));
-    card.append(open); return card;
+    card.append(open);
+    addTopicReadingToggle(card, entry);
+    return card;
   }
   function taskVisibilityOptions(container, {extra = [], hideUnavailableTopics = false} = {}) {
     const key = `graspmemoedu:hide-locked:${bridge.getAccess()?.learner_id}`;
@@ -1619,6 +1642,15 @@ export function initPortal(bridge) {
     commandLabel.append(commandInput, document.createTextNode(t('portal.answerCommandInput')));
     const commandHint = node('p', 'fieldHint', t('portal.answerCommandInputHint')); commandHint.id = 'answerCommandInputHint';
     form.insertBefore(commandLabel, status); form.insertBefore(commandHint, status);
+    const readingEnabled = node('input');
+    readingEnabled.type = 'checkbox'; readingEnabled.id = 'progressiveReadingEnabled';
+    readingEnabled.checked = profile.progressive_reading_enabled === true;
+    const hasAccount = bridge.getAccess()?.role === 'account';
+    if (hasAccount) {
+      const label = node('label', 'courseHierarchySetting');
+      label.append(readingEnabled, document.createTextNode(progressiveSettingText()));
+      form.insertBefore(label, status);
+    }
     const beginner = node('input'); beginner.type = 'checkbox'; beginner.id = 'beginnerModeEnabled';
     beginner.checked = bridge.getAccess()?.beginner_mode_enabled ?? profile.beginner_mode_enabled ?? true;
     beginner.setAttribute('aria-describedby', 'beginnerModeHint');
@@ -1669,6 +1701,7 @@ export function initPortal(bridge) {
           display_name: defaultGuestName && display.value.trim() === t("portal.guest.12") ? profile.display_name || "游客" : display.value.trim(),
           timezone: zone.value.trim(), beginner_mode_enabled: beginner.checked,
           answer_command_input_enabled: commandInput.checked,
+          ...(hasAccount ? {progressive_reading_enabled: readingEnabled.checked} : {}),
           course_progress_mode: progressMode.value,
           ...(allowed("course_hierarchy") ? {course_hierarchy_enabled: hierarchy.checked} : {}),
         } });
@@ -1676,7 +1709,8 @@ export function initPortal(bridge) {
         profile = updated;
         dashboards.clear();
         bridge.setAccess({...bridge.getAccess(), beginner_mode_enabled: profile.beginner_mode_enabled,
-          answer_command_input_enabled: profile.answer_command_input_enabled});
+          answer_command_input_enabled: profile.answer_command_input_enabled,
+          progressive_reading_enabled: profile.progressive_reading_enabled});
         if (trainingPreferences?.eligible) await call('training/preferences', {method: 'POST', body: {self_rating_enabled: selfRating.checked}});
         if (paperPreferences.can_choose || paperPreferences.can_choose_timeout) await call('review-papers/preferences', {method: 'POST', body: {
           ...(paperPreferences.can_choose ? {mode: paperMode.value} : {}),
@@ -2169,7 +2203,7 @@ export function initPortal(bridge) {
         if (!data.student.enabled) detail.append(node('p', 'fieldError', t('students.accountDisabled')));
         if (!own) {
           detail.append(qualifications(data.student));
-          const {studentTopicGroups} = await import('./topic-sync-groups.js?v=35bcfbed48038838');
+          const {studentTopicGroups} = await import('./topic-sync-groups.js?v=55b961b912023b31');
           if (!current()) return;
           detail.append(studentTopicGroups({request:bridge.request, learnerId, node, control}));
         }

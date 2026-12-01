@@ -1,4 +1,4 @@
-import {formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=35bcfbed48038838';
+import {formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=55b961b912023b31';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
@@ -7,7 +7,7 @@ const IMAGE_BLOCK = 'figure,picture';
 const IMAGE_KEY = 'images/';
 const SEPARATOR = 'p,li,tr,pre,blockquote,h1,h2,h3,h4,h5,h6,br,[data-paragraph]';
 export const editing = 'input,textarea,select,[contenteditable]:not([contenteditable="false"])';
-export const excluded = 'button,[role="button"],' + editing + ',[hidden],[inert],' +
+export const excluded = 'button:not(.readingWord),[role="button"],' + editing + ',[hidden],[inert],' +
   'nav,[role="navigation"],[role="toolbar"],[data-content-actions],[aria-hidden="true"],script,style,template,.sourceCodeLanguage';
 const elementOf = node => node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
 
@@ -19,6 +19,7 @@ function blockFor(node) {
 }
 
 function blockKey(block) {
+  if (block.dataset.markingKey) return block.dataset.markingKey;
   const route = [];
   for (let node = block; !node.matches(ROOTS); node = node.parentElement) {
     let index = 0;
@@ -30,9 +31,13 @@ function blockKey(block) {
   return [block.closest(ROOTS).id, ...route].join('/');
 }
 
-function blockAt(key) {
-  const [root, ...path] = key.split('/');
-  let block = document.getElementById(root);
+function blockAt(key, root) {
+  if (key.startsWith('page/')) {
+    return [...(root || document).querySelectorAll('[data-marking-key]')]
+      .find(block => block.dataset.markingKey === key && !block.closest(excluded));
+  }
+  const [rootId, ...path] = key.split('/');
+  let block = document.getElementById(rootId);
   for (const part of path) {
     const [tag, index] = part.split(':');
     if (!block) return null;
@@ -57,7 +62,7 @@ function project(block, images) {
       if (latex) { append(node, '$' + latex + '$', 'formula'); return; }
     }
     if (images && node.tagName === 'IMG') {
-      if (node.getClientRects().length && getComputedStyle(node).visibility === 'visible')
+      if (node.hasAttribute('data-progressive-hidden') || (node.getClientRects().length && getComputedStyle(node).visibility === 'visible'))
         append(node, imageReference(node, pictureIndex++), 'image');
       return;
     }
@@ -95,7 +100,7 @@ export function selectionAnchor(selection = document.getSelection(), projection)
   const images = projection === IMAGE_KEY + legacyKey || (projection === undefined &&
     [...block.querySelectorAll('img')].some(image => !image.closest(excluded) && range.intersectsNode(image)));
   const key = images ? IMAGE_KEY + legacyKey : legacyKey;
-  if (key.length > 240) return null;
+  if (key.length > 768) return null;
   const {pieces, text} = project(block, images);
   const from = offsetAt(pieces, range.startContainer, range.startOffset, false);
   const to = offsetAt(pieces, range.endContainer, range.endOffset, true);
@@ -103,7 +108,7 @@ export function selectionAnchor(selection = document.getSelection(), projection)
   const size = [...exact].length;
   if (!exact.trim() || size > 8000) return null;
   const before = [...text.slice(0, from)];
-  return {range: range.cloneRange(), block: key, text, anchor: {
+  return {range: range.cloneRange(), block: key, text, sourceRoute: block.dataset.markingRoute, anchor: {
     start: before.length, end: before.length + size, exact,
     prefix: before.slice(-48).join(''), suffix: [...text.slice(to)].slice(0, 48).join(''),
   }};
@@ -134,22 +139,44 @@ export function markedText(item) {
   return item.text ?? item.anchor.exact;
 }
 
-export function resolveMarks(items) {
+export function resolveMarks(items, {root = null, legacy = false} = {}) {
   const projections = new Map(), resolved = [];
+  const projected = (block, rich) => {
+    const key = (rich ? IMAGE_KEY : '') + blockKey(block);
+    if (!projections.has(key)) projections.set(key, {block, ...project(block, rich)});
+    return projections.get(key);
+  };
+  const candidates = legacy ? [...root.querySelectorAll('[data-marking-key]')].filter(block => !block.closest(excluded)) : [];
+  function resolve(fragment) {
+    const rich = fragment.block.startsWith(IMAGE_KEY);
+    const key = rich ? fragment.block.slice(IMAGE_KEY.length) : fragment.block;
+    const block = legacy && !key.startsWith('page/') ? null : blockAt(key, root);
+    if (block) {
+      const source = projected(block, rich);
+      const start = locate(source.text, fragment.anchor);
+      return start < 0 ? null : {source, start};
+    }
+    if (!legacy || key.startsWith('page/')) return null;
+    const matches = [];
+    for (const candidate of candidates) {
+      const source = projected(candidate, rich), start = locate(source.text, fragment.anchor);
+      if (start < 0) continue;
+      const {prefix, suffix, exact} = fragment.anchor;
+      const matchesContext = (prefix && source.text.slice(0, start).endsWith(prefix))
+        || (suffix && source.text.slice(start + exact.length).startsWith(suffix));
+      if (!matchesContext && (prefix || suffix || source.text.trim() !== exact.trim())) continue;
+      matches.push({source, start});
+      if (matches.length > 1) return null;
+    }
+    return matches[0];
+  }
   for (const item of items) {
     const fragments = item.fragments ?? [item];
     const parts = [], ranges = [], formulas = [], images = [];
     for (const [index, fragment] of fragments.entries()) {
-      if (!projections.has(fragment.block)) {
-        const rich = fragment.block.startsWith(IMAGE_KEY);
-        const block = blockAt(rich ? fragment.block.slice(IMAGE_KEY.length) : fragment.block);
-        projections.set(fragment.block, block && {block, ...project(block, rich)});
-      }
-      const projection = projections.get(fragment.block);
-      if (!projection) continue;
-      const {block, text, pieces} = projection;
-      const start = locate(text, fragment.anchor);
-      if (start < 0) continue;
+      const match = resolve(fragment);
+      if (!match) continue;
+      const {source: {block, text, pieces}, start} = match;
       const end = start + fragment.anchor.exact.length;
       const relative = [...text.slice(0, start)].length;
       const selected = pieces.filter(piece => piece.start < end && piece.end > start);

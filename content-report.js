@@ -1,9 +1,18 @@
-import {t} from './i18n.js?v=35bcfbed48038838';
+import {t} from './i18n.js?v=55b961b912023b31';
 
 const blocks = new WeakMap();
 const helpBlocks = new WeakMap();
 const actionHosts = new WeakMap();
 let helpPolicy = null, showHelp = null;
+let readingButton = null;
+export function installReadingPageToggle(factory) { readingButton = factory; }
+export function readingPageToggle(topic, page) { return readingButton?.(topic, page); }
+export function markablePage(element, topic, page, part = 'body') {
+  element.dataset.markingBlock = '';
+  element.dataset.markingKey = ['page', ...[topic, page, part].map(encodeURIComponent)].join('/');
+  element.dataset.markingRoute = '#/topic/' + encodeURIComponent(topic);
+  return element;
+}
 export function visibleContentTopics() {
   return [...new Set([...document.querySelectorAll('[data-help-block]')]
     .filter(element => !element.closest('[hidden]') && element.getClientRects().length)
@@ -13,12 +22,22 @@ export function helpableContent(element, context, contentBlockId, contentVersion
   if (!contentVersion || !context.topic_id) return element;
   element.dataset.helpBlock = contentBlockId;
   helpBlocks.set(element, {...context, content_block_id: contentBlockId, content_version: contentVersion});
+  const readingTopic = context.reading_topic || (!context.bank_id && context.topic_id);
+  if (readingTopic) {
+    markablePage(element, readingTopic, context.reading_page || contentBlockId, context.reading_part);
+    const button = readingPageToggle(readingTopic, context.reading_page || contentBlockId);
+    if (button && (!context.reading_part || context.reading_part === 'body')) {
+      const holder = document.createElement('div');
+      holder.className = 'progressivePageActions';
+      holder.append(button); element.prepend(holder);
+    }
+  }
   updateHelpButton(element);
   return element;
 }
 export function placeContentActions(element, host) {
   actionHosts.set(element, host);
-  for (const actions of element.querySelectorAll(':scope > .contentReportActions, :scope > .trainingNotebookActions')) host.append(actions);
+  for (const actions of element.querySelectorAll(':scope > .contentReportActions, :scope > .trainingNotebookActions, :scope > .progressivePageActions')) host.append(actions);
 }
 function updateHelpButton(element) {
   const host = actionHosts.get(element) || element;
