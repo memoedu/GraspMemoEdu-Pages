@@ -34,7 +34,7 @@ function commandAtPrompt(line, shell, root = false) {
   return match?.[1] ?? match?.[2] ?? (root ? rootPrompt.exec(line)?.[1] : undefined);
 }
 
-export function shellExample(language, source) {
+export function shellExample(language, source, {withPositions = false} = {}) {
   if (outputLanguages.has(language)) return {kind: 'output'};
   const session = Object.hasOwn(sessions, language);
   const shell = session ? sessions[language] : Object.hasOwn(scripts, language) ? scripts[language] : null;
@@ -55,14 +55,20 @@ export function shellExample(language, source) {
     return {kind: 'script', shell, source};
   }
   const commands = [];
+  const commandLines = withPositions ? [] : null;
+  function addCommand(part, line) {
+    commands.push(part);
+    commandLines?.push({line, prefixLength: lines[line].length - part.length});
+  }
   let continued = false;
   let heredoc = null;
-  for (const line of lines.slice(first)) {
+  for (const [index, line] of lines.entries()) {
+    if (index < first) continue;
     const hasSecondaryPrompt = line.startsWith(secondary[shell]);
     if (continued || heredoc) {
       if (!hasSecondaryPrompt) return ambiguous;
       const part = line.slice(secondary[shell].length);
-      commands.push(part);
+      addCommand(part, index);
       continued = !heredoc && lineSplices[shell].test(part);
       if (heredoc && (heredoc.stripTabs ? part.replace(/^\t+/, '') : part) === heredoc.end) heredoc = null;
       continue;
@@ -73,7 +79,7 @@ export function shellExample(language, source) {
       continue;
     }
     if (!command.trim()) continue;
-    commands.push(command);
+    addCommand(command, index);
     continued = lineSplices[shell].test(command);
     if (shell === 'bash' && command.includes('<<') && !command.includes('<<<')) {
       const end = /(?:^|\s)<<(-)?\s*(['"]?)([\w.-]+)\2\s*$/.exec(command);
@@ -82,6 +88,6 @@ export function shellExample(language, source) {
     }
   }
   return commands.length && !continued && !heredoc
-    ? {kind: 'transcript', shell, source: commands.join('\n')}
+    ? {kind: 'transcript', shell, source: commands.join('\n'), ...(commandLines && {commandLines})}
     : ambiguous;
 }
