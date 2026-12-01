@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=b7366e9f4216fdbf');
+@import url('./vendor/book-font/font.css?v=d285a69208e5a23d');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -169,13 +169,19 @@
 }
 .sourceCodeBlock code {
   --syntax-keyword: #a32944; --syntax-string: #145a32; --syntax-number: #125496;
-  --syntax-symbol: #6342a1; --syntax-comment: #59636d;
+  --syntax-symbol: #6342a1; --syntax-comment: #59636d; --syntax-argument: #75501f;
+  --syntax-operator: #6c455e;
 }
-.sourceCodeBlock :is(.hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-meta) { color: var(--syntax-keyword); }
-.sourceCodeBlock :is(.hljs-string,.hljs-regexp,.hljs-addition) { color: var(--syntax-string); }
-.sourceCodeBlock :is(.hljs-number,.hljs-attribute,.hljs-attr,.hljs-variable) { color: var(--syntax-number); }
-.sourceCodeBlock :is(.hljs-title,.hljs-type,.hljs-built_in,.hljs-selector-class,.hljs-symbol) { color: var(--syntax-symbol); }
+.sourceCodeBlock :is(.hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-meta,.hljs-deletion) { color: var(--syntax-keyword); }
+.sourceCodeBlock :is(.hljs-string,.hljs-regexp,.hljs-addition,.hljs-template-variable) { color: var(--syntax-string); }
+.sourceCodeBlock :is(.hljs-number,.hljs-attribute,.hljs-attr,.hljs-variable,.hljs-property,.hljs-char) { color: var(--syntax-number); }
+.sourceCodeBlock :is(.hljs-title,.hljs-type,.hljs-built_in,.hljs-selector-class,.hljs-selector-id,.hljs-symbol,.hljs-section,.hljs-name) { color: var(--syntax-symbol); }
+.sourceCodeBlock .hljs-params { color: var(--syntax-argument); }
 .sourceCodeBlock :is(.hljs-comment,.hljs-quote) { color: var(--syntax-comment); }
+.sourceCodeBlock :is(.hljs-punctuation,.hljs-meta.prompt_) { color: var(--syntax-comment); }
+.sourceCodeBlock .hljs-operator { color: var(--syntax-operator); }
+.sourceCodeBlock .hljs-emphasis { font-style: italic; }
+.sourceCodeBlock .hljs-strong { font-weight: 600; }
 .sourceCodeBlock > pre {
   margin: 0; padding: .75rem .85rem; max-width: 100%; overflow-x: auto;
   white-space: pre; overflow-wrap: normal; tab-size: 4;
