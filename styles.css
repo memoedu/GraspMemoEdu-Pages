@@ -530,6 +530,31 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
 .questionActions:empty { display: none; }
 .questionActions :is(.contentReportActions,.trainingNotebookActions) { margin: 0; gap: 7px; }
 .questionActions button { white-space: nowrap; }
+.questionActions:has(.progressivePageActions) { flex-direction: row; align-items: flex-start; }
+.progressiveToggle {
+  display: inline-grid; place-items: center; width: 30px; height: 30px; padding: 5px;
+  color: var(--accent-ink, var(--control-border)); background: transparent;
+  border: 1px solid transparent; border-radius: 4px; cursor: pointer;
+}
+.progressiveToggle svg { width: 100%; height: 100%; fill: transparent; stroke: currentColor; stroke-width: 1.75; }
+.progressiveToggle[aria-pressed="true"] svg { fill: currentColor; }
+.progressiveToggle:is(:hover, :focus-visible) { border-color: var(--control-border); background: var(--soft-blue); }
+.progressiveToggle:disabled { cursor: default; opacity: .55; }
+.portalTask:has(.progressiveTopicToggle) { position: relative; }
+.portalTask:has(.progressiveTopicToggle) .taskToggle { padding-inline-end: 46px; }
+.progressiveTopicToggle { position: absolute; inset-block-start: 7px; inset-inline-end: 8px; }
+.progressivePageActions { display: flex; justify-content: flex-end; }
+.courseContent > .progressivePageActions, .readingArticle > .progressivePageActions { float: inline-end; }
+.progressiveToggleError { position: absolute; inset-inline-end: 8px; top: 38px; z-index: 2; padding: 6px 8px; background: var(--soft-blue); }
+.progressiveEntry { margin-block: 0 12px; }
+.progressiveEntries li > p { margin-block: 0 3px; }
+.progressivePage { margin-block: 12px; overflow-wrap: anywhere; }
+.progressivePage :is(h2,h3) { margin-block-start: 0; }
+.progressivePage .sourceOutlineSection > div:first-child { font-weight: 600; }
+.progressivePage .sourceCodeActions { display: none; }
+.progressiveQuote { white-space: pre-wrap; }
+[data-reading-pending] { opacity: 0; }
+[data-progressive-hidden] { display: none !important; }
 .passageWorkspace > :is(form,.questionInteraction) { container-type: inline-size; container-name: passage-answers; }
 .passageWorkspace .compositeChoiceControl { margin: 0 0 8px; }
 .passageWorkspace .compositeChoiceControl > .compositeLabel { margin-bottom: 4px; font-size: 16px; line-height: 1.4; }

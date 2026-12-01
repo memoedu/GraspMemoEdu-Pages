@@ -1,10 +1,11 @@
-import './annotation-comment.js?v=0cf52a40dc3dfdae';
-import {clipText as tx} from './clipper.js?v=0cf52a40dc3dfdae';
-import {captureClipboard, imageSelectionRange} from './clipper-selection.js?v=0cf52a40dc3dfdae';
-import {createReadingToolWindow} from './clipper-workspace.js?v=0cf52a40dc3dfdae';
-import {currentModal} from './question-tools.js?v=0cf52a40dc3dfdae';
-import {selectionActions} from './selection-actions.js?v=0cf52a40dc3dfdae';
-import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=0cf52a40dc3dfdae';
+import './annotation-comment.js?v=c966bb1dd2922669';
+import {clipText as tx} from './clipper.js?v=c966bb1dd2922669';
+import {captureClipboard, imageSelectionRange} from './clipper-selection.js?v=c966bb1dd2922669';
+import {createReadingToolWindow} from './clipper-workspace.js?v=c966bb1dd2922669';
+import {currentModal} from './question-tools.js?v=c966bb1dd2922669';
+import {selectionActions} from './selection-actions.js?v=c966bb1dd2922669';
+import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=c966bb1dd2922669';
+import {prepareReadingAppearance} from './progressive-marking.js?v=c966bb1dd2922669';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -13,7 +14,7 @@ const labels = kind => ({highlight: tx('高亮', 'Highlight'), card: tx('制卡'
 const routeOf = () => {
   const [path, search] = location.hash.split('?');
   const params = new URLSearchParams(search), kept = new URLSearchParams();
-  for (const key of ['course', 'root', 'section', 'question', 'material', 'topic', 'chunk']) {
+  for (const key of ['course', 'root', 'section', 'question', 'material', 'topic', 'chunk', 'progressive', 'page', 'mark']) {
     if (params.has(key)) kept.set(key, params.get(key));
   }
   const route = (path.startsWith('#/') ? path : '#/') + (kept.size ? '?' + kept : '');
@@ -51,7 +52,7 @@ async function writeClipboard(material) {
   })]);
 }
 
-export function installContentMarking({request, identity, scope, openCards, toggle, extension}) {
+export function installContentMarking({request, identity, scope, openCards, toggle, extension, appearance}) {
   const supported = Boolean(globalThis.CSS?.highlights && globalThis.Highlight && globalThis.crypto?.subtle);
   const {element: actions, place} = selectionActions('marking', 0, 'contentMarkActions');
   const menu = element('div', 'contentMarkActions contentMarkMenu');
@@ -60,6 +61,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
   menu.hidden = true;
   document.body.append(menu, notice);
   let owner, route, connection, generation = 0, enabled = false, loading, queue = Promise.resolve();
+  let reading, sources = [], prepared = false;
   let items = new Map(), painted = [], mediaStyles = new Map(), frame = 0, notifyTimer, dialog;
   let gesture, preset, pointer, pointerTarget, pickingWithKeys = false, skipPreset = false;
   const mergeIds = new Set();
@@ -89,6 +91,9 @@ export function installContentMarking({request, identity, scope, openCards, togg
     return gesture;
   }
   const key = () => 'graspmemoedu:marking:enabled:' + owner;
+  const labelFor = kind => reading && kind === 'card' ? tx('下划线', 'Underline') : labels(kind);
+  const activeSources = () => [...new Set([routeOf(), ...[...document.querySelectorAll('[data-marking-route]')]
+    .filter(block => !block.closest('[hidden],[inert]')).map(block => block.dataset.markingRoute)])].sort();
 
   function showStatus(message) {
     clearTimeout(notifyTimer);
@@ -100,7 +105,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
     if (!supported) return;
     for (const [node, classes] of mediaStyles) node.classList.remove(...classes);
     mediaStyles = new Map();
-    painted = active() ? resolveMarks(items.values()) : [];
+    painted = active() ? resolveMarks(items.values(), reading ? {root: reading.root, legacy: true} : undefined) : [];
     for (const [priority, kind] of [...KINDS, 'merge'].entries()) {
       const entries = painted.filter(({item}) => kind === 'merge' ? mergeIds.has(item.id) : item.kind === kind);
       if (!entries.length) { CSS.highlights.delete('content-mark-' + kind); continue; }
@@ -119,13 +124,18 @@ export function installContentMarking({request, identity, scope, openCards, togg
   }
 
   function redraw() {
+    if (reading && !prepared && reading.root.isConnected && !reading.root.closest('[inert]')) {
+      prepared = true;
+      prepareReadingAppearance(reading);
+      reading.root.removeAttribute('data-reading-pending');
+    }
     paint();
     position();
   }
 
   function schedule() {
     if (frame) return;
-    frame = requestAnimationFrame(() => { frame = 0; redraw(); });
+    frame = requestAnimationFrame(() => { frame = 0; refresh(); });
   }
 
   function position() {
@@ -136,9 +146,10 @@ export function installContentMarking({request, identity, scope, openCards, togg
     if (!active()) return Promise.resolve();
     if (loading) return loading;
     const current = generation;
-    const task = request(ENDPOINT + '?' + new URLSearchParams({route})).then(({items: result}) => {
+    const targets = reading ? [...new Set([reading.sourceRoute, ...reading.marks.map(mark => mark.route)])] : sources;
+    const task = Promise.all(targets.map(target => request(ENDPOINT + '?' + new URLSearchParams({route: target})))).then(results => {
       if (current !== generation || !active()) return;
-      items = new Map(result.map(item => [item.id, item]));
+      items = new Map(results.flatMap(result => result.items.map(item => [item.id, item])));
       redraw();
     }).catch(error => {
       if (current === generation && enabled) showStatus(error.message);
@@ -150,12 +161,17 @@ export function installContentMarking({request, identity, scope, openCards, togg
   function refresh() {
     const nextOwner = supported ? identity() : null, nextRoute = routeOf();
     const nextConnection = scope();
-    const changed = owner !== nextOwner || route !== nextRoute || connection !== nextConnection;
+    const nextReading = appearance(), nextSources = nextReading ? [] : activeSources();
+    const changed = owner !== nextOwner || route !== nextRoute || connection !== nextConnection || reading !== nextReading ||
+      sources.join('\n') !== nextSources.join('\n');
     if (changed) {
       const ownerChanged = owner !== nextOwner;
       owner = nextOwner;
       route = nextRoute;
       connection = nextConnection;
+      reading = nextReading;
+      sources = nextSources;
+      prepared = false;
       generation++;
       gesture = pointer = null;
       pickingWithKeys = false;
@@ -175,7 +191,8 @@ export function installContentMarking({request, identity, scope, openCards, togg
         enabled = saved === 'yes' || Boolean(preset);
       }
       if (preset) document.getSelection()?.removeAllRanges();
-      if (owner) void load();
+      if (owner && reading) items = new Map(reading.marks.map(item => [item.id, item]));
+      else if (owner) void load();
     }
     const label = tx('标记', 'Mark text');
     toggle.hidden = !owner;
@@ -185,7 +202,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
     toggle.setAttribute('aria-pressed', String(enabled));
     actions.setAttribute('aria-label', label);
     const controls = actions.querySelectorAll('button');
-    KINDS.forEach((kind, index) => { controls[index].textContent = labels(kind); });
+    KINDS.forEach((kind, index) => { controls[index].textContent = labelFor(kind); });
     redraw();
   }
 
@@ -231,11 +248,11 @@ export function installContentMarking({request, identity, scope, openCards, togg
       const result = await mutate(async () => {
         const error = await clipboard;
         if (error) throw error;
-        return {action: 'mark', route, block: pick.block, snapshot: await current.digest, kind,
+        return {action: 'mark', route: pick.sourceRoute || route, block: pick.block, snapshot: await current.digest, kind,
           anchor: pick.anchor, selection: current.id, step: current.step + 1};
       }, () => current.step++);
       if (!result || current !== gesture || intent !== current.intent) return;
-      if (kind === 'card') openCardDialog(result.item, current);
+      if (kind === 'card' && !reading) openCardDialog(result.item, current);
       else if (dialog?.gesture === current) dialog.close();
     } catch (error) {
       if (generation === generationAtSelection && active()) showStatus(error.message);
@@ -393,7 +410,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
   }
   function renderExtension(panel, hide) {
     panel.replaceChildren(...KINDS.map(kind => {
-      const control = button(labels(kind), () => {
+      const control = button(labelFor(kind), () => {
         document.getSelection()?.removeAllRanges();
         setEnabled(true, kind);
         hide();
@@ -589,10 +606,10 @@ export function installContentMarking({request, identity, scope, openCards, togg
     menu.firstElementChild.focus({preventScroll: true});
   });
   const observer = new MutationObserver(records => {
-    if (active() && (items.size || enabled) && records.some(({target}) =>
+    if (active() && records.some(({target}) =>
       (target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement)?.closest('#portalContent,#lessonContent'))) schedule();
   });
-  observer.observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden']});
+  observer.observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'inert']});
   window.addEventListener('pagehide', () => dialog?.close());
   refresh();
   return {refresh, renderExtension, heldRange};
