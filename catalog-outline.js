@@ -1,4 +1,4 @@
-import {createOutlineGroup} from './task-tree.js?v=d285a69208e5a23d';
+import {createOutlineGroup} from './task-tree.js?v=0cf52a40dc3dfdae';
 
 // Selection and navigation are views of the existing course/bank tree. They
 // never create synthetic courses or change the ownership of learning records.

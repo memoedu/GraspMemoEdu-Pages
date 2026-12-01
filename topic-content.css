@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=d285a69208e5a23d');
+@import url('./vendor/book-font/font.css?v=0cf52a40dc3dfdae');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -281,11 +281,49 @@
   .sourceReading .sourceCodeBlock pre { padding-inline: .65rem; font-size: .82rem; }
 }
 .hyperskillInteraction { min-width: 0; }
-.hyperskillOrdering { padding-left: 1.5rem; }
-.hyperskillOrderRow { padding: .5rem; margin-block: .5rem; border: 1px solid var(--ma-border); border-radius: 4px; }
+.hyperskillOrdering { --order-step: 14px; padding: 0; list-style: none; }
+.hyperskillOrderRow {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: .35rem;
+  padding: .4rem;
+  margin-block: .5rem;
+  margin-inline-start: calc(var(--order-level, 0) * var(--order-step));
+  border: 1px solid var(--ma-border);
+  border-radius: 4px;
+}
+.hyperskillOrderGrip {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  min-height: 28px;
+  border-radius: 4px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.hyperskillOrderGrip:hover, .hyperskillOrderGrip:focus-visible { background: var(--soft-blue); color: var(--ma-blue); }
+.hyperskillOrderGrip:focus-visible { outline: 2px solid var(--ma-blue); }
+.hyperskillOrderRow[data-order-dragging] > * { opacity: .45; }
+.hyperskillOrderRow[data-order-dragging] .hyperskillOrderGrip { cursor: grabbing; }
+.hyperskillOrderRow[data-order-drop="child"] { outline: 2px solid var(--ma-blue); outline-offset: -1px; background: var(--soft-blue); }
+.hyperskillOrderRow:is([data-order-drop="before"], [data-order-drop="after"])::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset-inline: var(--order-drop-offset, 0) 0;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ma-blue);
+}
+.hyperskillOrderRow[data-order-drop="before"]::after { top: -6px; }
+.hyperskillOrderRow[data-order-drop="after"]::after { bottom: -6px; }
+.hyperskillOrderBody { grid-column: 2; }
 .hyperskillOrderRow .courseContent { margin: 0; min-width: 0; }
 .hyperskillOrderRow .courseContent p { margin-block: 0; }
-.hyperskillOrderControls { display: flex; gap: .4rem; justify-content: flex-end; margin-top: .4rem; }
+.hyperskillOrderControls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
 .hyperskillCodeLine { font-family: Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .hyperskillTable { border-collapse: collapse; width: 100%; }
 .hyperskillTable :is(th,td) { border: 1px solid var(--ma-border); padding: .65rem; }
