@@ -1,27 +1,27 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=5e8d23be85fe19b8';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=5e8d23be85fe19b8';
-import {answerReady, answerEmpty} from './question-input.js?v=5e8d23be85fe19b8';
-import {createLearningCache} from './learning-cache.js?v=5e8d23be85fe19b8';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=5e8d23be85fe19b8';
-import {helpableContent} from './content-report.js?v=5e8d23be85fe19b8';
-import {ratingChoices, selfAssessmentChoices} from './self-assessment.js?v=5e8d23be85fe19b8';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=5e8d23be85fe19b8';
-import {prerequisiteStudy} from './memory-chunk.js?v=5e8d23be85fe19b8';
-import {mountFieldReferences} from './topic-content.js?v=5e8d23be85fe19b8';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=5e8d23be85fe19b8';
-import {learningHint} from './beginner-hints.js?v=5e8d23be85fe19b8';
+import {t, translateMessage, getLanguage} from './i18n.js?v=19057b15b990939b';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=19057b15b990939b';
+import {answerReady, answerEmpty} from './question-input.js?v=19057b15b990939b';
+import {createLearningCache} from './learning-cache.js?v=19057b15b990939b';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=19057b15b990939b';
+import {helpableContent} from './content-report.js?v=19057b15b990939b';
+import {ratingChoices, selfAssessmentChoices} from './self-assessment.js?v=19057b15b990939b';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=19057b15b990939b';
+import {prerequisiteStudy} from './memory-chunk.js?v=19057b15b990939b';
+import {mountFieldReferences} from './topic-content.js?v=19057b15b990939b';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=19057b15b990939b';
+import {learningHint} from './beginner-hints.js?v=19057b15b990939b';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=5e8d23be85fe19b8';
-import {setQuestionTools} from './question-tools.js?v=5e8d23be85fe19b8';
-import {voiceAnswerPending} from './voice-input.js?v=5e8d23be85fe19b8';
-import {questionWhiteboard} from './whiteboard-answer.js?v=5e8d23be85fe19b8';
-import {checkpointWhiteboard} from './whiteboard.js?v=5e8d23be85fe19b8';
-import {rubberDuck} from './rubber-duck.js?v=5e8d23be85fe19b8';
+import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=19057b15b990939b';
+import {setQuestionTools} from './question-tools.js?v=19057b15b990939b';
+import {voiceAnswerPending} from './voice-input.js?v=19057b15b990939b';
+import {questionWhiteboard} from './whiteboard-answer.js?v=19057b15b990939b';
+import {checkpointWhiteboard} from './whiteboard.js?v=19057b15b990939b';
+import {rubberDuck} from './rubber-duck.js?v=19057b15b990939b';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -553,6 +553,9 @@ export function createTrainingView(bridge) {
           }
           return next;
         }});
+    } else if (state.phase === 'answer' && state.retry && state.hyperskill?.local_ide) {
+      main.append(...retryControls(state, e, s, () => chooseRetry(state, e, s, 'retry')));
+      timer = setTimeout(() => pollAcademy(e, s, state), 1500);
     } else if (state.phase === 'answer' && state.hyperskill?.local_ide) {
       primary = academyAnswer({...state, academy:state.hyperskill.local_ide}, e, s);
     } else if (state.phase === 'answer' && state.hyperskill) {
@@ -801,6 +804,34 @@ export function createTrainingView(bridge) {
     })();
     return entry.promise;
   }
+  async function chooseRetry(state, e, s, choice) {
+    const next = choice === 'show' && !state.has_reference_answer
+      ? await request('academy/training/finish', {method: 'POST', body: {attempt_id: state.attempt_id}})
+      : await post('retry', {attempt_id: state.attempt_id, choice, revision: state.retry.revision});
+    if (!alive(e, s)) return;
+    current = next;
+    settled(state, next);
+    if (next.phase === 'done') {
+      flushClock(); await refreshGroup(e, s);
+    } else {
+      save('draft', state.attempt_id, null);
+      startClock(next);
+    }
+    if (alive(e, s)) renderQuestion();
+  }
+  function retryControls(state, e, s, retry) {
+    const invoke = action => async () => {
+      controls.forEach(control => { control.disabled = true; });
+      try { await action(); }
+      catch (failure) { if (alive(e, s)) error(main, failure); }
+      finally { controls.forEach(control => { control.disabled = !state.can_submit; }); }
+    };
+    const controls = [button(t('training.tryAgain'), 'primaryButton', invoke(retry)),
+      button(state.has_reference_answer ? t('reader.showAnswer') : t('academy.finish'),
+        'secondaryButton', invoke(() => chooseRetry(state, e, s, 'show')))];
+    controls.forEach(control => { control.disabled = !state.can_submit || hyperskillBusy; });
+    return controls;
+  }
   function hyperskillAnswer(state, e, s) {
     const localOnly = state.hyperskill.local_only;
     let data;
@@ -821,9 +852,7 @@ export function createTrainingView(bridge) {
           if(!await probeHyperskill(e,true))throw Object.assign(Error('本机 Hyperskill 服务尚未连接。'),{code:'hyperskill_unavailable'});
           result=await warmHyperskill(state,e,true);
           if(!result)throw hyperskillWarm.get(state.attempt_id)?.error||Error('Hyperskill 连接失败。');
-        } else if (name === 'finish') {
-          await request('academy/training/finish', {method:'POST',body:{attempt_id:state.attempt_id}});
-        } else {
+        } else if (name !== 'retry' || state.hyperskill.type !== 'code') {
           const ready=!localOnly && await probeHyperskill(e,['submit','ide'].includes(name));
           if(!alive(e,s))return;
           if(name==='status'&&!ready&&!data?.local_pending)return;
@@ -840,7 +869,7 @@ export function createTrainingView(bridge) {
           } else if(name==='retry' && data?.local) {
             result={interaction:state.hyperskill.interaction,local:true};
           } else {
-          if(['submit','ide'].includes(name)&&(!data?.session||!hyperskillWarm.get(state.attempt_id)?.ready)) {
+          if(['submit','ide','retry'].includes(name)&&(!data?.session||!hyperskillWarm.get(state.attempt_id)?.ready)) {
             const requestId=data?.request_id;
             data=await warmHyperskill(state,e);
             if(!data)throw hyperskillWarm.get(state.attempt_id)?.error||Error('本机 Hyperskill 服务尚未连接。');
@@ -850,18 +879,22 @@ export function createTrainingView(bridge) {
           if (name === 'submit') {
             data.request_id = requestId; save('hyperskill',state.attempt_id,JSON.stringify(data));
           }
-          result = await requestHyperskill(name,{session:data.session,attempt_id:data.attempt_id,
-            ...(name==='submit'?{answer,request_id:requestId}:{})});
+          result = name === 'retry' && data.last?.status !== 'wrong' ? data :
+            await requestHyperskill(name,{session:data.session,attempt_id:data.attempt_id,
+              ...(name==='submit'?{answer,request_id:requestId}:{})});
           }
         }
         if (!alive(e,s)) return;
         if (result) save('hyperskill',state.attempt_id,JSON.stringify(result));
-        if (name==='retry') save('draft',state.attempt_id,null);
-        const next = await request('training/state?' + query({attempt_id:state.attempt_id}));
-        if (!alive(e,s)) return;
-        settled(state, next);
-        current = next;
-        if (next.phase==='done') { flushClock(); await refreshGroup(e,s); }
+        if (name==='retry') {
+          await chooseRetry(state, e, s, 'retry');
+        } else {
+          const next = await request('training/state?' + query({attempt_id:state.attempt_id}));
+          if (!alive(e,s)) return;
+          settled(state, next);
+          current = next;
+          if (next.phase==='done') { flushClock(); await refreshGroup(e,s); }
+        }
       } catch (failure) {
         if (alive(e,s)) {
           if(failure.code==='hyperskill_unavailable')disconnectHyperskill(e);
@@ -886,7 +919,8 @@ export function createTrainingView(bridge) {
     const box=node('div','hyperskillTraining');
     hyperskillQuestion(box,{question:{...state.question,hyperskill:state.hyperskill},history:false,topic:Boolean(embedded),
       disabled:hyperskillBusy||!state.can_submit,data,draft:read('draft',state.attempt_id)||'',
-      onDraft:value=>save('draft',state.attempt_id,value),action,finish:()=>action('finish')});
+      onDraft:value=>save('draft',state.attempt_id,value),action,retryManaged:true,
+      retryControls:state.retry ? retryControls(state, e, s, () => action('retry')) : null});
     main.append(box);
     if ((data?.pending||data?.ide?.watching) && !hyperskillBusy && (data?.local_pending||hyperskillAvailability!==false))
       timer=setTimeout(()=>{if(alive(e,s))void action('status');},2500);
@@ -925,8 +959,10 @@ export function createTrainingView(bridge) {
       labels: ratingKeys.slice(1, 5), disabled: !state.can_submit || !state.academy.opened, onRate: finish}));
     else {
       main.append(node('p', 'inputHint beginnerOnly', t('academy.scoring')));
-      const end = button(t('academy.finish'), 'secondaryButton academyTrainingFinish', () => finish());
-      end.disabled = !state.can_submit || !state.academy.opened || !state.academy.checks; main.append(end);
+      if (!state.hyperskill) {
+        const end = button(t('academy.finish'), 'secondaryButton academyTrainingFinish', () => finish());
+        end.disabled = !state.can_submit || !state.academy.opened || !state.academy.checks; main.append(end);
+      }
     }
     if (state.academy.round_id) timer = setTimeout(() => pollAcademy(e, s, state), 1500);
     return open;
@@ -935,8 +971,8 @@ export function createTrainingView(bridge) {
     try {
       const next = await request('training/state?' + query({attempt_id: state.attempt_id}));
       if (!alive(e, s)) return;
-      if (next.phase === state.phase && JSON.stringify(next.academy || next.hyperskill?.local_ide) ===
-          JSON.stringify(state.academy || state.hyperskill?.local_ide)) {
+      if (next.phase === state.phase && next.retry?.revision === state.retry?.revision &&
+          JSON.stringify(next.academy || next.hyperskill?.local_ide) === JSON.stringify(state.academy || state.hyperskill?.local_ide)) {
         timer = setTimeout(() => pollAcademy(e, s, next), 1500);
         return;
       }

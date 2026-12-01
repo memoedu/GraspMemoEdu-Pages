@@ -65,6 +65,7 @@ export const trainingMessages = {
   'training.more': ['加载更早记录', 'Load earlier records'],
   'training.correct': ['回答正确', 'Correct'],
   'training.incorrect': ['回答有误', 'Incorrect'],
+  'training.tryAgain': ['再次尝试', 'Try again'],
   'training.selfResult': ['自评：{rating}', 'Self rating: {rating}'],
   'training.nextDue': ['下次复习：{time}', 'Next review: {time}'],
   'training.practice': ['本次是自由训练，只保存作答记录，不改变复习排期。', 'This is extra practice. Your answer is saved without changing the review schedule.'],

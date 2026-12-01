@@ -1,7 +1,7 @@
-import {questionInput,answerReady,choiceTypeField} from './question-input.js?v=5e8d23be85fe19b8';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=5e8d23be85fe19b8';
-import {enhanceSourceContent} from './topic-content.js?v=5e8d23be85fe19b8';
-import {mountAnswerConversion} from './answer-conversion.js?v=5e8d23be85fe19b8';
+import {questionInput,answerReady,choiceTypeField} from './question-input.js?v=19057b15b990939b';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=19057b15b990939b';
+import {enhanceSourceContent} from './topic-content.js?v=19057b15b990939b';
+import {mountAnswerConversion} from './answer-conversion.js?v=19057b15b990939b';
 
 export async function localHyperskill(action,body,{timeout=120000}={}) {
   let response;
@@ -133,7 +133,8 @@ export function hyperskillInput(spec,{value='',disabled=false}={}) {
   });
   return {element,input};
 }
-export function hyperskillQuestion(box,{question,history,disabled,data,draft,onDraft,action,finish,next,topic=false}) {
+export function hyperskillQuestion(box,{question,history,disabled,data,draft,onDraft,action,finish,next,topic=false,
+    retryManaged=false,retryControls=null}) {
   const button=(text,fn,primary=false)=>{
     const b=node('button',primary?'primaryButton':'secondaryButton',text);b.type='button';
     b.disabled=disabled;b.addEventListener('click',fn);return b;
@@ -164,6 +165,7 @@ export function hyperskillQuestion(box,{question,history,disabled,data,draft,onD
     return box;
   }
   if(history)return box;
+  if(retryControls) {box.append(...retryControls);return box;}
   if(!data) {
     box.append(button('连接 Hyperskill 并加载练习',()=>action('open'),true));
     box.append(node('p','inputHint beginnerOnly','在此作答，由 Hyperskill 判题；结果同时记入本网站复习记录。'));
@@ -193,13 +195,13 @@ export function hyperskillQuestion(box,{question,history,disabled,data,draft,onD
         '请在 IDEA 的 Hyperskill 插件中点击 Check；结果会自动同步到这里。':
       '通过 Hyperskill 官方插件打开本题，在 IDEA 中编写代码并 Check。');
     status.setAttribute('role','status');box.append(status);
-    if(data.last?.status==='wrong') {
+    if(!retryManaged&&data.last?.status==='wrong') {
       box.append(node('p','inputHint','尚未通过，可在 IDEA 中修改后再次 Check。'),
         button('结束本轮并记为未掌握',finish));
     }
     return box;
   }
-  if(data.last?.status==='wrong') {
+  if(!retryManaged&&data.last?.status==='wrong') {
     box.append(button('再次尝试',()=>action('retry'),true),button('结束本轮并记为未掌握',finish));
     return box;
   }
