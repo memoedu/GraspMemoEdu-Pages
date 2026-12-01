@@ -1,4 +1,5 @@
-import {excluded, resolveMarks} from './content-mark-anchors.js?v=55b961b912023b31';
+import {excluded, resolveMarks} from './content-mark-anchors.js?v=a7f7acb64e5e133b';
+import {formulaSelector} from './clipper-selection.js?v=a7f7acb64e5e133b';
 
 function groupRanges(entries) {
   const ranges = new Map(), media = new Set();
@@ -29,13 +30,114 @@ function concealText(node, cuts, clip) {
   node.replaceWith(container);
 }
 
-export function prepareReadingAppearance({root, marks, highlight, fallback}) {
+const flowBlocks = 'address,article,aside,blockquote,caption,div,dl,dt,dd,figure,figcaption,h1,h2,h3,h4,h5,h6,' +
+  'header,footer,li,main,ol,p,pre,section,table,thead,tbody,tfoot,tr,td,th,ul,[data-paragraph]';
+const substantive = /[^\s\u200b\ufeff]/u;
+
+// Keep the original DOM text and media in the anchor projection. Only their layout changes.
+function compactLayout(root) {
+  const extraCuts = new Map();
+  function hide(piece) {
+    if (!piece) return;
+    const {node, start, end} = piece;
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (!extraCuts.has(node)) extraCuts.set(node, []);
+      extraCuts.get(node).push([start, end]);
+    } else if (!node.matches('td,th')) node.dataset.progressiveHidden = '';
+  }
+  function flow(block) {
+    const keepBreaks = /^(pre|break-spaces)/.test(getComputedStyle(block).whiteSpace);
+    const rows = [];
+    let row, ownText = false, nestedList = false;
+    function next() { row = {live: false, erased: false, spaces: []}; rows.push(row); }
+    function textPart(node, start, end, hidden) {
+      if (end <= start) return;
+      if (substantive.test(node.data.slice(start, end))) {
+        if (hidden) row.erased = true;
+        else row.live = ownText = true;
+      } else if (!hidden) row.spaces.push({node, start, end});
+    }
+    function visit(node, hidden = false) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        let start = 0;
+        if (keepBreaks) for (const match of node.data.matchAll(/\r\n|[\r\n]/g)) {
+          textPart(node, start, match.index, hidden);
+          start = match.index + match[0].length;
+          if (!hidden) row.break = {node, start: match.index, end: start};
+          next();
+        }
+        textPart(node, start, node.length, hidden);
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE || node.matches(excluded)) return;
+      hidden ||= node.hasAttribute('data-progressive-hidden');
+      if (node.matches('br')) {
+        if (!hidden) row.break = {node};
+        next();
+      } else if (node.matches('img,svg,hr,canvas,' + formulaSelector)) {
+        if (hidden) row.erased = true;
+        else row.live = ownText = true;
+      } else if (node.matches(flowBlocks)) {
+        const result = hidden ? {live: false, erased: true} : flow(node);
+        next();
+        Object.assign(row, result);
+        if (!result.live) row.spaces.push({node});
+        else if (node.matches('ul,ol')) nestedList = true;
+        else ownText = true;
+        next();
+      } else {
+        for (const child of node.childNodes) visit(child, hidden);
+      }
+    }
+    next();
+    for (const child of block.childNodes) visit(child);
+    for (let start = 0; start < rows.length;) {
+      if (rows[start].live) { start++; continue; }
+      let end = start;
+      while (end < rows.length && !rows[end].live) end++;
+      if (rows.slice(start, end).some(line => line.erased)) {
+        for (const line of rows.slice(start, end)) { line.spaces.forEach(hide); hide(line.break); }
+        if (end === rows.length && start) hide(rows[start - 1].break);
+      }
+      start = end;
+    }
+    const live = rows.some(line => line.live), erased = rows.some(line => line.erased);
+    if (erased && !live) hide({node: block});
+    if (erased && !ownText && nestedList && block.matches('li')) block.dataset.progressiveChildrenOnly = '';
+    return {live, erased};
+  }
+  flow(root);
+  for (const [text, cuts] of extraCuts) concealText(text, cuts);
+}
+
+function appendQuotedFragments(root, highlight, marks, matched) {
+  const quote = document.createElement('blockquote');
+  quote.className = 'progressiveQuote';
+  const deletes = marks.flatMap(mark => mark.fragments || [mark]);
+  for (const [index, fragment] of (highlight.fragments || [highlight]).entries()) {
+    if (matched.includes(index)) continue;
+    const {anchor} = fragment, chars = [...anchor.exact];
+    const cuts = deletes.filter(part => part.block === fragment.block && part.snapshot === fragment.snapshot)
+      .map(({anchor: cut}) => [Math.max(0, cut.start - anchor.start), Math.min(chars.length, cut.end - anchor.start)])
+      .filter(([start, end]) => start < end)
+      .map(pair => pair.map(offset => chars.slice(0, offset).join('').length));
+    const paragraph = document.createElement('p'), text = document.createTextNode(anchor.exact);
+    paragraph.append(text); quote.append(paragraph);
+    if (cuts.length) concealText(text, cuts);
+  }
+  if (quote.childElementCount) root.append(quote);
+}
+
+export function prepareReadingAppearance({root, marks, highlight}) {
   const previous = marks.filter(mark => mark.kind === 'delete');
   const resolved = resolveMarks(highlight ? [...previous, highlight] : previous, {root, legacy: true});
   const deleted = groupRanges(resolved.filter(entry => entry.item.kind === 'delete'));
   if (!highlight) {
     for (const [text, cuts] of deleted.ranges) concealText(text, cuts);
     for (const element of deleted.media) element.dataset.progressiveHidden = '';
+    for (const article of root.querySelectorAll('.progressivePage')) {
+      if (article.querySelector('[data-progressive-hidden]')) compactLayout(article);
+    }
     return;
   }
 
@@ -57,6 +159,11 @@ export function prepareReadingAppearance({root, marks, highlight, fallback}) {
         if (!clipped.media.has(media) || deleted.media.has(media)) media.dataset.progressiveHidden = '';
       }
     }
+    compactLayout(article);
   }
-  if (!selected?.complete) fallback?.(selected?.parts.map(part => part.index) || []);
+  if (!selected?.complete) {
+    appendQuotedFragments(root, highlight, previous, selected?.parts.map(part => part.index) || []);
+    const quote = root.querySelector(':scope > .progressiveQuote');
+    if (quote?.querySelector('[data-progressive-hidden]')) compactLayout(quote);
+  }
 }

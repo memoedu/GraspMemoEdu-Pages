@@ -547,7 +547,10 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
 .courseContent > .progressivePageActions, .readingArticle > .progressivePageActions { float: inline-end; }
 .progressiveToggleError { position: absolute; inset-inline-end: 8px; top: 38px; z-index: 2; padding: 6px 8px; background: var(--soft-blue); }
 .progressiveEntry { margin-block: 0 12px; }
-.progressiveEntries li > p { margin-block: 0 3px; }
+.progressiveViews .studentTab { text-decoration: none; padding-inline: .85em; }
+.progressiveViews [aria-current="page"] { color: var(--ma-navy); border-bottom-color: var(--link-color); font-weight: 600; }
+.progressiveEntries .progressiveQueueItem { display: block; padding: .4em .5em; overflow-wrap: anywhere; white-space: normal; }
+[data-progressive-children-only] { list-style: none; }
 .progressivePage { margin-block: 12px; overflow-wrap: anywhere; }
 .progressivePage :is(h2,h3) { margin-block-start: 0; }
 .progressivePage .sourceOutlineSection > div:first-child { font-weight: 600; }

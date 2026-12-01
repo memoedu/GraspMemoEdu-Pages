@@ -1,10 +1,11 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=55b961b912023b31';
-import {enhanceTopicContent} from './topic-content.js?v=55b961b912023b31';
-import {readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=55b961b912023b31';
-import {setOptionContent} from './math-presentation.js?v=55b961b912023b31';
-import {referenceAnswer} from './self-assessment.js?v=55b961b912023b31';
-import {sourceAttributions} from './memory-chunk.js?v=55b961b912023b31';
-import {markablePage} from './content-report.js?v=55b961b912023b31';
+import {getLanguage, t, translateMessage} from './i18n.js?v=a7f7acb64e5e133b';
+import {enhanceTopicContent} from './topic-content.js?v=a7f7acb64e5e133b';
+import {readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=a7f7acb64e5e133b';
+import {setOptionContent} from './math-presentation.js?v=a7f7acb64e5e133b';
+import {referenceAnswer} from './self-assessment.js?v=a7f7acb64e5e133b';
+import {sourceAttributions} from './memory-chunk.js?v=a7f7acb64e5e133b';
+import {markablePage} from './content-report.js?v=a7f7acb64e5e133b';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=a7f7acb64e5e133b';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -32,6 +33,71 @@ const notation = {
   explanation: ['解析', 'Explanation'],
 };
 const label = kind => tx(...notation[kind]);
+const directoryViews = {
+  topic: ['按 Topic', 'By topic'], page: ['按页面', 'By page'], highlight: ['按片段', 'By excerpt'],
+};
+
+function queuePageTitle(page) {
+  return ['question', 'explanation'].includes(page.page_kind) ? label(page.page_kind) + ' · ' + page.title : page.title;
+}
+
+function renderQueue(view, data, selected, destination, expanded) {
+  const kinds = Object.keys(directoryViews);
+  const kind = kinds.includes(selected) ? selected : kinds.find(k => data.entries.some(entry => entry.kind === k)) || 'topic';
+  const controls = node('nav', 'studentTabs progressiveViews');
+  controls.setAttribute('aria-label', tx('队列分类', 'Queue views'));
+  for (const key of kinds) {
+    const tab = link(tx(...directoryViews[key]), destination({}, key), 'studentTab');
+    if (key === kind) tab.setAttribute('aria-current', 'page');
+    controls.append(tab);
+  }
+  const tree = node('div', 'courseTree progressiveEntries');
+  view.append(controls, tree);
+  const topics = new Map();
+  for (const entry of data.entries) {
+    if (entry.kind !== kind) continue;
+    if (!topics.has(entry.topic_id)) topics.set(entry.topic_id, {topic_id: entry.topic_id,
+      title: entry.topic_title || entry.title, entries: []});
+    topics.get(entry.topic_id).entries.push(entry);
+  }
+  if (!topics.size) {
+    const empty = {topic: ['还没有加入整篇 Topic。', 'No whole topics in the queue.'],
+      page: ['还没有加入的页面。', 'No pages in the queue.'], highlight: ['还没有高亮片段。', 'No highlighted excerpts yet.']};
+    tree.append(node('p', 'inputHint', tx(...empty[kind])));
+    return;
+  }
+  const row = entry => link(kind === 'page' ? queuePageTitle(entry) : entry.title, destination(entry, kind), 'progressiveQueueItem');
+  function topicNode(topic, prefix, open) {
+    if (kind === 'topic') return row(topic.entries[0]);
+    const key = prefix + ':' + topic.topic_id;
+    const branch = createOutlineGroup(topic.title, {expanded, key, open});
+    const pages = new Map();
+    for (const entry of topic.entries) {
+      if (kind === 'highlight' && (entry.source_page || entry.multiple_pages)) {
+        const page = entry.source_page, id = page?.id || '';
+        if (!pages.has(id)) {
+          const title = page ? queuePageTitle(page) : tx('跨页片段', 'Excerpts across pages');
+          const group = createOutlineGroup(title, {expanded, key: key + ':page:' + id, open});
+          pages.set(id, group.body); branch.body.append(group.group);
+        }
+        pages.get(id).append(row(entry));
+      } else branch.body.append(row(entry));
+    }
+    return branch.group;
+  }
+  const displayed = new Set();
+  for (const course of data.courses || []) {
+    const tasks = course.topic_ids.filter(id => topics.has(id)).map(id => topics.get(id));
+    if (!tasks.length) continue;
+    const prefix = kind + ':' + course.id;
+    const branch = createOutlineGroup(course.title, {expanded, key: prefix, open: !displayed.size});
+    renderTaskTree(branch.body, {course, tasks, pending_hierarchy: course.units}, {expanded, keyPrefix: 'queue:' + kind,
+      collapseSingletons: false, renderTask: task => topicNode(task, prefix, tasks.length === 1)});
+    tree.append(branch.group);
+    for (const task of tasks) displayed.add(task.topic_id);
+  }
+  for (const [id, topic] of topics) if (!displayed.has(id)) tree.append(topicNode(topic, kind, true));
+}
 
 function asStatic(element) {
   for (const active of element.querySelectorAll('iframe,embed,object,form,input,textarea,select,[data-interactive-demo]')) {
@@ -117,30 +183,16 @@ function renderPage(item, topic, title, openPage) {
   return article;
 }
 
-function quoteFallback(root, highlight, marks, matched) {
-  const fragments = highlight.fragments || [highlight];
-  const cuts = marks.filter(mark => mark.kind === 'delete').flatMap(mark => mark.fragments || [mark]);
-  const quote = node('blockquote', 'progressiveQuote');
-  for (const [index, fragment] of fragments.entries()) {
-    if (matched.includes(index)) continue;
-    const relevant = cuts.filter(part => part.block === fragment.block && part.snapshot === fragment.snapshot);
-    const visible = [...fragment.anchor.exact].filter((_, index) => !relevant.some(({anchor}) =>
-      anchor.start <= fragment.anchor.start + index && fragment.anchor.start + index < anchor.end));
-    if (visible.join('').trim()) quote.append(node('p', '', visible.join('')));
-  }
-  if (quote.childElementCount) root.append(quote);
-}
-
 export function createProgressiveReading({getAccess, subject, request, href, mathStyle, setReadingAppearance}) {
   let state = null;
   const enabled = () => Boolean(subject()) && progressiveReadingEnabled(getAccess());
-  const destination = (entry = {}) => href('/reading?' + new URLSearchParams({
-    progressive: '1', ...(entry.topic_id ? {topic: entry.topic_id} : {}),
+  const destination = (entry = {}, view) => href('/reading?' + new URLSearchParams({
+    progressive: '1', ...(view ? {view} : {}), ...(entry.topic_id ? {topic: entry.topic_id} : {}),
     ...(entry.page ? {page: entry.page} : {}), ...(entry.mark ? {mark: entry.mark} : {}),
   }));
   function currentState() {
     const key = JSON.stringify([getAccess()?.learner_id, subject()]);
-    if (state?.key !== key) state = {key, topics: {}, pages: {}, resolved: false, busy: new Set()};
+    if (state?.key !== key) state = {key, topics: {}, pages: {}, resolved: false, busy: new Set(), expanded: new Map()};
     return state;
   }
   function currentSelection(current, topic, page) {
@@ -214,7 +266,8 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
   async function show(root, params, live) {
     const topic = params.get('topic'), page = params.get('page'), mark = params.get('mark');
     const view = node('section', 'contextLibrary progressiveReading');
-    const back = topic ? destination() : href('/reading');
+    const selected = params.get('view');
+    const back = topic ? destination({}, selected || (mark ? 'highlight' : page ? 'page' : 'topic')) : href('/reading');
     view.append(link(topic ? tx('返回队列', 'Back to queue') : tx('返回阅读', 'Back to reading'), back));
     if (!enabled()) {
       view.append(node('h1', 'portalPageTitle', tx('渐进学习队列', 'Progressive reading queue')),
@@ -224,6 +277,7 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     }
     const query = new URLSearchParams();
     if (topic) query.set('topic_id', topic);
+    else query.set('directory', 'true');
     if (page) query.set('page', page);
     if (mark) query.set('mark', mark);
     const data = await request(endpoint + (query.size ? '?' + query : ''));
@@ -232,17 +286,7 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
       const current = currentState();
       Object.assign(current, {topics: data.topics, pages: data.pages, resolved: true});
       view.append(node('h1', 'portalPageTitle', tx('渐进学习队列', 'Progressive reading queue')));
-      const list = node('ul', 'readingMaterialList progressiveEntries');
-      for (const item of data.entries) {
-        const row = node('li');
-        const kind = item.page_kind && !isReadingPage(item.page) ? item.page_kind : item.kind;
-        const header = node('p', 'inputHint', label(kind) + (item.topic_title ? ' · ' + item.topic_title : ''));
-        row.append(header, link(item.title, destination(item)));
-        list.append(row);
-      }
-      view.append(list);
-      if (!list.childElementCount) view.append(node('p', 'inputHint', tx('队列为空。可以加入 Topic 或页面，也可以高亮正文。',
-        'The queue is empty. Add a topic or page, or highlight some text.')));
+      renderQueue(view, data, selected, destination, current.expanded);
       root.replaceChildren(view);
       return;
     }
@@ -252,12 +296,11 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     const article = node('div', 'progressiveContent');
     if (!data.pages.length && !data.highlight) article.append(node('p', 'inputHint', tx('此 Topic 暂无已加入的静态页面。', 'This topic has no included reading pages.')));
     for (const item of data.pages) {
-      article.append(renderPage(item, topic, data.title, !page && !mark ? destination({topic_id: topic, page: item.id}) : null));
+      article.append(renderPage(item, topic, data.title, !page && !mark ? destination({topic_id: topic, page: item.id}, selected || 'topic') : null));
     }
     article.dataset.readingPending = '';
     view.append(article); root.replaceChildren(view);
-    setReadingAppearance({root: article, marks: data.marks, highlight: data.highlight, sourceRoute: '#/topic/' + encodeURIComponent(topic),
-      fallback: matched => quoteFallback(article, data.highlight, data.marks, matched)});
+    setReadingAppearance({root: article, marks: data.marks, highlight: data.highlight, sourceRoute: '#/topic/' + encodeURIComponent(topic)});
   }
   return {enabled, toggle, entry, show};
 }
