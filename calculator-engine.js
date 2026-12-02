@@ -1,6 +1,6 @@
 import {assignableVariable, constants, expressionExtensions, functions, normalizeVariableName, operators, permitsConstant,
   permitsCustomFunctions, permitsExtension, permitsKey, permitsModule, toolOperation}
-  from './calculator-policy.js?v=1d37e9a40c0a77eb';
+  from './calculator-policy.js?v=7866b6c0840dd673';
 
 export class CalculationError extends Error {
   constructor(code) {
@@ -13,10 +13,10 @@ const ensure = (value, code = 'invalid') => {
   if (!value) throw new CalculationError(code);
 };
 const checkKey = (config, key, tier) => ensure(permitsKey(config, key, tier), 'restricted');
-const core = () => import('./vendor/calculator/core.mjs?v=1d37e9a40c0a77eb');
-const advanced = () => import('./vendor/calculator/advanced.mjs?v=1d37e9a40c0a77eb');
-const applied = () => import('./vendor/calculator/applied.mjs?v=1d37e9a40c0a77eb');
-const symbolicEngine = () => import('./vendor/calculator/symbolic.mjs?v=1d37e9a40c0a77eb');
+const core = () => import('./vendor/calculator/core.mjs?v=7866b6c0840dd673');
+const advanced = () => import('./vendor/calculator/advanced.mjs?v=7866b6c0840dd673');
+const applied = () => import('./vendor/calculator/applied.mjs?v=7866b6c0840dd673');
+const symbolicEngine = () => import('./vendor/calculator/symbolic.mjs?v=7866b6c0840dd673');
 const moduleLoaders = {
   integral: advanced, probability: advanced, statistics: advanced, modular: advanced, programmer: advanced,
   symbolic: symbolicEngine, machine_learning: applied, chemistry: applied, signal: applied,

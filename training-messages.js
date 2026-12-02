@@ -1,4 +1,6 @@
 export const trainingMessages = {
+  'training.checkReceived': ['已收到判题结果', 'Check result received'],
+  'training.questionReadOnly': ['这道题目前只供阅读。', 'This question is currently read-only.'],
   'duck.title': ['小黄鸭讲解', 'Rubber duck explanation'],
   'duck.help': ['按自己的顺序讲解大纲。每讲完一段，点击「转换」核对。', 'Explain the outline in any order. Select Convert after each segment to check it.'],
   'duck.hidden': ['待讲解的要点', 'Point to explain'],
