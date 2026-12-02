@@ -476,9 +476,13 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
 .dialogIntro { font-size: 13px; color: #777; margin: 0 0 23px; }
 .identityDialog label { display: block; font-size: 13px; font-weight: 700; color: var(--ma-navy); margin: 19px 0 7px; }
 .identityDialog input { width: 100%; border: 1px solid #bdc7cf; border-radius: 3px; padding: 9px 11px; background: #fff; font-size: 13px; color: var(--ma-ink); }
+.identityDialog fieldset { border: 0; min-width: 0; margin: 0; padding: 0; }
+.identityMethods { display: flex; flex-wrap: wrap; gap: 8px; }
+.identityMethods button { padding: 8px 12px; border: 1px solid #d4d9de; border-radius: 4px; background: #fff; color: var(--ma-navy); font-size: 13px; }
+.identityMethods [aria-pressed="true"] { border-color: var(--ma-blue); background: #edf4fb; font-weight: 700; }
 .fieldHint { font-size: 11px; color: #828282; margin: 7px 0 0; line-height: 1.65; }
 .fieldError { font-size: 12px; color: #a44735; margin: 15px 0 0; }
-.dialogActions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 26px; }
+.dialogActions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 26px; }
 .dialogActions button { font-size: 13px; min-height: 38px; padding: 8px 18px; }
 .skipLink { position: fixed; top: 12px; left: 16px; z-index: 10; background: #fff; color: var(--ma-blue); padding: 9px 13px; border: 1px solid var(--ma-blue); opacity: 0; pointer-events: none; }
 .skipLink:focus-visible { opacity: 1; pointer-events: auto; }

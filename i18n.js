@@ -1,11 +1,11 @@
 // UI strings only. Course HTML, names, answers and explanations never enter this module.
-import {trainingMessages} from './training-messages.js?v=37cec96fb5b54ad5';
-import {readerMessages} from './reader-messages.js?v=37cec96fb5b54ad5';
-import {portalMessages} from './portal-messages.js?v=37cec96fb5b54ad5';
-import {staticMessages} from './static-messages.js?v=37cec96fb5b54ad5';
+import {trainingMessages} from './training-messages.js?v=12ff4bad03503eb2';
+import {readerMessages} from './reader-messages.js?v=12ff4bad03503eb2';
+import {portalMessages} from './portal-messages.js?v=12ff4bad03503eb2';
+import {staticMessages} from './static-messages.js?v=12ff4bad03503eb2';
 
-import {paperMessages} from './review-paper-messages.js?v=37cec96fb5b54ad5';
-import {academyMessages} from './academy-messages.js?v=37cec96fb5b54ad5';
+import {paperMessages} from './review-paper-messages.js?v=12ff4bad03503eb2';
+import {academyMessages} from './academy-messages.js?v=12ff4bad03503eb2';
 
 export const LANGUAGE_KEY = 'graspmemoedu:ui-language';
 // Read the previous namespace once on the same origin. Renaming the public
@@ -92,12 +92,18 @@ const errors = {
   '未找到此学科。': 'This subject could not be found.',
   '此课程不属于当前学科。': 'This course does not belong to the current subject.',
   '指南路径无效。': 'This guide is unavailable.',
-  '请先选择游客访问或使用邀请码登录。': 'Continue as a guest or sign in with an invitation code.',
+  '请先登录或继续以游客身份访问。': 'Sign in or continue as a guest.',
   '访问身份已失效，请重新选择访问方式。': 'Your session is no longer valid. Please sign in again or continue as a guest.',
-  '账号登录已到期，请重新输入邀请码登录。': 'Your session has expired. Enter your invitation code to sign in again.',
+  '账号登录已到期，请重新登录。': 'Your session has expired. Sign in again.',
   '当前身份没有访问此 Topic 的权限。': 'This topic is not enabled for your account.',
   '当前身份没有访问此课程的权限。': 'This course is not enabled for your account.',
   '邀请码无效，请联系管理者。': 'The invitation code is invalid. Please contact the administrator.',
+  '账号或密码不正确。': 'The username or password is incorrect.',
+  '请先使用邀请码登录账号。': 'Sign in with your invitation code first.',
+  '此账号已设置密码。': 'This account already has a password.',
+  '账号名需为 3–32 位字母、数字、下划线、点或连字符，开头不能为点或连字符。': 'Use 3–32 letters (A–Z), digits, underscores, periods, or hyphens. Start with a letter, digit, or underscore.',
+  '密码需为 15–128 个字符，且不能全为空白。': 'Use 15–128 characters, including at least one non-whitespace character.',
+  '此账号名已被使用，请换一个。': 'This username is taken. Choose a different one.',
   '请选择有效的 IANA 时区。': 'Please select a valid IANA time zone.',
   '历史分页位置无效，请重新加载。': 'The history page has changed. Please reload.',
   '请先选择课程。': 'Please select a course first.',

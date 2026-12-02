@@ -101,7 +101,7 @@ export function startTransferPage(win, doc) {
       }
       imported = true;
       win.opener?.postMessage({type: 'graspmemoedu-transfer-complete', nonce}, SOURCE_ORIGIN);
-      say(values.length || sessionValues.length ? '身份与浏览器中的学习草稿已恢复。可以继续学习。' : '此浏览器未找到旧站身份。已有账号可用邀请码重新登录。', 'success');
+      say(values.length || sessionValues.length ? '身份与浏览器中的学习草稿已恢复。可以继续学习。' : '此浏览器未找到旧站身份。已有账号可用账号密码或邀请码重新登录。', 'success');
       primary.textContent = '继续学习'; primary.onclick = enter; primary.hidden = false; alternative.hidden = true;
     } catch (error) {
       if (error.message === 'identity_conflict') {
