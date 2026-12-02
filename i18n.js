@@ -1,11 +1,11 @@
 // UI strings only. Course HTML, names, answers and explanations never enter this module.
-import {trainingMessages} from './training-messages.js?v=4391b3000a19db18';
-import {readerMessages} from './reader-messages.js?v=4391b3000a19db18';
-import {portalMessages} from './portal-messages.js?v=4391b3000a19db18';
-import {staticMessages} from './static-messages.js?v=4391b3000a19db18';
+import {trainingMessages} from './training-messages.js?v=fda1b3677d1850fe';
+import {readerMessages} from './reader-messages.js?v=fda1b3677d1850fe';
+import {portalMessages} from './portal-messages.js?v=fda1b3677d1850fe';
+import {staticMessages} from './static-messages.js?v=fda1b3677d1850fe';
 
-import {paperMessages} from './review-paper-messages.js?v=4391b3000a19db18';
-import {academyMessages} from './academy-messages.js?v=4391b3000a19db18';
+import {paperMessages} from './review-paper-messages.js?v=fda1b3677d1850fe';
+import {academyMessages} from './academy-messages.js?v=fda1b3677d1850fe';
 
 export const LANGUAGE_KEY = 'graspmemoedu:ui-language';
 // Read the previous namespace once on the same origin. Renaming the public
@@ -90,6 +90,8 @@ const errors = {
   '提交权限已变化，请重新进入复习。': 'Submission permissions changed. Open the review again.',
   '请先完成前置知识的学习和待复习内容，并解除前置知识的暂停状态。': 'Complete the prerequisite topics and their pending reviews, and resolve any paused prerequisites first.',
   '未找到此学科。': 'This subject could not be found.',
+  '多维集合配置格式不正确。': 'The collection configuration format is invalid.',
+  '多维集合配置字段或映射目标不正确。': 'The collection configuration contains invalid fields or targets.',
   '此课程不属于当前学科。': 'This course does not belong to the current subject.',
   '指南路径无效。': 'This guide is unavailable.',
   '请先登录或继续以游客身份访问。': 'Sign in or continue as a guest.',
