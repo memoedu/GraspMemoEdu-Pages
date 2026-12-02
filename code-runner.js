@@ -1,9 +1,33 @@
-import {t} from './i18n.js?v=32272d7a381a5fa9';
+import {t} from './i18n.js?v=1f492d152ad52de5';
 
-const workerURL = new URL('./vendor/code-blocks/runner.js?v=32272d7a381a5fa9', import.meta.url);
+const workerURL = new URL('./vendor/code-blocks/runner.js?v=1f492d152ad52de5', import.meta.url);
 const maxOutput = 48_000;
 const panels = new WeakMap();
 let stopCurrent;
+let browserProbe;
+
+export async function prepareRunner(runtime) {
+  if (['java', 'html', 'css'].includes(runtime)) return;
+  try {
+    await (browserProbe ??= new Promise((resolve, reject) => {
+      const worker = new Worker(workerURL, {type: 'module'});
+      const timer = setTimeout(() => finish(reject, new Error('Runner worker did not respond')), 8_000);
+      function finish(complete, value) {
+        clearTimeout(timer);
+        worker.terminate();
+        complete(value);
+      }
+      worker.addEventListener('message', ({data}) => {
+        if (data?.type === 'ready') finish(resolve);
+      });
+      worker.addEventListener('error', () => finish(reject, new Error('Runner worker could not load')), {once: true});
+      worker.postMessage({type: 'probe'});
+    }));
+  } catch (error) {
+    browserProbe = undefined;
+    throw error;
+  }
+}
 
 function element(tag, className, label) {
   const node = document.createElement(tag);
@@ -61,7 +85,7 @@ function preview(language, source) {
   return frame;
 }
 
-export function openRunner(block, runtime, withSource, javaExecutor, initialSource) {
+export function openRunner(block, runtime, withSource, javaExecutor, initialSource, unavailable = () => {}) {
   const existing = panels.get(block);
   if (existing) {
     existing.execute(initialSource);
@@ -123,10 +147,15 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
       stopButton.disabled = true;
       status.textContent = t(key, params);
     };
+    const infrastructureFailure = key => {
+      finish(key);
+      runButton.hidden = true;
+      unavailable();
+    };
     stop = finish;
     stopCurrent = finish;
     if (remoteJava) {
-      if (!javaExecutor) return finish('code.runnerUnavailable');
+      if (!javaExecutor) return infrastructureFailure('code.javaUnavailable');
       remote = new AbortController();
       status.textContent = t('code.running');
       void javaExecutor({source, stdin: input.value, structured_output: true}, remote.signal).then(result => {
@@ -144,9 +173,10 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
         finish(result.exit_code === 0 ? 'code.complete' : 'code.exit', {code: result.exit_code});
       }).catch(error => {
         if (stop === finish) {
-          finish(error.code === 'java_account_required' ? 'code.javaLogin'
-            : error.code === 'java_busy' || error.code === 'rate_limited' ? 'code.javaBusy'
-            : 'code.runnerUnavailable');
+          if (error.code === 'java_account_required') finish('code.javaLogin');
+          else if (error.code === 'java_busy' || error.code === 'rate_limited') finish('code.javaBusy');
+          else if (error.code === 'java_invalid') finish('code.runnerError');
+          else infrastructureFailure('code.javaUnavailable');
         }
       });
       return;
@@ -156,7 +186,7 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
       timeout = setTimeout(() => finish('code.timeout'), 75_000);
       worker.addEventListener('error', event => {
         if (event.message) stderr.set(event.message);
-        finish('code.runnerUnavailable');
+        infrastructureFailure('code.runnerUnavailable');
       });
       worker.addEventListener('message', ({data}) => {
         if (!block.isConnected) return finish('code.cancelled');
@@ -177,10 +207,12 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
           finish(data.exitCode === 0 ? 'code.complete' : 'code.exit', {code: data.exitCode});
         } else if (data?.type === 'error') {
           finish('code.runnerError');
+        } else if (data?.type === 'assets-unavailable') {
+          infrastructureFailure('code.assetsUnavailable');
         }
       });
       worker.postMessage({runtime, source, stdin: input.value});
-    } catch { finish('code.runnerUnavailable'); }
+    } catch { infrastructureFailure('code.runnerUnavailable'); }
   }
 
   const runButton = action(controls, 'code.runAgain', run);

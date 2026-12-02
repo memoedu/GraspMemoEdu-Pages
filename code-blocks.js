@@ -1,7 +1,8 @@
-import {t} from './i18n.js?v=32272d7a381a5fa9';
-import {mountMermaid} from './vendor/mermaid/index.js?v=32272d7a381a5fa9';
-import {codeLanguage, shellExample} from './shell-examples.js?v=32272d7a381a5fa9';
-import {codeDate, codeEditor} from './code-workspace.js?v=32272d7a381a5fa9';
+import {t} from './i18n.js?v=1f492d152ad52de5';
+import {mountMermaid} from './vendor/mermaid/index.js?v=1f492d152ad52de5';
+import {codeLanguage, shellExample} from './shell-examples.js?v=1f492d152ad52de5';
+import {codeDate, codeEditor} from './code-workspace.js?v=1f492d152ad52de5';
+import {verifiedCodeRuns} from './code-run-verifications.js?v=1f492d152ad52de5';
 
 const browserLanguages = new Map([
   ['javascript', 'javascript'], ['js', 'javascript'], ['mjs', 'javascript'],
@@ -10,6 +11,19 @@ const browserLanguages = new Map([
   ['html', 'html'], ['css', 'css'],
   ['c', 'c'], ['cpp', 'cpp'], ['c++', 'cpp'], ['cc', 'cpp'],
 ]);
+
+export function codeRunCandidate(language, authored, importedKind) {
+  const detected = shellExample(language, authored, {withPositions: true});
+  const example = importedKind && detected && importedKind !== detected.kind ? {kind: 'ambiguous'} : detected;
+  const runtime = example?.shell ? (example.shell === 'bash' ? 'bash' : null) : browserLanguages.get(language);
+  return {example, runtime, source: example ? example.source : authored};
+}
+
+export async function codeRunKey(runtime, source) {
+  const bytes = new TextEncoder().encode(JSON.stringify([runtime, source]));
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+}
 
 function element(tag, className, label) {
   const node = document.createElement(tag);
@@ -91,7 +105,7 @@ const codeBlocks = new WeakMap();
 function syntaxMarkup(source, language, example) {
   if (syntaxWorker === null) return Promise.resolve(null);
   if (!syntaxWorker) {
-    syntaxWorker = new Worker(new URL('./vendor/code-blocks/syntax.js?v=32272d7a381a5fa9', import.meta.url),
+    syntaxWorker = new Worker(new URL('./vendor/code-blocks/syntax.js?v=1f492d152ad52de5', import.meta.url),
       {type: 'module'});
     syntaxWorker.addEventListener('message', ({data}) => syntaxRequests.get(data.id)?.(data.markup));
     syntaxWorker.addEventListener('error', () => {
@@ -120,7 +134,7 @@ async function highlightCode(code, language, source, example) {
     markup = await syntaxMarkup(source, language, example);
   } catch { /* The fallback also works on browsers without the richer syntax engine. */ }
   if (markup == null && example?.kind !== 'transcript') {
-    highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=32272d7a381a5fa9');
+    highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=1f492d152ad52de5');
     markup = (await highlightRuntime).highlight(source, language);
   }
   if (markup != null && code.textContent === source) code.innerHTML = markup;
@@ -163,7 +177,7 @@ function personalControls({block, header, pre, source, language, status, start, 
   const original = new Option(t('code.original'), '');
   versions.append(original);
   versions.hidden = true;
-  let editor, selected, before, busy;
+  let editor, selected, before, busy, canEdit = false;
   const items = new Map();
   const privateView = element('pre', 'sourceCodePrivate');
   privateView.dataset.contentActions = '';
@@ -174,7 +188,7 @@ function personalControls({block, header, pre, source, language, status, start, 
     pre.classList.toggle('sourceCodeOriginalHidden', Boolean(editor || selected));
     privateView.hidden = Boolean(editor || !selected);
     privateView.textContent = selected?.source || '';
-    edit.hidden = Boolean(editor);
+    edit.hidden = !canEdit || Boolean(editor);
     save.hidden = done.hidden = !editor;
     save.disabled = Boolean(busy) || Boolean(editor && editor.value.length > 48000);
     done.disabled = Boolean(busy);
@@ -267,6 +281,17 @@ function personalControls({block, header, pre, source, language, status, start, 
   start(() => editor ? {source: editor.value, node: editor}
     : selected ? {source: selected.source, node: privateView} : {source, node: pre});
   update();
+  return enabled => { canEdit = enabled; update(); };
+}
+
+let runnerModule;
+async function loadRunner() {
+  try {
+    return await (runnerModule ??= import('./code-runner.js?v=1f492d152ad52de5'));
+  } catch (error) {
+    runnerModule = undefined;
+    throw error;
+  }
 }
 
 export function mountCodeBlocks(root, {staticReading = false} = {}) {
@@ -296,13 +321,8 @@ export function mountCodeBlocks(root, {staticReading = false} = {}) {
     status.dataset.contentActions = '';
     let current = () => ({source, node: code || pre});
     if (!staticReading) copyAction(actions, () => current(), status);
-    const detected = shellExample(language, source, {withPositions: true});
-    const importedKind = pre.dataset.shellExample;
-    const example = importedKind && detected && importedKind !== detected.kind
-      ? {kind: 'ambiguous'} : detected;
+    const {example, runtime, source: runSource} = codeRunCandidate(language, source, pre.dataset.shellExample);
     const shell = example?.shell;
-    const runtime = shell ? (shell === 'bash' ? shell : null) : browserLanguages.get(language);
-    const runSource = example ? example.source : source;
     if (example?.kind === 'ambiguous') status.textContent = t('code.commandAmbiguous');
     function withRunSource(execute) {
       const active = current().source;
@@ -314,27 +334,36 @@ export function mountCodeBlocks(root, {staticReading = false} = {}) {
       }
       return runExample(block, activeExample, () => execute(input));
     }
-    function addRun() {
-      if (!runtime || !runSource?.trim()) return;
-      const run = action(actions, 'code.run', () => withRunSource(async initialSource => {
+    let run, setEditing;
+    async function addRun() {
+      if (!runtime || !runSource?.trim() || runSource.length > 48_000 ||
+          runtime === 'java' && (!javaExecutor || !personalCode?.account())) return;
+      if (!Object.hasOwn(verifiedCodeRuns, await codeRunKey(runtime, runSource))) return;
+      const runner = await loadRunner();
+      await runner.prepareRunner(runtime);
+      if (!block.isConnected || run) return;
+      run = action(actions, 'code.run', () => withRunSource(initialSource => {
         status.textContent = '';
-        try {
-          const runner = await import('./code-runner.js?v=32272d7a381a5fa9');
-          runner.openRunner(block, runtime, withRunSource, javaExecutor, initialSource);
-        } catch { status.textContent = t('code.runnerUnavailable'); }
+        runner.openRunner(block, runtime, withRunSource, javaExecutor, initialSource, () => {
+          run?.remove();
+          run = undefined;
+          setEditing?.(false);
+        });
       }));
       run.classList.add('sourceCodeRun');
+      setEditing?.(true);
     }
-    if (!staticReading) addRun();
+    const prepareRun = () => { void addRun().catch(() => { status.textContent = t('code.runnerUnavailable'); }); };
+    if (!staticReading) queueMicrotask(prepareRun);
     if (!staticReading && shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
       action(actions, 'code.terminal', () => runExample(block, example, async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=32272d7a381a5fa9');
+          const terminal = await import('./code-terminal.js?v=1f492d152ad52de5');
           await terminal.sendToTerminal(block, shell, runSource, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
       })).classList.add('sourceCodeTerminal');
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=32272d7a381a5fa9');
+        const terminal = await import('./code-terminal.js?v=1f492d152ad52de5');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));
@@ -348,10 +377,11 @@ export function mountCodeBlocks(root, {staticReading = false} = {}) {
       codeBlocks.set(block, {source, language: language || 'text', enable(blockKey, topicId) {
         if (staticReading) {
           copyAction(actions, () => current(), status);
-          addRun();
         }
-        personalControls({block, header, pre, source, language: language || 'text', status, getCurrent: () => current(),
+        setEditing = personalControls({block, header, pre, source, language: language || 'text', status, getCurrent: () => current(),
           start: getter => { current = getter; }}, blockKey, topicId);
+        setEditing(Boolean(run));
+        if (staticReading) queueMicrotask(prepareRun);
       }});
     }
     if (!staticReading && code && language && source.length <= 150_000) {
