@@ -1,28 +1,28 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=dce97a1cb92620a0';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=dce97a1cb92620a0';
-import {answerReady, answerEmpty} from './question-input.js?v=dce97a1cb92620a0';
-import {createLearningCache} from './learning-cache.js?v=dce97a1cb92620a0';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=dce97a1cb92620a0';
-import {helpableContent} from './content-report.js?v=dce97a1cb92620a0';
-import {ratingChoices, selfAssessmentChoices} from './self-assessment.js?v=dce97a1cb92620a0';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=dce97a1cb92620a0';
-import {prerequisiteStudy} from './memory-chunk.js?v=dce97a1cb92620a0';
-import {mountFieldReferences} from './topic-content.js?v=dce97a1cb92620a0';
-import {hyperskillInput,hyperskillQuestion,localHyperskill} from './hyperskill.js?v=dce97a1cb92620a0';
-import {learningHint} from './beginner-hints.js?v=dce97a1cb92620a0';
-import {trainingNotebook} from './training-notebook.js?v=dce97a1cb92620a0';
+import {t, translateMessage, getLanguage} from './i18n.js?v=ff66d94df563ccf9';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=ff66d94df563ccf9';
+import {answerReady, answerEmpty} from './question-input.js?v=ff66d94df563ccf9';
+import {createLearningCache} from './learning-cache.js?v=ff66d94df563ccf9';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=ff66d94df563ccf9';
+import {helpableContent} from './content-report.js?v=ff66d94df563ccf9';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=ff66d94df563ccf9';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=ff66d94df563ccf9';
+import {prerequisiteStudy} from './memory-chunk.js?v=ff66d94df563ccf9';
+import {mountFieldReferences} from './topic-content.js?v=ff66d94df563ccf9';
+import {hyperskillInput,hyperskillQuestion,localHyperskill} from './hyperskill.js?v=ff66d94df563ccf9';
+import {learningHint} from './beginner-hints.js?v=ff66d94df563ccf9';
+import {trainingNotebook} from './training-notebook.js?v=ff66d94df563ccf9';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=dce97a1cb92620a0';
-import {setQuestionTools} from './question-tools.js?v=dce97a1cb92620a0';
-import {voiceAnswerPending} from './voice-input.js?v=dce97a1cb92620a0';
-import {questionWhiteboard} from './whiteboard-answer.js?v=dce97a1cb92620a0';
-import {checkpointWhiteboard} from './whiteboard.js?v=dce97a1cb92620a0';
-import {rubberDuck} from './rubber-duck.js?v=dce97a1cb92620a0';
+import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=ff66d94df563ccf9';
+import {setQuestionTools} from './question-tools.js?v=ff66d94df563ccf9';
+import {voiceAnswerPending} from './voice-input.js?v=ff66d94df563ccf9';
+import {questionWhiteboard} from './whiteboard-answer.js?v=ff66d94df563ccf9';
+import {checkpointWhiteboard} from './whiteboard.js?v=ff66d94df563ccf9';
+import {rubberDuck} from './rubber-duck.js?v=ff66d94df563ccf9';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -365,7 +365,9 @@ export function createTrainingView(bridge) {
         bridge.progressChanged();
         bridge.completeGroup(group.bank_id, group.id, selectedRoot);
       });
-      primary = bridge.completionAction?.(finish) ?? finish;
+      const complete = bridge.completionAction?.(finish) ?? finish;
+      if (index < pages.length - 1) extra.push(complete);
+      else primary = complete;
     }
     if (!embedded && !reviewCard && !group.questions.length && index === pages.length - 1 && bridge.completionAction) {
       const finish = link(t('training.back'), bankPath(group.bank_id), 'primaryButton');
@@ -467,12 +469,14 @@ export function createTrainingView(bridge) {
         settled(state, next); current = next; renderQuestion();
       },
     });
-    const {stem} = renderReaderStep(main, {...state.question, kind: 'question', answer: state.answer, answer_display: state.answer_display,
+    const {stem, checkAnswer} = renderReaderStep(main, {...state.question, kind: 'question', answer: state.answer, answer_display: state.answer_display,
       explanation_html: outline ? null : state.explanation_html, multi_step: state.multi_step}, {titleId: 'trainingStepTitle', title: t('training.exercise', {number: index + 1}),
       whiteboard, topicBody,
       counter: t('reader.modulePosition', {current: index + 1, total: group.questions.length}), toolAnchor: embedded?.toolAnchor ?? main,
       showSubmittedInteraction: !outline && state.phase !== 'answer', submittedId: 'trainingSubmittedInteraction',
       showExplanation: !outline,
+      collapseAnswer: Boolean(result && !result.self_rating && !result.stop_requested) &&
+        canCheckAnswer(state.question.interaction) && fieldFocus?.field !== 'explanation_html',
       showAnswer: Boolean(!outline && state.answer_display && (state.phase === 'done' || state.proof_rubric?.length)), feedback, feedbackClass: 'trainingVerdict',
       referenceSource: state, decorate: (body, kind) => {
         const field = kind === 'explanation' ? 'explanation_html' : 'html';
@@ -514,7 +518,7 @@ export function createTrainingView(bridge) {
     }
     reader.refs.footerPosition.textContent = t('reader.modulePosition', {current: index + 1, total: group.questions.length});
     reader.refs.saveStatus.textContent = state.preview ? '' : t(state.submission_status === 'pending' || state.submission_status === 'running' ? '答案已提交，正在判题' : '学习进度已保存');
-    let primary; const extra = [];
+    let primary; const extra = checkAnswer ? [checkAnswer] : [];
     if (state.phase === 'answer' && state.evidence_access?.unlocked === false) {
       navigationFor(state.question_id);
       return;
@@ -571,24 +575,34 @@ export function createTrainingView(bridge) {
       const disable = value => { if (input.questionControl) input.questionControl.setDisabled(value); else input.disabled = value; };
       const pending = ['pending', 'running'].includes(state.submission_status);
       const failed = state.submission_status === 'error';
+      let sending = false;
+      const show = state.can_self_rate && showAnswerButton(() => send(true));
+      if (show) extra.push(show);
       const refresh = () => {
         const voice = voiceAnswerPending(form);
-        const show = !voice && state.can_self_rate && answerEmpty(input) && !state.submission_id;
-        submit.textContent = pending ? t('training.checking') : failed || savedPayload ? t('training.retry') : t(show ? 'training.show' : state.multi_step ? 'question.submitStep' : 'training.submit');
-        submit.disabled = pending || !state.can_submit || (!failed && !savedPayload && !show && !voice && !answerReady(input));
+        if (show) {
+          show.hidden = voice || !answerEmpty(input) || Boolean(state.submission_id || savedPayload);
+          show.disabled = sending || pending || !state.can_submit;
+        }
+        submit.textContent = pending ? t('training.checking') : failed || savedPayload ? t('training.retry') : t(state.multi_step ? 'question.submitStep' : 'training.submit');
+        submit.disabled = sending || pending || !state.can_submit || (!failed && !savedPayload && !voice && !answerReady(input));
       };
       disable(pending || failed || Boolean(savedPayload) || !state.can_submit);
       form.append(bottom); main.append(form); primary = submit;
       form.addEventListener('voiceinputchange', refresh);
       input.addEventListener('input', () => { save('draft', draftKey, input.value); refresh(); });
       input.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !event.isComposing) { event.preventDefault(); form.requestSubmit(); } });
-      form.addEventListener('submit', async event => {
-        event.preventDefault(); if (submit.disabled) return;
-        submit.disabled = true; const duration = flushClock();
-        disable(true);
+      form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!submit.disabled) void send(false);
+      });
+      async function send(reveal) {
+        if (sending) return;
+        sending = true; const duration = flushClock();
+        disable(true); refresh();
         try {
           let next;
-          if (state.can_self_rate && answerEmpty(input) && !state.submission_id && !savedPayload) next = await post('reveal', {attempt_id: state.attempt_id,
+          if (reveal) next = await post('reveal', {attempt_id: state.attempt_id,
             ...(state.multi_step ? {step_id: state.multi_step.current_step_id} : {})});
           else {
             const payload = savedPayload || {request_id: state.submission_id || crypto.randomUUID(), attempt_id: state.attempt_id, answer: input.value, elapsed_ms: duration,
@@ -603,10 +617,11 @@ export function createTrainingView(bridge) {
           settled(state, next); current = next; renderQuestion();
         } catch (failure) { if (alive(e, s)) {
           error(main, failure);
+          sending = false;
           if (!savedPayload) disable(!state.can_submit);
           refresh(); if (!document.hidden && !savedPayload) activeSince = performance.now();
         } }
-      });
+      }
       refresh();
       if (!state.can_submit) main.append(node('p', 'fieldError', t('training.noPermission')));
       if (state.error) main.append(node('p', 'fieldError', translateMessage(state.error)));

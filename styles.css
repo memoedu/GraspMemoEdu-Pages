@@ -362,6 +362,7 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
 .feedback.atomicFeedback { display: block; overflow-wrap: anywhere; }
 .atomicFeedback > strong { display: block; margin-bottom: 8px; }
 .atomicFeedback > p { margin: 8px 0; }
+.atomicQuestion > .showAnswer + .primaryButton { margin-inline-start: 10px; }
 .evidenceAccess { margin: 1rem 0; overflow-wrap: anywhere; }
 .evidenceAccess h3 { font-size: 1rem; }
 .evidenceAccess ul { padding-inline-start: 1.5rem; }
