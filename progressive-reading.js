@@ -1,15 +1,15 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=cf355ffb65d2948a';
-import {enhanceTopicContent} from './topic-content.js?v=cf355ffb65d2948a';
-import {readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=cf355ffb65d2948a';
-import {setOptionContent} from './math-presentation.js?v=cf355ffb65d2948a';
-import {referenceAnswer} from './self-assessment.js?v=cf355ffb65d2948a';
-import {sourceAttributions} from './memory-chunk.js?v=cf355ffb65d2948a';
-import {markablePage} from './content-report.js?v=cf355ffb65d2948a';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=cf355ffb65d2948a';
+import {getLanguage, t, translateMessage} from './i18n.js?v=7ada27e53b6d8e17';
+import {enhanceTopicContent} from './topic-content.js?v=7ada27e53b6d8e17';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=7ada27e53b6d8e17';
+import {setOptionContent} from './math-presentation.js?v=7ada27e53b6d8e17';
+import {referenceAnswer} from './self-assessment.js?v=7ada27e53b6d8e17';
+import {sourceAttributions} from './memory-chunk.js?v=7ada27e53b6d8e17';
+import {markablePage} from './content-report.js?v=7ada27e53b6d8e17';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=7ada27e53b6d8e17';
+import {resolveMarks} from './content-mark-anchors.js?v=7ada27e53b6d8e17';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
-const isReadingPage = page => !/^(?:bank-)?(?:question|explanation):/.test(page);
 export const progressiveReadingEnabled = access => access?.role === 'account' && access.progressive_reading_enabled === true;
 
 function node(tag, className = '', text) {
@@ -61,7 +61,7 @@ function renderQueue(view, data, selected, destination, expanded) {
     topics.get(entry.topic_id).entries.push(entry);
   }
   if (!topics.size) {
-    const empty = {topic: ['还没有加入整篇 Topic。', 'No whole topics in the queue.'],
+    const empty = {topic: ['还没有加入的 Topic 内容。', 'No topic content in the queue.'],
       page: ['还没有加入的页面。', 'No pages in the queue.'], highlight: ['还没有高亮片段。', 'No highlighted excerpts yet.']};
     tree.append(node('p', 'inputHint', tx(...empty[kind])));
     return;
@@ -87,7 +87,7 @@ function renderQueue(view, data, selected, destination, expanded) {
   }
   const displayed = new Set();
   for (const course of data.courses || []) {
-    const tasks = course.topic_ids.filter(id => topics.has(id)).map(id => topics.get(id));
+    const tasks = course.topic_ids.filter(id => topics.has(id) && !displayed.has(id)).map(id => topics.get(id));
     if (!tasks.length) continue;
     const prefix = kind + ':' + course.id;
     const branch = createOutlineGroup(course.title, {expanded, key: prefix, open: !displayed.size});
@@ -152,14 +152,13 @@ function pageTitle(item, fallback) {
     : `${label(item.kind)} · ${item.title || fallback}`;
 }
 
-function renderPage(item, topic, title, openPage) {
+function renderPage(item, topic, title, bookmark) {
   const article = node('article', 'progressivePage courseChoice');
   const heading = readingSectionHeading(item.section) || node('h2', '', pageTitle(item, title));
-  if (openPage) {
-    const headingLink = link('', openPage, 'textButton');
-    headingLink.append(...heading.childNodes); heading.append(headingLink);
-  }
-  article.append(heading);
+  const header = node('header', 'progressivePageHeader');
+  header.append(heading);
+  if (bookmark) header.append(bookmark);
+  article.append(header);
   if (item.kind === 'material') {
     const body = node('div', 'readingArticle');
     for (const paragraph of item.paragraphs) {
@@ -181,6 +180,43 @@ function renderPage(item, topic, title, openPage) {
   const attribution = sourceAttributions(item.source_attributions);
   if (attribution) article.append(asStatic(attribution));
   return article;
+}
+
+function readerPages(data, topic) {
+  const pages = data.pages;
+  const unplaced = data.unplaced;
+  if (unplaced.length && pages.length) {
+    // Positional anchors predating stable page keys are matched against the
+    // complete authorized Topic, so a repeat on another page stays ambiguous.
+    const source = node('div');
+    const byArticle = new Map();
+    for (const page of pages) {
+      const article = renderPage(page, topic, data.title);
+      byArticle.set(article, page);
+      source.append(article);
+    }
+    const matches = new Map(resolveMarks(unplaced, {root: source, legacy: true}).map(match => [match.item, match.parts]));
+    data.unplaced = [];
+    for (const excerpt of unplaced) {
+      const grouped = new Map();
+      const parts = new Map(matches.get(excerpt)?.map(part => [part.index, byArticle.get(part.block.closest('.progressivePage'))]));
+      for (const [index, fragment] of excerpt.fragments.entries()) {
+        const page = parts.get(index);
+        if (!grouped.has(page)) grouped.set(page, []);
+        grouped.get(page).push(fragment);
+      }
+      for (const [page, fragments] of grouped) {
+        (page?.excerpts ?? data.unplaced).push({...excerpt, fragments});
+      }
+    }
+  }
+  const visible = pages.filter(page => page.queued_whole || page.excerpts.length);
+  const quotes = new Map();
+  for (const item of data.unplaced) {
+    if (!quotes.has(item.id)) quotes.set(item.id, {id: 'quote:' + item.id, title: item.queue_title, excerpts: []});
+    quotes.get(item.id).excerpts.push(item);
+  }
+  return [...visible, ...quotes.values()];
 }
 
 const libraryEndpoint = 'reading-library';
@@ -339,8 +375,7 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     return state;
   }
   function currentSelection(current, topic, page) {
-    const included = current.topics[topic] === true;
-    return page ? current.pages[topic]?.[page] ?? (included && isReadingPage(page)) : included;
+    return (page ? current.pages[topic]?.[page] : current.topics[topic]) === true;
   }
   function updateButton(element, current) {
     const {progressiveTopic: topic, progressivePage: page} = element.dataset;
@@ -419,11 +454,11 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
       return;
     }
     const query = new URLSearchParams();
-    if (topic) query.set('topic_id', topic);
+    if (topic) { query.set('topic_id', topic); query.set('reader', 'true'); }
     else query.set('directory', 'true');
     if (page) query.set('page', page);
     if (mark) query.set('mark', mark);
-    const data = await request(endpoint + (query.size ? '?' + query : ''));
+    const data = await request(endpoint + (query.size ? '?' + query : ''), {fresh: true});
     if (!live()) return;
     if (!topic) {
       const current = currentState();
@@ -434,17 +469,36 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
       root.replaceChildren(view);
       return;
     }
+    const current = currentState();
+    current.topics[topic] = data.topics[topic];
+    current.pages[topic] = data.selection[topic];
+    const pages = readerPages(data, topic);
+    const chosen = pages.find(item => item.id === page && (!mark || item.excerpts.some(excerpt => excerpt.id === mark))) ||
+      (mark ? pages.find(item => item.excerpts.some(excerpt => excerpt.id === mark)) : null) || pages[0];
+    const index = pages.indexOf(chosen);
     mathStyle(data.math_css);
     view.dataset.learningPage = '';
     view.append(node('h1', 'portalPageTitle', data.title));
     const article = node('div', 'progressiveContent');
-    if (!data.pages.length && !data.highlight) article.append(node('p', 'inputHint', tx('此 Topic 暂无已加入的静态页面。', 'This topic has no included reading pages.')));
-    for (const item of data.pages) {
-      article.append(renderPage(item, topic, data.title, !page && !mark ? destination({topic_id: topic, page: item.id}, selected || 'topic') : null));
+    if (!chosen) {
+      article.append(node('p', 'inputHint', tx('此 Topic 暂无队列内容。', 'This topic has no queued content.')));
+    } else if (chosen.kind) {
+      article.append(renderPage(chosen, topic, data.title, toggle(topic, chosen.id)));
+    }
+    view.append(article);
+    if (chosen) {
+      readerNavigation(view, {previous: index > 0 && pages[index - 1], next: pages[index + 1],
+        onSelect: target => { location.hash = destination({topic_id: topic, page: target.id}, selected || 'topic'); },
+        titleOf: target => target.kind ? pageTitle(target, data.title) : target.title,
+        idPrefix: 'progressive', nextAsPrimary: true,
+        extra: [node('span', 'stepCounter', `${index + 1} / ${pages.length}`)]});
     }
     article.dataset.readingPending = '';
-    view.append(article); root.replaceChildren(view);
-    setReadingAppearance({root: article, marks: data.marks, highlight: data.highlight, sourceRoute: '#/topic/' + encodeURIComponent(topic)});
+    root.replaceChildren(view);
+    const excerpts = chosen?.queued_whole ? null : chosen?.excerpts;
+    const selectedExcerpts = mark && excerpts?.some(excerpt => excerpt.id === mark)
+      ? excerpts.filter(excerpt => excerpt.id === mark) : excerpts;
+    setReadingAppearance({root: article, marks: data.marks, excerpts: selectedExcerpts, sourceRoute: '#/topic/' + encodeURIComponent(topic)});
   }
   return {enabled, toggle, entry, show};
 }

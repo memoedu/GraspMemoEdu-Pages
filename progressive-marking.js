@@ -1,5 +1,5 @@
-import {excluded, resolveMarks} from './content-mark-anchors.js?v=cf355ffb65d2948a';
-import {formulaSelector} from './clipper-selection.js?v=cf355ffb65d2948a';
+import {excluded, resolveMarks} from './content-mark-anchors.js?v=7ada27e53b6d8e17';
+import {formulaSelector} from './clipper-selection.js?v=7ada27e53b6d8e17';
 
 function groupRanges(entries) {
   const ranges = new Map(), media = new Set();
@@ -128,11 +128,11 @@ function appendQuotedFragments(root, highlight, marks, matched) {
   if (quote.childElementCount) root.append(quote);
 }
 
-export function prepareReadingAppearance({root, marks, highlight}) {
+export function prepareReadingAppearance({root, marks, highlight, excerpts = highlight ? [highlight] : null}) {
   const previous = marks.filter(mark => mark.kind === 'delete');
-  const resolved = resolveMarks(highlight ? [...previous, highlight] : previous, {root, legacy: true});
+  const resolved = resolveMarks([...previous, ...(excerpts || [])], {root, legacy: true});
   const deleted = groupRanges(resolved.filter(entry => entry.item.kind === 'delete'));
-  if (!highlight) {
+  if (!excerpts) {
     for (const [text, cuts] of deleted.ranges) concealText(text, cuts);
     for (const element of deleted.media) element.dataset.progressiveHidden = '';
     for (const article of root.querySelectorAll('.progressivePage')) {
@@ -141,9 +141,9 @@ export function prepareReadingAppearance({root, marks, highlight}) {
     return;
   }
 
-  const selected = resolved.find(entry => entry.item.id === highlight.id);
-  const blocks = new Set(selected?.parts.map(part => part.block));
-  const clipped = groupRanges(selected ? [selected] : []);
+  const selected = resolved.filter(entry => entry.item.kind === 'highlight');
+  const blocks = new Set(selected.flatMap(entry => entry.parts.map(part => part.block)));
+  const clipped = groupRanges(selected);
   for (const article of root.querySelectorAll('.progressivePage')) {
     const visible = [...blocks].some(block => article.contains(block));
     article.hidden = !visible;
@@ -161,9 +161,11 @@ export function prepareReadingAppearance({root, marks, highlight}) {
     }
     compactLayout(article);
   }
-  if (!selected?.complete) {
-    appendQuotedFragments(root, highlight, previous, selected?.parts.map(part => part.index) || []);
-    const quote = root.querySelector(':scope > .progressiveQuote');
-    if (quote?.querySelector('[data-progressive-hidden]')) compactLayout(quote);
+  for (const excerpt of excerpts) {
+    const match = selected.find(entry => entry.item === excerpt);
+    if (!match?.complete) appendQuotedFragments(root, excerpt, previous, match?.parts.map(part => part.index) || []);
+  }
+  for (const quote of root.querySelectorAll(':scope > .progressiveQuote')) {
+    if (quote.querySelector('[data-progressive-hidden]')) compactLayout(quote);
   }
 }
