@@ -1,10 +1,17 @@
-import {t} from './i18n.js?v=612bb628b6728048';
-import {bindTopicCode} from './code-blocks.js?v=612bb628b6728048';
+import {t} from './i18n.js?v=32272d7a381a5fa9';
+import {bindTopicCode} from './code-blocks.js?v=32272d7a381a5fa9';
 
 const blocks = new WeakMap();
 const helpBlocks = new WeakMap();
 const actionHosts = new WeakMap();
-const promptPreference = 'graspmemoedu:selection-report-prompt';
+const reportPreference = 'graspmemoedu:typo-report-settings';
+const legacyPromptPreference = 'graspmemoedu:selection-report-prompt';
+export const correctionShortcuts = [
+  ['primary-enter', 'Ctrl / ⌘ + Enter'],
+  ['primary-shift-enter', 'Ctrl / ⌘ + Shift + Enter'],
+  ['alt-enter', 'Alt / ⌥ + Enter'],
+  ['off', ''],
+];
 let helpPolicy = null, showHelp = null;
 let readingButton = null;
 export function installReadingPageToggle(factory) { readingButton = factory; }
@@ -109,13 +116,45 @@ function rangeText(range) {
 }
 
 export function installContentReporting(showFeedback) {
+  const settings = {enabled: false, focus: false, prompt: true, shortcut: correctionShortcuts[0][0]};
+  try {
+    const saved = JSON.parse(localStorage.getItem(reportPreference)) ?? {};
+    settings.enabled = saved.enabled === true;
+    settings.focus = saved.focus === true;
+    settings.prompt = saved.prompt ?? (localStorage.getItem(legacyPromptPreference) !== 'off');
+    if (correctionShortcuts.some(([value]) => value === saved.shortcut)) settings.shortcut = saved.shortcut;
+  } catch { /* Storage may be disabled or contain invalid JSON. */ }
+
+  const prompt = document.createElement('div');
+  prompt.className = 'reportSelectionPrompt';
+  prompt.hidden = true;
   const button = document.createElement('button');
   button.type = 'button'; button.className = 'reportSelectionButton'; button.id = 'reportSelectionButton';
-  button.hidden = true; button.textContent = t('correction.report'); document.body.append(button);
-  let promptEnabled = true;
-  try { promptEnabled = localStorage.getItem(promptPreference) !== 'off'; } catch { /* Storage may be disabled. */ }
+  button.textContent = t('correction.report');
+  const dismiss = document.createElement('button');
+  dismiss.type = 'button'; dismiss.className = 'reportSelectionDismiss'; dismiss.textContent = '×';
+  dismiss.setAttribute('aria-label', t('correction.disable'));
+  prompt.append(button, dismiss);
+
+  const confirmation = document.createElement('dialog');
+  confirmation.className = 'feedbackDialog reportSelectionConfirmation';
+  const title = document.createElement('h2');
+  title.id = 'reportSelectionConfirmationTitle'; title.textContent = t('correction.disableConfirm');
+  confirmation.setAttribute('aria-labelledby', title.id);
+  const actions = document.createElement('div');
+  actions.className = 'dialogActions';
+  const cancel = document.createElement('button');
+  cancel.type = 'button'; cancel.className = 'secondaryButton'; cancel.autofocus = true;
+  cancel.textContent = t('portal.cancel.125');
+  const disable = document.createElement('button');
+  disable.type = 'button'; disable.className = 'primaryButton';
+  disable.textContent = t('correction.disable');
+  actions.append(cancel, disable); confirmation.append(title, actions);
+  document.body.append(prompt, confirmation);
+
   let captured = null;
-  const clear = () => { captured = null; button.hidden = true; };
+  const clear = () => { captured = null; prompt.hidden = true; };
+  const available = () => settings.enabled && (settings.focus || !document.body.classList.contains('learningFocus'));
   const blockOf = node => (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('[data-report-block]');
   function capture() {
     const selection = document.getSelection();
@@ -137,31 +176,44 @@ export function installContentReporting(showFeedback) {
     }}};
   }
   function open(context) {
-    if (!context) return;
+    if (!context || !available()) return;
     clear();
     showFeedback(context);
   }
   function updatePrompt() {
-    if (!promptEnabled || document.querySelector('dialog[open]')) { clear(); return; }
-    captured = capture(); button.hidden = !captured;
+    if (!available() || !settings.prompt || document.querySelector('dialog[open]')) { clear(); return; }
+    captured = capture(); prompt.hidden = !captured;
+  }
+  function updateSettings(changes) {
+    Object.assign(settings, changes);
+    try { localStorage.setItem(reportPreference, JSON.stringify(settings)); } catch { /* Keep settings for this page session. */ }
+    updatePrompt();
+  }
+  function matchesShortcut(event) {
+    if (!available() || event.defaultPrevented || event.isComposing || event.repeat || event.key !== 'Enter') return false;
+    if (settings.shortcut === 'alt-enter') return event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+    if (settings.shortcut === 'off') return false;
+    return event.ctrlKey !== event.metaKey && !event.altKey && event.shiftKey === (settings.shortcut === 'primary-shift-enter');
   }
   document.addEventListener('selectionchange', updatePrompt);
-  button.addEventListener('pointerdown', event => event.preventDefault());
+  prompt.addEventListener('pointerdown', event => event.preventDefault());
   button.addEventListener('click', () => open(captured));
+  dismiss.addEventListener('click', () => confirmation.showModal());
+  cancel.addEventListener('click', () => confirmation.close());
+  disable.addEventListener('click', () => { updateSettings({enabled: false}); confirmation.close(); });
+  confirmation.addEventListener('close', updatePrompt);
   document.addEventListener('keydown', event => {
-    if (!(event.ctrlKey || event.metaKey) || event.key !== 'Enter' || event.isComposing
-      || event.target.closest('input,textarea,[contenteditable="true"],dialog')) return;
+    if (!matchesShortcut(event) || document.querySelector('dialog[open]')
+      || event.target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"])')) return;
     const context = capture();
     if (context) { event.preventDefault(); event.stopPropagation(); open(context); }
   }, true);
   window.addEventListener('hashchange', clear);
   return {
     clear,
-    promptEnabled: () => promptEnabled,
-    setPromptEnabled(enabled) {
-      promptEnabled = enabled;
-      try { localStorage.setItem(promptPreference, enabled ? 'on' : 'off'); } catch { /* Keep the preference for this page session. */ }
-      updatePrompt();
-    },
+    refresh: updatePrompt,
+    get settings() { return {...settings}; },
+    updateSettings,
+    matchesShortcut,
   };
 }

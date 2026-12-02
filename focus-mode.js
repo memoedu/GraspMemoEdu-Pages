@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=612bb628b6728048';
+import {t} from './i18n.js?v=32272d7a381a5fa9';
 
 const fullscreenExitPreference = 'graspmemoedu:focus-exit-with-fullscreen';
 let exitWithFullscreen = false;
@@ -19,13 +19,16 @@ export function focusReaderRoute({path, params}) {
     || (/^\/banks\/[^/]+\/[^/]+$/.test(path) && params.get('review') !== '1' && params.get('card') !== '1');
 }
 
-export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, nextHref, locationChanged}) {
+export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, nextHref, locationChanged, modeChanged}) {
   let enabled = false, pending = null;
   let nativeActive = false, requesting = false, fullscreenFailed = false;
   const surface = document.documentElement;
   const canFullscreen = () => document.fullscreenEnabled && typeof surface.requestFullscreen === 'function';
   const render = () => {
-    document.body.classList.toggle('learningFocus', enabled);
+    if (document.body.classList.contains('learningFocus') !== enabled) {
+      document.body.classList.toggle('learningFocus', enabled);
+      modeChanged?.();
+    }
     toggle.textContent = t(enabled ? 'focus.exit' : 'focus.enter');
     toggle.setAttribute('aria-pressed', String(enabled));
     const hideFullscreen = !enabled || nativeActive || !canFullscreen();

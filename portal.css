@@ -492,8 +492,16 @@ body.portalModalOpen { overflow: hidden; }
 .catalogStatus { color: #555; }
 .catalogPanel button:focus-visible { outline: 2px solid var(--link-color); outline-offset: 3px; }
 .catalogDraftHint { margin-top: 24px; }
-.reportSelectionButton { position: fixed; right: 24px; bottom: 24px; z-index: 70; border: 1px solid #555; border-radius: 6px; padding: 12px 18px; color: #fff; background: #171717; font: inherit; box-shadow: 0 3px 15px #0003; cursor: pointer; user-select: none; }
+.reportSelectionPrompt { position: fixed; right: 24px; bottom: 24px; z-index: 70; display: flex; align-items: center; gap: 6px; border: 1px solid #555; border-radius: 6px; padding: 4px 6px 4px 12px; background: #171717; box-shadow: 0 3px 15px #0003; user-select: none; }
+.reportSelectionButton, .reportSelectionDismiss { border: 0; color: #fff; font: inherit; cursor: pointer; }
+.reportSelectionButton { background: transparent; padding: 8px 4px; text-align: start; }
 .reportSelectionButton:hover, .reportSelectionButton:focus-visible { text-decoration: underline; }
+.reportSelectionDismiss { display: grid; place-items: center; flex: 0 0 32px; height: 32px; padding: 0; border-radius: 50%; background: #c72936; font-size: 24px; line-height: 1; }
+.reportSelectionDismiss:hover { background: #a91e2b; }
+.reportSelectionPrompt button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.profileForm .reportSettings > label { margin-top: 18px; }
+.reportSettingOptions { min-width: 0; margin: 0 0 8px 12px; padding: 0 0 0 14px; border: 0; border-inline-start: 2px solid #e2e6ea; }
+.reportSettingOptions:disabled { opacity: .65; }
 .correctionPreview { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; background: #f5f5f5; line-height: 1.5; }
 .correctionPreview strong { background: #fff1a6; color: #222; }
 .correctionFields h3 { font-size: 16px; margin: 16px 0 6px; }
@@ -505,7 +513,7 @@ body.portalModalOpen { overflow: hidden; }
   .catalogSubjects { flex-direction: row; flex-wrap: wrap; }
   .catalogSubject { padding: 8px; }
   .catalogCourseGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  .reportSelectionButton { right: 12px; bottom: 12px; max-width: calc(100vw - 24px); }
+  .reportSelectionPrompt { right: 12px; bottom: 12px; max-width: calc(100vw - 24px); }
 }
 /* Containment only: Topic cards retain their existing interaction and style. */
 .choiceList { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
