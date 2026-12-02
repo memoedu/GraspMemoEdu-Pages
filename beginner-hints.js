@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=5ff8a79e0681c6a6';
+import {t} from './i18n.js?v=b6b9e20c9f5df330';
 
 const icons = {success: '✓', incorrect: '×', warning: 'Ⅱ', info: 'i', schedule: '◷'};
 const seenEvents = new Set();
@@ -27,6 +27,10 @@ export function learningHint(access, message, eventId, tone = 'info') {
   if (access?.beginner_mode_enabled !== true || !message) return;
   const event = eventId && `${access.learner_id}:${eventId}`;
   if (seenEvents.has(event) || (event && event === pending?.event)) return;
+  actionHint(message, tone, event);
+}
+
+export function actionHint(message, tone, event) {
   pending = {message, event, tone, path: routePath(location.href)};
   if (!document.hidden) showLearningHint();
 }

@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.js?v=5ff8a79e0681c6a6';
+import {getLanguage} from './i18n.js?v=b6b9e20c9f5df330';
 
 const say = (zh, en) => getLanguage() === 'en' ? en : zh;
 const enabledKey = scope => 'graspmemoedu:topic-edit:' + scope;
