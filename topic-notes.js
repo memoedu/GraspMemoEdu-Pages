@@ -1,6 +1,6 @@
-import {getLanguage} from './i18n.js?v=e1ba8dedd14024e1';
-import {outlineFrame} from './outline-frame.js?v=e1ba8dedd14024e1';
-import {noteAsset} from './topic-note-media.js?v=e1ba8dedd14024e1';
+import {getLanguage} from './i18n.js?v=7a7234f9956f88a0';
+import {outlineFrame} from './outline-frame.js?v=7a7234f9956f88a0';
+import {noteAsset} from './topic-note-media.js?v=7a7234f9956f88a0';
 
 const say = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading/topic-notes';
@@ -134,9 +134,9 @@ export function installTopicNotes({button, shell, request, origin, actor, topic,
     } else if (data?.type === 'loaded' || data?.type === 'error') {
       clearTimeout(session.loadTimer);
       session.ready = data.type === 'loaded';
-      if (!session.ready) announce(session, say('编辑器载入失败。', 'Could not load the editor.'), 'retry');
+      if (!session.ready) failed(session, say('编辑器载入失败。', 'Could not load the editor.'));
       else if (session.blocked) announce(session, say('笔记在另一处已更新。此页保留你的改动。', 'A newer note exists. Your draft is still here.'), 'copy');
-      else if (session.next) void save(session);
+      else if (session.next && session.opened) void save(session);
       else announce(session, '');
     } else if (data?.type === 'asset' && typeof data.id === 'string' && attached(session)) {
       const owned = () => attached(session) && permitted(session);
@@ -167,6 +167,8 @@ export function installTopicNotes({button, shell, request, origin, actor, topic,
   }
   function release(session) {
     clearTimeout(session.loadTimer);
+    session.loading?.abort();
+    session.loading = null;
     session.port?.close();
     session.frame?.remove();
     session.frame = null;
@@ -175,20 +177,40 @@ export function installTopicNotes({button, shell, request, origin, actor, topic,
   async function retire(session, sameOwner) {
     if (session.frame) session.frame.hidden = true;
     clearTimeout(session.saveTimer);
-    if (sameOwner) await flush(session);
+    if (sameOwner && session.opened) await flush(session);
     clearTimeout(session.saveTimer);
     release(session);
-    if (sameOwner && session.next) await save(session);
+    if (sameOwner && session.opened && session.next) await save(session);
     activeSessions.delete(session);
   }
+  function failed(session, message) {
+    release(session);
+    announce(session, message, 'retry');
+  }
   async function load(session) {
+    const loading = new AbortController();
+    session.loading = loading;
+    // Start fetching the static editor while the single Topic snapshot is read.
+    const {frame, port, open} = outlineFrame({origin: origin(), title: say('Topic 大纲笔记', 'Topic outline notes'),
+      editable: true, language: getLanguage(), mode: 'notes', onMessage: data => {
+        if (!loading.signal.aborted) received(session, data);
+      }});
+    Object.assign(session, {frame, port});
+    frame.className = 'topicNotesFrame';
+    view.append(frame);
     announce(session, say('正在打开笔记…', 'Opening notes…'));
+    session.loadTimer = setTimeout(() => {
+      if (attached(session) && permitted(session)) {
+        failed(session, say('笔记载入超时。', 'Notes took too long to open.'));
+      }
+    }, 20_000);
     try {
-      await retiring.get(session.key);
-      if (!attached(session) || !permitted(session)) return;
-      const stored = await request(session.path, {fresh: true});
-      if (!attached(session) || !permitted(session)) return;
-      session.revision = stored.revision;
+      const pending = retiring.get(session.key);
+      if (pending) await pending;
+      if (loading.signal.aborted || !attached(session) || !permitted(session)) return;
+      const stored = await request(session.path, {fresh: true, signal: loading.signal});
+      if (loading.signal.aborted || !attached(session) || !permitted(session)) return;
+      Object.assign(session, {revision: stored.revision, next: null, attempt: null, blocked: false});
       const draft = restore(session.key);
       if (draft && JSON.stringify(draft.next) !== JSON.stringify(stored.document)) {
         session.next = draft.next;
@@ -198,17 +220,9 @@ export function installTopicNotes({button, shell, request, origin, actor, topic,
           session.blocked = draft.revision !== stored.revision;
         }
       } else if (draft) remember(session);
-      const {frame, port} = outlineFrame({origin: origin(), title: say('Topic 大纲笔记', 'Topic outline notes'),
-        document: session.next ?? stored.document, editable: true, language: getLanguage(), mode: 'notes',
-        onMessage: data => received(session, data)});
-      Object.assign(session, {frame, port});
-      frame.className = 'topicNotesFrame';
-      view.append(frame);
-      session.loadTimer = setTimeout(() => {
-        announce(session, say('编辑器载入超时。', 'The editor timed out.'), 'retry');
-      }, 15_000);
+      open(session.next ?? stored.document);
     } catch (error) {
-      if (permitted(session)) announce(session, error.message, 'retry');
+      if (!loading.signal.aborted && attached(session) && permitted(session)) failed(session, error.message);
     }
   }
   function closePanel() {
@@ -224,11 +238,12 @@ export function installTopicNotes({button, shell, request, origin, actor, topic,
     if (!panel.hidden) { closePanel(); return; }
     panel.hidden = false;
     label(true);
-    if (!current.frame && !current.opened) {
+    if (!current.opened) {
       current.opened = true;
       activeSessions.add(current);
-      void load(current);
+      if (current.ready && current.next && !current.blocked) void save(current);
     }
+    if (!current.frame) void load(current);
   });
   close.addEventListener('click', closePanel);
   retry.addEventListener('click', () => {
@@ -267,6 +282,7 @@ export function installTopicNotes({button, shell, request, origin, actor, topic,
         if (key) {
           const query = '?' + new URLSearchParams({subject_id: scope.subject, topic_id: scope.id});
           current = {key, owner, path: endpoint + query, media: endpoint + '/media' + query};
+          void load(current);
         }
       }
       button.hidden = !current;
