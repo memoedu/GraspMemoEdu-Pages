@@ -301,6 +301,7 @@ export const portalMessages = {
   'atomic.ratingShort5': ['不再练', 'Retire'],
   'atomic.cardNumber': ['原子卡 {number}', 'Flashcard {number}'],
   'atomic.mastered': ['已掌握', 'Mastered'],
+  'atomic.familiar': ['已熟知', 'Well known'],
   'atomic.unmastered': ['未掌握', 'Not mastered'],
   'atomic.progress': ['已掌握 {done} / {total} 个记忆点', '{done} / {total} memory points mastered'],
   'atomic.backCurrent': ['返回当前训练', 'Return to current training'],

@@ -1,17 +1,17 @@
-import {t, learningTitle} from './i18n.js?v=abfa5114137eea59';
-import {attachFormulaEditing} from './formula-input.js?v=abfa5114137eea59';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=abfa5114137eea59';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=abfa5114137eea59';
-import {enhanceTopicContent} from './topic-content.js?v=abfa5114137eea59';
-import {prepareMathContent} from './math-presentation.js?v=abfa5114137eea59';
-import {sourceAttributions} from './memory-chunk.js?v=abfa5114137eea59';
-import {mountPassageBlanks} from './composite-input.js?v=abfa5114137eea59';
-import {placeContentActions} from './content-report.js?v=abfa5114137eea59';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=abfa5114137eea59';
-import {setQuestionTools} from './question-tools.js?v=abfa5114137eea59';
-import {enableVoiceAnswer} from './voice-input.js?v=abfa5114137eea59';
-import {mountAnswerConversion} from './answer-conversion.js?v=abfa5114137eea59';
-import {fromWhiteboard} from './whiteboard-answer.js?v=abfa5114137eea59';
+import {t, learningTitle} from './i18n.js?v=ea8aabda8e5d2d20';
+import {attachFormulaEditing} from './formula-input.js?v=ea8aabda8e5d2d20';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=ea8aabda8e5d2d20';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=ea8aabda8e5d2d20';
+import {enhanceTopicContent} from './topic-content.js?v=ea8aabda8e5d2d20';
+import {prepareMathContent} from './math-presentation.js?v=ea8aabda8e5d2d20';
+import {sourceAttributions} from './memory-chunk.js?v=ea8aabda8e5d2d20';
+import {mountPassageBlanks} from './composite-input.js?v=ea8aabda8e5d2d20';
+import {placeContentActions} from './content-report.js?v=ea8aabda8e5d2d20';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=ea8aabda8e5d2d20';
+import {setQuestionTools} from './question-tools.js?v=ea8aabda8e5d2d20';
+import {enableVoiceAnswer} from './voice-input.js?v=ea8aabda8e5d2d20';
+import {mountAnswerConversion} from './answer-conversion.js?v=ea8aabda8e5d2d20';
+import {fromWhiteboard} from './whiteboard-answer.js?v=ea8aabda8e5d2d20';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -295,6 +295,13 @@ export function topicProgress(progress) {
 // permission checks. One record may belong to multiple chunks (bundled cards).
 export function topicHistory(sections, {records = [], currentIntroduction, currentChunk, introduction,
   card, modules = () => []} = {}) {
+  const cardRow = record => {
+    const row = card(record);
+    const status = record.memory_status || (record.mastered ? 'mastered' : 'unmastered');
+    const className = {familiar: 'atomicFamiliar', mastered: 'atomicMastered', unmastered: 'atomicUnmastered'}[status];
+    row.append(' ', node('span', className, t(`atomic.${status}`)));
+    return row;
+  };
   return (sections || []).flatMap(section => {
     const related = records.filter(record => record.point_ids?.some(id => section.point_ids.includes(id)));
     const moduleNodes = modules(section);
@@ -308,10 +315,10 @@ export function topicHistory(sections, {records = [], currentIntroduction, curre
       const chunkGroup = node('section', 'topicHistoryChunk'); chunkGroup.dataset.chunkId = chunk.id;
       chunkGroup.append(node('h3', '', chunk.title));
       const items = node('div', 'topicHistoryCards');
-      for (const record of children) { grouped.add(record.id); items.append(card(record)); }
+      for (const record of children) { grouped.add(record.id); items.append(cardRow(record)); }
       chunkGroup.append(items); group.append(chunkGroup);
     }
-    for (const record of related.filter(record => !grouped.has(record.id))) group.append(card(record));
+    for (const record of related.filter(record => !grouped.has(record.id))) group.append(cardRow(record));
     group.append(...moduleNodes);
     return [group];
   });

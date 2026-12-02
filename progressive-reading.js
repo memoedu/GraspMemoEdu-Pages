@@ -1,11 +1,11 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=abfa5114137eea59';
-import {enhanceTopicContent} from './topic-content.js?v=abfa5114137eea59';
-import {readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=abfa5114137eea59';
-import {setOptionContent} from './math-presentation.js?v=abfa5114137eea59';
-import {referenceAnswer} from './self-assessment.js?v=abfa5114137eea59';
-import {sourceAttributions} from './memory-chunk.js?v=abfa5114137eea59';
-import {markablePage} from './content-report.js?v=abfa5114137eea59';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=abfa5114137eea59';
+import {getLanguage, t, translateMessage} from './i18n.js?v=ea8aabda8e5d2d20';
+import {enhanceTopicContent} from './topic-content.js?v=ea8aabda8e5d2d20';
+import {readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=ea8aabda8e5d2d20';
+import {setOptionContent} from './math-presentation.js?v=ea8aabda8e5d2d20';
+import {referenceAnswer} from './self-assessment.js?v=ea8aabda8e5d2d20';
+import {sourceAttributions} from './memory-chunk.js?v=ea8aabda8e5d2d20';
+import {markablePage} from './content-report.js?v=ea8aabda8e5d2d20';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=ea8aabda8e5d2d20';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';

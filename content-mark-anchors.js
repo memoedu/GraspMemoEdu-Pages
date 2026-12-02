@@ -1,4 +1,4 @@
-import {formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=abfa5114137eea59';
+import {formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=ea8aabda8e5d2d20';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
