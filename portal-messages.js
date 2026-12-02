@@ -186,6 +186,7 @@ export const portalMessages = {
   'portal.courseProgressMastery': ['按掌握度（FSRS）', 'Mastery (FSRS)'],
   'portal.courseProgressModeHint': ['按掌握度时，记忆保留度达到 FSRS 目标即计满分，低于目标则按比例折算。', 'In mastery mode, reaching the FSRS retention target earns full credit. Below the target, credit is proportional.'],
   'portal.beginnerMode': ['入门模式', 'Beginner mode'],
+  'portal.selectionReportPrompt': ['选中文字时显示错字报告提示', 'Show the typo report prompt when text is selected'],
   'portal.answerCommandInput': ['显示文字答题框', 'Show the answer command box'],
   'portal.answerCommandInputHint': ['在题目下方输入文字并转换为答案。关闭后仍可用计算器或录音填写。', 'Type a command below a question to fill in your answer. Calculator and voice input also work with the box turned off.'],
   'portal.beginnerModeHint': ['显示学习页面中的操作说明、快捷键和机制提示。', 'Show instructions, keyboard shortcuts and tips about how learning works.'],

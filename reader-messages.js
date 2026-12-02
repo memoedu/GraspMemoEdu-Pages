@@ -143,7 +143,7 @@ export const readerMessages = {
   "question.moveUp": ["将{side}第 {number} 项上移", "Move {side} item {number} up"],
   "question.moveDown": ["将{side}第 {number} 项下移", "Move {side} item {number} down"],
   "question.moved": ["已移动到位置 {number}", "Moved to slot {number}"],
-  "correction.report": ["报告选中文字", "Report selected text"],
+  "correction.report": ["如有 typo，可点击此处报告", "See a typo? Click here to report it"],
   "correction.title": ["报告文字错误", "Report a text error"],
   "correction.original": ["原文", "Original text"],
   "correction.preview": ["修改后预览", "Replacement preview"],

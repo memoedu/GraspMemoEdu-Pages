@@ -1,8 +1,9 @@
-import {t} from './i18n.js?v=101f6621dfe206c5';
+import {t} from './i18n.js?v=dd8279d6b6a43615';
 
 const blocks = new WeakMap();
 const helpBlocks = new WeakMap();
 const actionHosts = new WeakMap();
+const promptPreference = 'graspmemoedu:selection-report-prompt';
 let helpPolicy = null, showHelp = null;
 let readingButton = null;
 export function installReadingPageToggle(factory) { readingButton = factory; }
@@ -109,7 +110,10 @@ export function installContentReporting(showFeedback) {
   const button = document.createElement('button');
   button.type = 'button'; button.className = 'reportSelectionButton'; button.id = 'reportSelectionButton';
   button.hidden = true; button.textContent = t('correction.report'); document.body.append(button);
+  let promptEnabled = true;
+  try { promptEnabled = localStorage.getItem(promptPreference) !== 'off'; } catch { /* Storage may be disabled. */ }
   let captured = null;
+  const clear = () => { captured = null; button.hidden = true; };
   const blockOf = node => (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('[data-report-block]');
   function capture() {
     const selection = document.getSelection();
@@ -132,12 +136,14 @@ export function installContentReporting(showFeedback) {
   }
   function open(context) {
     if (!context) return;
-    button.hidden = true; showFeedback(context);
+    clear();
+    showFeedback(context);
   }
-  document.addEventListener('selectionchange', () => {
-    if (document.querySelector('dialog[open]')) { button.hidden = true; return; }
+  function updatePrompt() {
+    if (!promptEnabled || document.querySelector('dialog[open]')) { clear(); return; }
     captured = capture(); button.hidden = !captured;
-  });
+  }
+  document.addEventListener('selectionchange', updatePrompt);
   button.addEventListener('pointerdown', event => event.preventDefault());
   button.addEventListener('click', () => open(captured));
   document.addEventListener('keydown', event => {
@@ -146,7 +152,14 @@ export function installContentReporting(showFeedback) {
     const context = capture();
     if (context) { event.preventDefault(); event.stopPropagation(); open(context); }
   }, true);
-  const clear = () => { captured = null; button.hidden = true; };
   window.addEventListener('hashchange', clear);
-  return {clear};
+  return {
+    clear,
+    promptEnabled: () => promptEnabled,
+    setPromptEnabled(enabled) {
+      promptEnabled = enabled;
+      try { localStorage.setItem(promptPreference, enabled ? 'on' : 'off'); } catch { /* Keep the preference for this page session. */ }
+      updatePrompt();
+    },
+  };
 }
