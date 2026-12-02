@@ -1,8 +1,8 @@
-import {t} from './i18n.js?v=101f6621dfe206c5';
-import {answerEmpty} from './question-input.js?v=101f6621dfe206c5';
-import {prepareMathContent, renderPlainMath, setOptionContent} from './math-presentation.js?v=101f6621dfe206c5';
-import {answerAssessment} from './point-assessment.js?v=101f6621dfe206c5';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=101f6621dfe206c5';
+import {t} from './i18n.js?v=5ff8a79e0681c6a6';
+import {answerEmpty, choiceLetter} from './question-input.js?v=5ff8a79e0681c6a6';
+import {prepareMathContent, renderPlainMath, setOptionContent} from './math-presentation.js?v=5ff8a79e0681c6a6';
+import {answerAssessment} from './point-assessment.js?v=5ff8a79e0681c6a6';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=5ff8a79e0681c6a6';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;
@@ -95,9 +95,14 @@ export function referenceAnswer(question) {
   const items = question.choice_feedback?.items;
   const correctIds = question.choice_feedback?.correct_ids;
   const correctOptions = spec?.type === 'choice' && correctIds?.length
-    ? spec.options.filter(option => correctIds.includes(option.id)) : [];
+    ? [...spec.options.entries()].filter(([, option]) => correctIds.includes(option.id)) : [];
   if (correctOptions.length) {
-    for (const option of correctOptions) body.append(setOptionContent(element('div', 'choiceAnswer'), option));
+    for (const [index, option] of correctOptions) {
+      const row = element('div', 'choiceAnswer');
+      row.append(element('span', 'choiceLetter', `${choiceLetter(index)}.`), document.createTextNode(' '),
+        setOptionContent(element('div', ''), option));
+      body.append(row);
+    }
   } else if (items?.length && document.body?.dataset?.subject === 'english') {
     const results = new Map((answerAssessment(question)?.items || [])
       .filter(item => typeof item.correct === 'boolean').map(item => [item.id, item.correct]));
