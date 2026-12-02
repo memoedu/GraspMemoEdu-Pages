@@ -1,7 +1,7 @@
-import {t} from './i18n.js?v=18a4c3b53d7498d6';
-import {setOptionContent} from './math-presentation.js?v=18a4c3b53d7498d6';
-import {enhanceSourceContent} from './topic-content.js?v=18a4c3b53d7498d6';
-import {answerShortcut} from './composite-input.js?v=18a4c3b53d7498d6';
+import {t} from './i18n.js?v=58eec4216f6aa2e3';
+import {setOptionContent} from './math-presentation.js?v=58eec4216f6aa2e3';
+import {enhanceSourceContent} from './topic-content.js?v=58eec4216f6aa2e3';
+import {answerShortcut} from './composite-input.js?v=58eec4216f6aa2e3';
 
 const MAX_LEVEL = 10;
 const node = (tag, className, text) => {
@@ -45,6 +45,9 @@ function enableOrderDrag(list, {entries, levelOf, nested, move}) {
     const target = index === -1 ? rows.length - 1 : index;
     const rect = rows[target].getBoundingClientRect();
     const fraction = (y - rect.top) / rect.height;
+    const edge = Math.min(14, rect.height / 4);
+    const middle = y > rect.top + edge && y < rect.bottom - edge;
+    const inGutter = nested && x < rect.left;
     const values = entries();
     const {from, end, level, deepest, startX, step} = drag;
     const targetLevel = levelOf(values[target]);
@@ -58,12 +61,12 @@ function enableOrderDrag(list, {entries, levelOf, nested, move}) {
       depth = Math.max(0, Math.min(MAX_LEVEL - deepest, level + delta, from ? levelOf(values[from - 1]) + 1 : 0));
       if (!delta || depth === level) return;
       boundary = depth < level ? endOfBranch(end, depth, values) : from;
-    } else if (nested && fraction > .25 && fraction < .75 && relativeX >= .5) {
-      // A central drop makes this the first child, ahead of any existing children.
+    } else if (nested && middle && !inGutter && targetLevel + deepest < MAX_LEVEL) {
+      // The whole row body is a child destination, including the grip column.
       depth = targetLevel + 1;
       boundary = target + 1;
       child = true;
-    } else if (fraction < .5) {
+    } else if (fraction < .5 && !(inGutter && middle)) {
       depth = targetLevel;
       boundary = target;
     } else {
@@ -194,7 +197,8 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
   function update(index, focus) {
     input.value = JSON.stringify(current);
     draw();
-    list.children[index]?.querySelector(focus)?.focus({preventScroll: true});
+    const row = list.children[index];
+    (row?.querySelector(focus) || row?.querySelector('button:enabled'))?.focus({preventScroll: true});
     status.textContent = t(nested ? 'question.orderTreeMoved' : 'question.orderMoved',
       {number: index + 1, level: levelOf(current[index])});
     emitting = true;
@@ -248,14 +252,14 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
         const target = index + delta;
         add(label, direction, () => {
           [current[index], current[target]] = [current[target], current[index]];
-          update(target, 'button[data-move="' + direction + '"]:enabled, button:enabled');
+          update(target, 'button[data-move="' + direction + '"]:enabled');
         }, target < 0 || target >= current.length);
       }
       if (nested) for (const [delta, label, direction] of [[-1, '←', 'Out'], [1, '→', 'In']]) {
         const depth = entry.level + delta;
         add(label, direction, () => {
           entry.level = depth;
-          update(index, 'button[data-move="' + direction + '"]:enabled, button:enabled');
+          update(index, 'button[data-move="' + direction + '"]:enabled');
         }, depth < 0 || depth > MAX_LEVEL);
       }
       row.append(controls);
