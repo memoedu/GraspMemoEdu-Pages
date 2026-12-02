@@ -567,6 +567,8 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
 .progressiveEntries .progressiveQueueItem { display: block; padding: .4em .5em; overflow-wrap: anywhere; white-space: normal; }
 [data-progressive-children-only] { list-style: none; }
 .progressivePage { margin-block: 12px; overflow-wrap: anywhere; }
+.progressivePageHeader { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
+.progressivePageHeader .progressiveToggle { flex: 0 0 auto; }
 .progressivePage :is(h2,h3) { margin-block-start: 0; }
 .progressivePage .sourceOutlineSection > div:first-child { font-weight: 600; }
 .progressivePage .sourceCodeActions { display: none; }
