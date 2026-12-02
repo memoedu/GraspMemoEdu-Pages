@@ -74,9 +74,14 @@ button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke
 .lessonTitle { margin: 0 0 13px; color: var(--ma-navy); font-size: 26px; line-height: 1.35; font-weight: 700; }
 .progressCaption { display: flex; justify-content: space-between; gap: 12px; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
 .lessonProgress { display: flex; gap: 4px; height: 6px; margin: 0 0 26px; }
-.progressSegment { flex: 1; background: #e7edf2; border-radius: 3px; }
-.progressSegment.completed { background: var(--ma-blue); }
-.progressSegment.in_progress, .progressSegment.paused { background: var(--lesson-progress); }
+.progressSegment { --segment-color: #e7edf2; flex: 1; background: var(--segment-color); border-radius: 3px; }
+.progressSegment.completed { --segment-color: var(--ma-blue); }
+.progressSegment.in_progress, .progressSegment.paused { --segment-color: var(--lesson-progress); }
+.lessonProgressLinks { height: 24px; margin: -9px 0 17px; }
+.lessonProgressLinks a.progressSegment { display: grid; align-items: center; background: transparent; }
+.lessonProgressLinks a::before { content: ''; height: 6px; border-radius: 3px; background: var(--segment-color); }
+.lessonProgressLinks a:is(:hover, :focus-visible) { outline: 2px solid var(--ma-blue); }
+.lessonProgressLinks a[aria-current="step"] { box-shadow: inset 0 -2px var(--ma-blue); }
 .lessonToolbar { display: flex; justify-content: flex-end; align-items: center; margin: 0 0 17px; }
 .topicBodyFrame { display: block; width: 100%; min-height: min(65vh, 46rem); border: 0; margin-block: .5rem 1rem; }
 /* Hallmark · question tools · existing learning palette.
