@@ -1,4 +1,5 @@
-import {t} from './i18n.js?v=dfe41594616aa807';
+import {t} from './i18n.js?v=1d37e9a40c0a77eb';
+import {bindTopicCode} from './code-blocks.js?v=1d37e9a40c0a77eb';
 
 const blocks = new WeakMap();
 const helpBlocks = new WeakMap();
@@ -12,6 +13,7 @@ export function markablePage(element, topic, page, part = 'body') {
   element.dataset.markingBlock = '';
   element.dataset.markingKey = ['page', ...[topic, page, part].map(encodeURIComponent)].join('/');
   element.dataset.markingRoute = '#/topic/' + encodeURIComponent(topic);
+  bindTopicCode(element, topic, page, part);
   return element;
 }
 export function visibleContentTopics() {

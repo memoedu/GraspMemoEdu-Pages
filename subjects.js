@@ -1,4 +1,4 @@
-import { getLanguage, t } from './i18n.js?v=dfe41594616aa807';
+import { getLanguage, t } from './i18n.js?v=1d37e9a40c0a77eb';
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -95,7 +95,7 @@ export function subjectHref(subjectId, path = '/courses') {
 export function freeStudySection({subjectId, path} = {}) {
   if (subjectId) return null;
   if (path === '/free-study' || path === '/free-study/courses') return 'courses';
-  const section = path?.match(/^\/free-study\/(banks|reading|guide)$/)?.[1];
+  const section = path?.match(/^\/free-study\/(banks|reading|guide|code)$/)?.[1];
   if (section) return section;
   if (path === '/free-study/cards' || /^\/free-study\/reviews(?:\/[^/]+)?$/.test(path)) return 'reviews';
   return null;
@@ -221,7 +221,7 @@ export function applySubjectTheme(subject, { home = false } = {}) {
 }
 
 export function subjectLogo(subject) {
-  if (!subject) return new URL('./favicon.svg?v=dfe41594616aa807', import.meta.url).href;
+  if (!subject) return new URL('./favicon.svg?v=1d37e9a40c0a77eb', import.meta.url).href;
   const color = subjectPalette(subject.id)[subjectMarks[subject.id] ? '--link-color' : '--ma-navy'];
   const mark = subjectMarks[subject.id]
     ? '<g stroke="' + color + '" color="' + color + '" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + subjectMarks[subject.id] + '</g>'
