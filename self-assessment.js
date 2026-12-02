@@ -1,8 +1,8 @@
-import {t} from './i18n.js?v=12ff4bad03503eb2';
-import {answerEmpty, choiceLetter} from './question-input.js?v=12ff4bad03503eb2';
-import {prepareMathContent, renderPlainMath, setOptionContent} from './math-presentation.js?v=12ff4bad03503eb2';
-import {answerAssessment} from './point-assessment.js?v=12ff4bad03503eb2';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=12ff4bad03503eb2';
+import {t} from './i18n.js?v=18a4c3b53d7498d6';
+import {answerEmpty, choiceLetter} from './question-input.js?v=18a4c3b53d7498d6';
+import {prepareMathContent, renderPlainMath, setOptionContent} from './math-presentation.js?v=18a4c3b53d7498d6';
+import {answerAssessment} from './point-assessment.js?v=18a4c3b53d7498d6';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=18a4c3b53d7498d6';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;
@@ -207,9 +207,11 @@ export function appendAnswerSide(target, answer, {collapsed = false} = {}) {
   panel.append(answer);
   target.append(panel);
   const check = showAnswerButton(() => {
-    panel.hidden = !panel.hidden;
-    check.setAttribute('aria-expanded', String(!panel.hidden));
-    if (!panel.hidden) panel.scrollIntoView({block: 'nearest'});
+    const expanded = panel.hidden;
+    panel.hidden = !expanded;
+    check.setAttribute('aria-expanded', String(expanded));
+    check.textContent = t(expanded ? 'reader.hideAnswer' : 'reader.checkAnswer');
+    if (expanded) panel.scrollIntoView({block: 'nearest'});
   }, {label: t('reader.checkAnswer')});
   check.setAttribute('aria-controls', panel.id);
   check.setAttribute('aria-expanded', 'false');

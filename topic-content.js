@@ -1,8 +1,8 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=12ff4bad03503eb2';
-import {t} from './i18n.js?v=12ff4bad03503eb2';
-import {prepareMathContent} from './math-presentation.js?v=12ff4bad03503eb2';
-import {mountInteractiveDemos} from './interactive-demo.js?v=12ff4bad03503eb2';
-import {mountCodeBlocks} from './code-blocks.js?v=12ff4bad03503eb2';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=18a4c3b53d7498d6';
+import {t} from './i18n.js?v=18a4c3b53d7498d6';
+import {prepareMathContent} from './math-presentation.js?v=18a4c3b53d7498d6';
+import {mountInteractiveDemos} from './interactive-demo.js?v=18a4c3b53d7498d6';
+import {mountCodeBlocks} from './code-blocks.js?v=18a4c3b53d7498d6';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -197,10 +197,14 @@ export function mountTopicBacklinks(root, references) {
 export function focusContentNode(root, nodeId) {
   const target = [...root.querySelectorAll('[id]')].find(node => node.id === `node-${nodeId}`);
   if (!target) return false;
+  focusContentTarget(root, target);
+  return true;
+}
+
+export function focusContentTarget(root, target) {
   const answerSide = target.closest('.answerSide[hidden]');
   if (answerSide) root.querySelector(`[aria-controls="${answerSide.id}"]`)?.click();
   target.tabIndex = -1;
   target.focus({preventScroll: true});
   target.scrollIntoView({block: 'center'});
-  return true;
 }
