@@ -1,22 +1,22 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=7866b6c0840dd673';
-import {attachFormulaEditing} from './formula-input.js?v=7866b6c0840dd673';
-import {setQuestionTools} from './question-tools.js?v=7866b6c0840dd673';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=7866b6c0840dd673';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=7866b6c0840dd673';
-import {mountAnswerConversion} from './answer-conversion.js?v=7866b6c0840dd673';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=7866b6c0840dd673';
-import {reportableContent} from './content-report.js?v=7866b6c0840dd673';
-import {createLearningCache} from './learning-cache.js?v=7866b6c0840dd673';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=7866b6c0840dd673';
-import {enhanceSourceContent} from './topic-content.js?v=7866b6c0840dd673';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=7866b6c0840dd673';
-import {topicProgress, topicHistory, atomicRoundProgress, readerStepTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=7866b6c0840dd673';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=7866b6c0840dd673';
-import {trainingAudio} from './training-audio.js?v=7866b6c0840dd673';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=7866b6c0840dd673';
-import {learningHint} from './beginner-hints.js?v=7866b6c0840dd673';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=7866b6c0840dd673';
-import {checkpointWhiteboard} from './whiteboard.js?v=7866b6c0840dd673';
+import {t, translateMessage, getLanguage} from './i18n.js?v=2a06421686911176';
+import {attachFormulaEditing} from './formula-input.js?v=2a06421686911176';
+import {setQuestionTools} from './question-tools.js?v=2a06421686911176';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=2a06421686911176';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=2a06421686911176';
+import {mountAnswerConversion} from './answer-conversion.js?v=2a06421686911176';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=2a06421686911176';
+import {reportableContent} from './content-report.js?v=2a06421686911176';
+import {createLearningCache} from './learning-cache.js?v=2a06421686911176';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=2a06421686911176';
+import {enhanceSourceContent} from './topic-content.js?v=2a06421686911176';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=2a06421686911176';
+import {topicProgress, topicHistory, atomicRoundProgress, readerStepTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=2a06421686911176';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=2a06421686911176';
+import {trainingAudio} from './training-audio.js?v=2a06421686911176';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=2a06421686911176';
+import {learningHint} from './beginner-hints.js?v=2a06421686911176';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=2a06421686911176';
+import {checkpointWhiteboard} from './whiteboard.js?v=2a06421686911176';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -32,7 +32,7 @@ const content = html => {
 };
 
 export function createAtomicView(bridge) {
-  const cache = createLearningCache(() => state?.access || bridge.getAccess());
+  const cache = createLearningCache();
   const read = key => cache.read(sessionStorage, key);
   const write = (key, value) => cache.write(sessionStorage, key, value);
   const root = bridge.root;
@@ -85,12 +85,11 @@ export function createAtomicView(bridge) {
     } else if (state.phase === 'feedback' && state.current
         && (previous?.phase === 'answer' && !stepChanged || savedSubmission()?.step_id === state.active_step_id)) {
       const {correct, learning_effect: effect, stop_requested: stopped} = state.current;
-      const scheduled = access?.learning_policy?.scheduled_delivery !== false;
       const messages = [];
       if (correct === false) messages.push(t('beginner.incorrect'));
       if (effect?.stopped || stopped) messages.push(t('beginner.atomicStopped'));
-      else if (scheduled && effect?.first_review) messages.push(t('beginner.atomicLearned'));
-      else if (scheduled && effect?.rescheduled) messages.push(t('beginner.atomicReview'));
+      else if (effect?.first_review) messages.push(t('beginner.atomicLearned'));
+      else if (effect?.rescheduled) messages.push(t('beginner.atomicReview'));
       const tone = correct === false ? 'incorrect' : effect?.stopped || stopped ? 'warning' :
         effect?.first_review ? 'success' : 'schedule';
       if (messages.length) learningHint(access, messages.join(' '), `atomic:${topic}:${state.active_step_id}`, tone);
@@ -449,11 +448,10 @@ export function createAtomicView(bridge) {
     }
     page.append(sidebar, main); root.replaceChildren(page);
   }
-  async function open(topicId, mode = 'learn', initial = null, cardId = null) {
+  async function open(topicId, mode = 'learn', initial = null) {
     stop(); topic = topicId; learner = bridge.getAccess()?.learner_id;
     const ticket = epoch;
-    const next = cardId ? await call('materials/open', {method: 'POST', body: {request_id: crypto.randomUUID(), kind: 'atomic_card', id: cardId}})
-      : initial || await call('state');
+    const next = initial || await call('state');
     if (!active(ticket)) return;
     accept(next, true);
     if (!state) return;
@@ -461,5 +459,5 @@ export function createAtomicView(bridge) {
     else if (mode === 'review' && state.mode === 'review' && state.phase === 'waiting') await mutate('continue');
     if (state.pending_submission_id || savedSubmission()) await refresh();
   }
-  return {open, stop, reset() { stop(); cache.clear(); }};
+  return {open, stop, reset() { stop(); }};
 }

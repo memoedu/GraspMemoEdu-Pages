@@ -1,4 +1,4 @@
-import {getLanguage, translateMessage} from './i18n.js?v=7866b6c0840dd673';
+import {getLanguage, translateMessage} from './i18n.js?v=2a06421686911176';
 
 const pairs = [
   ['旧版语境：保留原文与笔记，不定位到当前正文。', 'Earlier version: original text and notes are preserved without locating them in the current text.'],
@@ -20,7 +20,6 @@ const pairs = [
   ['保留的语境', 'Saved contexts'], ['还没有标记。点击带下划线的词，或选中一段文字查词。', 'No marks yet. Select an underlined word or highlight text to look it up.'],
   [' · 疑惑', ' · Question'], ['返回阅读材料', 'Reading library'],
   ['点击带下划线的词查看释义；也可以选中文字后查词并保留疑惑。', 'Select an underlined word for its meaning, or highlight text to look it up and save a question.'],
-  ['管理员临时预览：阅读标记不写入正式学习记录。', 'Temporary admin preview: marks are not saved to learner records.'],
   ['查词：{word}', 'Look up: {word}'], ['查所选文字', 'Look up selection'], ['词义与语境', 'Meaning and context'],
   ['选择词语后，释义和记录操作会显示在这里。', 'Select a word to see meanings and save its context.'],
   ['正在读取阅读材料…', 'Loading reading materials…'], ['阅读材料', 'Reading library'],

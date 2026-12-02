@@ -1,6 +1,6 @@
-import {ct, contextError} from './context-library-messages.js?v=7866b6c0840dd673';
-import {sourceAttributions} from './memory-chunk.js?v=7866b6c0840dd673';
-import {markablePage, readingPageToggle} from './content-report.js?v=7866b6c0840dd673';
+import {ct, contextError} from './context-library-messages.js?v=2a06421686911176';
+import {sourceAttributions} from './memory-chunk.js?v=2a06421686911176';
+import {markablePage, readingPageToggle} from './content-report.js?v=2a06421686911176';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -176,7 +176,6 @@ export function createContextLibraryView(bridge) {
     view.append(button(ct('返回阅读材料'), () => bridge.returnToDirectory?.() || show(), 'textButton'));
     view.append(node('h1', 'lessonTitle', data.material.title));
     view.append(node('p', 'inputHint beginnerOnly', ct('点击带下划线的词查看释义；也可以选中文字后查词并保留疑惑。')));
-    if (data.preview) view.append(node('p', 'inputHint', ct('管理员临时预览：阅读标记不写入正式学习记录。')));
     const columns = node('div', 'readingColumns'), article = node('article', 'readingArticle');
     const page = 'material:' + data.material.id, queue = readingPageToggle(data.topic_id, page);
     if (queue) {
