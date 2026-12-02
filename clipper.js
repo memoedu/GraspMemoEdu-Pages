@@ -1,10 +1,10 @@
-import {getLanguage} from './i18n.js?v=076d482472f4c0ed';
-import {learningSelectionBlock} from './content-report.js?v=076d482472f4c0ed';
-import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=076d482472f4c0ed';
-import {createClipperLines} from './clipper-lines.js?v=076d482472f4c0ed';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=076d482472f4c0ed';
-import {clipperAcquisition} from './clipper-acquisition.js?v=076d482472f4c0ed';
-import {selectionActions} from './selection-actions.js?v=076d482472f4c0ed';
+import {getLanguage} from './i18n.js?v=37cec96fb5b54ad5';
+import {learningSelectionBlock} from './content-report.js?v=37cec96fb5b54ad5';
+import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=37cec96fb5b54ad5';
+import {createClipperLines} from './clipper-lines.js?v=37cec96fb5b54ad5';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=37cec96fb5b54ad5';
+import {clipperAcquisition} from './clipper-acquisition.js?v=37cec96fb5b54ad5';
+import {selectionActions} from './selection-actions.js?v=37cec96fb5b54ad5';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -205,7 +205,7 @@ export function installClipper({request, identity, markedRange}) {
   }
 
   function preload() {
-    return import('./clipper-workspace.js?v=076d482472f4c0ed').then(module => {
+    return import('./clipper-workspace.js?v=37cec96fb5b54ad5').then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
     });

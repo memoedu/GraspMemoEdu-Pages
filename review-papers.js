@@ -1,24 +1,24 @@
-import {t, translateMessage} from './i18n.js?v=076d482472f4c0ed';
-import {setQuestionTools} from './question-tools.js?v=076d482472f4c0ed';
-import {voiceAnswerPending} from './voice-input.js?v=076d482472f4c0ed';
-import {answerEditor, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks} from './learning-ui.js?v=076d482472f4c0ed';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=076d482472f4c0ed';
-import {createLearningCache} from './learning-cache.js?v=076d482472f4c0ed';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=076d482472f4c0ed';
-import {prepareMathContent} from './math-presentation.js?v=076d482472f4c0ed';
+import {t, translateMessage} from './i18n.js?v=37cec96fb5b54ad5';
+import {setQuestionTools} from './question-tools.js?v=37cec96fb5b54ad5';
+import {voiceAnswerPending} from './voice-input.js?v=37cec96fb5b54ad5';
+import {answerEditor, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=37cec96fb5b54ad5';
+import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=37cec96fb5b54ad5';
+import {createLearningCache} from './learning-cache.js?v=37cec96fb5b54ad5';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=37cec96fb5b54ad5';
+import {prepareMathContent} from './math-presentation.js?v=37cec96fb5b54ad5';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=076d482472f4c0ed';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=076d482472f4c0ed';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=076d482472f4c0ed';
-import {chunkPeek} from './memory-chunk.js?v=076d482472f4c0ed';
-import {pointAssessment} from './point-assessment.js?v=076d482472f4c0ed';
-import {trainingAudio} from './training-audio.js?v=076d482472f4c0ed';
-import {learningHint} from './beginner-hints.js?v=076d482472f4c0ed';
-import {trainingNotebook} from './training-notebook.js?v=076d482472f4c0ed';
-import {createClipMaterialRenderer} from './clipper-library.js?v=076d482472f4c0ed';
+import {createContentTimer} from './content-timer.js?v=37cec96fb5b54ad5';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=37cec96fb5b54ad5';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=37cec96fb5b54ad5';
+import {chunkPeek} from './memory-chunk.js?v=37cec96fb5b54ad5';
+import {pointAssessment} from './point-assessment.js?v=37cec96fb5b54ad5';
+import {trainingAudio} from './training-audio.js?v=37cec96fb5b54ad5';
+import {learningHint} from './beginner-hints.js?v=37cec96fb5b54ad5';
+import {trainingNotebook} from './training-notebook.js?v=37cec96fb5b54ad5';
+import {createClipMaterialRenderer} from './clipper-library.js?v=37cec96fb5b54ad5';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -373,7 +373,7 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       placeContentActions(stem, actions);
       heading.append(actions);
     }
-    main.replaceChildren(heading);
+    main.replaceChildren(heading, atomicRoundProgress(item));
     if (state.phase === 'done') main.append(node('p', 'completionBanner', t('paper.finished')), node('p', '', t('paper.summary', {correct: state.items.filter(q => q.result?.correct).length, count: state.items.length})));
     if (!item.self_rated_only) main.append(node('p', 'inputHint beginnerOnly', t(state.mode === 'paper' ? 'paper.paperHint' : 'paper.questionHint')));
     const type = choiceTypeField(item.interaction); if (type) main.append(type); main.append(stem);
