@@ -1,7 +1,14 @@
-import {clipText as tx} from './clipper.js?v=1f492d152ad52de5';
+import {clipText as tx} from './clipper.js?v=e1ba8dedd14024e1';
 
 const shared = new URL('./vendor/knowledge-clipper/', import.meta.url);
 let renderer;
+
+function familiarity(level) {
+  if (level === 0) return tx('未学习', 'Untracked');
+  if (level === 98) return tx('已忽略', 'Ignored');
+  if (level === 99) return tx('已熟知', 'Well known');
+  return tx(`熟练度 ${level}/5`, `Familiarity ${level}/5`);
+}
 
 export function createClipMaterialRenderer(request, onError) {
   const controller = new AbortController();
@@ -91,7 +98,12 @@ export function mountClipperLibrary({root, kind, request, node, control, link, l
     const entry = node(browsingCards ? 'details' : 'article', 'clipperLibraryItem');
     const front = media.render(item, 'front');
     if (browsingCards) {
-      const summary = node('summary'); summary.append(front); entry.append(summary);
+      const summary = node('summary');
+      summary.append(front);
+      if (item.lute_status !== undefined) {
+        summary.append(node('small', 'fieldHint', familiarity(item.lute_status)));
+      }
+      entry.append(summary);
     } else entry.append(front);
     if (item.source.route) entry.append(link(item.source.title || tx('查看来源', 'Open source'), item.source.route));
     if (browsingCards) entry.append(media.render(item, 'back'));

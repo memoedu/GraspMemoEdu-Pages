@@ -314,3 +314,49 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
   color: var(--ma-ink);
 }
 .clipperCaptureHint[hidden] { display: none; }
+
+.luteBookShelf { margin-block: .6rem 1rem; padding-inline-start: 1.25rem; }
+.luteBookShelf li { margin-block: .25rem; }
+.luteBookShelf .inputHint { margin-inline-start: .65rem; }
+.luteBookReader { max-width: 68rem; margin-inline: auto; }
+.luteBookHeader { margin-block: .6rem 1.15rem; }
+.luteBookNav, .luteBookJump { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.luteBookJump input { width: 5rem; }
+.luteBookBody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(10rem, 15rem); gap: 1.25rem; }
+.luteBookText { font-size: 1.13rem; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.luteBookTerm {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-radius: .13em;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  user-select: text;
+}
+.luteBookTerm[data-level="0"] { background: #a7daf7; color: #172b39; }
+.luteBookTerm[data-level="1"] { background: #f9b9ad; color: #31211d; }
+.luteBookTerm[data-level="2"] { background: #f6d0aa; color: #322416; }
+.luteBookTerm[data-level="3"] { background: #f6e89f; color: #312a15; }
+.luteBookTerm[data-level="4"] { background: #faf0bf; color: #312a15; }
+.luteBookTerm[data-level="5"] { background: #c6e5bc; color: #20301e; }
+.luteBookTerm[data-level="98"] { text-decoration: underline dotted; }
+.luteBookTerm[aria-pressed="true"], .luteBookTerm:hover { text-decoration: underline; }
+.luteBookControls {
+  align-self: start;
+  position: sticky;
+  top: 5rem;
+  padding: .7rem;
+  border: 1px solid var(--control-border);
+  border-radius: .5rem;
+  background: var(--ma-paper, white);
+}
+.luteBookControls h2 { margin-block: 0 .4rem; font-size: 1.1rem; }
+.luteBookControls label, .luteBookControls select { display: block; width: 100%; }
+.luteBookControls button { margin-block-start: .4rem; }
+.luteBookMessage:empty { display: none; }
+@media (max-width: 640px) {
+  .luteBookBody { display: block; }
+  .luteBookControls { z-index: 1; top: auto; bottom: 0; margin-block-start: .75rem; }
+}
