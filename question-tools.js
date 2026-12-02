@@ -1,9 +1,9 @@
-import {setVoiceContext} from './voice-context.js?v=c018844170faba7b';
-import {getLanguage} from './i18n.js?v=c018844170faba7b';
-import {calculatorToolGroups} from './calculator.js?v=c018844170faba7b';
-import {unrestrictedCalculator} from './calculator-policy.js?v=c018844170faba7b';
-import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=c018844170faba7b';
-import {questionWhiteboard} from './whiteboard-answer.js?v=c018844170faba7b';
+import {setVoiceContext} from './voice-context.js?v=55343bbc666bb52e';
+import {getLanguage} from './i18n.js?v=55343bbc666bb52e';
+import {calculatorToolGroups} from './calculator.js?v=55343bbc666bb52e';
+import {unrestrictedCalculator} from './calculator-policy.js?v=55343bbc666bb52e';
+import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=55343bbc666bb52e';
+import {questionWhiteboard} from './whiteboard-answer.js?v=55343bbc666bb52e';
 
 const toolbars = new WeakMap();
 const svgNamespace = 'http://www.w3.org/2000/svg';

@@ -1,11 +1,11 @@
-import './annotation-comment.js?v=c018844170faba7b';
-import {clipText as tx} from './clipper.js?v=c018844170faba7b';
-import {captureClipboard, imageSelectionRange} from './clipper-selection.js?v=c018844170faba7b';
-import {createReadingToolWindow} from './clipper-workspace.js?v=c018844170faba7b';
-import {currentModal} from './question-tools.js?v=c018844170faba7b';
-import {selectionActions} from './selection-actions.js?v=c018844170faba7b';
-import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=c018844170faba7b';
-import {prepareReadingAppearance} from './progressive-marking.js?v=c018844170faba7b';
+import './annotation-comment.js?v=55343bbc666bb52e';
+import {clipText as tx} from './clipper.js?v=55343bbc666bb52e';
+import {captureClipboard, imageSelectionRange} from './clipper-selection.js?v=55343bbc666bb52e';
+import {createReadingToolWindow} from './clipper-workspace.js?v=55343bbc666bb52e';
+import {currentModal} from './question-tools.js?v=55343bbc666bb52e';
+import {selectionActions} from './selection-actions.js?v=55343bbc666bb52e';
+import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=55343bbc666bb52e';
+import {prepareReadingAppearance} from './progressive-marking.js?v=55343bbc666bb52e';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];

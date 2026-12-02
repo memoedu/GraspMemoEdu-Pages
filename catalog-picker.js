@@ -1,6 +1,6 @@
-import {t, translateMessage} from './i18n.js?v=c018844170faba7b';
-import {subjectLabel, subjectPalette} from './subjects.js?v=c018844170faba7b';
-import {appendCatalogOutline} from './catalog-outline.js?v=c018844170faba7b';
+import {t, translateMessage} from './i18n.js?v=55343bbc666bb52e';
+import {subjectLabel, subjectPalette} from './subjects.js?v=55343bbc666bb52e';
+import {appendCatalogOutline} from './catalog-outline.js?v=55343bbc666bb52e';
 
 const node = (tag, cls, text) => {
   const item = document.createElement(tag); item.className = cls;
