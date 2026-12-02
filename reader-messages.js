@@ -51,6 +51,8 @@ export const readerMessages = {
   'code.timeout': ['等待时间过长，已停止运行。', 'The run timed out and was stopped.'],
   'code.terminal': ['在本机终端运行', 'Run in local terminal'],
   'code.runnerUnavailable': ['网页运行环境暂时无法加载。', 'The browser runtime could not load.'],
+  'code.assetsUnavailable': ['运行环境的组件下载失败，重新打开页面后可再试。', 'A runtime component could not download. Reopen the page to retry.'],
+  'code.javaUnavailable': ['Java 执行节点暂时不可用。', 'The Java execution service is temporarily unavailable.'],
   'code.terminalUnavailable': ['无法连接本机终端。请检查绑定或本机连接权限。', 'Could not reach the local terminal. Check the binding and browser permission.'],
   'code.close': ['关闭', 'Close'],
   'code.terminalSettings': ['终端设置', 'Terminal settings'],
