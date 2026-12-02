@@ -1,22 +1,22 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=ff66d94df563ccf9';
-import {attachFormulaEditing} from './formula-input.js?v=ff66d94df563ccf9';
-import {setQuestionTools} from './question-tools.js?v=ff66d94df563ccf9';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=ff66d94df563ccf9';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=ff66d94df563ccf9';
-import {mountAnswerConversion} from './answer-conversion.js?v=ff66d94df563ccf9';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=ff66d94df563ccf9';
-import {reportableContent} from './content-report.js?v=ff66d94df563ccf9';
-import {createLearningCache} from './learning-cache.js?v=ff66d94df563ccf9';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=ff66d94df563ccf9';
-import {enhanceSourceContent} from './topic-content.js?v=ff66d94df563ccf9';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=ff66d94df563ccf9';
-import {topicProgress, topicHistory, readerStepTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=ff66d94df563ccf9';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=ff66d94df563ccf9';
-import {trainingAudio} from './training-audio.js?v=ff66d94df563ccf9';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=ff66d94df563ccf9';
-import {learningHint} from './beginner-hints.js?v=ff66d94df563ccf9';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=ff66d94df563ccf9';
-import {checkpointWhiteboard} from './whiteboard.js?v=ff66d94df563ccf9';
+import {t, translateMessage, getLanguage} from './i18n.js?v=6cfcf80842fe3942';
+import {attachFormulaEditing} from './formula-input.js?v=6cfcf80842fe3942';
+import {setQuestionTools} from './question-tools.js?v=6cfcf80842fe3942';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=6cfcf80842fe3942';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=6cfcf80842fe3942';
+import {mountAnswerConversion} from './answer-conversion.js?v=6cfcf80842fe3942';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=6cfcf80842fe3942';
+import {reportableContent} from './content-report.js?v=6cfcf80842fe3942';
+import {createLearningCache} from './learning-cache.js?v=6cfcf80842fe3942';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=6cfcf80842fe3942';
+import {enhanceSourceContent} from './topic-content.js?v=6cfcf80842fe3942';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=6cfcf80842fe3942';
+import {topicProgress, topicHistory, atomicRoundProgress, readerStepTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=6cfcf80842fe3942';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=6cfcf80842fe3942';
+import {trainingAudio} from './training-audio.js?v=6cfcf80842fe3942';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=6cfcf80842fe3942';
+import {learningHint} from './beginner-hints.js?v=6cfcf80842fe3942';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=6cfcf80842fe3942';
+import {checkpointWhiteboard} from './whiteboard.js?v=6cfcf80842fe3942';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -252,7 +252,7 @@ export function createAtomicView(bridge) {
   }
   function renderQuestion(question, history = false) {
     const box = node('section', 'atomicQuestion'); box.dataset.cardId = question.card_id;
-    box.append(node('h2', '', question.title));
+    box.append(atomicRoundProgress(question), node('h2', '', question.title));
     const stem = marked(question.html, `question:${question.card_id}`, question.card_id);
     const typeField = choiceTypeField(question.interaction); if (typeField) box.append(typeField);
     box.append(stem);

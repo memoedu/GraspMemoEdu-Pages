@@ -281,6 +281,8 @@ export const portalMessages = {
   'admin.enterCard': ['进入卡片', 'Open flashcard'],
   'atomic.reviewCompleted': ['本张卡片已完成。', 'This flashcard is complete.'],
   'atomic.title': ['原子化提取训练', 'Atomic retrieval training'],
+  'atomic.roundProgress': ['第 {round} 轮、第 {occurrence} 次', 'Round {round}, appearance {occurrence}'],
+  'atomic.pointRoundProgress': ['记忆点 {number} · {progress}', 'Point {number} · {progress}'],
   'atomic.reviewTitle': ['复习', 'Review'],
   'atomic.answer': ['你的答案', 'Your answer'],
   'atomic.submit': ['提交答案', 'Submit answer'],
