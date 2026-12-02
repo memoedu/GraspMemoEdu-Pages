@@ -1,11 +1,11 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=e40f55e985dc2942';
-import {enhanceTopicContent} from './topic-content.js?v=e40f55e985dc2942';
-import {readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=e40f55e985dc2942';
-import {setOptionContent} from './math-presentation.js?v=e40f55e985dc2942';
-import {referenceAnswer} from './self-assessment.js?v=e40f55e985dc2942';
-import {sourceAttributions} from './memory-chunk.js?v=e40f55e985dc2942';
-import {markablePage} from './content-report.js?v=e40f55e985dc2942';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=e40f55e985dc2942';
+import {getLanguage, t, translateMessage} from './i18n.js?v=cf355ffb65d2948a';
+import {enhanceTopicContent} from './topic-content.js?v=cf355ffb65d2948a';
+import {readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=cf355ffb65d2948a';
+import {setOptionContent} from './math-presentation.js?v=cf355ffb65d2948a';
+import {referenceAnswer} from './self-assessment.js?v=cf355ffb65d2948a';
+import {sourceAttributions} from './memory-chunk.js?v=cf355ffb65d2948a';
+import {markablePage} from './content-report.js?v=cf355ffb65d2948a';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=cf355ffb65d2948a';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -191,9 +191,33 @@ export function readingLibraryEntry() {
   return link(tx('阅读库', 'Reading library'), libraryUrl({library: 'all'}), 'secondaryButton');
 }
 
+function renderLibraryOutline(root, items, renderItem, expanded, prefix) {
+  const categories = new Map();
+  const groupFor = (key, parent, label, depth) => {
+    if (!categories.has(key)) {
+      const group = createOutlineGroup(label, {expanded, key: prefix + key, open: depth < 2});
+      categories.set(key, group.body);
+      parent.append(group.group);
+    }
+    return categories.get(key);
+  };
+  for (const item of items) {
+    const paths = item.category_paths?.length ? item.category_paths : [[null]];
+    for (const path of paths) {
+      let parent = root;
+      for (const [depth, name] of path.entries()) {
+        parent = groupFor(JSON.stringify(path.slice(0, depth + 1)), parent,
+          name ?? tx('未分类', 'Uncategorized'), depth);
+      }
+      parent.append(renderItem(item));
+    }
+  }
+}
+
 export function mountReadingLibrary({root, params, request, mathStyle, setReadingAppearance, live}) {
   const shelf = params.get('library'), id = params.get('article'), queued = params.has('queue');
   const standalone = Boolean(shelf || id || queued);
+  const expanded = new Map();
   const view = node('section', 'contextLibrary progressiveReading');
   const title = tx('渐进阅读队列', 'Progressive reading queue');
   const status = node('p', 'inputHint');
@@ -267,12 +291,22 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
     } else {
       if (selected) view.append(change(selected.subscribed ? tx('取消订阅', 'Unsubscribe') : tx('订阅阅读库', 'Subscribe to library'),
         {action: 'subscribe', library: selected.id, included: !selected.subscribed}, load));
-      const items = data.items;
-      for (const item of items) {
+      const renderItem = item => {
+        const article = link(item.title, libraryUrl({article: item.id}), 'progressiveQueueItem');
+        if (!selected) return article;
         const row = node('div', 'courseChoice');
-        row.append(link(item.title, libraryUrl({article: item.id}), 'progressiveQueueItem'));
-        if (selected) row.append(selector(item, load));
-        list.append(row);
+        row.append(article, selector(item, load));
+        return row;
+      };
+      if (selected) renderLibraryOutline(list, data.items, renderItem, expanded, selected.id);
+      else {
+        for (const library of data.libraries) {
+          const items = data.items.filter(item => item.library === library.id);
+          if (!items.length) continue;
+          const {group, body} = createOutlineGroup(library.title, {expanded, key: library.id, open: true});
+          renderLibraryOutline(body, items, renderItem, expanded, library.id);
+          list.append(group);
+        }
       }
     }
     if (!list.childElementCount && !status.textContent) {
