@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=dd8279d6b6a43615');
+@import url('./vendor/book-font/font.css?v=c018844170faba7b');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -281,8 +281,8 @@
   .sourceReading .sourceCodeBlock pre { padding-inline: .65rem; font-size: .82rem; }
 }
 .hyperskillInteraction { min-width: 0; }
-.hyperskillOrdering { --order-step: 14px; padding: 0; list-style: none; }
-.hyperskillOrderRow {
+.questionOrderList { --order-step: 14px; padding: 0; list-style: none; }
+.questionOrderRow {
   position: relative;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -294,7 +294,7 @@
   border: 1px solid var(--ma-border);
   border-radius: 4px;
 }
-.hyperskillOrderGrip {
+.questionOrderGrip {
   display: grid;
   place-items: center;
   min-width: 26px;
@@ -304,12 +304,12 @@
   touch-action: none;
   user-select: none;
 }
-.hyperskillOrderGrip:hover, .hyperskillOrderGrip:focus-visible { background: var(--soft-blue); color: var(--ma-blue); }
-.hyperskillOrderGrip:focus-visible { outline: 2px solid var(--ma-blue); }
-.hyperskillOrderRow[data-order-dragging] > * { opacity: .45; }
-.hyperskillOrderRow[data-order-dragging] .hyperskillOrderGrip { cursor: grabbing; }
-.hyperskillOrderRow[data-order-drop="child"] { outline: 2px solid var(--ma-blue); outline-offset: -1px; background: var(--soft-blue); }
-.hyperskillOrderRow:is([data-order-drop="before"], [data-order-drop="after"])::after {
+.questionOrderGrip:hover, .questionOrderGrip:focus-visible { background: var(--soft-blue); color: var(--ma-blue); }
+.questionOrderGrip:focus-visible { outline: 2px solid var(--ma-blue); }
+.questionOrderRow[data-order-dragging] > * { opacity: .45; }
+.questionOrderRow[data-order-dragging] .questionOrderGrip { cursor: grabbing; }
+.questionOrderRow[data-order-drop="child"] { outline: 2px solid var(--ma-blue); outline-offset: -1px; background: var(--soft-blue); }
+.questionOrderRow:is([data-order-drop="before"], [data-order-drop="after"])::after {
   content: "";
   pointer-events: none;
   position: absolute;
@@ -318,13 +318,13 @@
   border-radius: 2px;
   background: var(--ma-blue);
 }
-.hyperskillOrderRow[data-order-drop="before"]::after { top: -6px; }
-.hyperskillOrderRow[data-order-drop="after"]::after { bottom: -6px; }
-.hyperskillOrderBody { grid-column: 2; }
-.hyperskillOrderRow .courseContent { margin: 0; min-width: 0; }
-.hyperskillOrderRow .courseContent p { margin-block: 0; }
-.hyperskillOrderControls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
-.hyperskillCodeLine { font-family: Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.questionOrderRow[data-order-drop="before"]::after { top: -6px; }
+.questionOrderRow[data-order-drop="after"]::after { bottom: -6px; }
+.questionOrderBody { grid-column: 2; }
+.questionOrderRow .courseContent { margin: 0; min-width: 0; }
+.questionOrderRow .courseContent p { margin-block: 0; }
+.questionOrderControls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
+.questionOrderCode { font-family: Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .hyperskillTable { border-collapse: collapse; width: 100%; }
 .hyperskillTable :is(th,td) { border: 1px solid var(--ma-border); padding: .65rem; }
 .hyperskillTable td { text-align: center; }

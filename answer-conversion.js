@@ -1,6 +1,6 @@
-import {setVoiceContext, voiceContext} from './voice-context.js?v=dd8279d6b6a43615';
-import {getLanguage} from './i18n.js?v=dd8279d6b6a43615';
-import {attachLiteralAnswer} from './formula-input.js?v=dd8279d6b6a43615';
+import {setVoiceContext, voiceContext} from './voice-context.js?v=c018844170faba7b';
+import {getLanguage} from './i18n.js?v=c018844170faba7b';
+import {attachLiteralAnswer} from './formula-input.js?v=c018844170faba7b';
 
 const targets = new WeakMap();
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
@@ -197,7 +197,7 @@ function plan(spec, input) {
       },
     };
   }
-  if (['hyperskill_sorting', 'hyperskill_parsons', 'hyperskill_table'].includes(type)) {
+  if (['sorting', 'parsons', 'hyperskill_table'].includes(type)) {
     if (type === 'hyperskill_table') return {
       schema: {type: 'table', left: choices(spec.rows), right: choices(spec.columns), multiple: Boolean(spec.multiple)},
       read: matchPairs,
@@ -213,7 +213,7 @@ function plan(spec, input) {
         return JSON.stringify(rows);
       },
     };
-    const parsons = type === 'hyperskill_parsons';
+    const parsons = type === 'parsons';
     return {
       schema: {type: parsons ? 'parsons' : 'sorting', options: choices(spec.items)},
       read: text => {

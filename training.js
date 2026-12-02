@@ -1,27 +1,28 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=dd8279d6b6a43615';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=dd8279d6b6a43615';
-import {answerReady, answerEmpty} from './question-input.js?v=dd8279d6b6a43615';
-import {createLearningCache} from './learning-cache.js?v=dd8279d6b6a43615';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=dd8279d6b6a43615';
-import {helpableContent} from './content-report.js?v=dd8279d6b6a43615';
-import {ratingChoices, selfAssessmentChoices} from './self-assessment.js?v=dd8279d6b6a43615';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=dd8279d6b6a43615';
-import {prerequisiteStudy} from './memory-chunk.js?v=dd8279d6b6a43615';
-import {mountFieldReferences} from './topic-content.js?v=dd8279d6b6a43615';
-import {hyperskillInput,hyperskillQuestion,localHyperskill} from './hyperskill.js?v=dd8279d6b6a43615';
-import {learningHint} from './beginner-hints.js?v=dd8279d6b6a43615';
+import {t, translateMessage, getLanguage} from './i18n.js?v=c018844170faba7b';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=c018844170faba7b';
+import {answerReady, answerEmpty} from './question-input.js?v=c018844170faba7b';
+import {createLearningCache} from './learning-cache.js?v=c018844170faba7b';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=c018844170faba7b';
+import {helpableContent} from './content-report.js?v=c018844170faba7b';
+import {ratingChoices, selfAssessmentChoices} from './self-assessment.js?v=c018844170faba7b';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=c018844170faba7b';
+import {prerequisiteStudy} from './memory-chunk.js?v=c018844170faba7b';
+import {mountFieldReferences} from './topic-content.js?v=c018844170faba7b';
+import {hyperskillInput,hyperskillQuestion,localHyperskill} from './hyperskill.js?v=c018844170faba7b';
+import {learningHint} from './beginner-hints.js?v=c018844170faba7b';
+import {trainingNotebook} from './training-notebook.js?v=c018844170faba7b';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=dd8279d6b6a43615';
-import {setQuestionTools} from './question-tools.js?v=dd8279d6b6a43615';
-import {voiceAnswerPending} from './voice-input.js?v=dd8279d6b6a43615';
-import {questionWhiteboard} from './whiteboard-answer.js?v=dd8279d6b6a43615';
-import {checkpointWhiteboard} from './whiteboard.js?v=dd8279d6b6a43615';
-import {rubberDuck} from './rubber-duck.js?v=dd8279d6b6a43615';
+import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=c018844170faba7b';
+import {setQuestionTools} from './question-tools.js?v=c018844170faba7b';
+import {voiceAnswerPending} from './voice-input.js?v=c018844170faba7b';
+import {questionWhiteboard} from './whiteboard-answer.js?v=c018844170faba7b';
+import {checkpointWhiteboard} from './whiteboard.js?v=c018844170faba7b';
+import {rubberDuck} from './rubber-duck.js?v=c018844170faba7b';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -482,30 +483,17 @@ export function createTrainingView(bridge) {
           reading_part: kind.startsWith('step:') ? kind : 'body'} : {};
         helpableContent(body, {...reportContext, ...reading}, `${blockKind}:${state.question_id}`, state.version);
         if (kind === 'question' && state.can_learn && !outline && !state.linked_points) {
-          const actions = node('div', 'trainingNotebookActions'); actions.dataset.helpAction = 'notebook';
-          const add = button('', 'textButton trainingNotebookButton', async () => {
-            add.disabled = true;
-            try {
-              const next = await post('notebook', {attempt_id: state.attempt_id});
-              if (!alive(e, s)) return;
-              // Keep the current input, submission and elapsed-time clock intact.
-              for (const key of ['in_error_notebook', 'awaiting_first_learning', 'can_review_early', 'due_at']) current[key] = next[key];
-              if (next.in_error_notebook) learningHint(getAccess(), t('beginner.notebook'), `notebook:${state.attempt_id}`, 'success');
-              refreshNotebook();
-            } catch (failure) { if (alive(e, s)) {
-              refreshNotebook();
-              const message = node('p', 'fieldError', translateMessage(failure.message)); message.setAttribute('role', 'alert');
-              actions.querySelector('.fieldError')?.remove(); actions.append(message);
-            } }
-          });
-          const refreshNotebook = () => {
-            add.replaceChildren();
-            const icon = node('span', 'trainingNotebookIcon', '⊕'); icon.setAttribute('aria-hidden', 'true');
-            add.append(icon, document.createTextNode(t(state.stopped ? 'training.stopped' : state.in_error_notebook ? 'training.notebookAdded' : 'training.addToNotebook')));
-            add.disabled = Boolean(state.in_error_notebook || state.stopped);
-            add.classList.toggle('isAdded', Boolean(state.in_error_notebook));
-          };
-          refreshNotebook(); actions.append(add); body.prepend(actions);
+          body.prepend(trainingNotebook(state, {access: getAccess(), async setEnrolled(enrolled) {
+            const next = await post('notebook', {attempt_id: state.attempt_id, enrolled});
+            if (!alive(e, s) || current?.attempt_id !== next.attempt_id) return null;
+            // Update scheduling without replacing an active answer, its draft or timer.
+            for (const key of ['in_error_notebook', 'awaiting_first_learning', 'can_review_early', 'due_at', 'stopped', 'mode']) {
+              current[key] = next[key];
+            }
+            remember(current);
+            if (current.phase === 'done') renderQuestion();
+            return next;
+          }}));
         }
         return body;
       }});
