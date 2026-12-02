@@ -239,6 +239,9 @@ body { padding-top: 50px; }
 .prerequisiteCheck.complete { color: #59a65c; }
 .taskStartRow { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px 12px; border-top: 1px solid #ececec; padding: 23px 15px 20px; }
 .taskStartRow p, .taskStatusNote, .maintenanceNote { color: #878787; font-size: 13px; margin: 12px 15px; }
+.taskPreviewCompletion { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--link-color); }
+.taskPreviewCompletion:hover { background: #f0f0f0; }
+.taskPreviewCompletionBox { display: grid; place-items: center; width: 17px; height: 17px; border: 1.5px solid currentColor; border-radius: 3px; font-size: 13px; line-height: 1; }
 .maintenanceNote { margin: 17px 0 0; }
 .portalStart { border: 0; border-radius: 17px; padding: 7px 20px; background: var(--link-color); color: var(--primary-text, #fff); font-weight: var(--primary-weight, 400); font-size: 14px; line-height: 20px; }
 .portalStart:hover { background: var(--link-hover); }
