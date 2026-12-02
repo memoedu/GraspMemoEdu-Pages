@@ -1,17 +1,17 @@
-import {t, learningTitle} from './i18n.js?v=28a682c013152e4c';
-import {attachFormulaEditing} from './formula-input.js?v=28a682c013152e4c';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=28a682c013152e4c';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=28a682c013152e4c';
-import {enhanceTopicContent} from './topic-content.js?v=28a682c013152e4c';
-import {prepareMathContent} from './math-presentation.js?v=28a682c013152e4c';
-import {sourceAttributions} from './memory-chunk.js?v=28a682c013152e4c';
-import {mountPassageBlanks} from './composite-input.js?v=28a682c013152e4c';
-import {placeContentActions} from './content-report.js?v=28a682c013152e4c';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=28a682c013152e4c';
-import {setQuestionTools} from './question-tools.js?v=28a682c013152e4c';
-import {enableVoiceAnswer} from './voice-input.js?v=28a682c013152e4c';
-import {mountAnswerConversion} from './answer-conversion.js?v=28a682c013152e4c';
-import {fromWhiteboard} from './whiteboard-answer.js?v=28a682c013152e4c';
+import {t, learningTitle} from './i18n.js?v=12ff4bad03503eb2';
+import {attachFormulaEditing} from './formula-input.js?v=12ff4bad03503eb2';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=12ff4bad03503eb2';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=12ff4bad03503eb2';
+import {enhanceTopicContent} from './topic-content.js?v=12ff4bad03503eb2';
+import {prepareMathContent} from './math-presentation.js?v=12ff4bad03503eb2';
+import {sourceAttributions} from './memory-chunk.js?v=12ff4bad03503eb2';
+import {mountPassageBlanks} from './composite-input.js?v=12ff4bad03503eb2';
+import {placeContentActions} from './content-report.js?v=12ff4bad03503eb2';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=12ff4bad03503eb2';
+import {setQuestionTools} from './question-tools.js?v=12ff4bad03503eb2';
+import {enableVoiceAnswer} from './voice-input.js?v=12ff4bad03503eb2';
+import {mountAnswerConversion} from './answer-conversion.js?v=12ff4bad03503eb2';
+import {fromWhiteboard} from './whiteboard-answer.js?v=12ff4bad03503eb2';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -310,6 +310,18 @@ export function topicProgress(progress) {
     const bar = node('progress'); bar.max = count.total; bar.value = count.completed;
     bar.setAttribute('aria-label', t(label)); item.append(caption, bar); group.append(item);
   }
+  return group;
+}
+
+export function atomicRoundProgress(question) {
+  const rounds = question.point_ids?.map(id => question.point_rounds?.[id]);
+  if (!rounds?.length || rounds.some(progress => !progress)) return document.createDocumentFragment();
+  const group = node('div', 'atomicRoundProgress');
+  const format = progress => t('atomic.roundProgress', progress);
+  const first = format(rounds[0]);
+  if (rounds.every(progress => format(progress) === first)) group.textContent = first;
+  else rounds.forEach((progress, index) => group.append(node('div', '',
+    t('atomic.pointRoundProgress', {number: index + 1, progress: format(progress)}))));
   return group;
 }
 

@@ -558,6 +558,7 @@ body.portalModalOpen { overflow: hidden; }
 .atomicAnswerLayout { grid-template-columns: minmax(0, 860px); }
 .topicProgress { display: flex; gap: 24px; margin: 22px 0 26px; }
 .topicProgressItem { flex: 1; min-width: 0; }
+.atomicRoundProgress { margin: 0 0 14px; color: var(--ma-navy); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.55; }
 .topicProgressCaption { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--chunk-muted); white-space: nowrap; }
 .topicProgressCaption strong { color: var(--ma-navy); font-variant-numeric: tabular-nums; font-weight: 600; }
 .topicProgress progress { display: block; appearance: none; width: 100%; height: 5px; margin-top: 10px; border: 0; border-radius: 8px; overflow: hidden; background: var(--subtle-accent-background); color: var(--link-color); }
