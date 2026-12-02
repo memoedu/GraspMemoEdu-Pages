@@ -28,7 +28,7 @@ export function contentKey(path) {
 export function readLifetime(path) {
   const name = path.split('?')[0];
   if (name === 'access') return 10000;
-  if (['subjects', 'profile', 'catalog', 'training/catalog', 'training/bank', 'training/group', 'guide', 'graphs'].includes(name)) return 300000;
+  if (['subjects', 'collections', 'profile', 'catalog', 'training/catalog', 'training/bank', 'training/group', 'guide', 'graphs'].includes(name)) return 300000;
   if (name === 'dashboard') return 5000;
   return 0;
 }

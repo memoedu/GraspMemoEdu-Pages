@@ -1,6 +1,6 @@
-import {getLanguage} from './i18n.js?v=4391b3000a19db18';
-import {outlineFrame} from './outline-frame.js?v=4391b3000a19db18';
-import {noteAsset} from './topic-note-media.js?v=4391b3000a19db18';
+import {getLanguage} from './i18n.js?v=fda1b3677d1850fe';
+import {outlineFrame} from './outline-frame.js?v=fda1b3677d1850fe';
+import {noteAsset} from './topic-note-media.js?v=fda1b3677d1850fe';
 
 const say = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading/topic-notes';

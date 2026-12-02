@@ -476,8 +476,16 @@ body.portalModalOpen { overflow: hidden; }
 }
 .mainNavigation .catalogToggle { color: #222; }
 .catalogPanel { position: absolute; left: 0; right: 0; top: 100%; background: #fff; color: #222; border-top: 3px solid var(--link-color); z-index: 50; box-shadow: 0 8px 20px #0003; max-height: 80vh; overflow-y: auto; }
-.catalogPanelContent { max-width: 1140px; margin: auto; padding: 28px 24px; display: grid; grid-template-columns: 180px minmax(0,1fr); gap: 32px; }
-.catalogSubjects { display: flex; flex-direction: column; gap: 6px; }
+.catalogPanelContent { max-width: 1140px; margin: auto; padding: 20px 24px; display: grid; grid-template-columns: 210px minmax(0,1fr); gap: 32px; }
+.catalogSubjects { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.catalogModeSwitch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; background: #f3f6f9; border: 1px solid var(--control-border); border-radius: 6px; margin-bottom: 4px; }
+.catalogModeButton { border: 0; border-radius: 4px; background: transparent; color: #555; padding: 6px 8px; font: inherit; font-size: 12px; cursor: pointer; }
+.catalogModeButton[aria-pressed="true"] { background: #fff; color: var(--ma-navy); font-weight: 700; box-shadow: 0 1px 2px #00000014; }
+.catalogDomainGroup { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.catalogDomainGroup .catalogSubject { padding: 6px 12px; font-size: 14px; }
+.catalogDomainHeading { padding: 3px 12px 1px; font-size: 11px; font-weight: 700; color: #6c7b88; letter-spacing: .03em; }
+.catalogCollectionHeading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+.catalogCollectionHeading h2 { margin: 0; }
 .catalogSubject, .catalogRetry { background: #fff; border: 1px solid var(--control-border); border-radius: 4px; padding: 10px 16px; color: #333; font: inherit; cursor: pointer; }
 .catalogSubject { text-align: left; border-color: transparent; }
 .catalogSubject:hover:not(:disabled), .catalogRetry:hover { background: var(--soft-blue); }
@@ -511,6 +519,9 @@ body.portalModalOpen { overflow: hidden; }
 @media (max-width: 767px) {
   .catalogPanelContent { grid-template-columns: minmax(0,1fr); padding: 20px 16px; gap: 20px; }
   .catalogSubjects { flex-direction: row; flex-wrap: wrap; }
+  .catalogModeSwitch { width: 100%; }
+  .catalogDomainGroup { flex-direction: row; flex-wrap: wrap; align-items: center; width: 100%; gap: 6px; }
+  .catalogDomainHeading { width: 100%; padding-inline: 2px; }
   .catalogSubject { padding: 8px; }
   .catalogCourseGrid { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .reportSelectionPrompt { right: 12px; bottom: 12px; max-width: calc(100vw - 24px); }
