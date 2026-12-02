@@ -1,10 +1,10 @@
-import {clipText as tx,clipperEnabled,setClipperEnabled} from './clipper.js?v=1f492d152ad52de5';
+import {clipText as tx,clipperEnabled,setClipperEnabled} from './clipper.js?v=e1ba8dedd14024e1';
 
 const groups={
   floating:['浮点操作','Selection menu'],capture:['语言与上下文','Language and context'],images:['图片与识别','Images and OCR'],
   speech:['朗读','Read aloud'],shortcuts:['快捷键','Keyboard shortcuts'],model:['模型请求','Model requests']
 };
-export async function clipperSettings({request,node,current,owner,accountName,desktop}){
+export async function clipperSettings({request,node,current,owner,accountName,desktop,desktopScope}){
   const page=node('section','settingsPage'), form=node('form','profileForm clipperSettings');
   const back=node('a','textButton',tx('返回设置','Back to settings'));back.href='#/settings';
   page.append(back,node('h1','portalPageTitle',tx('零碎知识简藏','Knowledge Clipper')),form);
@@ -26,10 +26,16 @@ export async function clipperSettings({request,node,current,owner,accountName,de
     device.append(action);
   }
   if(desktop!==null){
-    if(/^[a-f0-9]{64}$/.test(desktop)){
+    if(/^[a-f0-9]{64}$/.test(desktop) && [undefined,null,'clipper-import','lute-sync'].includes(desktopScope)){
+      const vocabulary = desktopScope === 'lute-sync';
       device.append(node('p','',tx('接收账号','Receiving account')+' · '+accountName),
         node('p','',tx('请核对桌面窗口上的配对码','Check the pairing code shown in the desktop app')+' · '+desktop.slice(0,8).toUpperCase()));
-      deviceAction(tx('授权桌面导入','Authorize desktop imports'),'authorize',{challenge:desktop,learner_id:owner},(_,action)=>{
+      if (vocabulary) device.append(node('p','',tx(
+        '允许已配对的 Lute 读取指定卡片、双向同步词汇熟练度，并导入此账号的私人读物。',
+        'Allow this Lute installation to find selected cards, sync vocabulary levels, and import private books.'
+      )));
+      const buttonLabel = vocabulary ? tx('授权 Lute 同步','Authorize Lute sync') : tx('授权桌面导入','Authorize desktop imports');
+      deviceAction(buttonLabel,'authorize',{challenge:desktop,learner_id:owner,scope:desktopScope || 'clipper-import'},(_,action)=>{
         action.hidden=true;
         deviceStatus.textContent=tx('已授权。可以返回桌面工具。','Authorized. Return to the desktop app.');
       });

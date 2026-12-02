@@ -1,7 +1,7 @@
-import {t, translateMessage} from './i18n.js?v=1f492d152ad52de5';
-import {enhanceSourceContent} from './topic-content.js?v=1f492d152ad52de5';
-import {prepareAnswerContent} from './self-assessment.js?v=1f492d152ad52de5';
-import {helpableContent} from './content-report.js?v=1f492d152ad52de5';
+import {t, translateMessage} from './i18n.js?v=e1ba8dedd14024e1';
+import {enhanceSourceContent} from './topic-content.js?v=e1ba8dedd14024e1';
+import {prepareAnswerContent} from './self-assessment.js?v=e1ba8dedd14024e1';
+import {helpableContent} from './content-report.js?v=e1ba8dedd14024e1';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
