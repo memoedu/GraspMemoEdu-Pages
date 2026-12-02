@@ -144,7 +144,7 @@ export const readerMessages = {
   "question.moveDown": ["将{side}第 {number} 项下移", "Move {side} item {number} down"],
   "question.moved": ["已移动到位置 {number}", "Moved to slot {number}"],
   "question.orderHint": ["拖动行首手柄调整顺序。", "Drag the handles to reorder the items."],
-  "question.orderTreeHint": ["拖动行首手柄调整顺序。拖到另一行中部偏右可成为子行，沿下边缘向左拖可减少缩进。", "Drag the handles to reorder. Drop toward the middle right of a row to nest, or drag left along its lower edge to outdent."],
+  "question.orderTreeHint": ["拖动行首手柄。放到另一行中部成为子行，放到上、下边缘在同级插入，向左移出可减少缩进。", "Drag the handles. Drop on a row’s middle to nest, at an edge to reorder, or to its left to outdent."],
   "question.orderGrip": ["拖动第 {number} 行", "Drag row {number}"],
   "question.orderUp": ["第 {number} 行上移", "Move row {number} up"],
   "question.orderDown": ["第 {number} 行下移", "Move row {number} down"],
