@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=b2f0c8ec9e02f1a3');
+@import url('./vendor/book-font/font.css?v=df60db1f57e24c44');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -293,7 +293,7 @@
   .sourceReading .sourceSectionTitle { font-size: 1.05rem; }
   .sourceReading .sourceCodeBlock pre { padding-inline: .65rem; font-size: .82rem; }
 }
-.hyperskillInteraction { min-width: 0; }
+.structuredAssessment { min-width: 0; }
 .questionOrderList { --order-step: 18px; padding: 0; list-style: none; }
 @media (max-width: 420px) { .questionOrderList { --order-step: 12px; } }
 .questionOrderList > .questionOrderRow {
@@ -339,12 +339,12 @@
 .questionOrderRow .courseContent p { margin-block: 0; }
 .questionOrderControls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
 .questionOrderCode { font-family: Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
-.hyperskillTable { border-collapse: collapse; width: 100%; }
-.hyperskillTable :is(th,td) { border: 1px solid var(--ma-border); padding: .65rem; }
-.hyperskillTable td { text-align: center; }
-.hyperskillTable input { width: 1.1rem; height: 1.1rem; accent-color: var(--ma-blue); }
-.hyperskillTable .courseContent { font-size: .9rem; font-weight: normal; }
-.hyperskillInteraction > .sourceTable { overflow-x: auto; }
+.structuredAssessmentTable { border-collapse: collapse; width: 100%; }
+.structuredAssessmentTable :is(th,td) { border: 1px solid var(--ma-border); padding: .65rem; }
+.structuredAssessmentTable td { text-align: center; }
+.structuredAssessmentTable input { width: 1.1rem; height: 1.1rem; accent-color: var(--ma-blue); }
+.structuredAssessmentTable .courseContent { font-size: .9rem; font-weight: normal; }
+.structuredAssessment > .sourceTable { overflow-x: auto; }
 .hyperskillCodeEditor { font-family: Consolas, monospace; white-space: pre; tab-size: 4; font-size: .9rem; }
 .webCodeActions { display: flex; flex-wrap: wrap; gap: .6rem; margin-block: .75rem; }
 .webCodeOutput pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20rem; overflow: auto; }

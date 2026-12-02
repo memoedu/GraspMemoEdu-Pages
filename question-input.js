@@ -1,10 +1,11 @@
-import {t} from './i18n.js?v=b2f0c8ec9e02f1a3';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=b2f0c8ec9e02f1a3';
-import {kanaInputOptions} from './kana-input.js?v=b2f0c8ec9e02f1a3';
-import {setOptionContent} from './math-presentation.js?v=b2f0c8ec9e02f1a3';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=b2f0c8ec9e02f1a3';
-import {enhanceSourceContent} from './topic-content.js?v=b2f0c8ec9e02f1a3';
-import {orderingInput} from './ordering-input.js?v=b2f0c8ec9e02f1a3';
+import {assessmentInput} from './assessment-input.js?v=df60db1f57e24c44';
+import {t} from './i18n.js?v=df60db1f57e24c44';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=df60db1f57e24c44';
+import {kanaInputOptions} from './kana-input.js?v=df60db1f57e24c44';
+import {setOptionContent} from './math-presentation.js?v=df60db1f57e24c44';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=df60db1f57e24c44';
+import {enhanceSourceContent} from './topic-content.js?v=df60db1f57e24c44';
+import {orderingInput} from './ordering-input.js?v=df60db1f57e24c44';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -26,6 +27,7 @@ export function choiceTypeField(spec) {
 // The serialized answer uses the existing draft, retry and idempotency path.
 // This component receives presentation metadata only, never answer keys.
 export function questionInput(spec, {id, value = '', stem, disabled = false, formId, feedback, assessment} = {}) {
+  if (['template_fields', 'table_choice', 'code'].includes(spec.type)) return assessmentInput(spec, {value, disabled});
   if (spec.type === 'composite') return compositeInput(spec, {id, value, stem, disabled, formId, feedback, assessment});
   if (spec.type === 'sorting' || spec.type === 'parsons') return orderingInput(spec, {id, value, disabled, formId});
   const results = new Map((assessment?.items || []).map(item => [item.id, item.correct]));

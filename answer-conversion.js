@@ -1,6 +1,6 @@
-import {setVoiceContext, voiceContext} from './voice-context.js?v=b2f0c8ec9e02f1a3';
-import {getLanguage} from './i18n.js?v=b2f0c8ec9e02f1a3';
-import {attachLiteralAnswer} from './formula-input.js?v=b2f0c8ec9e02f1a3';
+import {setVoiceContext, voiceContext} from './voice-context.js?v=df60db1f57e24c44';
+import {getLanguage} from './i18n.js?v=df60db1f57e24c44';
+import {attachLiteralAnswer} from './formula-input.js?v=df60db1f57e24c44';
 
 const targets = new WeakMap();
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
@@ -128,7 +128,7 @@ function structuredFields(spec, input) {
     return {section, fields: controls.map(control => ({key: control.id, label: control.label, options: control.options}))};
   }
   const fields = spec.blanks || spec.statements || spec.fields;
-  return {fields: fields.map((field, index) => ({key: spec.type === 'hyperskill_fill' ? index : field.id ?? index, label: field.label || field.text,
+  return {fields: fields.map((field, index) => ({key: ['template_fields','hyperskill_fill'].includes(spec.type) ? index : field.id ?? index, label: field.label || field.text,
     options: field.options, boolean: spec.type === 'true_false'}))};
 }
 
@@ -156,7 +156,7 @@ function fieldEntries(values, fields, start) {
 
 function plan(spec, input) {
   const type = spec?.type || 'text';
-  if (type === 'text' || type === 'hyperskill_code') return {
+  if (type === 'text' || ['code','hyperskill_code'].includes(type)) return {
     read: text => text, apply: text => type === 'text' ? text :
       JSON.stringify({...parse(input.value), code: text}),
   };
@@ -197,8 +197,8 @@ function plan(spec, input) {
       },
     };
   }
-  if (['sorting', 'parsons', 'hyperskill_table'].includes(type)) {
-    if (type === 'hyperskill_table') return {
+  if (['sorting', 'parsons', 'table_choice', 'hyperskill_table'].includes(type)) {
+    if (['table_choice','hyperskill_table'].includes(type)) return {
       schema: {type: 'table', left: choices(spec.rows), right: choices(spec.columns), multiple: Boolean(spec.multiple)},
       read: matchPairs,
       apply: pairs => {
@@ -241,7 +241,7 @@ function plan(spec, input) {
       if (!Array.isArray(updates) || !updates.length || !updates.every(entry => Array.isArray(entry) &&
           entry.length === 2 && known(entry[0], fields.length)) || !unique(updates.map(([index]) => index))) return null;
       const previous = parse(input.value);
-      const values = type === 'hyperskill_fill' ? [...previous] : {...(section === undefined ? previous : previous?.values)};
+      const values = ['template_fields','hyperskill_fill'].includes(type) ? [...previous] : {...(section === undefined ? previous : previous?.values)};
       for (const [index, value] of updates) {
         const field = fields[index - 1];
         if (field.options) {
@@ -259,7 +259,7 @@ function plan(spec, input) {
 }
 
 export function mountAnswerConversion(form, input, spec, {topic = false, question} = {}) {
-  setVoiceContext(form, question, spec?.type === 'hyperskill_code' ? 'code' : spec?.grading === 'exact' ? 'literal' : 'mixed');
+  setVoiceContext(form, question, ['code','hyperskill_code'].includes(spec?.type) ? 'code' : spec?.grading === 'exact' ? 'literal' : 'mixed');
   const box = document.createElement('div');
   box.className = 'answerConversion';
   const label = document.createElement('label'), field = document.createElement('textarea');
@@ -309,7 +309,7 @@ export function mountAnswerConversion(form, input, spec, {topic = false, questio
     try {
       const mapping = plan(spec, input);
       const commands = values && mapping.fields ? fieldEntries(values, mapping.fields, start)
-        : mapping.read(spec?.type === 'hyperskill_code' ? text : text.trim(), speech);
+        : mapping.read(['code','hyperskill_code'].includes(spec?.type) ? text : text.trim(), speech);
       let answer = mapping.apply(commands);
       if (answer === null && requestConversion && mapping.schema && text.length <= 4000) {
         const result = await requestConversion({text: text.trim(), controls: mapping.schema,
@@ -346,7 +346,7 @@ export function mountAnswerConversion(form, input, spec, {topic = false, questio
     return () => available() && revision === version && input.value === value;
   };
   input.dataset.answerConversion = '';
-  const hasBlanks = ['fill_blank', 'hyperskill_fill', 'composite'].includes(spec?.type);
+  const hasBlanks = ['fill_blank', 'template_fields', 'hyperskill_fill', 'composite'].includes(spec?.type);
   let scope, keys = [], selected = null, next = 0;
   const records = [];
   function calculatorState() {
@@ -391,7 +391,7 @@ export function mountAnswerConversion(form, input, spec, {topic = false, questio
     markSelection();
     return true;
   }
-  const voiceProfile = spec?.type && !['text', 'hyperskill_code'].includes(spec.type) ? 'answer_commands' : 'answer';
+  const voiceProfile = spec?.type && !['text', 'code', 'hyperskill_code'].includes(spec.type) ? 'answer_commands' : 'answer';
   targets.set(input, {available, convert, pin, topic, showCommandInput, selectField, calculatorState, convertCalculator,
     voiceProfile, context: voiceContext(form)});
 }
