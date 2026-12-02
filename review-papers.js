@@ -1,35 +1,39 @@
-import {t, translateMessage} from './i18n.js?v=df60db1f57e24c44';
-import {setQuestionTools} from './question-tools.js?v=df60db1f57e24c44';
-import {voiceAnswerPending} from './voice-input.js?v=df60db1f57e24c44';
-import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=df60db1f57e24c44';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=df60db1f57e24c44';
-import {createLearningCache} from './learning-cache.js?v=df60db1f57e24c44';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=df60db1f57e24c44';
-import {prepareMathContent} from './math-presentation.js?v=df60db1f57e24c44';
+import {t, translateMessage} from './i18n.js?v=612bb628b6728048';
+import {setQuestionTools} from './question-tools.js?v=612bb628b6728048';
+import {voiceAnswerPending} from './voice-input.js?v=612bb628b6728048';
+import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=612bb628b6728048';
+import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=612bb628b6728048';
+import {createLearningCache} from './learning-cache.js?v=612bb628b6728048';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=612bb628b6728048';
+import {prepareMathContent} from './math-presentation.js?v=612bb628b6728048';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=df60db1f57e24c44';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=df60db1f57e24c44';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=df60db1f57e24c44';
-import {chunkPeek} from './memory-chunk.js?v=df60db1f57e24c44';
-import {pointAssessment} from './point-assessment.js?v=df60db1f57e24c44';
-import {trainingAudio} from './training-audio.js?v=df60db1f57e24c44';
-import {learningHint} from './beginner-hints.js?v=df60db1f57e24c44';
-import {trainingNotebook} from './training-notebook.js?v=df60db1f57e24c44';
-import {createClipMaterialRenderer} from './clipper-library.js?v=df60db1f57e24c44';
+import {createContentTimer} from './content-timer.js?v=612bb628b6728048';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=612bb628b6728048';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=612bb628b6728048';
+import {chunkPeek} from './memory-chunk.js?v=612bb628b6728048';
+import {pointAssessment} from './point-assessment.js?v=612bb628b6728048';
+import {trainingAudio} from './training-audio.js?v=612bb628b6728048';
+import {learningHint} from './beginner-hints.js?v=612bb628b6728048';
+import {trainingNotebook} from './training-notebook.js?v=612bb628b6728048';
+import {createClipMaterialRenderer} from './clipper-library.js?v=612bb628b6728048';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
   const paperPath = id => `/reviews/${encodeURIComponent(id)}`;
   return async item => {
-    if (item.external || item.material && item.source.kind !== 'atomic') {
+    if (item.material) {
+      const topic = item.source.kind === 'atomic' ? item.topic_id : 'training.' + item.bank_id;
+      const params = new URLSearchParams({block: 'question:' + (item.card_id || item.question_id)});
+      if (item.bank_id) { params.set('bank_id', item.bank_id); params.set('group_id', item.group_id); }
+      location.hash = href('/topic/' + encodeURIComponent(topic) + '/content?' + params);
+    } else if (item.external) {
       location.hash = href('/banks/' + encodeURIComponent(item.bank_id) + '/' + encodeURIComponent(item.group_id)
-        + '?question=' + encodeURIComponent(item.question_id) + (item.external ? '&review=1' : '&card=1'));
-    } else if (item.material || item.can_resume) {
-      const card = item.material ? '?card=' + encodeURIComponent(item.card_id) : '';
-      location.hash = href('/review/' + encodeURIComponent(item.topic_id) + '/atomic' + card);
+        + '?question=' + encodeURIComponent(item.question_id) + '&review=1');
+    } else if (item.can_resume) {
+      location.hash = href('/review/' + encodeURIComponent(item.topic_id) + '/atomic');
     } else if (item.active) {
       location.hash = href(paperPath(item.id));
     } else {
@@ -140,7 +144,7 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
     document.removeEventListener('visibilitychange', visibility);
     window.removeEventListener('pagehide', pagehide);
     reader?.destroy(); reader = null; state = null; input = null; dirty = new Map();
-    cache?.clear(); chain = Promise.resolve(); busy = false;
+    chain = Promise.resolve(); busy = false;
     document.getElementById('paperMathStyle')?.remove();
   }
   function error(failure) {
@@ -192,7 +196,7 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
     refresh();
   }
   async function open(id) {
-    const e = ++epoch; access = getAccess(); cache = createLearningCache(() => access);
+    const e = ++epoch; access = getAccess(); cache = createLearningCache();
     const next = await request('review-papers/state?paper_id=' + encodeURIComponent(id)); if (e !== epoch) return;
     state = next;
     activitySession = crypto.randomUUID();

@@ -5,7 +5,7 @@ export function startPresence({getAccess, request, getTopics}) {
   const topicsFor = access => getTopics().filter(id => !id.startsWith('training.') && access?.topics?.some(topic => topic.id === id)).slice(0, 100);
   async function pulse(final = false) {
     const access = getAccess();
-    const eligible = access?.role === 'account' && access.is_student && !access.is_admin;
+    const eligible = access?.role === 'account' && access.is_student;
     if (!eligible) { learner = null; active = false; busy = false; pending = false; return; }
     if (learner !== access.learner_id) {
       learner = access.learner_id; stream = crypto.randomUUID(); sequence = 0;

@@ -1,16 +1,16 @@
-import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=df60db1f57e24c44';
-import {attachFormulaEditing} from './formula-input.js?v=df60db1f57e24c44';
-import {setQuestionTools} from './question-tools.js?v=df60db1f57e24c44';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=df60db1f57e24c44';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=df60db1f57e24c44';
-import {mountAnswerConversion} from './answer-conversion.js?v=df60db1f57e24c44';
-import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=df60db1f57e24c44';
-import {reportableContent} from './content-report.js?v=df60db1f57e24c44';
-import {createLearningCache} from './learning-cache.js?v=df60db1f57e24c44';
-import {enhanceTopicContent} from './topic-content.js?v=df60db1f57e24c44';
-import {practiceHint} from './beginner-hints.js?v=df60db1f57e24c44';
-import {questionWhiteboard} from './whiteboard-answer.js?v=df60db1f57e24c44';
-import {checkpointWhiteboard} from './whiteboard.js?v=df60db1f57e24c44';
+import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=612bb628b6728048';
+import {attachFormulaEditing} from './formula-input.js?v=612bb628b6728048';
+import {setQuestionTools} from './question-tools.js?v=612bb628b6728048';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=612bb628b6728048';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=612bb628b6728048';
+import {mountAnswerConversion} from './answer-conversion.js?v=612bb628b6728048';
+import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=612bb628b6728048';
+import {reportableContent} from './content-report.js?v=612bb628b6728048';
+import {createLearningCache} from './learning-cache.js?v=612bb628b6728048';
+import {enhanceTopicContent} from './topic-content.js?v=612bb628b6728048';
+import {practiceHint} from './beginner-hints.js?v=612bb628b6728048';
+import {questionWhiteboard} from './whiteboard-answer.js?v=612bb628b6728048';
+import {checkpointWhiteboard} from './whiteboard.js?v=612bb628b6728048';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -27,7 +27,7 @@ const content = (html, references) => { const item = node('div', 'courseContent'
 // The backend owns queue growth, mastery and FSRS. This view only submits the
 // current Practice and renders saved responses, using the Lesson transport/UI.
 export function createReviewView(bridge) {
-  const cache = createLearningCache(() => state?.access || bridge.getAccess());
+  const cache = createLearningCache();
   const read = key => cache.read(sessionStorage, key);
   const write = (key, value) => cache.write(sessionStorage, key, value);
   const json = key => { try { return JSON.parse(read(key)); } catch { return null; } };
@@ -351,5 +351,5 @@ export function createReviewView(bridge) {
   window.addEventListener('online', () => { if (topic) refresh(true); });
   document.addEventListener('visibilitychange', () => { tick(document.hidden); if (!document.hidden && topic) refresh(); });
   document.getElementById('guestDemoCheckbox').addEventListener('change', prefill);
-  return {open, stop, reset() { stop(); cache.clear(); clock = {key: null, total: 0, started: null}; }};
+  return {open, stop, reset() { stop(); clock = {key: null, total: 0, started: null}; }};
 }

@@ -282,7 +282,6 @@ export const portalMessages = {
   'admin.allBlocksHint': ['管理员可直接浏览全部指导、题目和解析，包括备用练习；浏览不产生学习记录。', 'Administrators can browse every introduction, question and explanation, including spare practices, without creating learning records.'],
   'admin.blockVersionChanged': ['内容版本已更新，此处显示当前版本；提交时的原文仍保留在答疑记录中。', 'The content has changed. This page shows the current version; the submitted original remains in the Q&A record.'],
   'admin.blockMissing': ['当前版本未找到该内容块，提交时的原文仍保留在答疑记录中。', 'This block is absent from the current version. The submitted original remains in the Q&A record.'],
-  'admin.sessionNotice': ['管理员模式：正常学习流程；学习记录不保存，也不生成后续推送。', 'Administrator mode: normal learning flow, without saved learning records or scheduled reviews.'],
   'admin.allCards': ['全部原子卡片，可直接进入；本次学习不保存记录，也不会生成后续推送。', 'All atomic flashcards are available. Learning is not saved and does not schedule future reviews.'],
   'admin.enterCard': ['进入卡片', 'Open flashcard'],
   'atomic.reviewCompleted': ['本张卡片已完成。', 'This flashcard is complete.'],

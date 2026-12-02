@@ -1,27 +1,27 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=df60db1f57e24c44';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=df60db1f57e24c44';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=df60db1f57e24c44';
-import {createLearningCache} from './learning-cache.js?v=df60db1f57e24c44';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=df60db1f57e24c44';
-import {helpableContent} from './content-report.js?v=df60db1f57e24c44';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=df60db1f57e24c44';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=df60db1f57e24c44';
-import {prerequisiteStudy} from './memory-chunk.js?v=df60db1f57e24c44';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=df60db1f57e24c44';
-import {learningHint} from './beginner-hints.js?v=df60db1f57e24c44';
-import {trainingNotebook} from './training-notebook.js?v=df60db1f57e24c44';
+import {t, translateMessage, getLanguage} from './i18n.js?v=612bb628b6728048';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=612bb628b6728048';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=612bb628b6728048';
+import {createLearningCache} from './learning-cache.js?v=612bb628b6728048';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=612bb628b6728048';
+import {helpableContent} from './content-report.js?v=612bb628b6728048';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=612bb628b6728048';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=612bb628b6728048';
+import {prerequisiteStudy} from './memory-chunk.js?v=612bb628b6728048';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=612bb628b6728048';
+import {learningHint} from './beginner-hints.js?v=612bb628b6728048';
+import {trainingNotebook} from './training-notebook.js?v=612bb628b6728048';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=df60db1f57e24c44';
-import {setQuestionTools} from './question-tools.js?v=df60db1f57e24c44';
-import {voiceAnswerPending} from './voice-input.js?v=df60db1f57e24c44';
-import {questionWhiteboard} from './whiteboard-answer.js?v=df60db1f57e24c44';
-import {checkpointWhiteboard} from './whiteboard.js?v=df60db1f57e24c44';
-import {rubberDuck} from './rubber-duck.js?v=df60db1f57e24c44';
+import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=612bb628b6728048';
+import {setQuestionTools} from './question-tools.js?v=612bb628b6728048';
+import {voiceAnswerPending} from './voice-input.js?v=612bb628b6728048';
+import {questionWhiteboard} from './whiteboard-answer.js?v=612bb628b6728048';
+import {checkpointWhiteboard} from './whiteboard.js?v=612bb628b6728048';
+import {rubberDuck} from './rubber-duck.js?v=612bb628b6728048';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -34,7 +34,7 @@ export function createTrainingView(bridge) {
     if (wrong) messages.push(t('beginner.incorrect'));
     const stopped = result?.stopped && result.stop_requested;
     const added = next.in_error_notebook && !previous.in_error_notebook;
-    const scheduled = result?.scheduled && access?.learning_policy?.scheduled_delivery !== false;
+    const scheduled = result?.scheduled;
     if (stopped) messages.push(t('beginner.trainingStopped'));
     else if (added) messages.push(t('beginner.notebook'));
     else if (scheduled) messages.push(t('beginner.trainingScheduled'));
@@ -44,7 +44,7 @@ export function createTrainingView(bridge) {
   }
   const readerTemplate = document.getElementById('appLayout').cloneNode(true);
   let cacheAccess = getAccess();
-  const cache = createLearningCache(() => cacheAccess);
+  const cache = createLearningCache();
   let epoch = 0, selection = 0, timer = null, group = null, current = null, sidebar, main;
   let elapsed = 0, activeSince = null, clockKey = null, visibilityHandler = null;
   let reader = null;
@@ -160,7 +160,7 @@ export function createTrainingView(bridge) {
     outlineControl?.dispose(); outlineControl = null;
     flushClock(); clockKey = null; ++epoch; ++selection; clearTimeout(timer);
     if (visibilityHandler) document.removeEventListener('visibilitychange', visibilityHandler);
-    visibilityHandler = null; group = current = selectedIntroduction = null; cache.clear();
+    visibilityHandler = null; group = current = selectedIntroduction = null;
     clearTimeout(validationTimer); attempts.clear(); histories.clear(); opening.clear();
     if (embedded) setQuestionTools(embedded.toolAnchor);
     reader?.destroy(); reader = null;
@@ -963,7 +963,6 @@ export function createTrainingView(bridge) {
   }
   function renderReviews(data) {
     const section = node('section', 'trainingReviewSection'); section.append(node('h2', 'trainingSectionTitle', t('training.reviewCards')));
-    if (data.all_materials) section.append(node('p', 'inputHint', t('admin.allCards')));
     const grid = node('div', 'atomicReviewList'); section.append(grid);
     for (const item of data.items) {
       const card = node('article', 'courseChoice'); card.append(node('h3', '', item.title), node('p', '', `${item.bank_title} · ${item.group_title}`),
