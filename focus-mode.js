@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=6cfcf80842fe3942';
+import {t} from './i18n.js?v=37cec96fb5b54ad5';
 
 const fullscreenExitPreference = 'graspmemoedu:focus-exit-with-fullscreen';
 let exitWithFullscreen = false;
@@ -76,6 +76,9 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     fullscreenFailed = false;
     history.replaceState(history.state, '', readerHref(location.hash));
     locationChanged();
+    for (const link of document.querySelectorAll('.lessonProgressLinks a[href]')) {
+      link.href = readerHref(link.getAttribute('href'));
+    }
     render();
     syncActions();
   }
