@@ -152,7 +152,7 @@ export const readerMessages = {
   "question.orderOut": ["第 {number} 行减少缩进", "Outdent row {number}"],
   "question.orderMoved": ["已移至第 {number} 项。", "Moved to position {number}."],
   "question.orderTreeMoved": ["已移至第 {number} 行，缩进 {level} 级。", "Moved to row {number}, indentation level {level}."],
-  "correction.report": ["报告选中文字", "Report selected text"],
+  "correction.report": ["如有 typo，可点击此处报告", "See a typo? Click here to report it"],
   "correction.title": ["报告文字错误", "Report a text error"],
   "correction.original": ["原文", "Original text"],
   "correction.preview": ["修改后预览", "Replacement preview"],
