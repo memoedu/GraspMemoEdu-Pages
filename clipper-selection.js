@@ -1,5 +1,5 @@
-import {sourceMathLatex} from './math-presentation.js?v=7866b6c0840dd673';
-import {learningSelectionBlock} from './content-report.js?v=7866b6c0840dd673';
+import {sourceMathLatex} from './math-presentation.js?v=df60db1f57e24c44';
+import {learningSelectionBlock} from './content-report.js?v=df60db1f57e24c44';
 
 export const formulaSelector='[data-math-source],[data-tex],.katex-display,.katex,math,mjx-container,.mjpage';
 export const readingSourceSelector = '[data-reading-source]';
@@ -198,6 +198,8 @@ export function captureClipboard(ranges, root, {knownContent = false} = {}) {
     if (pre) {
       const codeBlock = document.createElement('pre');
       const code = document.createElement('code');
+      const language = pre.querySelector('code')?.className.match(/(?:^|\s)(language-[\w+-]+)/)?.[1];
+      if (language) code.className = language;
       codeBlock.append(code);
       if (block.matches('p')) block.replaceWith(codeBlock);
       else block.append(codeBlock);

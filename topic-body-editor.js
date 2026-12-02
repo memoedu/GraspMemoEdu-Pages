@@ -1,4 +1,5 @@
-import {getLanguage} from './i18n.js?v=7866b6c0840dd673';
+import {outlineFrame} from './outline-frame.js?v=df60db1f57e24c44';
+import {getLanguage} from './i18n.js?v=df60db1f57e24c44';
 
 const say = (zh, en) => getLanguage() === 'en' ? en : zh;
 const enabledKey = scope => 'graspmemoedu:topic-edit:' + scope;
@@ -96,22 +97,18 @@ export function installBodyEditor({button, panel, status, request, current, comp
   }
 
   function show(session, document) {
-    const frame = window.document.createElement('iframe');
-    frame.className = 'topicBodyFrame';
-    frame.title = say('Topic 大纲正文', 'Topic outline');
-    frame.sandbox = 'allow-scripts allow-same-origin allow-downloads';
-    const url = new URL('/topic-editor/', apiOrigin());
-    frame.src = url.href;
-    const {port1, port2} = new MessageChannel();
     session.port?.close();
-    session.port = port1;
+    const {frame, port} = outlineFrame({origin: apiOrigin(), title: say('Topic 大纲正文', 'Topic outline'),
+      document, editable: session.editing, language: getLanguage(), onMessage: receive});
+    frame.className = 'topicBodyFrame';
+    session.port = port;
     const retry = window.document.createElement('button');
     retry.type = 'button'; retry.className = 'textButton'; retry.hidden = true;
     retry.textContent = say('重试保存', 'Retry saving');
     retry.onclick = () => save(session).catch(() => {});
     session.retry = retry;
-    port1.onmessage = ({data}) => {
-      if (!live(session) || session.port !== port1) return;
+    function receive(data) {
+      if (!live(session) || session.port !== port) return;
       if (data?.type === 'loaded' || data?.type === 'error') {
         clearTimeout(session.loadTimer);
         session.ready = data.type === 'loaded';
@@ -121,11 +118,7 @@ export function installBodyEditor({button, panel, status, request, current, comp
         changed(session, data.document);
         session.flush.done();
       }
-    };
-    frame.addEventListener('load', () => {
-      if (live(session)) frame.contentWindow.postMessage({channel: 'graspmemoedu-tine-v1', document,
-        editable: session.editing}, url.origin, [port2]);
-    }, {once: true});
+    }
     session.ready = false;
     clearTimeout(session.loadTimer);
     session.loadTimer = setTimeout(() => notice(session, say('编辑器载入超时，请重新打开。', 'Editor timed out. Reopen it.')), 15000);

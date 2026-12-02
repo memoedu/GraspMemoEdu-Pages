@@ -1,9 +1,9 @@
-import {setVoiceContext} from './voice-context.js?v=7866b6c0840dd673';
-import {getLanguage} from './i18n.js?v=7866b6c0840dd673';
-import {calculatorToolGroups} from './calculator.js?v=7866b6c0840dd673';
-import {unrestrictedCalculator} from './calculator-policy.js?v=7866b6c0840dd673';
-import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=7866b6c0840dd673';
-import {questionWhiteboard} from './whiteboard-answer.js?v=7866b6c0840dd673';
+import {setVoiceContext} from './voice-context.js?v=df60db1f57e24c44';
+import {getLanguage} from './i18n.js?v=df60db1f57e24c44';
+import {calculatorToolGroups} from './calculator.js?v=df60db1f57e24c44';
+import {unrestrictedCalculator} from './calculator-policy.js?v=df60db1f57e24c44';
+import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=df60db1f57e24c44';
+import {questionWhiteboard} from './whiteboard-answer.js?v=df60db1f57e24c44';
 
 const toolbars = new WeakMap();
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -178,7 +178,7 @@ function toolButton({id, label, icon: path, open}, message, english, expanded = 
   return button;
 }
 
-export function installToolbars(host, voice, clipper, topicTools, marking) {
+export function installToolbars(host, voice, clipper, topicTools, marking, notes) {
   const label = () => getLanguage() === 'en' ? 'Input tools' : '输入工具';
   const pageToolbar = createToolbar(label(), 'horizontal');
   const calculatorStatus = document.createElement('div');
@@ -205,10 +205,11 @@ export function installToolbars(host, voice, clipper, topicTools, marking) {
     }
     const hasGlobalTools = !voice.hidden || Boolean(clipper && !clipper.item.hidden) || Boolean(marking && !marking.hidden);
     const hasTopicTools = Boolean(topicTools && !topicTools.hidden);
+    const hasNotes = Boolean(notes && !notes.hidden);
     const learningPage = suspendCalculatorRestrictions ?
       [...document.querySelectorAll(learningPageSelector)].find(page =>
         !page.closest('[hidden], [inert]') && page.getClientRects().length) : undefined;
-    const questionToolbar = hasGlobalTools || hasTopicTools || learningPage ?
+    const questionToolbar = hasGlobalTools || hasTopicTools || hasNotes || learningPage ?
       [...document.querySelectorAll('.questionToolRail .questionTools')].find(toolbar =>
         toolbar.getClientRects().length && !toolbar.closest('[inert]')) : null;
     const calculatorPageNow = !questionToolbar && !modal ? learningPage : undefined;
@@ -231,7 +232,14 @@ export function installToolbars(host, voice, clipper, topicTools, marking) {
       topicShelf.prepend(topicTools);
       setTabStop(previous);
     }
-    const hidePageTools = !(calculatorPage || hasGlobalTools && toolbar === pageToolbar ||
+    const notesToolbar = questionToolbar || pageToolbar;
+    const notesShelf = notesToolbar.querySelector('.questionToolGroups') || notesToolbar;
+    if (notes && notes.parentElement !== notesShelf) {
+      const previous = notes.closest('.questionTools');
+      notesShelf.prepend(notes);
+      setTabStop(previous);
+    }
+    const hidePageTools = !(calculatorPage || hasNotes && notesToolbar === pageToolbar || hasGlobalTools && toolbar === pageToolbar ||
       hasTopicTools && lessonToolbar === pageToolbar && !modal);
     if (host.hidden !== hidePageTools) host.hidden = hidePageTools;
     if (globalTools.parentElement !== toolbar) {
@@ -246,6 +254,7 @@ export function installToolbars(host, voice, clipper, topicTools, marking) {
     setTabStop(pageToolbar);
     setTabStop(toolbar);
     if (lessonToolbar !== toolbar) setTabStop(lessonToolbar);
+    if (notesToolbar !== toolbar) setTabStop(notesToolbar);
   };
   sync();
   // Route changes can replace a question rail or open a native modal.
