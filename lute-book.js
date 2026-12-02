@@ -1,4 +1,4 @@
-import {clipText as tx} from './clipper.js?v=8ecfdbb1741d4760';
+import {clipText as tx} from './clipper.js?v=4391b3000a19db18';
 
 const readingPath = '#/free-study/reading';
 const bookLink = (id, page) => readingPath + '?' + new URLSearchParams({lute_book: id, page});
