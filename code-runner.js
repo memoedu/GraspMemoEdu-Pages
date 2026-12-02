@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=dfe41594616aa807';
+import {t} from './i18n.js?v=b2f0c8ec9e02f1a3';
 
-const workerURL = new URL('./vendor/code-blocks/runner.js?v=dfe41594616aa807', import.meta.url);
+const workerURL = new URL('./vendor/code-blocks/runner.js?v=b2f0c8ec9e02f1a3', import.meta.url);
 const maxOutput = 48_000;
 const panels = new WeakMap();
 let stopCurrent;
@@ -61,10 +61,10 @@ function preview(language, source) {
   return frame;
 }
 
-export function openRunner(block, runtime, source, javaExecutor) {
+export function openRunner(block, runtime, withSource, javaExecutor, initialSource) {
   const existing = panels.get(block);
   if (existing) {
-    existing.run();
+    existing.execute(initialSource);
     return;
   }
   const visual = runtime === 'html' || runtime === 'css';
@@ -89,6 +89,10 @@ export function openRunner(block, runtime, source, javaExecutor) {
   let stop;
 
   function run() {
+    if (!stop) withSource(execute);
+  }
+
+  function execute(source) {
     if (stop) return;
     if (source.length > 48_000) {
       status.textContent = t('code.sourceLimit');
@@ -192,6 +196,6 @@ export function openRunner(block, runtime, source, javaExecutor) {
   panel.append(controls, status);
   if (!visual) panel.append(outputs);
   block.append(panel);
-  panels.set(block, {run});
-  run();
+  panels.set(block, {execute});
+  execute(initialSource);
 }

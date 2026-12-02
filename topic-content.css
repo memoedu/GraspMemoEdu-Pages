@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=dfe41594616aa807');
+@import url('./vendor/book-font/font.css?v=b2f0c8ec9e02f1a3');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -119,6 +119,19 @@
   padding: .4rem .85rem 0; min-width: 0;
 }
 .sourceCodeActions { margin-inline-start: auto; display: flex; flex-wrap: wrap; gap: .2rem .35rem; }
+.sourceCodeEditingActions {
+  flex-basis: 100%; order: -1; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .2rem .35rem;
+}
+.sourceCodeVersions { max-width: 100%; color: inherit; background: var(--answer-background); font: inherit; font-size: .8rem; }
+.sourceCodeBlock .sourceCodeEditor {
+  width: calc(100% - 1.7rem); margin: .5rem .85rem; resize: vertical; font-family: var(--source-code-font);
+}
+.sourceCodeBlock > .sourceCodeOriginalHidden { display: none; }
+.personalCodeLibrary { display: grid; gap: 1rem; }
+.personalCodeLanguage { margin-block: .75rem; }
+.personalCodeEntry { margin-block: .5rem; }
+.personalCodeEntry summary { cursor: pointer; }
+.personalCodeEntry pre { max-height: 24rem; overflow: auto; white-space: pre; }
 .sourceCodeAction {
   font: inherit; font-size: .75rem; line-height: 1.35; white-space: nowrap;
   padding: .26rem .45rem; min-height: 28px; border-radius: 4px;

@@ -1,24 +1,24 @@
-import {t, translateMessage} from './i18n.js?v=dfe41594616aa807';
-import {setQuestionTools} from './question-tools.js?v=dfe41594616aa807';
-import {voiceAnswerPending} from './voice-input.js?v=dfe41594616aa807';
-import {answerEditor, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=dfe41594616aa807';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=dfe41594616aa807';
-import {createLearningCache} from './learning-cache.js?v=dfe41594616aa807';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=dfe41594616aa807';
-import {prepareMathContent} from './math-presentation.js?v=dfe41594616aa807';
+import {t, translateMessage} from './i18n.js?v=b2f0c8ec9e02f1a3';
+import {setQuestionTools} from './question-tools.js?v=b2f0c8ec9e02f1a3';
+import {voiceAnswerPending} from './voice-input.js?v=b2f0c8ec9e02f1a3';
+import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=b2f0c8ec9e02f1a3';
+import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=b2f0c8ec9e02f1a3';
+import {createLearningCache} from './learning-cache.js?v=b2f0c8ec9e02f1a3';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=b2f0c8ec9e02f1a3';
+import {prepareMathContent} from './math-presentation.js?v=b2f0c8ec9e02f1a3';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=dfe41594616aa807';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=dfe41594616aa807';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=dfe41594616aa807';
-import {chunkPeek} from './memory-chunk.js?v=dfe41594616aa807';
-import {pointAssessment} from './point-assessment.js?v=dfe41594616aa807';
-import {trainingAudio} from './training-audio.js?v=dfe41594616aa807';
-import {learningHint} from './beginner-hints.js?v=dfe41594616aa807';
-import {trainingNotebook} from './training-notebook.js?v=dfe41594616aa807';
-import {createClipMaterialRenderer} from './clipper-library.js?v=dfe41594616aa807';
+import {createContentTimer} from './content-timer.js?v=b2f0c8ec9e02f1a3';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=b2f0c8ec9e02f1a3';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=b2f0c8ec9e02f1a3';
+import {chunkPeek} from './memory-chunk.js?v=b2f0c8ec9e02f1a3';
+import {pointAssessment} from './point-assessment.js?v=b2f0c8ec9e02f1a3';
+import {trainingAudio} from './training-audio.js?v=b2f0c8ec9e02f1a3';
+import {learningHint} from './beginner-hints.js?v=b2f0c8ec9e02f1a3';
+import {trainingNotebook} from './training-notebook.js?v=b2f0c8ec9e02f1a3';
+import {createClipMaterialRenderer} from './clipper-library.js?v=b2f0c8ec9e02f1a3';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -104,7 +104,8 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       }
       return element;
     }
-    const element = html(value), context = item.content_context;
+    const context = item.content_context;
+    const element = context?.topic_id && !context.bank_id ? readerContent(value) : html(value);
     if (!context) return element;
     return (item.source_kind === 'atomic' ? reportableContent : helpableContent)(element, context,
       `${item.multi_step && kind === 'question' ? 'context' : kind}:${context.question_id}`, item.content_version);

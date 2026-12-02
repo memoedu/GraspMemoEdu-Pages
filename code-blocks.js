@@ -1,6 +1,7 @@
-import {t} from './i18n.js?v=dfe41594616aa807';
-import {mountMermaid} from './vendor/mermaid/index.js?v=dfe41594616aa807';
-import {codeLanguage, shellExample} from './shell-examples.js?v=dfe41594616aa807';
+import {t} from './i18n.js?v=b2f0c8ec9e02f1a3';
+import {mountMermaid} from './vendor/mermaid/index.js?v=b2f0c8ec9e02f1a3';
+import {codeLanguage, shellExample} from './shell-examples.js?v=b2f0c8ec9e02f1a3';
+import {codeDate, codeEditor} from './code-workspace.js?v=b2f0c8ec9e02f1a3';
 
 const browserLanguages = new Map([
   ['javascript', 'javascript'], ['js', 'javascript'], ['mjs', 'javascript'],
@@ -25,12 +26,19 @@ function action(parent, label, handler) {
   return button;
 }
 
-function copyAction(parent, source, node, status) {
+function copyAction(parent, current, status) {
   action(parent, 'code.copy', async () => {
+    const {source, node} = current();
     try {
       await navigator.clipboard.writeText(source);
       status.textContent = t('code.copied');
     } catch {
+      if (node instanceof HTMLTextAreaElement) {
+        node.focus();
+        node.select();
+        status.textContent = t('code.copyManually');
+        return;
+      }
       const selected = document.createRange();
       selected.selectNodeContents(node);
       const selection = window.getSelection();
@@ -77,11 +85,13 @@ let syntaxWorker;
 let syntaxSequence = 0;
 const syntaxRequests = new Map();
 let javaExecutor;
+let personalCode;
+const codeBlocks = new WeakMap();
 
 function syntaxMarkup(source, language, example) {
   if (syntaxWorker === null) return Promise.resolve(null);
   if (!syntaxWorker) {
-    syntaxWorker = new Worker(new URL('./vendor/code-blocks/syntax.js?v=dfe41594616aa807', import.meta.url),
+    syntaxWorker = new Worker(new URL('./vendor/code-blocks/syntax.js?v=b2f0c8ec9e02f1a3', import.meta.url),
       {type: 'module'});
     syntaxWorker.addEventListener('message', ({data}) => syntaxRequests.get(data.id)?.(data.markup));
     syntaxWorker.addEventListener('error', () => {
@@ -110,7 +120,7 @@ async function highlightCode(code, language, source, example) {
     markup = await syntaxMarkup(source, language, example);
   } catch { /* The fallback also works on browsers without the richer syntax engine. */ }
   if (markup == null && example?.kind !== 'transcript') {
-    highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=dfe41594616aa807');
+    highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=b2f0c8ec9e02f1a3');
     markup = (await highlightRuntime).highlight(source, language);
   }
   if (markup != null && code.textContent === source) code.innerHTML = markup;
@@ -118,6 +128,145 @@ async function highlightCode(code, language, source, example) {
 
 export function configureJavaExamples(execute) {
   javaExecutor = execute;
+}
+
+export function configurePersonalCode(options) {
+  personalCode = options;
+}
+
+export function bindTopicCode(root, topicId, page, part) {
+  const occurrences = new Map();
+  for (const block of root.querySelectorAll('.sourceCodeBlock')) {
+    const code = codeBlocks.get(block);
+    if (!code || code.bound) continue;
+    const anchor = block.closest('[id^="node-"]');
+    const nodeId = anchor && root.contains(anchor) ? anchor.id : '';
+    // Imported nodes carry a durable author ID. For legacy HTML, fingerprint
+    // the original code so insertions elsewhere in the page don't shift it.
+    const identity = JSON.stringify([nodeId, code.language, nodeId ? '' : code.source]);
+    const occurrence = (occurrences.get(identity) || 0) + 1;
+    occurrences.set(identity, occurrence);
+    code.bound = true;
+    code.enable(() => crypto.subtle.digest('SHA-256',
+      new TextEncoder().encode(JSON.stringify([page, part, identity, occurrence]))).then(hash =>
+      [...new Uint8Array(hash)].map(byte => byte.toString(16).padStart(2, '0')).join('')), topicId);
+  }
+}
+
+function personalControls({block, header, pre, source, language, status, start, getCurrent}, blockKey, topicId) {
+  const owner = personalCode?.identity();
+  const isCurrent = () => block.isConnected && owner === personalCode?.identity();
+  const controls = element('div', 'sourceCodeEditingActions');
+  controls.dataset.contentActions = '';
+  const versions = element('select', 'sourceCodeVersions');
+  versions.setAttribute('aria-label', t('code.versions'));
+  const original = new Option(t('code.original'), '');
+  versions.append(original);
+  versions.hidden = true;
+  let editor, selected, before, busy;
+  const items = new Map();
+  const privateView = element('pre', 'sourceCodePrivate');
+  privateView.dataset.contentActions = '';
+  privateView.hidden = true;
+  privateView.tabIndex = 0;
+  pre.after(privateView);
+  function update() {
+    pre.classList.toggle('sourceCodeOriginalHidden', Boolean(editor || selected));
+    privateView.hidden = Boolean(editor || !selected);
+    privateView.textContent = selected?.source || '';
+    edit.hidden = Boolean(editor);
+    save.hidden = done.hidden = !editor;
+    save.disabled = Boolean(busy) || Boolean(editor && editor.value.length > 48000);
+    done.disabled = Boolean(busy);
+    versions.disabled = Boolean(editor || busy);
+    history.disabled = Boolean(busy);
+    more.disabled = Boolean(busy);
+    block.querySelector('.sourceCodeTerminal')?.toggleAttribute('hidden', Boolean(editor || selected));
+  }
+  function feedback(error, fallback) {
+    status.textContent = error?.code === 'invalid_code_source' ? error.message : t(fallback);
+  }
+  const edit = action(controls, 'code.edit', () => {
+    editor = codeEditor(getCurrent().source, {rows: 8, maxLength: 48000});
+    editor.classList.add('sourceCodeEditor');
+    editor.dataset.contentActions = '';
+    privateView.after(editor);
+    editor.addEventListener('input', update);
+    update();
+    editor.focus();
+  });
+  const save = action(controls, 'code.saveVersion', async () => {
+    if (!isCurrent()) return;
+    if (!personalCode?.account()) return personalCode?.login();
+    const source = editor.value;
+    busy = true; update();
+    try {
+      const key = await blockKey();
+      if (!isCurrent()) return;
+      const saved = await personalCode.request('personal-code', {method: 'POST', body: {
+        topic_id: topicId, block: key, language, source,
+      }});
+      if (!isCurrent()) return;
+      addVersion(saved);
+      versions.hidden = false;
+      selected = saved;
+      versions.value = String(saved.id);
+      status.textContent = t('code.versionSaved');
+      // Preserve any text typed while the save was in flight.
+      if (editor.value === saved.source) closeEditor();
+    } catch (error) {
+      if (isCurrent()) feedback(error, 'code.saveUnavailable');
+    } finally { busy = false; update(); }
+  });
+  function closeEditor() {
+    editor.remove();
+    editor = null;
+    update();
+    edit.focus();
+  }
+  const done = action(controls, 'code.cancelEdit', closeEditor);
+  const history = action(controls, 'code.versions', () => void loadVersions());
+  const more = action(controls, 'code.moreVersions', () => void loadVersions(before));
+  more.hidden = true;
+  controls.append(versions);
+  versions.addEventListener('change', () => {
+    selected = items.get(versions.value);
+    status.textContent = '';
+    update();
+  });
+  function addVersion(item) {
+    const id = String(item.id);
+    if (items.has(id)) return;
+    items.set(id, item);
+    const option = new Option(t('code.savedVersion', {id, date: codeDate(item)}), id);
+    const next = [...versions.options].find(entry => entry.value && Number(entry.value) < item.id);
+    versions.add(option, next || null);
+  }
+  async function loadVersions(cursor) {
+    if (!isCurrent()) return;
+    if (!personalCode?.account()) return personalCode?.login();
+    busy = true; update();
+    status.textContent = t('code.loadingVersions');
+    try {
+      const query = new URLSearchParams({topic_id: topicId, block: await blockKey()});
+      if (!isCurrent()) return;
+      if (cursor) query.set('before', cursor);
+      const data = await personalCode.request('personal-code?' + query, {fresh: true});
+      if (!isCurrent()) return;
+      data.items.forEach(addVersion);
+      before = data.before;
+      more.hidden = !before;
+      versions.hidden = !items.size;
+      status.textContent = items.size ? '' : t('code.noSavedCode');
+      if (!editor && !versions.hidden) versions.focus();
+    } catch (error) {
+      if (isCurrent()) feedback(error, 'code.versionsUnavailable');
+    } finally { busy = false; update(); }
+  }
+  header.prepend(controls);
+  start(() => editor ? {source: editor.value, node: editor}
+    : selected ? {source: selected.source, node: privateView} : {source, node: pre});
+  update();
 }
 
 export function mountCodeBlocks(root, {staticReading = false} = {}) {
@@ -138,13 +287,15 @@ export function mountCodeBlocks(root, {staticReading = false} = {}) {
     }
     const block = element('div', 'sourceCodeBlock');
     const header = element('div', 'sourceCodeHeader');
+    header.dataset.contentActions = '';
     const actions = element('div', 'sourceCodeActions');
     if (displayed) header.append(element('div', 'sourceCodeLanguage', displayed));
     header.append(actions);
     const status = element('div', 'sourceCodeStatus');
     status.setAttribute('role', 'status');
     status.dataset.contentActions = '';
-    if (!staticReading) copyAction(actions, source, code || pre, status);
+    let current = () => ({source, node: code || pre});
+    if (!staticReading) copyAction(actions, () => current(), status);
     const detected = shellExample(language, source, {withPositions: true});
     const importedKind = pre.dataset.shellExample;
     const example = importedKind && detected && importedKind !== detected.kind
@@ -153,24 +304,37 @@ export function mountCodeBlocks(root, {staticReading = false} = {}) {
     const runtime = shell ? (shell === 'bash' ? shell : null) : browserLanguages.get(language);
     const runSource = example ? example.source : source;
     if (example?.kind === 'ambiguous') status.textContent = t('code.commandAmbiguous');
-    if (!staticReading && runtime && runSource?.trim()) {
-      const run = action(actions, 'code.run', () => runExample(block, example, async () => {
+    function withRunSource(execute) {
+      const active = current().source;
+      const activeExample = active === source ? example : shellExample(language, active);
+      const input = activeExample ? activeExample.source : active;
+      if (!input?.trim()) {
+        status.textContent = t(activeExample?.kind === 'ambiguous' ? 'code.commandAmbiguous' : 'code.emptySource');
+        return;
+      }
+      return runExample(block, activeExample, () => execute(input));
+    }
+    function addRun() {
+      if (!runtime || !runSource?.trim()) return;
+      const run = action(actions, 'code.run', () => withRunSource(async initialSource => {
+        status.textContent = '';
         try {
-          const runner = await import('./code-runner.js?v=dfe41594616aa807');
-          runner.openRunner(block, runtime, runSource, javaExecutor);
+          const runner = await import('./code-runner.js?v=b2f0c8ec9e02f1a3');
+          runner.openRunner(block, runtime, withRunSource, javaExecutor, initialSource);
         } catch { status.textContent = t('code.runnerUnavailable'); }
       }));
       run.classList.add('sourceCodeRun');
     }
+    if (!staticReading) addRun();
     if (!staticReading && shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
       action(actions, 'code.terminal', () => runExample(block, example, async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=dfe41594616aa807');
+          const terminal = await import('./code-terminal.js?v=b2f0c8ec9e02f1a3');
           await terminal.sendToTerminal(block, shell, runSource, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
-      }));
+      })).classList.add('sourceCodeTerminal');
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=dfe41594616aa807');
+        const terminal = await import('./code-terminal.js?v=b2f0c8ec9e02f1a3');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));
@@ -180,6 +344,16 @@ export function mountCodeBlocks(root, {staticReading = false} = {}) {
     block.append(pre, status);
     pre.tabIndex = 0;
     pre.setAttribute('aria-label', t('code.source', {language: displayed || ''}).trim());
+    if ((code || displayed) && example?.kind !== 'output' && !/^(?:output\d*|no-highlight)$/.test(language || '')) {
+      codeBlocks.set(block, {source, language: language || 'text', enable(blockKey, topicId) {
+        if (staticReading) {
+          copyAction(actions, () => current(), status);
+          addRun();
+        }
+        personalControls({block, header, pre, source, language: language || 'text', status, getCurrent: () => current(),
+          start: getter => { current = getter; }}, blockKey, topicId);
+      }});
+    }
     if (!staticReading && code && language && source.length <= 150_000) {
       void highlightCode(code, language, source, example).catch(() => {});
     }
@@ -197,7 +371,7 @@ export function mountCodeBlocks(root, {staticReading = false} = {}) {
       const status = element('span', 'sourceCodeStatus');
       status.setAttribute('role', 'status');
       status.dataset.contentActions = '';
-      copyAction(controls, source.textContent, source, status);
+      copyAction(controls, () => ({source: source.textContent, node: source}), status);
       controls.append(status);
       source.parentElement.before(controls);
     }

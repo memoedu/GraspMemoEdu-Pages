@@ -1,28 +1,28 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=dfe41594616aa807';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=dfe41594616aa807';
-import {answerReady, answerEmpty} from './question-input.js?v=dfe41594616aa807';
-import {createLearningCache} from './learning-cache.js?v=dfe41594616aa807';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=dfe41594616aa807';
-import {helpableContent} from './content-report.js?v=dfe41594616aa807';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=dfe41594616aa807';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=dfe41594616aa807';
-import {prerequisiteStudy} from './memory-chunk.js?v=dfe41594616aa807';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=dfe41594616aa807';
-import {hyperskillInput,hyperskillQuestion,localHyperskill} from './hyperskill.js?v=dfe41594616aa807';
-import {learningHint} from './beginner-hints.js?v=dfe41594616aa807';
-import {trainingNotebook} from './training-notebook.js?v=dfe41594616aa807';
+import {t, translateMessage, getLanguage} from './i18n.js?v=b2f0c8ec9e02f1a3';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=b2f0c8ec9e02f1a3';
+import {answerReady, answerEmpty} from './question-input.js?v=b2f0c8ec9e02f1a3';
+import {createLearningCache} from './learning-cache.js?v=b2f0c8ec9e02f1a3';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=b2f0c8ec9e02f1a3';
+import {helpableContent} from './content-report.js?v=b2f0c8ec9e02f1a3';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=b2f0c8ec9e02f1a3';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=b2f0c8ec9e02f1a3';
+import {prerequisiteStudy} from './memory-chunk.js?v=b2f0c8ec9e02f1a3';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=b2f0c8ec9e02f1a3';
+import {hyperskillInput,hyperskillQuestion,localHyperskill} from './hyperskill.js?v=b2f0c8ec9e02f1a3';
+import {learningHint} from './beginner-hints.js?v=b2f0c8ec9e02f1a3';
+import {trainingNotebook} from './training-notebook.js?v=b2f0c8ec9e02f1a3';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=dfe41594616aa807';
-import {setQuestionTools} from './question-tools.js?v=dfe41594616aa807';
-import {voiceAnswerPending} from './voice-input.js?v=dfe41594616aa807';
-import {questionWhiteboard} from './whiteboard-answer.js?v=dfe41594616aa807';
-import {checkpointWhiteboard} from './whiteboard.js?v=dfe41594616aa807';
-import {rubberDuck} from './rubber-duck.js?v=dfe41594616aa807';
+import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=b2f0c8ec9e02f1a3';
+import {setQuestionTools} from './question-tools.js?v=b2f0c8ec9e02f1a3';
+import {voiceAnswerPending} from './voice-input.js?v=b2f0c8ec9e02f1a3';
+import {questionWhiteboard} from './whiteboard-answer.js?v=b2f0c8ec9e02f1a3';
+import {checkpointWhiteboard} from './whiteboard.js?v=b2f0c8ec9e02f1a3';
+import {rubberDuck} from './rubber-duck.js?v=b2f0c8ec9e02f1a3';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -854,7 +854,8 @@ export function createTrainingView(bridge) {
     const id = state.attempt_id, spec = state.hyperskill.interaction;
     const disabled = !state.can_submit || getAccess()?.role === 'guest';
     const codeKey = 'code:' + id, stdinKey = 'stdin:' + id;
-    const editor = hyperskillInput(spec, {value: read('draft', codeKey) || '', disabled});
+    const draft = read('draft', codeKey);
+    const editor = hyperskillInput(spec, {value: draft || '', disabled});
     const box = node('div', 'hyperskillTraining');
     const stdin = node('textarea', 'answerInput'); stdin.rows = 2; stdin.maxLength = 4096;
     stdin.value = read('draft', stdinKey) ?? (state.hyperskill.web_code.language === 'java25' ? spec.samples?.[0]?.[0] ?? '' : '');
@@ -863,17 +864,46 @@ export function createTrainingView(bridge) {
     output.setAttribute('aria-live', 'polite');
     const run = button(t('training.codeRun'), 'secondaryButton', () => perform('run'));
     const submit = button(t('training.codeSubmit'), 'primaryButton', () => perform('submit'));
-    actions.append(run, submit); box.append(editor.element, label, actions, output); main.append(box);
+    const saveVersion = button(t('code.saveVersion'), 'secondaryButton', () => void saveDraft());
+    const saveStatus = node('p', 'inputHint');
+    saveStatus.setAttribute('role', 'status');
+    actions.append(saveVersion, run, submit); box.append(editor.element, label, actions, saveStatus, output); main.append(box);
     if (getAccess()?.role === 'guest') box.append(node('p', 'inputHint', t('training.codeAccount')));
     const controls = [...editor.element.querySelectorAll('select, textarea'), stdin];
     let busy = false;
     function refresh() {
       for (const control of controls) control.disabled = disabled || busy;
       run.disabled = submit.disabled = disabled || busy || !editor.input.questionControl.complete();
+      saveVersion.disabled = disabled || busy;
     }
     editor.input.addEventListener('input', () => { save('draft', codeKey, editor.input.value); refresh(); });
     stdin.addEventListener('input', () => save('draft', stdinKey, stdin.value));
     refresh();
+    if (!disabled && draft == null) {
+      const initial = editor.input.value;
+      const {bank_id, group_id, question_id} = state;
+      void request('training/code-versions?' + query({bank_id, group_id, question_id}), {fresh: true})
+        .then(({items}) => {
+          if (!box.isConnected || !alive(e, s) || busy || read('draft', codeKey) != null || editor.input.value !== initial
+              || !items.length) return;
+          const latest = items[0];
+          editor.input.value = JSON.stringify({language: latest.language, code: latest.source});
+          editor.input.dispatchEvent(new Event('input'));
+        }).catch(() => {});
+    }
+    async function saveDraft() {
+      if (busy || disabled) return;
+      const {code, language} = JSON.parse(editor.input.value);
+      busy = true; refresh();
+      try {
+        await ensureAttempt(id);
+        if (!alive(e, s) || cacheAccess?.learner_id !== getAccess()?.learner_id) return;
+        await request('training/code-versions', {method: 'POST', body: {attempt_id: id, language, source: code}});
+        if (alive(e, s)) saveStatus.textContent = t('code.versionSaved');
+      } catch (failure) {
+        if (alive(e, s)) saveStatus.textContent = translateMessage(failure.message);
+      } finally { busy = false; refresh(); }
+    }
     async function perform(action) {
       if (busy || disabled) return;
       const source = JSON.parse(editor.input.value).code;
