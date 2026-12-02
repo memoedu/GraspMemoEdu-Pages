@@ -1,9 +1,10 @@
-import {t} from './i18n.js?v=101f6621dfe206c5';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=101f6621dfe206c5';
-import {kanaInputOptions} from './kana-input.js?v=101f6621dfe206c5';
-import {setOptionContent} from './math-presentation.js?v=101f6621dfe206c5';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=101f6621dfe206c5';
-import {enhanceSourceContent} from './topic-content.js?v=101f6621dfe206c5';
+import {t} from './i18n.js?v=abfa5114137eea59';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=abfa5114137eea59';
+import {kanaInputOptions} from './kana-input.js?v=abfa5114137eea59';
+import {setOptionContent} from './math-presentation.js?v=abfa5114137eea59';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=abfa5114137eea59';
+import {enhanceSourceContent} from './topic-content.js?v=abfa5114137eea59';
+import {orderingInput} from './ordering-input.js?v=abfa5114137eea59';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -25,6 +26,7 @@ export function choiceTypeField(spec) {
 // This component receives presentation metadata only, never answer keys.
 export function questionInput(spec, {id, value = '', stem, disabled = false, formId, feedback, assessment} = {}) {
   if (spec.type === 'composite') return compositeInput(spec, {id, value, stem, disabled, formId, feedback, assessment});
+  if (spec.type === 'sorting' || spec.type === 'parsons') return orderingInput(spec, {id, value, disabled, formId});
   const results = new Map((assessment?.items || []).map(item => [item.id, item.correct]));
   const root = node('div', 'questionInteraction');
   root.dataset.questionType = spec.type;
