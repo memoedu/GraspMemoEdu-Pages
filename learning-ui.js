@@ -1,17 +1,17 @@
-import {t, learningTitle} from './i18n.js?v=ff66d94df563ccf9';
-import {attachFormulaEditing} from './formula-input.js?v=ff66d94df563ccf9';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=ff66d94df563ccf9';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=ff66d94df563ccf9';
-import {enhanceTopicContent} from './topic-content.js?v=ff66d94df563ccf9';
-import {prepareMathContent} from './math-presentation.js?v=ff66d94df563ccf9';
-import {sourceAttributions} from './memory-chunk.js?v=ff66d94df563ccf9';
-import {mountPassageBlanks} from './composite-input.js?v=ff66d94df563ccf9';
-import {placeContentActions} from './content-report.js?v=ff66d94df563ccf9';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=ff66d94df563ccf9';
-import {setQuestionTools} from './question-tools.js?v=ff66d94df563ccf9';
-import {enableVoiceAnswer} from './voice-input.js?v=ff66d94df563ccf9';
-import {mountAnswerConversion} from './answer-conversion.js?v=ff66d94df563ccf9';
-import {fromWhiteboard} from './whiteboard-answer.js?v=ff66d94df563ccf9';
+import {t, learningTitle} from './i18n.js?v=076d482472f4c0ed';
+import {attachFormulaEditing} from './formula-input.js?v=076d482472f4c0ed';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=076d482472f4c0ed';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=076d482472f4c0ed';
+import {enhanceTopicContent} from './topic-content.js?v=076d482472f4c0ed';
+import {prepareMathContent} from './math-presentation.js?v=076d482472f4c0ed';
+import {sourceAttributions} from './memory-chunk.js?v=076d482472f4c0ed';
+import {mountPassageBlanks} from './composite-input.js?v=076d482472f4c0ed';
+import {placeContentActions} from './content-report.js?v=076d482472f4c0ed';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=076d482472f4c0ed';
+import {setQuestionTools} from './question-tools.js?v=076d482472f4c0ed';
+import {enableVoiceAnswer} from './voice-input.js?v=076d482472f4c0ed';
+import {mountAnswerConversion} from './answer-conversion.js?v=076d482472f4c0ed';
+import {fromWhiteboard} from './whiteboard-answer.js?v=076d482472f4c0ed';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -268,14 +268,33 @@ export function readerHistoryGroup({title, status = '', className = '', items = 
 }
 
 export function readerProgress(refs, {label, status, percent, segments, reading = false, hidden = false}) {
-  refs.progressCaption.hidden = refs.lessonProgress.hidden = hidden;
-  refs.progressCaption.replaceChildren(node('span', '', label), node('span', '', status));
-  refs.lessonProgress.setAttribute('aria-valuenow', String(percent));
-  refs.lessonProgress.setAttribute('aria-valuetext', label);
+  const {progressCaption, lessonProgress} = refs;
+  const hasLinks = !reading && segments?.some(segment => segment.href);
+  progressCaption.hidden = lessonProgress.hidden = hidden;
+  progressCaption.replaceChildren(node('span', '', label), node('span', '', status));
+  lessonProgress.classList.toggle('lessonProgressLinks', Boolean(hasLinks));
+  lessonProgress.setAttribute('role', hasLinks ? 'navigation' : 'progressbar');
+  if (hasLinks) {
+    lessonProgress.setAttribute('aria-describedby', progressCaption.id);
+    for (const attr of ['aria-valuemin', 'aria-valuemax', 'aria-valuenow', 'aria-valuetext']) lessonProgress.removeAttribute(attr);
+  } else {
+    lessonProgress.removeAttribute('aria-describedby');
+    lessonProgress.setAttribute('aria-valuemin', '0');
+    lessonProgress.setAttribute('aria-valuemax', '100');
+    lessonProgress.setAttribute('aria-valuenow', String(percent));
+    lessonProgress.setAttribute('aria-valuetext', label);
+  }
   if (reading) {
-    const fill = node('span', 'introProgressFill'); fill.style.width = `${percent}%`; refs.lessonProgress.replaceChildren(fill);
-  } else refs.lessonProgress.replaceChildren(...(segments || []).map(segment => {
-    const item = node('span', `progressSegment ${segment.status}`); item.title = segment.title || ''; return item;
+    const fill = node('span', 'introProgressFill'); fill.style.width = `${percent}%`; lessonProgress.replaceChildren(fill);
+  } else lessonProgress.replaceChildren(...(segments || []).map(segment => {
+    const item = node(segment.href ? 'a' : 'span', `progressSegment ${segment.status}`);
+    item.title = segment.title || '';
+    if (segment.href) {
+      item.href = segment.href;
+      item.setAttribute('aria-label', segment.title);
+      if (segment.current) item.setAttribute('aria-current', 'step');
+    }
+    return item;
   }));
 }
 
