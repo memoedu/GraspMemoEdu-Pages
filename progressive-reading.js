@@ -1,11 +1,11 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=fda1b3677d1850fe';
-import {enhanceTopicContent} from './topic-content.js?v=fda1b3677d1850fe';
-import {readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=fda1b3677d1850fe';
-import {setOptionContent} from './math-presentation.js?v=fda1b3677d1850fe';
-import {referenceAnswer} from './self-assessment.js?v=fda1b3677d1850fe';
-import {sourceAttributions} from './memory-chunk.js?v=fda1b3677d1850fe';
-import {markablePage} from './content-report.js?v=fda1b3677d1850fe';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=fda1b3677d1850fe';
+import {getLanguage, t, translateMessage} from './i18n.js?v=e40f55e985dc2942';
+import {enhanceTopicContent} from './topic-content.js?v=e40f55e985dc2942';
+import {readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=e40f55e985dc2942';
+import {setOptionContent} from './math-presentation.js?v=e40f55e985dc2942';
+import {referenceAnswer} from './self-assessment.js?v=e40f55e985dc2942';
+import {sourceAttributions} from './memory-chunk.js?v=e40f55e985dc2942';
+import {markablePage} from './content-report.js?v=e40f55e985dc2942';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=e40f55e985dc2942';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -183,6 +183,115 @@ function renderPage(item, topic, title, openPage) {
   return article;
 }
 
+const libraryEndpoint = 'reading-library';
+const freeReading = '#/free-study/reading';
+const libraryUrl = params => freeReading + '?' + new URLSearchParams(params);
+
+export function readingLibraryEntry() {
+  return link(tx('阅读库', 'Reading library'), libraryUrl({library: 'all'}), 'secondaryButton');
+}
+
+export function mountReadingLibrary({root, params, request, mathStyle, setReadingAppearance, live}) {
+  const shelf = params.get('library'), id = params.get('article'), queued = params.has('queue');
+  const standalone = Boolean(shelf || id || queued);
+  const view = node('section', 'contextLibrary progressiveReading');
+  const title = tx('渐进阅读队列', 'Progressive reading queue');
+  const status = node('p', 'inputHint');
+  status.setAttribute('role', 'status');
+  const active = () => live() && view.isConnected;
+
+  function change(text, values, refresh) {
+    const button = node('button', 'secondaryButton', text);
+    button.type = 'button';
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      status.textContent = '';
+      try {
+        await request(libraryEndpoint, {method: 'POST', body: values});
+        if (active()) await refresh();
+      } catch (error) {
+        if (active()) status.textContent = translateMessage(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    return button;
+  }
+
+  function selector(item, refresh) {
+    return change(item.selected ? tx('取消单篇加入', 'Remove individual selection') : tx('加入队列', 'Add to queue'),
+      {action: 'select', article: item.id, included: !item.selected}, refresh);
+  }
+
+  async function load() {
+    const query = new URLSearchParams(id ? {article: id} : (queued || !standalone) ? {queue: 'true'} : shelf && shelf !== 'all' ? {library: shelf} : {});
+    const data = await request(libraryEndpoint + (query.size ? '?' + query : ''), {fresh: true});
+    if (!active()) return;
+    if (id) {
+      const heading = node('h1', 'portalPageTitle', data.title);
+      const parent = link(data.library_title, libraryUrl({library: data.library}), 'textButton');
+      const source = link(tx('来源', 'Source'), data.url);
+      source.target = '_blank';
+      source.rel = 'noopener noreferrer';
+      const content = node('article', 'progressiveContent');
+      const body = node('div', 'courseContent');
+      body.innerHTML = data.html;
+      enhanceTopicContent(body, undefined, {staticReading: true});
+      markablePage(body, id, 'article').dataset.markingRoute = data.mark_route;
+      content.append(body);
+      content.dataset.readingPending = '';
+      view.dataset.learningPage = '';
+      view.replaceChildren(parent, heading, selector(data, load), source, status, content);
+      if (data.subscribed) status.textContent = tx('已随阅读库订阅加入队列。', 'Included through your library subscription.');
+      mathStyle(data.math_css);
+      setReadingAppearance({root: content, marks: data.annotations.items, sourceRoute: data.mark_route});
+      return;
+    }
+    const list = node('div', 'courseTree progressiveEntries');
+    const selected = data.libraries.find(library => library.id === shelf);
+    const heading = node(shelf || queued ? 'h1' : 'h2', 'trainingSectionTitle',
+      queued || !shelf ? title : selected?.title || tx('阅读库', 'Reading library'));
+    if (shelf || queued) view.replaceChildren(link(tx('返回阅读', 'Back to reading'), freeReading), heading);
+    else view.replaceChildren(heading);
+    view.append(shelf ? link(title, libraryUrl({queue: '1'}), 'secondaryButton') : readingLibraryEntry(), status);
+    if (shelf && !selected) {
+      if (shelf !== 'all') status.textContent = tx('未找到该阅读库。', 'Reading library not found.');
+      for (const library of data.libraries) {
+        const card = node('section', 'courseChoice');
+        card.append(link(library.title, libraryUrl({library: library.id})),
+          node('p', 'inputHint', tx(library.article_count + ' 篇', library.article_count + ' articles')),
+          change(library.subscribed ? tx('取消订阅', 'Unsubscribe') : tx('订阅阅读库', 'Subscribe to library'),
+            {action: 'subscribe', library: library.id, included: !library.subscribed}, load));
+        list.append(card);
+      }
+    } else {
+      if (selected) view.append(change(selected.subscribed ? tx('取消订阅', 'Unsubscribe') : tx('订阅阅读库', 'Subscribe to library'),
+        {action: 'subscribe', library: selected.id, included: !selected.subscribed}, load));
+      const items = data.items;
+      for (const item of items) {
+        const row = node('div', 'courseChoice');
+        row.append(link(item.title, libraryUrl({article: item.id}), 'progressiveQueueItem'));
+        if (selected) row.append(selector(item, load));
+        list.append(row);
+      }
+    }
+    if (!list.childElementCount && !status.textContent) {
+      list.append(node('p', 'inputHint', shelf ? tx('暂无可阅读的材料。', 'No reading materials yet.') :
+        tx('从阅读库选一篇文章，或订阅整个阅读库。', 'Select an article or subscribe to a reading library.')));
+    }
+    view.append(list);
+  }
+
+  if (shelf || queued || id) root.replaceChildren(view);
+  else root.append(view);
+  const showFailure = error => {
+    if (!active()) return;
+    status.textContent = translateMessage(error.message);
+    view.replaceChildren(...(standalone ? [link(tx('返回阅读', 'Back to reading'), freeReading)] : []), status);
+  };
+  return load().catch(showFailure);
+}
+
 export function createProgressiveReading({getAccess, subject, request, href, mathStyle, setReadingAppearance}) {
   let state = null;
   const enabled = () => Boolean(subject()) && progressiveReadingEnabled(getAccess());
@@ -286,6 +395,7 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
       const current = currentState();
       Object.assign(current, {topics: data.topics, pages: data.pages, resolved: true});
       view.append(node('h1', 'portalPageTitle', tx('渐进学习队列', 'Progressive reading queue')));
+      view.append(link(tx('阅读库队列', 'Reading library queue'), libraryUrl({queue: '1'}), 'secondaryButton'));
       renderQueue(view, data, selected, destination, current.expanded);
       root.replaceChildren(view);
       return;
