@@ -1,4 +1,4 @@
-import {clipText as tx} from './clipper.js?v=f81731a2fdda1301';
+import {clipText as tx} from './clipper.js?v=4391b3000a19db18';
 
 const shared = new URL('./vendor/knowledge-clipper/', import.meta.url);
 let renderer;
