@@ -281,6 +281,8 @@ export const portalMessages = {
   'admin.enterCard': ['进入卡片', 'Open flashcard'],
   'atomic.reviewCompleted': ['本张卡片已完成。', 'This flashcard is complete.'],
   'atomic.title': ['原子化提取训练', 'Atomic retrieval training'],
+  'atomic.roundProgress': ['第 {round} 轮、第 {occurrence} 次', 'Round {round}, appearance {occurrence}'],
+  'atomic.pointRoundProgress': ['记忆点 {number} · {progress}', 'Point {number} · {progress}'],
   'atomic.reviewTitle': ['复习', 'Review'],
   'atomic.answer': ['你的答案', 'Your answer'],
   'atomic.submit': ['提交答案', 'Submit answer'],
@@ -719,8 +721,8 @@ export const portalMessages = {
     "Is my progress saved?"
   ],
   "portal.progress.is.saved.automatically.guests.should.continue.in.the.sam.100": [
-    "进度会自动保存。游客请使用同一浏览器继续学习；更换设备或清除浏览器数据后，可能无法找回原游客身份。使用邀请码登录的账号可在其他设备登录后继续。",
-    "Progress is saved automatically. Guests should continue in the same browser; changing devices or clearing browser data may make their original guest identity unavailable. Invite-code accounts can sign in on another device and continue."
+    "进度会自动保存。游客请使用同一浏览器继续学习；更换设备或清除浏览器数据后，可能无法找回原游客身份。使用账号密码或邀请码登录，可在其他设备继续学习。",
+    "Progress is saved automatically. Guests should continue in the same browser. Changing devices or clearing browser data may make their original guest identity unavailable. Sign in with your username and password or invitation code to continue on another device."
   ],
   "portal.how.do.i.use.demo.browsing.101": [
     "“体验专用浏览版”怎么用？",

@@ -1,29 +1,29 @@
-import { t, getLanguage, translateMessage, applyStaticTranslations, learningTitle } from "./i18n.js?v=076d482472f4c0ed";
-import {answerReady} from './question-input.js?v=076d482472f4c0ed';
-import {reportableContent, visibleContentTopics} from './content-report.js?v=076d482472f4c0ed';
-import {startPresence} from './presence.js?v=076d482472f4c0ed';
-import {createLearningCache} from './learning-cache.js?v=076d482472f4c0ed';
-import {createReadCache, createContentCache, createValidationCache, readLifetime, contentPath, contentKey} from './response-cache.js?v=076d482472f4c0ed';
+import { t, getLanguage, translateMessage, applyStaticTranslations, learningTitle } from "./i18n.js?v=28a682c013152e4c";
+import {answerReady} from './question-input.js?v=28a682c013152e4c';
+import {reportableContent, visibleContentTopics} from './content-report.js?v=28a682c013152e4c';
+import {startPresence} from './presence.js?v=28a682c013152e4c';
+import {createLearningCache} from './learning-cache.js?v=28a682c013152e4c';
+import {createReadCache, createContentCache, createValidationCache, readLifetime, contentPath, contentKey} from './response-cache.js?v=28a682c013152e4c';
 
-import {answerEditor, readerContent, readerStepTitle as sharedReaderStepTitle, readerHistorySteps, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, readerDrawerState, topicProgress, topicHistory} from './learning-ui.js?v=076d482472f4c0ed';
-import {canCheckAnswer, isCourseSelfRating, selfAssessment, showAnswerButton} from './self-assessment.js?v=076d482472f4c0ed';
-import {mountTopicBacklinks, focusContentNode} from './topic-content.js?v=076d482472f4c0ed';
-import {configureJavaExamples} from './code-blocks.js?v=076d482472f4c0ed';
-import {renderSourceReader} from './learning-ui.js?v=076d482472f4c0ed';
-import {lessonTaskLabel, readingSectionHeading} from './learning-ui.js?v=076d482472f4c0ed';
-import {createTrainingView} from './training.js?v=076d482472f4c0ed';
-import {clearLearningHint, learningHint, practiceHint} from './beginner-hints.js?v=076d482472f4c0ed';
-import {installToolbars, setQuestionTools, toolbarAction, toolbarExtension} from './question-tools.js?v=076d482472f4c0ed';
-import {installClipper} from './clipper.js?v=076d482472f4c0ed';
-import {configureWhiteboardTutor} from './whiteboard-tutor.js?v=076d482472f4c0ed';
-import {installTopicNavigation} from './topic-sync-navigation.js?v=076d482472f4c0ed';
-import {installSelectableMath} from './math-presentation.js?v=076d482472f4c0ed';
-import {installAutocomplete} from './autocomplete.js?v=076d482472f4c0ed';
-import {expressionCompletions} from './calculator-policy.js?v=076d482472f4c0ed';
-import {installVoiceInput, refreshVoiceInput, voiceAnswerPending} from './voice-input.js?v=076d482472f4c0ed';
-import {installAnswerConversion, setAnswerCommandInputEnabled} from './answer-conversion.js?v=076d482472f4c0ed';
-import {questionWhiteboard} from './whiteboard-answer.js?v=076d482472f4c0ed';
-import {progressiveReadingEnabled} from './progressive-reading.js?v=076d482472f4c0ed';
+import {answerEditor, readerContent, readerStepTitle as sharedReaderStepTitle, readerHistorySteps, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, readerDrawerState, topicProgress, topicHistory} from './learning-ui.js?v=28a682c013152e4c';
+import {canCheckAnswer, isCourseSelfRating, selfAssessment, showAnswerButton} from './self-assessment.js?v=28a682c013152e4c';
+import {mountTopicBacklinks, focusContentNode} from './topic-content.js?v=28a682c013152e4c';
+import {configureJavaExamples} from './code-blocks.js?v=28a682c013152e4c';
+import {renderSourceReader} from './learning-ui.js?v=28a682c013152e4c';
+import {lessonTaskLabel, readingSectionHeading} from './learning-ui.js?v=28a682c013152e4c';
+import {createTrainingView} from './training.js?v=28a682c013152e4c';
+import {clearLearningHint, learningHint, practiceHint} from './beginner-hints.js?v=28a682c013152e4c';
+import {installToolbars, setQuestionTools, toolbarAction, toolbarExtension} from './question-tools.js?v=28a682c013152e4c';
+import {installClipper} from './clipper.js?v=28a682c013152e4c';
+import {configureWhiteboardTutor} from './whiteboard-tutor.js?v=28a682c013152e4c';
+import {installTopicNavigation} from './topic-sync-navigation.js?v=28a682c013152e4c';
+import {installSelectableMath} from './math-presentation.js?v=28a682c013152e4c';
+import {installAutocomplete} from './autocomplete.js?v=28a682c013152e4c';
+import {expressionCompletions} from './calculator-policy.js?v=28a682c013152e4c';
+import {installVoiceInput, refreshVoiceInput, voiceAnswerPending} from './voice-input.js?v=28a682c013152e4c';
+import {installAnswerConversion, setAnswerCommandInputEnabled} from './answer-conversion.js?v=28a682c013152e4c';
+import {questionWhiteboard} from './whiteboard-answer.js?v=28a682c013152e4c';
+import {progressiveReadingEnabled} from './progressive-reading.js?v=28a682c013152e4c';
 
 let topicTraining = null, topicTrainingKey = null;
 function stopTopicTraining() { topicTraining?.stop(); topicTraining = null; topicTrainingKey = null; }
@@ -104,6 +104,8 @@ const cacheScope = () => JSON.stringify([apiBase, access?.learner_id, access?.ro
   access?.access_revision || [access?.features, access?.topics]]);
 let identityPromise = null;
 let identityBusy = false;
+let identityLoginMode = "password";
+let passwordOnboarding = false;
 let identityRecoveryAllowed = true;
 let identityRecoveryPromise = null;
 let identityGeneration = 0;
@@ -550,6 +552,7 @@ function renderIdentityNotice() {
 }
 
 function invalidateIdentityView() {
+  $("passwordSetupDialog").close();
   clearLearningHint();
   syncAnswerClock(true);
   identityGeneration += 1;
@@ -641,7 +644,7 @@ async function switchIdentity(result) {
   retireLegacyConnection();
   channel?.postMessage({ type: "identity-changed", scope: scope() });
   $("identityDialog").close();
-  $("invitationCode").value = "";
+  if (result.offer_password_setup === true) openPasswordSetup(true);
   if (portal) await portal.identityChanged();
   else if (topicId) await start();
 }
@@ -673,11 +676,11 @@ async function recoverIdentity(error) {
 function refreshMarking() {
   if (marking) { marking.refresh(); return; }
   if (!markingToggle || markingLoad || !markingIdentity()) return;
-  markingLoad = import('./content-marking.js?v=076d482472f4c0ed').then(({installContentMarking}) => {
+  markingLoad = import('./content-marking.js?v=28a682c013152e4c').then(({installContentMarking}) => {
     marking = installContentMarking({request, toggle: markingToggle, extension: markingExtension,
       identity: markingIdentity, scope: () => `${apiBase}:${identityGeneration}`, appearance: () => readingAppearance,
       async openCards(layout, item, live) {
-        const {mountMarkedMemoryPoints} = await import('./clipper-host.js?v=076d482472f4c0ed');
+        const {mountMarkedMemoryPoints} = await import('./clipper-host.js?v=28a682c013152e4c');
         if (live()) return mountMarkedMemoryPoints(layout, {item, request, identity: clipperIdentity, live, language: getLanguage});
       },
     });
@@ -693,17 +696,26 @@ function renderIdentity() {
   const guest = access?.role === "guest";
   const name = identityProblem ? t("未登录") : !access || guest ? t("游客") : access.display_name || t("学习账号");
   $("identityName").textContent = name;
-  const action = identityProblem ? t("重新登录") : !access || guest ? t("邀请码登录") : t("切换账号");
+  const action = identityProblem ? t("重新登录") : !access || guest ? t("account.login") : t("切换账号");
   $("identityAction").textContent = action;
   $("identityButton").setAttribute("aria-label", t("reader.identityAria", { action, name }));
   $("identityButton").disabled = identityBusy;
   $("logoutButton").disabled = identityBusy;
+  $("passwordSetupButton").hidden = access?.role !== "account" || access.has_password !== false;
+  $("passwordSetupButton").disabled = identityBusy;
   $("identityDialogStatus").textContent = identityProblem ? identityProblemMessage() : guest || !access ? t("当前使用游客身份。") : t("reader.currentAccount", { name, purpose: access.purpose === "test" ? t("（测试账号）") : "" });
   $("guestIdentityButton").hidden = guest || (!access && !identityProblem);
   $("guestIdentityButton").textContent = identityProblem ? t("使用原游客身份") : t("退出并切回游客");
   $("identitySubmitButton").disabled = identityBusy;
   $("guestIdentityButton").disabled = identityBusy;
-  $("invitationCode").disabled = identityBusy;
+  $("passwordLoginMethod").disabled = identityBusy;
+  $("invitationLoginMethod").disabled = identityBusy;
+  $("passwordLoginFields").disabled = identityBusy || identityLoginMode !== "password";
+  $("invitationLoginFields").disabled = identityBusy || identityLoginMode !== "invitation";
+  $("passwordSetupFields").disabled = identityBusy;
+  $("dismissPasswordSetupButton").textContent = t(passwordOnboarding ? "account.skipSetup" : "action.cancel");
+  $("dismissPasswordSetupButton").disabled = identityBusy;
+  $("savePasswordSetupButton").disabled = identityBusy;
   $("closeIdentityButton").disabled = identityBusy;
   $("cancelIdentityButton").disabled = identityBusy;
   $("guestDemoOption").hidden = !canUseDemo();
@@ -732,7 +744,7 @@ function renderAccessUnavailable() {
   const target = $("loadingState");
   const empty = !access?.topics?.length;
   target.replaceChildren(el("h2", "", empty ? t("暂时没有可学习的课程") : t("当前课程尚未开放")), el("p", "", access?.role === "account" ? t("请联系管理员，为你的账号开放课程。") : t("当前没有可进入的课程，请稍后再试。")));
-  target.append(button(t("邀请码登录"), "primaryButton", openIdentity));
+  target.append(button(t("account.login"), "primaryButton", openIdentity));
   $("historyPanel").replaceChildren(el("p", "historyHint", t("暂无学习记录。")));
   renderIdentity();
 }
@@ -1710,29 +1722,107 @@ function focusStep() {
 }
 
 function openIdentity() {
-  renderIdentity();
-  $("invitationCode").value = "";
+  if ($("identityDialog").open) return;
+  $("identityForm").reset();
+  setIdentityLoginMode("password");
+  $("identityDialog").showModal();
+  $("loginName").focus();
+}
+
+function setIdentityLoginMode(mode) {
+  identityLoginMode = mode;
   $("identityError").hidden = true;
-  if (!$("identityDialog").open) $("identityDialog").showModal();
+  $("invitationCode").value = "";
+  $("loginPassword").value = "";
+  const password = mode === "password";
+  $("passwordLoginMethod").setAttribute("aria-pressed", String(password));
+  $("invitationLoginMethod").setAttribute("aria-pressed", String(!password));
+  $("passwordLoginFields").hidden = !password;
+  $("invitationLoginFields").hidden = password;
+  renderIdentity();
 }
 
 async function loginIdentity(event) {
   event.preventDefault();
   if (identityBusy) return;
-  const invitation = $("invitationCode").value.trim();
-  if (!invitation) { $("invitationCode").focus(); return; }
+  const invitation = identityLoginMode === "invitation";
+  const body = invitation ? { invitation_code: $("invitationCode").value.trim() }
+    : { login_name: $("loginName").value.trim(), password: $("loginPassword").value };
+  if (invitation ? !body.invitation_code : !body.login_name) {
+    $(invitation ? "invitationCode" : "loginName").focus();
+    return;
+  }
   identityBusy = true;
   $("identityError").hidden = true;
   renderIdentity();
   renderBusy();
   try {
-    const result = await request("access/login", { method: "POST", body: { invitation_code: invitation }, skipIdentity: true, identityOperation: true });
+    // Let the initial guest or saved identity settle before replacing it.
+    await ensureIdentity().catch(() => {});
+    const result = await request(invitation ? "access/login" : "access/password-login",
+      { method: "POST", body, skipIdentity: true, identityOperation: true });
     identityRecoveryAllowed = true;
     await switchIdentity(result);
   } catch (error) {
     if (error.code !== "connection_changed") {
       $("identityError").textContent = error.message;
       $("identityError").hidden = false;
+    }
+  } finally {
+    identityBusy = false;
+    renderIdentity();
+    renderBusy();
+    if ($("passwordSetupDialog").open) $("setupLoginName").focus();
+  }
+}
+
+function openPasswordSetup(onboarding = false) {
+  if (access?.role !== "account" || access.has_password !== false) return;
+  passwordOnboarding = onboarding;
+  $("passwordSetupForm").reset();
+  $("passwordSetupError").hidden = true;
+  renderIdentity();
+  $("passwordSetupDialog").showModal();
+}
+
+async function submitPasswordSetup(event) {
+  event.preventDefault();
+  if (identityBusy) return;
+  const password = $("setupPassword").value;
+  if (password !== $("confirmSetupPassword").value) {
+    $("passwordSetupError").textContent = t("account.passwordMismatch");
+    $("passwordSetupError").hidden = false;
+    $("confirmSetupPassword").focus();
+    return;
+  }
+  await finishPasswordSetup({ login_name: $("setupLoginName").value.trim(), password });
+}
+
+async function finishPasswordSetup(credentials = null) {
+  if (identityBusy) return;
+  if (!credentials && !passwordOnboarding) { $("passwordSetupDialog").close(); return; }
+  identityBusy = true;
+  $("passwordSetupError").hidden = true;
+  renderIdentity();
+  renderBusy();
+  try {
+    const updated = await request(credentials ? "access/password" : "access/password/skip",
+      { method: "POST", body: credentials || {}, skipIdentity: true, identityOperation: true });
+    // Apply just the credential flag to the current access projection. Learning
+    // permissions and the current browser session can update independently.
+    setLearnerAccess({ ...access, has_password: updated.has_password });
+    $("passwordSetupDialog").close();
+    if (credentials) announce(t("account.passwordSaved"));
+  } catch (error) {
+    if (error.code === "password_already_set") {
+      setLearnerAccess({ ...access, has_password: true });
+      $("passwordSetupDialog").close();
+      announce(error.message);
+    } else if (identityFailure(error)) {
+      blockAccountIdentity(error);
+    } else if (error.code !== "connection_changed") {
+      $("passwordSetupError").textContent = error.message;
+      $("passwordSetupError").hidden = false;
     }
   } finally {
     identityBusy = false;
@@ -1798,11 +1888,21 @@ $("guestDemoCheckbox").addEventListener("change", () => {
   if ($("guestDemoCheckbox").checked) void prefillDemoAnswer(selectedStep());
 });
 $("identityForm").addEventListener("submit", loginIdentity);
+$("passwordLoginMethod").addEventListener("click", () => setIdentityLoginMode("password"));
+$("invitationLoginMethod").addEventListener("click", () => setIdentityLoginMode("invitation"));
 $("guestIdentityButton").addEventListener("click", returnToGuest);
 $("closeIdentityButton").addEventListener("click", () => $("identityDialog").close());
 $("cancelIdentityButton").addEventListener("click", () => $("identityDialog").close());
-$("identityDialog").addEventListener("close", () => { $("invitationCode").value = ""; });
+$("identityDialog").addEventListener("close", () => $("identityForm").reset());
 $("identityDialog").addEventListener("cancel", (event) => { if (identityBusy) event.preventDefault(); });
+$("passwordSetupButton").addEventListener("click", () => openPasswordSetup());
+$("passwordSetupForm").addEventListener("submit", submitPasswordSetup);
+$("dismissPasswordSetupButton").addEventListener("click", () => finishPasswordSetup());
+$("passwordSetupDialog").addEventListener("cancel", (event) => {
+  event.preventDefault();
+  void finishPasswordSetup();
+});
+$("passwordSetupDialog").addEventListener("close", () => $("passwordSetupForm").reset());
 $("historyButton").addEventListener("click", () => {
   setHistoryOpen(!historyOpen, { focus: true });
 });
@@ -1895,7 +1995,7 @@ installToolbars($('pageTools'), installVoiceInput({canUse: () => !identityProble
   getIdentity: () => `${identityGeneration}:${connectionGeneration}`, getAccountScope: () => identityGeneration, request}),
   clipper.extension, topicNavigation.tools, markingExtension.item);
 installAnswerConversion(request);
-const { initPortal } = await import("./portal.js?v=076d482472f4c0ed");
+const { initPortal } = await import("./portal.js?v=28a682c013152e4c");
 startPresence({getAccess: () => identityProblem ? null : access, request, getTopics: visibleContentTopics});
 portal = initPortal({
   fetchGuideAsset: async (url, subjectId) => {
