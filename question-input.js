@@ -1,10 +1,10 @@
-import {t} from './i18n.js?v=5a814b772daf48cc';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=5a814b772daf48cc';
-import {kanaInputOptions} from './kana-input.js?v=5a814b772daf48cc';
-import {setOptionContent} from './math-presentation.js?v=5a814b772daf48cc';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=5a814b772daf48cc';
-import {enhanceSourceContent} from './topic-content.js?v=5a814b772daf48cc';
-import {orderingInput} from './ordering-input.js?v=5a814b772daf48cc';
+import {t} from './i18n.js?v=b6b9e20c9f5df330';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=b6b9e20c9f5df330';
+import {kanaInputOptions} from './kana-input.js?v=b6b9e20c9f5df330';
+import {setOptionContent} from './math-presentation.js?v=b6b9e20c9f5df330';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=b6b9e20c9f5df330';
+import {enhanceSourceContent} from './topic-content.js?v=b6b9e20c9f5df330';
+import {orderingInput} from './ordering-input.js?v=b6b9e20c9f5df330';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -16,6 +16,7 @@ export const answerReady = input => Boolean(input && !input.disabled && input.va
   && (!input.questionControl || input.questionControl.complete()));
 export const answerEmpty = input => Boolean(input && (input.questionControl
   ? input.questionControl.empty() : !input.value.trim()));
+export const choiceLetter = index => String.fromCharCode(65 + index);
 
 // Shared by all learning views, including submitted-answer history.
 export function choiceTypeField(spec) {
@@ -205,7 +206,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
           : option.id;
         emit(); syncPassage();
       });
-      label.append(radio, node('span', 'choiceLetter', String.fromCharCode(65 + index)), body);
+      label.append(radio, node('span', 'choiceLetter', choiceLetter(index)), body);
       if (disabled && Array.isArray(feedback?.correct_ids)) {
         const expected = feedback.correct_ids.includes(option.id);
         const chosen = radio.checked;
