@@ -1,4 +1,4 @@
-import {appendCatalogOutline} from './catalog-outline.js?v=58eec4216f6aa2e3';
+import {appendCatalogOutline} from './catalog-outline.js?v=1d37e9a40c0a77eb';
 
 const node = (tag, className) => {
   const element = document.createElement(tag); element.className = className; return element;
@@ -67,6 +67,7 @@ export function courseDisplayEntries(data, outline = []) {
   const tasks = [...data.tasks].sort((a, b) => Number(b.type === 'Review') - Number(a.type === 'Review'));
   const drafts = (data.topics || []).filter(topic => topic.status === 'read_only').map(topic => ({
     id: `draft:${topic.id}`, topic_id: topic.id, title: topic.title, presentation: 'draft',
+    progress: topic.progress,
     prerequisites: topic.prerequisites, prerequisite_details: topic.prerequisite_details,
   }));
   if (!drafts.length) return {entries: tasks, drafts, hierarchy: data.pending_hierarchy, sourceOrder: []};

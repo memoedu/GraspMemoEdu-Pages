@@ -1,22 +1,22 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=58eec4216f6aa2e3';
-import {attachFormulaEditing} from './formula-input.js?v=58eec4216f6aa2e3';
-import {setQuestionTools} from './question-tools.js?v=58eec4216f6aa2e3';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=58eec4216f6aa2e3';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=58eec4216f6aa2e3';
-import {mountAnswerConversion} from './answer-conversion.js?v=58eec4216f6aa2e3';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=58eec4216f6aa2e3';
-import {reportableContent} from './content-report.js?v=58eec4216f6aa2e3';
-import {createLearningCache} from './learning-cache.js?v=58eec4216f6aa2e3';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=58eec4216f6aa2e3';
-import {enhanceSourceContent} from './topic-content.js?v=58eec4216f6aa2e3';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=58eec4216f6aa2e3';
-import {topicProgress, topicHistory, atomicRoundProgress, readerStepTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=58eec4216f6aa2e3';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=58eec4216f6aa2e3';
-import {trainingAudio} from './training-audio.js?v=58eec4216f6aa2e3';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=58eec4216f6aa2e3';
-import {learningHint} from './beginner-hints.js?v=58eec4216f6aa2e3';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=58eec4216f6aa2e3';
-import {checkpointWhiteboard} from './whiteboard.js?v=58eec4216f6aa2e3';
+import {t, translateMessage, getLanguage} from './i18n.js?v=1d37e9a40c0a77eb';
+import {attachFormulaEditing} from './formula-input.js?v=1d37e9a40c0a77eb';
+import {setQuestionTools} from './question-tools.js?v=1d37e9a40c0a77eb';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=1d37e9a40c0a77eb';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=1d37e9a40c0a77eb';
+import {mountAnswerConversion} from './answer-conversion.js?v=1d37e9a40c0a77eb';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=1d37e9a40c0a77eb';
+import {reportableContent} from './content-report.js?v=1d37e9a40c0a77eb';
+import {createLearningCache} from './learning-cache.js?v=1d37e9a40c0a77eb';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=1d37e9a40c0a77eb';
+import {enhanceSourceContent} from './topic-content.js?v=1d37e9a40c0a77eb';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=1d37e9a40c0a77eb';
+import {topicProgress, topicHistory, atomicRoundProgress, readerStepTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=1d37e9a40c0a77eb';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=1d37e9a40c0a77eb';
+import {trainingAudio} from './training-audio.js?v=1d37e9a40c0a77eb';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=1d37e9a40c0a77eb';
+import {learningHint} from './beginner-hints.js?v=1d37e9a40c0a77eb';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=1d37e9a40c0a77eb';
+import {checkpointWhiteboard} from './whiteboard.js?v=1d37e9a40c0a77eb';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -164,9 +164,11 @@ export function createAtomicView(bridge) {
   function introductionContent(intro, report = true) {
     const attributions = sourceAttributions(intro.source_attributions);
     const extra = node('div'), heading = readingSectionHeading(intro.section);
-    readingFields(extra, intro);
     const page = state.unified_topic && (intro.introduction_id || intro.id)
       ? 'introduction:' + (intro.introduction_id || intro.id) : 'introduction';
+    readingFields(extra, intro, {decorate: (body, part, id) => reportableContent(body,
+      {topic_id: topic, reading_page: page, reading_part: part === 'footnotes' ? 'footnote:' + id : part},
+      page, state.course_version)});
     return [...(heading ? [heading] : []), marked(intro.html, report ? 'introduction' : page, null, page),
       ...extra.children, ...(attributions ? [attributions] : [])];
   }

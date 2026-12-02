@@ -1,4 +1,10 @@
 export const portalMessages = {
+  'portal.freeTopicLearning': ['无视前置条件，自由学习', 'Study without prerequisites'],
+  'portal.freeTopicLearningHint': ['开启后可直接学习已发布且有权访问的 Topic，无需先完成前置学习或复习。', 'Open published topics you have access to without completing prerequisite lessons or reviews.'],
+  'portal.previewCompleted': ['已标记完成', 'Marked complete'],
+  'portal.markPreviewComplete': ['标记完成', 'Mark complete'],
+  'portal.undoPreviewCompletion': ['取消完成标记', 'Undo completion mark'],
+  'portal.awaitingActiveReview': ['请先完成当前复习轮次', 'Finish the current review first'],
   'portal.whiteboardCas': ['白板圈选计算允许 CAS 代数化简', 'Allow CAS simplification for whiteboard selections'],
   'freeStudy.title': ['课程之外自由学习', 'Independent study'],
   'freeStudy.selectContent': ['打开顶部「目录」，从学科中添加内容。', 'Open Catalog to add content from a subject.'],

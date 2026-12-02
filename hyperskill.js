@@ -1,7 +1,8 @@
-import {questionInput,answerReady,choiceTypeField} from './question-input.js?v=58eec4216f6aa2e3';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=58eec4216f6aa2e3';
-import {enhanceSourceContent} from './topic-content.js?v=58eec4216f6aa2e3';
-import {mountAnswerConversion} from './answer-conversion.js?v=58eec4216f6aa2e3';
+import {questionInput,answerReady,choiceTypeField} from './question-input.js?v=1d37e9a40c0a77eb';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=1d37e9a40c0a77eb';
+import {enhanceSourceContent} from './topic-content.js?v=1d37e9a40c0a77eb';
+import {mountAnswerConversion} from './answer-conversion.js?v=1d37e9a40c0a77eb';
+import {codeEditor} from './code-workspace.js?v=1d37e9a40c0a77eb';
 
 export async function localHyperskill(action,body,{timeout=120000}={}) {
   let response;
@@ -85,14 +86,13 @@ export function hyperskillInput(spec,{value='',disabled=false}={}) {
     const label=node('label','','编程语言'),select=node('select','inlineBlank');select.disabled=disabled;
     for(const language of languages){const o=node('option','',language);o.value=language;select.append(o);}
     select.value=current.language;label.append(select);
-    const editor=node('textarea','answerInput hyperskillCodeEditor');editor.rows=16;editor.spellcheck=false;
+    const editor=codeEditor(current.code,{disabled});
     const limits=node('p','inputHint');
     const showLimits=()=>{
       const limit=spec.limits?.[current.language];
       limits.textContent=limit?`时间限制：${limit.time} 秒 · 内存限制：${limit.memory} MiB`:'';
       limits.hidden=!limit;
     };
-    editor.autocomplete='off';editor.setAttribute('aria-label','程序代码');editor.disabled=disabled;editor.value=current.code;
     editor.addEventListener('input',()=>{current.code=editor.value;emit();});
     select.addEventListener('change',()=>{
       // Language changes keep the learner's code; they never replace an edited draft.
