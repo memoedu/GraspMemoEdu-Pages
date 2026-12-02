@@ -1,5 +1,5 @@
-import {excluded, resolveMarks} from './content-mark-anchors.js?v=3c79c7ef1af430d5';
-import {formulaSelector} from './clipper-selection.js?v=3c79c7ef1af430d5';
+import {excluded, resolveMarks} from './content-mark-anchors.js?v=f50fd71a4d9dd6bf';
+import {formulaSelector} from './clipper-selection.js?v=f50fd71a4d9dd6bf';
 
 function groupRanges(entries) {
   const ranges = new Map(), media = new Set();
@@ -33,6 +33,7 @@ function concealText(node, cuts, clip) {
 const flowBlocks = 'address,article,aside,blockquote,caption,div,dl,dt,dd,figure,figcaption,h1,h2,h3,h4,h5,h6,' +
   'header,footer,li,main,ol,p,pre,section,table,thead,tbody,tfoot,tr,td,th,ul,[data-paragraph]';
 const substantive = /[^\s\u200b\ufeff]/u;
+const visualContent = 'img,svg,hr,canvas,' + formulaSelector;
 
 // Keep the original DOM text and media in the anchor projection. Only their layout changes.
 function compactLayout(root) {
@@ -74,7 +75,7 @@ function compactLayout(root) {
       if (node.matches('br')) {
         if (!hidden) row.break = {node};
         next();
-      } else if (node.matches('img,svg,hr,canvas,' + formulaSelector)) {
+      } else if (node.matches(visualContent)) {
         if (hidden) row.erased = true;
         else row.live = ownText = true;
       } else if (node.matches(flowBlocks)) {
@@ -146,8 +147,12 @@ export function prepareReadingAppearance({root, marks, highlight, excerpts = hig
   const clipped = groupRanges(selected);
   for (const article of root.querySelectorAll('.progressivePage')) {
     const visible = [...blocks].some(block => article.contains(block));
-    article.hidden = !visible;
-    if (!visible) continue;
+    if (!visible) {
+      for (const content of article.children) {
+        if (!content.matches('.progressivePageHeader')) content.dataset.progressiveHidden = '';
+      }
+      continue;
+    }
     for (const part of article.querySelectorAll('[data-marking-key]')) {
       if (!blocks.has(part)) { part.dataset.progressiveHidden = ''; continue; }
       const walker = document.createTreeWalker(part, NodeFilter.SHOW_TEXT, text =>
@@ -155,17 +160,19 @@ export function prepareReadingAppearance({root, marks, highlight, excerpts = hig
       const texts = [];
       while (walker.nextNode()) texts.push(walker.currentNode);
       for (const text of texts) concealText(text, deleted.ranges.get(text) || [], clipped.ranges.get(text) || []);
-      for (const media of part.querySelectorAll('img,[data-math-source]')) {
-        if (!clipped.media.has(media) || deleted.media.has(media)) media.dataset.progressiveHidden = '';
+      for (const media of part.querySelectorAll(visualContent)) {
+        const retained = [...clipped.media].some(selected => selected.contains(media) || media.contains(selected));
+        if (!retained || deleted.media.has(media)) media.dataset.progressiveHidden = '';
       }
     }
     compactLayout(article);
   }
+  const quoteTarget = root.querySelector('.progressivePage') || root;
   for (const excerpt of excerpts) {
     const match = selected.find(entry => entry.item === excerpt);
-    if (!match?.complete) appendQuotedFragments(root, excerpt, previous, match?.parts.map(part => part.index) || []);
+    if (!match?.complete) appendQuotedFragments(quoteTarget, excerpt, previous, match?.parts.map(part => part.index) || []);
   }
-  for (const quote of root.querySelectorAll(':scope > .progressiveQuote')) {
+  for (const quote of quoteTarget.querySelectorAll(':scope > .progressiveQuote')) {
     if (quote.querySelector('[data-progressive-hidden]')) compactLayout(quote);
   }
 }
