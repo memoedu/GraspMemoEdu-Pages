@@ -1,14 +1,17 @@
-import './annotation-comment.js?v=7ada27e53b6d8e17';
-import {clipText as tx} from './clipper.js?v=7ada27e53b6d8e17';
-import {captureClipboard, imageSelectionRange} from './clipper-selection.js?v=7ada27e53b6d8e17';
-import {createReadingToolWindow} from './clipper-workspace.js?v=7ada27e53b6d8e17';
-import {currentModal} from './question-tools.js?v=7ada27e53b6d8e17';
-import {selectionActions} from './selection-actions.js?v=7ada27e53b6d8e17';
-import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=7ada27e53b6d8e17';
-import {prepareReadingAppearance} from './progressive-marking.js?v=7ada27e53b6d8e17';
+import {clipText as tx} from './clipper.js?v=3c79c7ef1af430d5';
+import {captureClipboard, imageSelectionRange} from './clipper-selection.js?v=3c79c7ef1af430d5';
+import {createReadingToolWindow} from './clipper-workspace.js?v=3c79c7ef1af430d5';
+import {currentModal} from './question-tools.js?v=3c79c7ef1af430d5';
+import {selectionActions} from './selection-actions.js?v=3c79c7ef1af430d5';
+import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=3c79c7ef1af430d5';
+import {prepareReadingAppearance} from './progressive-marking.js?v=3c79c7ef1af430d5';
+import {getLanguage} from './i18n.js?v=3c79c7ef1af430d5';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=3c79c7ef1af430d5';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
+const HEADING = 'h1,h2,h3,h4,h5,h6,summary';
+const CONTENT = '#portalContent,#lessonContent';
 const labels = kind => ({highlight: tx('高亮', 'Highlight'), card: tx('制卡', 'Make cards'),
   delete: tx('删除', 'Delete')})[kind];
 const routeOf = () => {
@@ -33,6 +36,23 @@ function button(text, callback, className = '') {
   return node;
 }
 
+function commentHeading({block, quote}) {
+  const start = quote.startContainer, root = block.closest(CONTENT);
+  const usable = node => node && !node.closest('[hidden],[inert]') && node.getClientRects().length;
+  for (let node = start.nodeType === Node.ELEMENT_NODE ? start : start.parentElement; node && node !== root;
+    node = node.parentElement) {
+    if (node.matches(HEADING) && usable(node)) return node.querySelector('h1,h2,h3,h4,h5,h6') || node;
+    for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+      if (sibling.matches(HEADING) && usable(sibling)) return sibling.querySelector('h1,h2,h3,h4,h5,h6') || sibling;
+      const heading = sibling.matches('.stepHeader,.materialBlockHeading') && sibling.querySelector(HEADING);
+      if (usable(heading)) return heading;
+    }
+  }
+  const title = [...(root?.querySelectorAll('h1,#lessonTitle,.portalPageTitle,.stepTitle') || [])].find(node => usable(node) &&
+    node.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING);
+  return title || block;
+}
+
 function markedClipboard(ranges, knownContent = true) {
   const common = ranges[0]?.commonAncestorContainer;
   const element = common?.nodeType === Node.ELEMENT_NODE ? common : common?.parentElement;
@@ -52,7 +72,7 @@ async function writeClipboard(material) {
   })]);
 }
 
-export function installContentMarking({request, identity, scope, openCards, toggle, extension, appearance}) {
+export function installContentMarking({request, identity, scope, origin, openCards, toggle, extension, appearance}) {
   const supported = Boolean(globalThis.CSS?.highlights && globalThis.Highlight && globalThis.crypto?.subtle);
   const {element: actions, place} = selectionActions('marking', 0, 'contentMarkActions');
   const menu = element('div', 'contentMarkActions contentMarkMenu');
@@ -65,6 +85,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
   let items = new Map(), painted = [], mediaStyles = new Map(), frame = 0, notifyTimer, dialog;
   let gesture, preset, pointer, pointerTarget, pickingWithKeys = false, skipPreset = false;
   const mergeIds = new Set();
+  const commentButtons = new Map();
   let merging = false;
   function setPreset(kind) {
     preset = kind;
@@ -101,11 +122,55 @@ export function installContentMarking({request, identity, scope, openCards, togg
     if (message) notifyTimer = setTimeout(() => { notice.textContent = ''; }, 4800);
   }
 
+  function paintComments() {
+    const byTitle = new Map();
+    for (const {item, parts} of painted) {
+      if (item.kind === 'delete' || !item.comment?.trim()) continue;
+      for (const part of parts) {
+        const heading = commentHeading(part);
+        if (!byTitle.has(heading)) byTitle.set(heading, new Map());
+        byTitle.get(heading).set(item.id, item);
+      }
+    }
+    for (const [heading, entry] of commentButtons) {
+      if (!byTitle.has(heading) || !heading.contains(entry.control)) {
+        entry.control.remove();
+        commentButtons.delete(heading);
+      }
+    }
+    for (const [heading, marks] of byTitle) {
+      let entry = commentButtons.get(heading);
+      if (!entry) {
+        const control = button('', event => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!active() || currentModal()) return;
+          const items = [...entry.marks.values()];
+          if (items.length === 1) return comment(items[0]);
+          const {left, bottom} = control.getBoundingClientRect();
+          showMenu(left, bottom, items.map(item => button(markedText(item).replace(/\s+/g, ' ').trim().slice(0, 60),
+            () => { menu.hidden = true; comment(item); })));
+        }, 'contentMarkCommentIcon');
+        control.dataset.contentActions = '';
+        control.append(element('span', 'contentMarkCommentGlyph'));
+        entry = {control, marks};
+        commentButtons.set(heading, entry);
+        heading.append(control);
+      }
+      entry.marks = marks;
+      const label = marks.size === 1 ? tx('查看标记评论', 'Open mark comment') :
+        tx(`查看 ${marks.size} 条标记评论`, `Open ${marks.size} mark comments`);
+      entry.control.title = label;
+      entry.control.setAttribute('aria-label', label);
+    }
+  }
+
   function paint() {
     if (!supported) return;
     for (const [node, classes] of mediaStyles) node.classList.remove(...classes);
     mediaStyles = new Map();
     painted = active() ? resolveMarks(items.values(), reading ? {root: reading.root, legacy: true} : undefined) : [];
+    paintComments();
     for (const [priority, kind] of [...KINDS, 'merge'].entries()) {
       const entries = painted.filter(({item}) => kind === 'merge' ? mergeIds.has(item.id) : item.kind === kind);
       if (!entries.length) { CSS.highlights.delete('content-mark-' + kind); continue; }
@@ -259,9 +324,9 @@ export function installContentMarking({request, identity, scope, openCards, togg
     }
   }
 
-  function openDialog(title, current) {
+  function openDialog(title, current, windowOptions) {
     dialog?.close();
-    const view = createReadingToolWindow(() => title, {className: 'contentMarkDialog', onClose() {
+    const view = createReadingToolWindow(() => title, {...windowOptions, className: 'contentMarkDialog', onClose() {
       if (dialog === view) dialog = null;
       view.dispose?.();
       position();
@@ -294,7 +359,36 @@ export function installContentMarking({request, identity, scope, openCards, togg
   }
 
   function comment(item) {
-    const view = openDialog(tx('追加注释评论', 'Add an annotation comment'));
+    const label = tx('评论', 'Comment');
+    let outline = outlineFromComment(item.comment, label), session, saving = false;
+    const release = () => {
+      if (!session) return;
+      clearTimeout(session.loadTimer);
+      session.flush?.finish(new Error(tx('编辑器已关闭。', 'The editor was closed.')));
+      session.port.close();
+      session.frame.remove();
+      session = null;
+    };
+    const flush = () => {
+      if (!session?.ready) return Promise.resolve();
+      if (session.flush) return session.flush.promise;
+      const current = session, id = crypto.randomUUID();
+      const promise = new Promise((resolve, reject) => {
+        const finish = error => {
+          clearTimeout(timer);
+          current.flush = null;
+          if (error) reject(error);
+          else resolve();
+        };
+        const timer = setTimeout(() => finish(new Error(tx('编辑器未响应，请重试。', 'The editor did not respond. Try again.'))), 2000);
+        current.flush = {id, finish};
+        current.port.postMessage({type: 'flush', id});
+      });
+      current.flush.promise = promise;
+      return promise;
+    };
+    const view = openDialog(tx('追加注释评论', 'Add an annotation comment'), undefined, {allowPopup: false});
+    view.dispose = release;
     const quote = element('blockquote', item.kind === 'card' ? 'atomicSourceMark' : '');
     const located = painted.find(entry => entry.item.id === item.id);
     const material = located?.complete && markedClipboard(located.parts.map(part => part.quote));
@@ -304,26 +398,71 @@ export function installContentMarking({request, identity, scope, openCards, togg
     } else quote.textContent = markedText(item);
     const form = element('form', 'contentMarkCommentForm');
     const status = element('p', 'fieldError');
+    status.setAttribute('role', 'status');
     const row = element('div', 'contentMarkDialogActions');
     const save = element('button', 'primaryButton', tx('保存评论', 'Save comment'));
     save.type = 'submit';
+    const retry = button(tx('重试加载编辑器', 'Retry loading the editor'), () => mount(), 'textButton');
     row.append(button(tx('取消', 'Cancel'), view.close, 'secondaryButton'), save);
     view.panels.append(quote, form);
-    const input = globalThis.ReadingAnnotationComment.createAnnotationComment(form, {
-      label: tx('评论', 'Comment'), value: item.comment, maxLength: 8000,
-    });
-    form.append(status, row);
+    const editor = element('div', 'contentMarkCommentEditor');
+    form.append(element('div', 'contentMarkCommentLabel', label), editor, status, retry, row);
+    function mount() {
+      release();
+      save.disabled = true;
+      retry.hidden = true;
+      status.textContent = tx('正在加载大纲编辑器…', 'Loading the outline editor…');
+      function fail() {
+        if (session !== mounted) return;
+        release();
+        status.textContent = tx('大纲编辑器载入失败。', 'The outline editor could not be loaded.');
+        retry.hidden = false;
+      }
+      const mounted = outlineFrame({origin: origin(), title: tx('评论大纲', 'Comment outline'), document: outline,
+        editable: true, mode: 'notes', language: getLanguage(), onMessage(data) {
+          if (session !== mounted) return;
+          if (data?.type === 'error') fail();
+          else if (data?.type === 'loaded') {
+            clearTimeout(mounted.loadTimer);
+            mounted.ready = true;
+            status.textContent = '';
+            save.disabled = saving;
+          } else if (data?.type === 'change' && data.document?.format === 'topic-outline-v1' && Array.isArray(data.document.blocks)) {
+            outline = data.document;
+          } else if (data?.type === 'flushed' && mounted.flush?.id === data.id) mounted.flush.finish();
+          else if (data?.type === 'asset') mounted.port.postMessage({type: 'asset-result', id: data.id,
+            error: tx('评论编辑器支持文字、公式和列表。', 'Comment editing supports text, equations and lists.')});
+        }});
+      session = mounted;
+      mounted.loadTimer = setTimeout(fail, 20_000);
+      editor.replaceChildren(mounted.frame);
+    }
     form.addEventListener('submit', async event => {
       event.preventDefault();
+      if (!session?.ready || saving) return;
+      saving = true;
       save.disabled = true;
+      status.textContent = '';
       try {
-        const result = await mutate({action: 'comment', id: item.id, revision: item.revision, comment: input.value});
+        await flush();
+        const value = commentFromOutline(outline);
+        if ([...value].length > 8000) throw new Error(tx('评论最多可保存 8000 字符。', 'Comments can contain up to 8,000 characters.'));
+        if (value === item.comment) { view.close(); return; }
+        const result = await mutate({action: 'comment', id: item.id, revision: item.revision, comment: value});
         if (result && view.host) view.close();
       } catch (error) {
         status.textContent = error.message;
-      } finally { save.disabled = false; }
+      } finally { saving = false; save.disabled = !session?.ready; }
     });
-    input.focus();
+    mount();
+  }
+
+  function showMenu(x, y, controls) {
+    menu.replaceChildren(...controls);
+    menu.hidden = false;
+    menu.style.left = Math.max(8, Math.min(x, innerWidth - menu.offsetWidth - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(y, innerHeight - menu.offsetHeight - 8)) + 'px';
+    menu.firstElementChild.focus({preventScroll: true});
   }
 
   function at(event) {
@@ -599,11 +738,7 @@ export function installContentMarking({request, identity, scope, openCards, togg
         showStatus('');
       }));
     }
-    menu.replaceChildren(...controls);
-    menu.hidden = false;
-    menu.style.left = Math.max(8, Math.min(event.clientX, innerWidth - menu.offsetWidth - 8)) + 'px';
-    menu.style.top = Math.max(8, Math.min(event.clientY, innerHeight - menu.offsetHeight - 8)) + 'px';
-    menu.firstElementChild.focus({preventScroll: true});
+    showMenu(event.clientX, event.clientY, controls);
   });
   const observer = new MutationObserver(records => {
     if (active() && records.some(({target}) =>
