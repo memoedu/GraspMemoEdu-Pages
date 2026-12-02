@@ -1,17 +1,17 @@
-import {t, learningTitle} from './i18n.js?v=dce97a1cb92620a0';
-import {attachFormulaEditing} from './formula-input.js?v=dce97a1cb92620a0';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=dce97a1cb92620a0';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=dce97a1cb92620a0';
-import {enhanceTopicContent} from './topic-content.js?v=dce97a1cb92620a0';
-import {prepareMathContent} from './math-presentation.js?v=dce97a1cb92620a0';
-import {sourceAttributions} from './memory-chunk.js?v=dce97a1cb92620a0';
-import {mountPassageBlanks} from './composite-input.js?v=dce97a1cb92620a0';
-import {placeContentActions} from './content-report.js?v=dce97a1cb92620a0';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=dce97a1cb92620a0';
-import {setQuestionTools} from './question-tools.js?v=dce97a1cb92620a0';
-import {enableVoiceAnswer} from './voice-input.js?v=dce97a1cb92620a0';
-import {mountAnswerConversion} from './answer-conversion.js?v=dce97a1cb92620a0';
-import {fromWhiteboard} from './whiteboard-answer.js?v=dce97a1cb92620a0';
+import {t, learningTitle} from './i18n.js?v=ff66d94df563ccf9';
+import {attachFormulaEditing} from './formula-input.js?v=ff66d94df563ccf9';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=ff66d94df563ccf9';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=ff66d94df563ccf9';
+import {enhanceTopicContent} from './topic-content.js?v=ff66d94df563ccf9';
+import {prepareMathContent} from './math-presentation.js?v=ff66d94df563ccf9';
+import {sourceAttributions} from './memory-chunk.js?v=ff66d94df563ccf9';
+import {mountPassageBlanks} from './composite-input.js?v=ff66d94df563ccf9';
+import {placeContentActions} from './content-report.js?v=ff66d94df563ccf9';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=ff66d94df563ccf9';
+import {setQuestionTools} from './question-tools.js?v=ff66d94df563ccf9';
+import {enableVoiceAnswer} from './voice-input.js?v=ff66d94df563ccf9';
+import {mountAnswerConversion} from './answer-conversion.js?v=ff66d94df563ccf9';
+import {fromWhiteboard} from './whiteboard-answer.js?v=ff66d94df563ccf9';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -190,7 +190,8 @@ export function renderReaderStep(target, step, {titleId = 'stepTitle', formatVer
   showSubmittedInteraction = !step.actions?.includes('submit'), submittedValue = step.answer || '',
   showAnswer = step.answer !== null && step.answer !== undefined && step.answer !== '',
   feedback = step.feedback, feedbackClass = '', referenceSource = step,
-  showExplanation = !(step.revealed && step.actions?.includes('submit')), notice, editInteraction = null, toolAnchor = target, whiteboard, topicBody} = {}) {
+  showExplanation = !(step.revealed && step.actions?.includes('submit')), collapseAnswer = false,
+  notice, editInteraction = null, toolAnchor = target, whiteboard, topicBody} = {}) {
   setQuestionTools(toolAnchor, step, whiteboard, topicBody);
   const heading = node('div', 'stepHeader'), titleNode = node('h2', 'stepTitle', title);
   titleNode.id = titleId; titleNode.tabIndex = -1; heading.append(titleNode);
@@ -235,17 +236,19 @@ export function renderReaderStep(target, step, {titleId = 'stepTitle', formatVer
     }
     verdict.append(node('span', 'feedbackIcon', feedback.correct ? '✓' : '!'), body); target.append(verdict);
   }
+  const answerSide = document.createDocumentFragment();
   if (showExplanation && !referenceSource.result?.assessment_result && !referenceSource.assessment_result && assessment?.items?.length) {
     const assessed = pointAssessment(assessment, step.interaction); if (assessed) target.append(assessed);
   }
   if (showingStepAnswer) {
     stepAnswer(stem.closest('.multiStepPart'), {...referenceSource, explanation_html: step.explanation_html}, references);
   } else if (showExplanation) {
-    const reference = referenceAnswer(referenceSource); if (reference) target.append(reference);
-    if (step.explanation_html) target.append(node('h3', 'exampleExplanationHeader', t('Explanation · 解析')),
+    const reference = referenceAnswer(referenceSource); if (reference) answerSide.append(reference);
+    if (step.explanation_html) answerSide.append(node('h3', 'exampleExplanationHeader', t('Explanation · 解析')),
       prepareAnswerContent(decorate(readerContent(step.explanation_html, references), 'explanation'), {explanation: true}));
   }
-  return {heading, title: titleNode, stem};
+  const checkAnswer = appendAnswerSide(target, answerSide, {collapsed: collapseAnswer});
+  return {heading, title: titleNode, stem, checkAnswer};
 }
 
 export function readerHistoryGroup({title, status = '', className = '', items = [], contentId} = {}) {
@@ -295,6 +298,13 @@ export function topicProgress(progress) {
 // permission checks. One record may belong to multiple chunks (bundled cards).
 export function topicHistory(sections, {records = [], currentIntroduction, currentChunk, introduction,
   card, modules = () => []} = {}) {
+  const cardRow = record => {
+    const row = card(record);
+    const status = record.memory_status || (record.mastered ? 'mastered' : 'unmastered');
+    const className = {familiar: 'atomicFamiliar', mastered: 'atomicMastered', unmastered: 'atomicUnmastered'}[status];
+    row.append(' ', node('span', className, t(`atomic.${status}`)));
+    return row;
+  };
   return (sections || []).flatMap(section => {
     const related = records.filter(record => record.point_ids?.some(id => section.point_ids.includes(id)));
     const moduleNodes = modules(section);
@@ -308,10 +318,10 @@ export function topicHistory(sections, {records = [], currentIntroduction, curre
       const chunkGroup = node('section', 'topicHistoryChunk'); chunkGroup.dataset.chunkId = chunk.id;
       chunkGroup.append(node('h3', '', chunk.title));
       const items = node('div', 'topicHistoryCards');
-      for (const record of children) { grouped.add(record.id); items.append(card(record)); }
+      for (const record of children) { grouped.add(record.id); items.append(cardRow(record)); }
       chunkGroup.append(items); group.append(chunkGroup);
     }
-    for (const record of related.filter(record => !grouped.has(record.id))) group.append(card(record));
+    for (const record of related.filter(record => !grouped.has(record.id))) group.append(cardRow(record));
     group.append(...moduleNodes);
     return [group];
   });

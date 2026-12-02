@@ -1,24 +1,24 @@
-import {t, translateMessage} from './i18n.js?v=dce97a1cb92620a0';
-import {setQuestionTools} from './question-tools.js?v=dce97a1cb92620a0';
-import {voiceAnswerPending} from './voice-input.js?v=dce97a1cb92620a0';
-import {answerEditor, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks} from './learning-ui.js?v=dce97a1cb92620a0';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=dce97a1cb92620a0';
-import {createLearningCache} from './learning-cache.js?v=dce97a1cb92620a0';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=dce97a1cb92620a0';
-import {prepareMathContent} from './math-presentation.js?v=dce97a1cb92620a0';
+import {t, translateMessage} from './i18n.js?v=ff66d94df563ccf9';
+import {setQuestionTools} from './question-tools.js?v=ff66d94df563ccf9';
+import {voiceAnswerPending} from './voice-input.js?v=ff66d94df563ccf9';
+import {answerEditor, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks} from './learning-ui.js?v=ff66d94df563ccf9';
+import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=ff66d94df563ccf9';
+import {createLearningCache} from './learning-cache.js?v=ff66d94df563ccf9';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=ff66d94df563ccf9';
+import {prepareMathContent} from './math-presentation.js?v=ff66d94df563ccf9';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=dce97a1cb92620a0';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=dce97a1cb92620a0';
-import {selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=dce97a1cb92620a0';
-import {chunkPeek} from './memory-chunk.js?v=dce97a1cb92620a0';
-import {pointAssessment} from './point-assessment.js?v=dce97a1cb92620a0';
-import {trainingAudio} from './training-audio.js?v=dce97a1cb92620a0';
-import {learningHint} from './beginner-hints.js?v=dce97a1cb92620a0';
-import {trainingNotebook} from './training-notebook.js?v=dce97a1cb92620a0';
-import {createClipMaterialRenderer} from './clipper-library.js?v=dce97a1cb92620a0';
+import {createContentTimer} from './content-timer.js?v=ff66d94df563ccf9';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=ff66d94df563ccf9';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=ff66d94df563ccf9';
+import {chunkPeek} from './memory-chunk.js?v=ff66d94df563ccf9';
+import {pointAssessment} from './point-assessment.js?v=ff66d94df563ccf9';
+import {trainingAudio} from './training-audio.js?v=ff66d94df563ccf9';
+import {learningHint} from './beginner-hints.js?v=ff66d94df563ccf9';
+import {trainingNotebook} from './training-notebook.js?v=ff66d94df563ccf9';
+import {createClipMaterialRenderer} from './clipper-library.js?v=ff66d94df563ccf9';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -423,10 +423,15 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
         onTranscript: text => { audioTarget.value = text; audioTarget.dispatchEvent(new Event('input', {bubbles: true})); },
       } : {})});
     if (audioControl) stem.after(audioControl);
+    let checkAnswer;
     if (item.result) {
       const points = pointAssessment(item.result.assessment_result, item.interaction); if (points) main.append(points);
-      const reference = referenceAnswer(item); if (reference) main.append(reference);
-      main.append(node('p', item.result.correct ? 'correctResult' : 'fieldError', t(item.result.correct ? 'training.correct' : 'training.incorrect')), node('p', '', item.result.reason === '限时已到，本题未完成作答。' ? t('paper.unansweredTimeout') : item.result.reason), prepareAnswerContent(content(item, 'explanation', item.explanation_html), {explanation: true}));
+      main.append(node('p', item.result.correct ? 'correctResult' : 'fieldError', t(item.result.correct ? 'training.correct' : 'training.incorrect')),
+        node('p', '', item.result.reason === '限时已到，本题未完成作答。' ? t('paper.unansweredTimeout') : item.result.reason));
+      const answerSide = document.createDocumentFragment();
+      const reference = referenceAnswer(item); if (reference) answerSide.append(reference);
+      if (item.explanation_html) answerSide.append(prepareAnswerContent(content(item, 'explanation', item.explanation_html), {explanation: true}));
+      checkAnswer = appendAnswerSide(main, answerSide, {collapsed: !item.revealed && item.self_rating == null && canCheckAnswer(item.interaction)});
       const due = item.notebook ? item.notebook.due_at : item.result.due_at;
       if (item.notebook?.stopped) main.append(node('p', 'inputHint', t('training.stopped')));
       else if (due) main.append(node('p', 'inputHint', t('atomic.availableAt', {time: formatDate(due)})));
@@ -436,6 +441,7 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
     if (['cancelled', 'expired', 'conflict'].includes(state.phase)) main.append(node('p', '', t('paper.closed')));
     const navigation = node('div', 'stepNavigation');
     if (selected > 0) navigation.append(button(t('paper.previous'), 'secondaryButton', () => select(selected - 1)));
+    if (checkAnswer) navigation.append(checkAnswer);
     if (selected + 1 < state.items.length) navigation.append(button(t('paper.next'), 'secondaryButton', () => select(selected + 1)));
     navigation.append(anchor(t('paper.back'), href('/reviews'), 'secondaryButton'));
     if (state.phase === 'answer' || state.error && state.phase === 'grading') navigation.append(button(t('paper.cancel'), 'secondaryButton', async () => {

@@ -1,8 +1,8 @@
-import {t} from './i18n.js?v=dce97a1cb92620a0';
-import {answerEmpty, choiceLetter} from './question-input.js?v=dce97a1cb92620a0';
-import {prepareMathContent, renderPlainMath, setOptionContent} from './math-presentation.js?v=dce97a1cb92620a0';
-import {answerAssessment} from './point-assessment.js?v=dce97a1cb92620a0';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=dce97a1cb92620a0';
+import {t} from './i18n.js?v=ff66d94df563ccf9';
+import {answerEmpty, choiceLetter} from './question-input.js?v=ff66d94df563ccf9';
+import {prepareMathContent, renderPlainMath, setOptionContent} from './math-presentation.js?v=ff66d94df563ccf9';
+import {answerAssessment} from './point-assessment.js?v=ff66d94df563ccf9';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=ff66d94df563ccf9';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;
@@ -188,6 +188,32 @@ export function showAnswerButton(reveal, {disabled = false, input, label = t('tr
   }
   show.addEventListener('click', () => { if (!show.disabled) void reveal(); });
   return show;
+}
+
+export function canCheckAnswer(interaction) {
+  return ['text', 'fill_blank', 'composite'].includes(interaction?.type ?? 'text') &&
+    ['exact', 'semantic'].includes(interaction?.grading ?? 'semantic');
+}
+
+export function appendAnswerSide(target, answer, {collapsed = false} = {}) {
+  if (!answer.childElementCount) return null;
+  if (!collapsed) {
+    target.append(answer);
+    return null;
+  }
+  const panel = element('div', 'answerSide');
+  panel.id = 'answer-side-' + crypto.randomUUID();
+  panel.hidden = true;
+  panel.append(answer);
+  target.append(panel);
+  const check = showAnswerButton(() => {
+    panel.hidden = !panel.hidden;
+    check.setAttribute('aria-expanded', String(!panel.hidden));
+    if (!panel.hidden) panel.scrollIntoView({block: 'nearest'});
+  }, {label: t('reader.checkAnswer')});
+  check.setAttribute('aria-controls', panel.id);
+  check.setAttribute('aria-expanded', 'false');
+  return check;
 }
 
 // Course submissions keep the original wire values, including in saved history.
