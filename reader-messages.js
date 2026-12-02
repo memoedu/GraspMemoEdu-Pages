@@ -171,6 +171,8 @@ export const readerMessages = {
   "question.orderMoved": ["已移至第 {number} 项。", "Moved to position {number}."],
   "question.orderTreeMoved": ["已移至第 {number} 行，缩进 {level} 级。", "Moved to row {number}, indentation level {level}."],
   "correction.report": ["如有 typo，可点击此处报告", "See a typo? Click here to report it"],
+  "correction.disable": ["关闭 typo 提交", "Turn off typo reporting"],
+  "correction.disableConfirm": ["关闭 typo 提交（可在设置中再打开）", "Turn off typo reporting? You can turn it back on in Settings."],
   "correction.title": ["报告文字错误", "Report a text error"],
   "correction.original": ["原文", "Original text"],
   "correction.preview": ["修改后预览", "Replacement preview"],
