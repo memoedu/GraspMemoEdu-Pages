@@ -59,6 +59,28 @@
 .contentMarkDialog blockquote img { max-inline-size: 100%; block-size: auto; }
 .contentMarkMenu { flex-direction: column; align-items: stretch; }
 .contentMarkMenu button { text-align: start; }
+.contentMarkCommentIcon {
+  display: inline-grid; place-items: center; vertical-align: middle; inline-size: 1.65rem; block-size: 1.65rem;
+  margin-inline-start: .35rem; padding: 0; border: 0; border-radius: .35rem; background: transparent;
+  color: var(--link-color, #365e8b); cursor: pointer;
+}
+.contentMarkCommentIcon:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.contentMarkCommentIcon:active { transform: translateY(1px); }
+@media (hover: hover) {
+  .contentMarkCommentIcon:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+}
+@media (pointer: coarse) {
+  .contentMarkCommentIcon { inline-size: 2.75rem; block-size: 2.75rem; }
+}
+.contentMarkCommentGlyph {
+  position: relative; inline-size: .88rem; block-size: .63rem; border: 1.5px solid currentColor;
+  border-radius: .2rem;
+}
+.contentMarkCommentGlyph::after {
+  content: ''; position: absolute; inset-inline-start: .13rem; inset-block-end: -.24rem;
+  inline-size: .23rem; block-size: .22rem; border-inline-start: 1.5px solid currentColor;
+  transform: skewY(-32deg);
+}
 .contentMarkStatus:not(:empty) {
   position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%);
   z-index: 71; padding: .45rem .75rem; border-radius: 8px;
@@ -74,10 +96,11 @@
 .contentMarkDialog blockquote, .clipperMarkedQuote { white-space: pre-wrap; overflow-wrap: anywhere; }
 .contentMarkDialog [data-structured-quote] { white-space: normal; }
 .contentMarkDialog [data-structured-quote] :is(ul,ol) { margin-block: 0; padding-inline-start: 1.5em; }
-.contentMarkDialog .annotationCommentField { display: grid; gap: .4rem; margin-bottom: .85rem; font-weight: 600; }
-.contentMarkDialog textarea {
-  width: 100%; min-height: 7rem; resize: vertical; padding: .6rem .75rem; font: inherit; font-weight: normal;
-  color: var(--clipper-ink); background: var(--clipper-surface); border: 1px solid var(--clipper-line); border-radius: 6px;
+.contentMarkCommentLabel { margin-bottom: .4rem; font-weight: 600; }
+.contentMarkCommentEditor { margin-bottom: .85rem; }
+.contentMarkCommentEditor iframe {
+  display: block; inline-size: 100%; block-size: clamp(9rem, 34vh, 18rem);
+  box-sizing: border-box; border: 1px solid var(--clipper-line); border-radius: 6px; background: var(--clipper-surface);
 }
 .contentMarkDialog .fieldError:empty { display: none; }
 .contentMarkDialogActions { display: flex; justify-content: flex-end; gap: .5rem; }
