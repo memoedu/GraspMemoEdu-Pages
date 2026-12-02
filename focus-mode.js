@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=e40f55e985dc2942';
+import {t} from './i18n.js?v=cf355ffb65d2948a';
 
 const fullscreenExitPreference = 'graspmemoedu:focus-exit-with-fullscreen';
 let exitWithFullscreen = false;

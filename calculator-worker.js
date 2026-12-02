@@ -1,4 +1,4 @@
-import {calculate, CalculationError, warmCalculator} from './calculator-engine.js?v=e40f55e985dc2942';
+import {calculate, CalculationError, warmCalculator} from './calculator-engine.js?v=cf355ffb65d2948a';
 
 self.onmessage = async ({data}) => {
   if (data.warmup) { await warmCalculator(data.module, data.expression).catch(() => {}); return; }
