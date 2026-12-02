@@ -1,24 +1,24 @@
-import {t, translateMessage} from './i18n.js?v=fda1b3677d1850fe';
-import {setQuestionTools} from './question-tools.js?v=fda1b3677d1850fe';
-import {voiceAnswerPending} from './voice-input.js?v=fda1b3677d1850fe';
-import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=fda1b3677d1850fe';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=fda1b3677d1850fe';
-import {createLearningCache} from './learning-cache.js?v=fda1b3677d1850fe';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=fda1b3677d1850fe';
-import {prepareMathContent} from './math-presentation.js?v=fda1b3677d1850fe';
+import {t, translateMessage} from './i18n.js?v=e40f55e985dc2942';
+import {setQuestionTools} from './question-tools.js?v=e40f55e985dc2942';
+import {voiceAnswerPending} from './voice-input.js?v=e40f55e985dc2942';
+import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=e40f55e985dc2942';
+import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=e40f55e985dc2942';
+import {createLearningCache} from './learning-cache.js?v=e40f55e985dc2942';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=e40f55e985dc2942';
+import {prepareMathContent} from './math-presentation.js?v=e40f55e985dc2942';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=fda1b3677d1850fe';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=fda1b3677d1850fe';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=fda1b3677d1850fe';
-import {chunkPeek} from './memory-chunk.js?v=fda1b3677d1850fe';
-import {pointAssessment} from './point-assessment.js?v=fda1b3677d1850fe';
-import {trainingAudio} from './training-audio.js?v=fda1b3677d1850fe';
-import {learningHint} from './beginner-hints.js?v=fda1b3677d1850fe';
-import {trainingNotebook} from './training-notebook.js?v=fda1b3677d1850fe';
-import {createClipMaterialRenderer} from './clipper-library.js?v=fda1b3677d1850fe';
+import {createContentTimer} from './content-timer.js?v=e40f55e985dc2942';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=e40f55e985dc2942';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=e40f55e985dc2942';
+import {chunkPeek} from './memory-chunk.js?v=e40f55e985dc2942';
+import {pointAssessment} from './point-assessment.js?v=e40f55e985dc2942';
+import {trainingAudio} from './training-audio.js?v=e40f55e985dc2942';
+import {learningHint} from './beginner-hints.js?v=e40f55e985dc2942';
+import {trainingNotebook} from './training-notebook.js?v=e40f55e985dc2942';
+import {createClipMaterialRenderer} from './clipper-library.js?v=e40f55e985dc2942';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();

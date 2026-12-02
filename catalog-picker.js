@@ -1,6 +1,6 @@
-import {t, translateMessage} from './i18n.js?v=fda1b3677d1850fe';
-import {collectionHref, subjectLabel, subjectPalette} from './subjects.js?v=fda1b3677d1850fe';
-import {appendCatalogOutline} from './catalog-outline.js?v=fda1b3677d1850fe';
+import {t, translateMessage} from './i18n.js?v=e40f55e985dc2942';
+import {collectionHref, subjectLabel, subjectPalette} from './subjects.js?v=e40f55e985dc2942';
+import {appendCatalogOutline} from './catalog-outline.js?v=e40f55e985dc2942';
 import {
   DEFAULT_COLLECTIONS,
   DEFAULT_DOMAINS,
@@ -10,7 +10,7 @@ import {
   normalizeCollectionsData,
   referencedCollectionSubjects,
   resolveCollectionSections,
-} from './taxonomy.js?v=fda1b3677d1850fe';
+} from './taxonomy.js?v=e40f55e985dc2942';
 
 const node = (tag, cls, text) => {
   const item = document.createElement(tag);
