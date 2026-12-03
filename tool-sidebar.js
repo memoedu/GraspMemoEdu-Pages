@@ -18,7 +18,7 @@ narrowDock?.addEventListener('change', () => {
   for (const sidebar of docked) sidebar.render();
 });
 
-export function createToolSidebar({panel, local, workspace, preference = {}, onDismiss, compact = false}) {
+export function createToolSidebar({panel, local, workspace, preference = {}, onDismiss, compact = false, onResize}) {
   const divider = document.createElement('div');
   divider.className = 'toolSidebarDivider';
   divider.tabIndex = 0;
@@ -112,7 +112,10 @@ export function createToolSidebar({panel, local, workspace, preference = {}, onD
     const coordinate = vertical ? event.clientY : event.clientX;
     resize(drag.position + 100 * (coordinate - drag.start) / span);
   });
-  divider.addEventListener('lostpointercapture', () => { drag = undefined; });
+  divider.addEventListener('lostpointercapture', () => {
+    if (drag) onResize?.(preference);
+    drag = undefined;
+  });
   divider.addEventListener('keydown', event => {
     const [min, max] = bounds();
     const previous = vertical ? 'ArrowUp' : 'ArrowLeft';
@@ -124,6 +127,7 @@ export function createToolSidebar({panel, local, workspace, preference = {}, onD
     if (value === undefined) return;
     event.preventDefault();
     resize(value);
+    onResize?.(preference);
   });
   const observer = workspace && new ResizeObserver(([entry]) => {
     vertical = entry.contentRect.width <= 760;
