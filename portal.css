@@ -206,6 +206,7 @@ body { padding-top: 50px; }
 .taskListOptions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 12px 20px; margin: 0 0 16px; }
 .taskListOptions .courseTopicLimitNotice { margin: 0 auto 0 0; }
 .taskTreeControls { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.taskVisibilityFilters { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px 16px; }
 .taskTreeExpansion:disabled { opacity: .5; cursor: default; }
 .hideLockedControl { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; white-space: nowrap; }
 .hideLockedInput { width: 16px; height: 16px; margin: 0; accent-color: var(--link-color); cursor: pointer; }

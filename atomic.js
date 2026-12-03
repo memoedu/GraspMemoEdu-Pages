@@ -1,22 +1,22 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=5c7a769169c451c7';
-import {attachFormulaEditing} from './formula-input.js?v=5c7a769169c451c7';
-import {setQuestionTools} from './question-tools.js?v=5c7a769169c451c7';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=5c7a769169c451c7';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=5c7a769169c451c7';
-import {mountAnswerConversion} from './answer-conversion.js?v=5c7a769169c451c7';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=5c7a769169c451c7';
-import {reportableContent} from './content-report.js?v=5c7a769169c451c7';
-import {createLearningCache} from './learning-cache.js?v=5c7a769169c451c7';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=5c7a769169c451c7';
-import {enhanceSourceContent} from './topic-content.js?v=5c7a769169c451c7';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=5c7a769169c451c7';
-import {topicProgress, topicHistory, atomicRoundProgress, readerStepTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=5c7a769169c451c7';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=5c7a769169c451c7';
-import {trainingAudio} from './training-audio.js?v=5c7a769169c451c7';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=5c7a769169c451c7';
-import {learningHint} from './beginner-hints.js?v=5c7a769169c451c7';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=5c7a769169c451c7';
-import {checkpointWhiteboard} from './whiteboard.js?v=5c7a769169c451c7';
+import {t, translateMessage, getLanguage} from './i18n.js?v=014c8655ad431e4c';
+import {attachFormulaEditing} from './formula-input.js?v=014c8655ad431e4c';
+import {setQuestionTools} from './question-tools.js?v=014c8655ad431e4c';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=014c8655ad431e4c';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=014c8655ad431e4c';
+import {mountAnswerConversion} from './answer-conversion.js?v=014c8655ad431e4c';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=014c8655ad431e4c';
+import {reportableContent} from './content-report.js?v=014c8655ad431e4c';
+import {createLearningCache} from './learning-cache.js?v=014c8655ad431e4c';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=014c8655ad431e4c';
+import {enhanceSourceContent} from './topic-content.js?v=014c8655ad431e4c';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=014c8655ad431e4c';
+import {topicProgress, topicHistory, atomicRoundProgress, readerStepTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=014c8655ad431e4c';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=014c8655ad431e4c';
+import {trainingAudio} from './training-audio.js?v=014c8655ad431e4c';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=014c8655ad431e4c';
+import {learningHint} from './beginner-hints.js?v=014c8655ad431e4c';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=014c8655ad431e4c';
+import {checkpointWhiteboard} from './whiteboard.js?v=014c8655ad431e4c';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -37,6 +37,7 @@ export function createAtomicView(bridge) {
   const write = (key, value) => cache.write(sessionStorage, key, value);
   const root = bridge.root;
   let state = null, topic = null, learner = null, epoch = 0, timer = null, busy = false, selected = null, failure = null;
+  let openMode = 'learn', completionView = false;
   let academyLink = null;
   let audioControl = null;
   const active = ticket => ticket === epoch && topic && learner === bridge.getAccess()?.learner_id;
@@ -76,6 +77,9 @@ export function createAtomicView(bridge) {
     const previous = state;
     if (stepChanged) { selected = null; academyLink = null; }
     state = next;
+    if (openMode === 'learn' && (state.completion_pending || state.phase === 'completed' && state.mode === 'learn'
+        && state.completion_available)) completionView = true;
+    if (!state.completion_available) completionView = false;
     if (state.access) bridge.setAccess(state.access);
     const access = bridge.getAccess();
     if (state.phase === 'waiting' && !state.pause
@@ -93,7 +97,8 @@ export function createAtomicView(bridge) {
       const tone = correct === false ? 'incorrect' : effect?.stopped || stopped ? 'warning' :
         effect?.first_review ? 'success' : 'schedule';
       if (messages.length) learningHint(access, messages.join(' '), `atomic:${topic}:${state.active_step_id}`, tone);
-    } else if (previous && previous.phase !== 'completed' && state.phase === 'completed' && !state.pause) {
+    } else if (previous && !state.pause && ((!previous.completed_at && state.completed_at)
+        || (previous.phase !== 'completed' && state.phase === 'completed' && state.mode === 'review'))) {
       const key = state.mode === 'review' ? 'beginner.reviewCompleted' : 'beginner.topicCompleted';
       learningHint(access, t(key), `atomic-complete:${topic}:${state.attempt_id}`, 'success');
     }
@@ -115,7 +120,7 @@ export function createAtomicView(bridge) {
       if (result.status === 'error') { write(submissionKey(), null); failure = result.reason; }
       accept(pending ? result.state : result);
       notice(failure);
-      if (state?.phase === 'waiting' && state.next_available_at && !state.pause && !selected
+      if (!completionView && state?.phase === 'waiting' && state.next_available_at && !state.pause && !selected
           && state.can_learn && Date.parse(state.server_time) >= Date.parse(state.next_available_at)) await mutate('continue');
     } catch (error) {
       if (active(ticket)) notice(translateMessage(error.message));
@@ -417,7 +422,23 @@ export function createAtomicView(bridge) {
         gap.topic_id !== topic ? bridge.href('/topic/' + encodeURIComponent(gap.topic_id)) : null));
       if (state.evidence_practice) main.append(node('p', 'inputHint evidencePracticeNotice', t('evidence.practiceHint')));
       if (access) main.append(access);
-      if (state.evidence_access?.unlocked === false) {
+      if (completionView) {
+        const completed = Boolean(state.completed_at);
+        reading.append(node('p', 'atomicComplete', t(completed ? 'atomic.completed' : 'reader.completionPending')));
+        const actions = node('div', 'stepNavigation');
+        if (can('learn')) {
+          const toggle = button(t(completed ? 'reader.markIncomplete' : 'reader.completeLearning'),
+            () => mutate('completion', {completed: !completed}), 'primaryButton');
+          toggle.disabled = busy || Boolean(state.pending_submission_id) || (!completed && (!state.can_learn || Boolean(state.pause)));
+          toggle.dataset.readOnly = 'true';
+          actions.append(toggle);
+        }
+        const home = node('a', 'secondaryButton', t('reader.returnHome'));
+        home.href = bridge.homeHref();
+        actions.append(completed && !state.pause && bridge.completionAction
+          ? bridge.completionAction(home, {keepFallback: true}) : home);
+        reading.append(actions);
+      } else if (state.evidence_access?.unlocked === false) {
         if (state.current?.phase === 'feedback') main.append(renderQuestion(state.current));
         else if (state.chunk) reading.append(memoryChunk(state.chunk, {topicId: topic, version: state.course_version}));
         else if (state.phase === 'introduction' && state.introduction) reading.append(...introductionContent(state.introduction));
@@ -450,6 +471,7 @@ export function createAtomicView(bridge) {
   }
   async function open(topicId, mode = 'learn', initial = null) {
     stop(); topic = topicId; learner = bridge.getAccess()?.learner_id;
+    openMode = mode; completionView = false;
     const ticket = epoch;
     const next = initial || await call('state');
     if (!active(ticket)) return;
