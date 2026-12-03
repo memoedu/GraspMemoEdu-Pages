@@ -1,4 +1,4 @@
-import {clipText as tx} from './clipper.js?v=76a47afef7cf8ff9';
+import {clipText as tx} from './clipper.js?v=10b4bacc4d4d7af8';
 
 export function createClipperFeedback() {
   const panel = document.createElement('div');

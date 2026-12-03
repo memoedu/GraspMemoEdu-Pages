@@ -1,4 +1,4 @@
-import {clipText as tx} from './clipper.js?v=76a47afef7cf8ff9';
+import {clipText as tx} from './clipper.js?v=10b4bacc4d4d7af8';
 
 const privateReadingPath = '#/free-study/reading';
 const bookLink = (readingPath, id, page) => readingPath + '?' + new URLSearchParams({lute_book: id, page});
@@ -15,6 +15,117 @@ const levelLabel = status => {
   const level = levels.find(([value]) => value === status);
   return level ? tx(level[1], level[2]) : tx('未收录', 'Not saved');
 };
+const termKey = term => (term.library_id || '') + ':' + term.term_id;
+const reviewRatings = [
+  [1, '做错', 'Again'], [2, '困难', 'Hard'], [3, '正常', 'Good'], [4, '轻松', 'Easy'],
+];
+
+function createVocabularyReview({request, node, control, loading, signal, scope, onRated}) {
+  const dialog = node('dialog', 'clipperCaptureDialog luteBookReview');
+  const heading = node('h2', '', tx('复习词汇', 'Review vocabulary'));
+  heading.id = 'luteBookReviewTitle';
+  dialog.setAttribute('aria-labelledby', heading.id);
+  const close = control(tx('关闭', 'Close'), 'textButton', () => {
+    session?.abort();
+    dialog.close();
+  });
+  const content = node('div');
+  const status = node('p', 'luteBookMessage inputHint');
+  status.setAttribute('role', 'status');
+  dialog.append(heading, content, status, close);
+  let session, pending;
+
+  const opener = control(tx('复习词汇', 'Review vocabulary'), 'secondaryButton', () => {
+    if (dialog.open || signal.aborted) return;
+    session?.abort();
+    session = new AbortController();
+    dialog.showModal();
+    void loadCard();
+  });
+  const endpoint = 'clipper/lute-course-review';
+
+  function renderCard(card) {
+    const word = node('p', 'luteBookReviewWord', card.front);
+    word.lang = 'en';
+    const reveal = control(tx('显示释义', 'Show meaning'), 'primaryButton', () => {
+      const answer = node('p', 'luteBookReviewMeaning', card.back);
+      answer.lang = 'zh-Hans';
+      const actions = node('div', 'luteBookReviewRatings');
+      actions.setAttribute('role', 'group');
+      actions.setAttribute('aria-label', tx('复习评分', 'Review rating'));
+      for (const [rating, zh, en] of reviewRatings) {
+        actions.append(control(tx(zh, en), 'secondaryButton', () => {
+          const payload = {...scope(), card_id: card.id, revision: card.revision, rating};
+          pending = {...payload, attempt: crypto.randomUUID()};
+          void submitRating();
+        }));
+      }
+      content.replaceChildren(word, answer, actions);
+      actions.firstElementChild.focus();
+    });
+    content.replaceChildren(word, reveal);
+    reveal.focus();
+  }
+
+  async function loadCard() {
+    const sessionSignal = session.signal;
+    content.replaceChildren(loading());
+    status.textContent = '';
+    try {
+      const params = new URLSearchParams(scope());
+      const {card} = await request(endpoint + '?' + params, {signal: sessionSignal, fresh: true});
+      if (sessionSignal.aborted) return;
+      if (pending && card?.id === pending.card_id && card.revision === pending.revision) {
+        const retry = control(tx('重试评分', 'Retry rating'), 'primaryButton', () => void submitRating());
+        content.replaceChildren(retry);
+        retry.focus();
+      } else {
+        pending = null;
+        if (card) renderCard(card);
+        else content.replaceChildren(node('p', '', tx('现在没有到期词汇。', 'No words are due now.')));
+      }
+    } catch (error) {
+      if (sessionSignal.aborted) return;
+      status.textContent = error.message;
+      content.replaceChildren(control(tx('重试载入', 'Retry loading'), 'secondaryButton', () => void loadCard()));
+    }
+  }
+
+  async function submitRating() {
+    const sessionSignal = session.signal;
+    const payload = pending;
+    content.replaceChildren(loading());
+    status.textContent = '';
+    try {
+      await request(endpoint, {method: 'POST', signal: sessionSignal, body: payload});
+    } catch (error) {
+      if (sessionSignal.aborted) return;
+      if (![404, 409].includes(error.status)) {
+        status.textContent = error.message;
+        const retry = control(tx('重试评分', 'Retry rating'), 'primaryButton', () => void submitRating());
+        content.replaceChildren(retry);
+        retry.focus();
+        return;
+      }
+    }
+    if (sessionSignal.aborted) return;
+    pending = null;
+    await onRated();
+    if (!sessionSignal.aborted) await loadCard();
+  }
+
+  dialog.addEventListener('close', () => {
+    if (dialog.open) return;
+    session?.abort();
+    if (!signal.aborted && opener.isConnected) opener.focus();
+  });
+  dialog.addEventListener('cancel', () => session?.abort());
+  signal.addEventListener('abort', () => {
+    session?.abort();
+    if (dialog.open) dialog.close();
+  }, {once: true});
+  return {dialog, opener};
+}
 
 export function mountLuteBookLibrary({root, request, node, link, control, isCurrent,
   subjectId, readingPath = privateReadingPath}) {
@@ -71,10 +182,18 @@ export function mountLuteBookReader({root, request, node, link, control, loading
 
   let data, selected = null, busy = false, generation = 0;
   let words = [], tabStop, lookup, preferences;
+  let refreshCourseMeaning;
   const glosses = new Map();
+  const markDrafts = new Map();
   const params = new URLSearchParams({id, page});
   if (subjectId) params.set('subject_id', subjectId);
   const endpoint = 'clipper/lute-book?' + params;
+  const courseVocabulary = () => Boolean(subjectId && data?.subject_id === subjectId && data.course_vocabulary === true);
+  const courseScope = () => ({id, subject_id: subjectId, page: data.page});
+  const review = subjectId && createVocabularyReview({
+    request, node, control, loading, signal, scope: courseScope, onRated: load,
+  });
+  if (review) frame.append(review.dialog);
 
   function renderGloss() {
     if (!selected) return;
@@ -83,6 +202,7 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     gloss.lang = definition ? 'zh-Hans' : '';
     gloss.classList.toggle('fieldError', Boolean(lookup?.error));
     retry.hidden = !lookup?.error;
+    refreshCourseMeaning?.(definition);
   }
 
   async function lookupWord() {
@@ -152,7 +272,63 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     controls();
   }
 
+  function courseMarkControls(word) {
+    const term = word.term;
+    const draft = markDrafts.get(word.offset) || {level: term?.status ?? 1};
+    markDrafts.set(word.offset, draft);
+    const form = node('form', 'luteBookMarkForm');
+    const label = node('label', '', tx('熟练度', 'Familiarity'));
+    const menu = node('select');
+    const options = term ? [...levels, [0, '未收录', 'Not saved']] : levels;
+    for (const [status] of options) {
+      const option = node('option', '', levelLabel(status));
+      option.value = status;
+      menu.append(option);
+    }
+    menu.value = draft.level;
+    menu.disabled = busy;
+    label.append(menu);
+    const meaningLabel = node('label', 'luteBookMeaningLabel', tx('中文释义', 'Chinese meaning'));
+    const meaning = node('textarea');
+    meaning.lang = 'zh-Hans';
+    meaning.rows = 2;
+    meaning.maxLength = 500;
+    meaning.disabled = busy;
+    meaningLabel.append(meaning);
+    const save = node('button', 'secondaryButton', tx('保存标记', 'Save mark'));
+    save.type = 'submit';
+    form.append(label, meaningLabel, save);
+
+    function sync() {
+      const requiresMeaning = (!term || term.needs_meaning) && draft.level >= 1 && draft.level <= 5;
+      meaningLabel.hidden = !requiresMeaning;
+      meaning.required = requiresMeaning;
+      save.disabled = busy || draft.level === term?.status || (requiresMeaning && !meaning.value.trim());
+    }
+    refreshCourseMeaning = definition => {
+      if (draft.meaning === undefined) {
+        meaning.value = definition && definition !== '未找到可靠释义' ? definition : '';
+      }
+      sync();
+    };
+    if (draft.meaning !== undefined) meaning.value = draft.meaning;
+    menu.addEventListener('change', () => {
+      draft.level = Number(menu.value);
+      sync();
+    });
+    meaning.addEventListener('input', () => {
+      draft.meaning = meaning.value;
+      sync();
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (!save.disabled) void update(draft.level, meaningLabel.hidden ? undefined : meaning.value.trim());
+    });
+    return form;
+  }
+
   function controls() {
+    refreshCourseMeaning = null;
     current.hidden = !selected;
     for (const word of words) word.button.setAttribute('aria-pressed', String(word === selected));
     if (!selected) return;
@@ -160,6 +336,11 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     title.lang = 'en';
     const close = control(tx('关闭', 'Close'), 'textButton', closeGloss);
     current.replaceChildren(title, gloss, retry);
+    if (courseVocabulary()) {
+      current.append(courseMarkControls(selected), close);
+      renderGloss();
+      return;
+    }
     renderGloss();
     const term = selected.term;
     if (!term) {
@@ -196,6 +377,8 @@ export function mountLuteBookReader({root, request, node, link, control, loading
       button.dataset.termId = term.term_id;
       button.title = levelLabel(term.status);
       button.setAttribute('aria-label', surface + ' · ' + levelLabel(term.status));
+    } else if (courseVocabulary()) {
+      button.dataset.unmarked = '';
     }
     word.button = button;
     words.push(word);
@@ -230,19 +413,21 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     jump.addEventListener('submit', event => { event.preventDefault(); location.hash = bookLink(readingPath, id, number.value); });
     nav.append(jump);
     if (pageNumber < count) nav.append(link(tx('下一页', 'Next page'), bookLink(readingPath, id, pageNumber + 1), 'textButton'));
+    if (courseVocabulary()) nav.append(review.opener);
     header.replaceChildren(node('h1', 'portalPageTitle', data.title), nav,
       node('p', 'inputHint luteBookLookupHint', tx('点词查看中文释义。', 'Select a word for its Chinese meaning.')));
     document.title = data.title + ' · GraspMemoEdu';
 
-    const chars = [...data.text], terms = new Map(data.terms.map(term => [term.term_id, term]));
+    const chars = [...data.text], terms = new Map(data.terms.map(term => [termKey(term), term]));
     const oldSelection = selected, oldTabStop = tabStop;
     const restoreFocus = oldTabStop?.button === document.activeElement;
     const contents = document.createDocumentFragment();
     let previous = 0, offset = 0;
     words = [];
     tabStop = null;
-    for (const {start, end, term_id} of data.spans) {
-      const term = terms.get(term_id);
+    for (const span of data.spans) {
+      const {start, end} = span;
+      const term = terms.get(termKey(span));
       if (!term) continue;
       const plain = chars.slice(previous, start).join(''), word = chars.slice(start, end).join('');
       appendPlain(contents, plain, offset);
@@ -282,23 +467,33 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     return false;
   }
 
-  async function update(status) {
-    const term = selected?.term;
-    if (!term || busy || status === term.status) return;
+  async function update(status, meaning) {
+    const word = selected, term = word?.term;
+    const course = courseVocabulary();
+    if (!word || busy || (!term && !course) || status === term?.status) return;
     busy = true;
     generation++;
     controls();
     message.textContent = '';
     let failure;
     try {
-      const result = await request('clipper/lute-level', {method: 'POST', signal, body: {
-        library_id: data.library_id, term_id: term.term_id, version: term.version,
-        status, mutation_id: crypto.randomUUID(),
-      }});
+      const payload = course
+        ? {...courseScope(), start: [...data.text.slice(0, word.offset)].length, word: word.text,
+          version: term?.version ?? 0, status, meaning}
+        : {library_id: data.library_id, term_id: term.term_id, version: term.version, status};
+      const draft = course && markDrafts.get(word.offset);
+      const key = JSON.stringify(payload);
+      const mutation = draft?.mutation?.key === key
+        ? draft.mutation : {key, id: crypto.randomUUID()};
+      if (draft) draft.mutation = mutation;
+      const result = await request(course ? 'clipper/lute-course-level' : 'clipper/lute-level', {
+        method: 'POST', signal, body: {...payload, mutation_id: mutation.id},
+      });
       if (result.conflict) failure = tx(
         '另一端已更新熟练度。已重新读取，请重新选择。',
         'Familiarity changed on another device. The latest level was requested; please choose again.'
       );
+      else if (draft) markDrafts.delete(word.offset);
     } catch (error) {
       failure = error.message;
     }
@@ -307,7 +502,8 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     busy = false;
     controls();
     if (failure) message.textContent = failure;
-    else if (refreshed) message.textContent = tx('已同步熟练度。', 'Familiarity synced.');
+    else if (refreshed) message.textContent = course
+      ? tx('已保存标记。', 'Mark saved.') : tx('已同步熟练度。', 'Familiarity synced.');
   }
   text.addEventListener('keydown', event => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
