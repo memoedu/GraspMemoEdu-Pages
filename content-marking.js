@@ -1,14 +1,14 @@
-import {clipText as tx} from './clipper.js?v=e6cc12dc60ccfaad';
-import {captureClipboard, displayFormulaRange, expandFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=e6cc12dc60ccfaad';
-import {prepareMathContent} from './math-presentation.js?v=e6cc12dc60ccfaad';
-import {createReadingToolWindow} from './clipper-workspace.js?v=e6cc12dc60ccfaad';
-import {currentModal} from './question-tools.js?v=e6cc12dc60ccfaad';
-import {selectionActions} from './selection-actions.js?v=e6cc12dc60ccfaad';
-import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=e6cc12dc60ccfaad';
-import {prepareReadingAppearance} from './progressive-marking.js?v=e6cc12dc60ccfaad';
-import {currentPageBookmark} from './progressive-reading.js?v=e6cc12dc60ccfaad';
-import {getLanguage} from './i18n.js?v=e6cc12dc60ccfaad';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=e6cc12dc60ccfaad';
+import {clipText as tx} from './clipper.js?v=2d0f7680cf00b0dc';
+import {captureClipboard, displayFormulaRange, expandFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=2d0f7680cf00b0dc';
+import {prepareMathContent} from './math-presentation.js?v=2d0f7680cf00b0dc';
+import {createReadingToolWindow} from './clipper-workspace.js?v=2d0f7680cf00b0dc';
+import {currentModal} from './question-tools.js?v=2d0f7680cf00b0dc';
+import {selectionActions} from './selection-actions.js?v=2d0f7680cf00b0dc';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=2d0f7680cf00b0dc';
+import {prepareReadingAppearance} from './progressive-marking.js?v=2d0f7680cf00b0dc';
+import {currentPageBookmark} from './progressive-reading.js?v=2d0f7680cf00b0dc';
+import {getLanguage} from './i18n.js?v=2d0f7680cf00b0dc';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=2d0f7680cf00b0dc';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -18,7 +18,7 @@ const labels = kind => ({highlight: tx('高亮', 'Highlight'), card: tx('制卡'
 const routeOf = () => {
   const [path, search] = location.hash.split('?');
   const params = new URLSearchParams(search), kept = new URLSearchParams();
-  for (const key of ['course', 'root', 'section', 'question', 'material', 'topic', 'chunk', 'progressive', 'page', 'mark']) {
+  for (const key of ['course', 'root', 'section', 'question', 'material', 'topic', 'chunk', 'progressive', 'page', 'mark', 'article']) {
     if (params.has(key)) kept.set(key, params.get(key));
   }
   const route = (path.startsWith('#/') ? path : '#/') + (kept.size ? '?' + kept : '');
@@ -35,6 +35,10 @@ function button(text, callback, className = '') {
   node.type = 'button';
   node.addEventListener('click', callback);
   return node;
+}
+
+function clearCommand({id, revision}, cuts) {
+  return cuts.length ? {id, revision, action: 'trim', cuts} : {id, revision, action: 'clear'};
 }
 
 function commentParagraph({block, quote}) {
@@ -184,7 +188,8 @@ export function installContentMarking({request, identity, scope, origin, openCar
     if (!supported) return;
     for (const [node, classes] of mediaStyles) node.classList.remove(...classes);
     mediaStyles = new Map();
-    painted = active() ? resolveMarks(items.values(), reading ? {root: reading.root, legacy: true} : undefined) : [];
+    painted = active() ? resolveMarks(items.values(), reading ?
+      {root: reading.root, legacy: true, legacyLocations: reading.legacyLocations} : undefined) : [];
     paintComments();
     for (const [priority, kind] of [...KINDS, 'merge'].entries()) {
       const entries = painted.filter(({item}) => kind === 'merge' ? mergeIds.has(item.id) : item.kind === kind);
@@ -231,7 +236,9 @@ export function installContentMarking({request, identity, scope, origin, openCar
     const targets = reading ? [...new Set([reading.sourceRoute, ...reading.marks.map(mark => mark.route)])] : sources;
     const task = Promise.all(targets.map(target => request(ENDPOINT + '?' + new URLSearchParams({route: target})))).then(results => {
       if (current !== generation || !active()) return;
-      items = new Map(results.flatMap(result => result.items.map(item => [item.id, item])));
+      items = new Map(results.flatMap(result => result.items
+        .filter(item => item.route !== reading?.legacyRoute || hasLegacyReadingLocation(item, reading.legacyLocations))
+        .map(item => [item.id, item])));
       redraw();
     }).catch(error => {
       if (current === generation && enabled) showStatus(error.message);
@@ -288,35 +295,37 @@ export function installContentMarking({request, identity, scope, origin, openCar
     redraw();
   }
 
-  async function mutate(command, accepted) {
+  function queueMutation(run) {
     const current = generation;
-    let result;
+    const live = () => current === generation && active();
     const task = queue.then(async () => {
-      if (current !== generation || !active()) return;
+      if (!live()) return;
       await loading;
-      if (current !== generation || !active()) return;
-      try {
-        const body = typeof command === 'function' ? await command() : command;
-        if (current !== generation || !active()) return;
-        result = await request(ENDPOINT, {method: 'POST', body});
-      } catch (error) {
-        if (current === generation && active() && error.status === 409) await load();
-        throw error;
-      }
-      if (current !== generation || !active()) { result = undefined; return; }
-      for (const id of [...(result.merged || []), ...(result.removed || [])]) items.delete(id);
-      for (const restored of result.restored || []) items.set(restored.id, restored);
-      if (result.cleared) items.delete(result.cleared);
-      if (result.item) items.set(result.item.id, result.item);
-      accepted?.();
-      redraw();
+      if (!live()) return;
+      return run(async body => {
+        if (!live()) return;
+        let result;
+        try { result = await request(ENDPOINT, {method: 'POST', body}); }
+        catch (error) {
+          if (live() && error.status === 409) await load();
+          throw error;
+        }
+        if (!live()) return;
+        for (const id of [...(result.merged || []), ...(result.removed || [])]) items.delete(id);
+        for (const restored of result.restored || []) items.set(restored.id, restored);
+        if (result.cleared) items.delete(result.cleared);
+        if (result.item) items.set(result.item.id, result.item);
+        redraw();
+        return result;
+      });
     });
     queue = task.catch(() => {});
-    await task;
-    return result;
+    return task;
   }
 
-  async function apply(kind, current, copy = false) {
+  const mutate = command => queueMutation(send => send(command));
+
+  async function apply(kind, current, {copy = false, toggleCovered = false} = {}) {
     if (!current) return;
     if (current.picks.length > 16) {
       showStatus(tx('一次最多标记 16 段，请分批选择。', 'Select up to 16 passages at a time.'));
@@ -334,20 +343,38 @@ export function installContentMarking({request, identity, scope, origin, openCar
       current.control = null;
       document.getSelection()?.removeAllRanges();
       readingSelection.clear();
-      const results = await Promise.allSettled(current.picks.map(record => {
-        const {pick} = record;
-        record.digest ||= snapshot(pick.text);
-        return mutate(async () => {
-          const error = await clipboard;
-          if (error) throw error;
-          return {action: 'mark', route: pick.sourceRoute || route, block: pick.block, snapshot: await record.digest, kind,
-            anchor: pick.anchor, selection: record.id, step: record.step + 1};
-        }, () => record.step++);
-      }));
+      const entries = () => painted.filter(({item}) => item.kind === kind);
+      const results = await queueMutation(async send => {
+        const clipboardError = await clipboard;
+        if (clipboardError) throw clipboardError;
+        const existing = toggleCovered && entries();
+        if (existing && current.picks.every(({pick}) => coversSelection(existing, pick))) {
+          if (current === gesture && intent === current.intent) gesture = null;
+          for (const {pick} of current.picks) {
+            for (const entry of entries()) {
+              const cuts = cutsFor(entry, pick);
+              if (cuts.length) await send(clearCommand(entry.item, cuts));
+            }
+          }
+          return [];
+        }
+        const ids = [];
+        let failure;
+        for (const record of current.picks) {
+          const {pick} = record;
+          record.digest ||= snapshot(pick.text);
+          try {
+            const result = await send({action: 'mark', route: pick.sourceRoute || route, block: pick.block,
+              snapshot: await record.digest, kind, anchor: pick.anchor, selection: record.id, step: record.step + 1});
+            if (result) record.step++;
+            if (result?.item) ids.push(result.item.id);
+          } catch (error) { failure ??= error; }
+        }
+        if (failure) throw failure;
+        return ids;
+      });
       if (current !== gesture || intent !== current.intent) return;
-      const marked = [...new Set(results.flatMap(result => result.value?.item?.id ?? []))].map(id => items.get(id)).filter(Boolean);
-      const failed = results.find(result => result.status === 'rejected');
-      if (failed) throw failed.reason;
+      const marked = [...new Set(results ?? [])].map(id => items.get(id)).filter(Boolean);
       if (!marked.length) return;
       if (kind === 'card' && !reading) openCardDialog(marked, current);
       else if (dialog?.gesture === current) dialog.close();
@@ -566,7 +593,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
 
   const shortcuts = {highlight: 'Control+H', card: 'Control+U', delete: 'Delete Backspace'};
   for (const kind of KINDS) {
-    const control = button(labels(kind), () => void apply(kind, selected()));
+    const control = button(labels(kind), () => void apply(kind, selected(), {toggleCovered: true}));
     control.setAttribute('aria-keyshortcuts', shortcuts[kind]);
     actions.append(control);
   }
@@ -595,7 +622,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
         if (current) {
           if (!enabled) setEnabled(true);
           gesture = current;
-          void apply(kind, current);
+          void apply(kind, current, {toggleCovered: true});
         } else setEnabled(true, kind);
         hide();
       }, 'secondaryButton');
@@ -736,7 +763,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
     }
     event.preventDefault();
     event.stopImmediatePropagation();
-    void apply(kind, selection, cut);
+    void apply(kind, selection, {copy: cut});
   }
   document.addEventListener('keydown', handleShortcut, true);
   document.addEventListener('keyup', event => {
@@ -797,8 +824,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
         menu.hidden = true;
         gesture = null;
         document.getSelection()?.removeAllRanges();
-        const command = {id:item.id, revision:item.revision};
-        void mutate(cuts.length ? {...command, action:'trim', cuts} : {...command, action:'clear'}).catch(error => {
+        void mutate(clearCommand(item, cuts)).catch(error => {
           if (active()) showStatus(error.message);
         });
       });
