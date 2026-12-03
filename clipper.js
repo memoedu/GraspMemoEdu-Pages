@@ -1,9 +1,9 @@
-import {getLanguage} from './i18n.js?v=e0398fe1f9bdfae6';
-import {learningSelectionBlock} from './content-report.js?v=e0398fe1f9bdfae6';
-import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=e0398fe1f9bdfae6';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=e0398fe1f9bdfae6';
-import {clipperAcquisition} from './clipper-acquisition.js?v=e0398fe1f9bdfae6';
-import {selectionActions} from './selection-actions.js?v=e0398fe1f9bdfae6';
+import {getLanguage} from './i18n.js?v=7719e57a93da8258';
+import {learningSelectionBlock} from './content-report.js?v=7719e57a93da8258';
+import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=7719e57a93da8258';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=7719e57a93da8258';
+import {clipperAcquisition} from './clipper-acquisition.js?v=7719e57a93da8258';
+import {selectionActions} from './selection-actions.js?v=7719e57a93da8258';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -163,7 +163,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   }
 
   function showSelection() {
-    if ((!enabled && !readingSelection.enabled) || !owner || acquisition.selecting || tutorSelecting() || currentModal() ||
+    if (!enabled || !owner || acquisition.selecting || tutorSelecting() || currentModal() ||
         readingSelection.dragging) selection = null;
     else {
       const native = capture();
@@ -181,7 +181,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   }
 
   function preload() {
-    return import('./clipper-workspace.js?v=e0398fe1f9bdfae6').then(module => {
+    return import('./clipper-workspace.js?v=7719e57a93da8258').then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
     });
@@ -189,8 +189,8 @@ export function installClipper({request, identity, markedRange, readingSelection
 
   function renderActions(){
     const image=!!selection?.image;
-    const definitions = !enabled ? (readingSelection.enabled ? [{id: 'excerpt', label: '摘录', englishLabel: 'Excerpt'}] : []) :
-      !prefs || image && !prefs.values.clipboardImageDotEnabled ? [] : prefs.workflow[image ? 'image' : 'text'];
+    const definitions = !enabled || !prefs || image && !prefs.values.clipboardImageDotEnabled ?
+      [] : prefs.workflow[image ? 'image' : 'text'];
     const signature=definitions.map(d=>d.id).join(',')+getLanguage();
     if(actions.dataset.signature===signature)return;
     actions.dataset.signature=signature;
@@ -309,7 +309,7 @@ export function installClipper({request, identity, markedRange, readingSelection
         .find(node => usable(node) && node.getClientRects().length);
       const block = formulaAt(at) || learningSelectionBlock(at) || elementOf(at)?.closest(TEXT_BLOCK) || fallback;
       if (block) { event.preventDefault(); select(block); }
-    } else if (event.code === 'KeyC') {
+    } else if (enabled && event.code === 'KeyC') {
       showSelection();
       if (!actions.hidden) { event.preventDefault(); actions.firstElementChild.focus({preventScroll: true}); }
     }

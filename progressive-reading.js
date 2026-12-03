@@ -1,17 +1,16 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=e0398fe1f9bdfae6';
-import {enhanceTopicContent} from './topic-content.js?v=e0398fe1f9bdfae6';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=e0398fe1f9bdfae6';
-import {setOptionContent} from './math-presentation.js?v=e0398fe1f9bdfae6';
-import {referenceAnswer} from './self-assessment.js?v=e0398fe1f9bdfae6';
-import {sourceAttributions} from './memory-chunk.js?v=e0398fe1f9bdfae6';
-import {markablePage} from './content-report.js?v=e0398fe1f9bdfae6';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=e0398fe1f9bdfae6';
-import {resolveMarks} from './content-mark-anchors.js?v=e0398fe1f9bdfae6';
+import {getLanguage, t, translateMessage} from './i18n.js?v=7719e57a93da8258';
+import {enhanceTopicContent} from './topic-content.js?v=7719e57a93da8258';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=7719e57a93da8258';
+import {setOptionContent} from './math-presentation.js?v=7719e57a93da8258';
+import {referenceAnswer} from './self-assessment.js?v=7719e57a93da8258';
+import {sourceAttributions} from './memory-chunk.js?v=7719e57a93da8258';
+import {markablePage} from './content-report.js?v=7719e57a93da8258';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=7719e57a93da8258';
+import {resolveMarks} from './content-mark-anchors.js?v=7719e57a93da8258';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
 export const progressiveReadingEnabled = access => access?.role === 'account' && access.progressive_reading_enabled === true;
-const bookmarkActions = new WeakMap();
 
 export function currentPageBookmark() {
   const buttons = [...document.querySelectorAll(':is(#lessonContent,#portalContent) .progressiveToggle[data-progressive-page]:not([data-progressive-page=""])')]
@@ -24,10 +23,6 @@ export function currentPageBookmark() {
     const rect = button.getBoundingClientRect();
     return rect.bottom > 0 && rect.top < innerHeight;
   }) || buttons[0];
-}
-
-export function addBookmarkedPage(button) {
-  return bookmarkActions.get(button)?.(true);
 }
 
 function node(tag, className = '', text) {
@@ -442,7 +437,7 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     if (!current.resolved) void load(current).then(() => updateButton(button, current)).catch(error => {
       button.disabled = false; button.title = translateMessage(error.message);
     });
-    async function change(addOnly = false) {
+    async function change() {
       if (!enabled() || currentState() !== current || current.busy.has(topic)) return;
       if (!current.resolved) {
         try { await load(current); } catch (error) { if (currentState() === current) notify(translateMessage(error.message)); return; }
@@ -452,9 +447,6 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
       const label = title || button.closest('.stepHeader,.progressivePageHeader,.portalTask')?.querySelector(
         '.stepTitle,.taskTitle,h1,h2,h3')?.textContent.trim() ||
         button.closest('#lessonContent,#portalContent')?.querySelector('#lessonTitle,.portalPageTitle,h1')?.textContent.trim();
-      const joined = label ? tx(`【${label}】已加入渐进学习队列`, `Added “${label}” to progressive reading`) :
-        tx('已加入渐进学习队列', 'Added to progressive reading');
-      if (addOnly && selected) { notify(joined); return; }
       current.busy.add(topic); updateButtons(current);
       let failure;
       try {
@@ -471,9 +463,13 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
       if (failure) {
         button.title = failure;
         notify(failure);
-      } else if (!selected && currentSelection(current, topic, page)) notify(joined);
+      } else if (selected !== currentSelection(current, topic, page)) {
+        if (selected) notify(label ? tx(`【${label}】已移出渐进学习队列`, `Removed “${label}” from progressive reading`) :
+          tx('已移出渐进学习队列', 'Removed from progressive reading'));
+        else notify(label ? tx(`【${label}】已加入渐进学习队列`, `Added “${label}” to progressive reading`) :
+          tx('已加入渐进学习队列', 'Added to progressive reading'));
+      }
     }
-    bookmarkActions.set(button, change);
     button.addEventListener('click', event => {
       event.stopPropagation();
       void change();

@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=e0398fe1f9bdfae6';
+import {t} from './i18n.js?v=7719e57a93da8258';
 
 export function codeEditor(source, {rows = 16, maxLength, disabled = false} = {}) {
   const editor = document.createElement('textarea');

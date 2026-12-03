@@ -1,9 +1,9 @@
-import {setVoiceContext} from './voice-context.js?v=e0398fe1f9bdfae6';
-import {getLanguage} from './i18n.js?v=e0398fe1f9bdfae6';
-import {calculatorToolGroups} from './calculator.js?v=e0398fe1f9bdfae6';
-import {unrestrictedCalculator} from './calculator-policy.js?v=e0398fe1f9bdfae6';
-import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=e0398fe1f9bdfae6';
-import {questionWhiteboard} from './whiteboard-answer.js?v=e0398fe1f9bdfae6';
+import {setVoiceContext} from './voice-context.js?v=7719e57a93da8258';
+import {getLanguage} from './i18n.js?v=7719e57a93da8258';
+import {calculatorToolGroups} from './calculator.js?v=7719e57a93da8258';
+import {unrestrictedCalculator} from './calculator-policy.js?v=7719e57a93da8258';
+import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=7719e57a93da8258';
+import {questionWhiteboard} from './whiteboard-answer.js?v=7719e57a93da8258';
 
 const toolbars = new WeakMap();
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -62,7 +62,7 @@ export function toolbarExtension(button, render) {
   button.setAttribute('aria-expanded', 'false');
   item.append(button, panel);
   item.addEventListener('pointerdown', event => { if (event.button === 0) event.preventDefault(); });
-  let active = false, timer;
+  let active = false, timer, cleanup;
   const place = () => {
     if (!active) return;
     const anchor = button.getBoundingClientRect(), bounds = panel.getBoundingClientRect();
@@ -80,6 +80,8 @@ export function toolbarExtension(button, render) {
     clearTimeout(timer);
     if (!active) return;
     active = false;
+    cleanup?.();
+    cleanup = null;
     if (popover) {
       if (panel.matches(':popover-open')) panel.hidePopover();
     } else panel.hidden = true;
@@ -94,7 +96,7 @@ export function toolbarExtension(button, render) {
     clearTimeout(timer);
     if (item.hidden || button.hidden || button.disabled) return;
     if (active && visible()) { place(); return; }
-    render(panel, hide);
+    cleanup = render(panel, hide);
     panel.setAttribute('aria-label', button.getAttribute('aria-label'));
     if (popover) panel.showPopover(); else panel.hidden = false;
     active = true;
