@@ -1,17 +1,16 @@
-import {clipText as tx} from './clipper.js?v=f50fd71a4d9dd6bf';
-import {captureClipboard, imageSelectionRange} from './clipper-selection.js?v=f50fd71a4d9dd6bf';
-import {createReadingToolWindow} from './clipper-workspace.js?v=f50fd71a4d9dd6bf';
-import {currentModal} from './question-tools.js?v=f50fd71a4d9dd6bf';
-import {selectionActions} from './selection-actions.js?v=f50fd71a4d9dd6bf';
-import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=f50fd71a4d9dd6bf';
-import {prepareReadingAppearance} from './progressive-marking.js?v=f50fd71a4d9dd6bf';
-import {getLanguage} from './i18n.js?v=f50fd71a4d9dd6bf';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=f50fd71a4d9dd6bf';
+import {clipText as tx} from './clipper.js?v=5c7a769169c451c7';
+import {captureClipboard, imageSelectionRange} from './clipper-selection.js?v=5c7a769169c451c7';
+import {createReadingToolWindow} from './clipper-workspace.js?v=5c7a769169c451c7';
+import {currentModal} from './question-tools.js?v=5c7a769169c451c7';
+import {selectionActions} from './selection-actions.js?v=5c7a769169c451c7';
+import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=5c7a769169c451c7';
+import {prepareReadingAppearance} from './progressive-marking.js?v=5c7a769169c451c7';
+import {getLanguage} from './i18n.js?v=5c7a769169c451c7';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=5c7a769169c451c7';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
-const HEADING = 'h1,h2,h3,h4,h5,h6,summary';
-const CONTENT = '#portalContent,#lessonContent';
+const COMMENT_PARAGRAPH = 'p,li,td,th,pre,blockquote,figure,figcaption,h1,h2,h3,h4,h5,h6,summary,[data-paragraph]';
 const labels = kind => ({highlight: tx('高亮', 'Highlight'), card: tx('制卡', 'Make cards'),
   delete: tx('删除', 'Delete')})[kind];
 const routeOf = () => {
@@ -36,21 +35,12 @@ function button(text, callback, className = '') {
   return node;
 }
 
-function commentHeading({block, quote}) {
-  const start = quote.startContainer, root = block.closest(CONTENT);
-  const usable = node => node && !node.closest('[hidden],[inert]') && node.getClientRects().length;
-  for (let node = start.nodeType === Node.ELEMENT_NODE ? start : start.parentElement; node && node !== root;
-    node = node.parentElement) {
-    if (node.matches(HEADING) && usable(node)) return node.querySelector('h1,h2,h3,h4,h5,h6') || node;
-    for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
-      if (sibling.matches(HEADING) && usable(sibling)) return sibling.querySelector('h1,h2,h3,h4,h5,h6') || sibling;
-      const heading = sibling.matches('.stepHeader,.materialBlockHeading') && sibling.querySelector(HEADING);
-      if (usable(heading)) return heading;
-    }
-  }
-  const title = [...(root?.querySelectorAll('h1,#lessonTitle,.portalPageTitle,.stepTitle') || [])].find(node => usable(node) &&
-    node.compareDocumentPosition(block) & Node.DOCUMENT_POSITION_FOLLOWING);
-  return title || block;
+function commentParagraph({block, quote}) {
+  const end = quote.endContainer;
+  const last = end.childNodes[quote.endOffset - 1] ?? end;
+  const node = last.nodeType === Node.ELEMENT_NODE ? last : last.parentElement;
+  const paragraph = node.closest(COMMENT_PARAGRAPH);
+  return block.contains(paragraph) ? paragraph : block;
 }
 
 function markedClipboard(ranges, knownContent = true) {
@@ -85,7 +75,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
   let items = new Map(), painted = [], mediaStyles = new Map(), frame = 0, notifyTimer, dialog;
   let gesture, preset, pointer, pointerTarget, pickingWithKeys = false, skipPreset = false;
   const mergeIds = new Set();
-  const commentButtons = new Map();
+  const commentRows = new Map();
   let merging = false;
   function setPreset(kind) {
     preset = kind;
@@ -123,45 +113,57 @@ export function installContentMarking({request, identity, scope, origin, openCar
   }
 
   function paintComments() {
-    const byTitle = new Map();
+    const byParagraph = new Map();
     for (const {item, parts} of painted) {
       if (item.kind === 'delete' || !item.comment?.trim()) continue;
-      for (const part of parts) {
-        const heading = commentHeading(part);
-        if (!byTitle.has(heading)) byTitle.set(heading, new Map());
-        byTitle.get(heading).set(item.id, item);
+      const part = parts.findLast(({quote}) => quote.getClientRects().length);
+      if (!part) continue;
+      const paragraph = commentParagraph(part);
+      if (!byParagraph.has(paragraph)) byParagraph.set(paragraph, []);
+      byParagraph.get(paragraph).push({item, quote: part.quote});
+    }
+    for (const [paragraph, {row}] of commentRows) {
+      if (!byParagraph.has(paragraph) || row.parentElement !== paragraph) {
+        row.remove();
+        commentRows.delete(paragraph);
       }
     }
-    for (const [heading, entry] of commentButtons) {
-      if (!byTitle.has(heading) || !heading.contains(entry.control)) {
-        entry.control.remove();
-        commentButtons.delete(heading);
+    for (const [paragraph, marks] of byParagraph) {
+      if (!commentRows.has(paragraph)) {
+        const row = element('span', 'contentMarkCommentRow');
+        row.dataset.contentActions = '';
+        const list = paragraph.matches('li') && paragraph.querySelector(':scope > :is(ul,ol)');
+        paragraph.insertBefore(row, list || null);
+        commentRows.set(paragraph, {row, buttons: new Map()});
       }
-    }
-    for (const [heading, marks] of byTitle) {
-      let entry = commentButtons.get(heading);
-      if (!entry) {
-        const control = button('', event => {
-          event.preventDefault();
-          event.stopPropagation();
-          if (!active() || currentModal()) return;
-          const items = [...entry.marks.values()];
-          if (items.length === 1) return comment(items[0]);
-          const {left, bottom} = control.getBoundingClientRect();
-          showMenu(left, bottom, items.map(item => button(markedText(item).replace(/\s+/g, ' ').trim().slice(0, 60),
-            () => { menu.hidden = true; comment(item); })));
-        }, 'contentMarkCommentIcon');
-        control.dataset.contentActions = '';
-        control.append(element('span', 'contentMarkCommentGlyph'));
-        entry = {control, marks};
-        commentButtons.set(heading, entry);
-        heading.append(control);
+      const {row, buttons} = commentRows.get(paragraph);
+      const ids = new Set(marks.map(({item}) => item.id));
+      for (const [id, control] of buttons) {
+        if (ids.has(id)) continue;
+        control.remove();
+        buttons.delete(id);
       }
-      entry.marks = marks;
-      const label = marks.size === 1 ? tx('查看标记评论', 'Open mark comment') :
-        tx(`查看 ${marks.size} 条标记评论`, `Open ${marks.size} mark comments`);
-      entry.control.title = label;
-      entry.control.setAttribute('aria-label', label);
+      marks.sort((a, b) => a.quote.compareBoundaryPoints(Range.END_TO_END, b.quote));
+      for (const [index, {item}] of marks.entries()) {
+        let control = buttons.get(item.id);
+        if (!control) {
+          const id = item.id;
+          control = button('', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (active() && !currentModal() && items.has(id)) comment(items.get(id));
+          }, 'contentMarkCommentIcon');
+          control.dataset.contentMarkComment = id;
+          control.append(element('span', 'contentMarkCommentGlyph'));
+          buttons.set(id, control);
+        }
+        const label = tx('查看标记评论', 'Open mark comment');
+        const excerpt = [...markedText(item).replace(/\s+/g, ' ').trim()].slice(0, 60).join('');
+        control.title = label + ' · ' + excerpt;
+        control.setAttribute('aria-label', label);
+        control.setAttribute('aria-description', excerpt);
+        if (row.children[index] !== control) row.insertBefore(control, row.children[index] ?? null);
+      }
     }
   }
 
@@ -602,6 +604,9 @@ export function installContentMarking({request, identity, scope, origin, openCar
   window.addEventListener('scroll', position, {capture: true, passive: true});
   window.addEventListener('resize', position);
   window.addEventListener('hashchange', refresh);
+  document.addEventListener('toggle', event => {
+    if (active() && event.target.closest?.('#portalContent,#lessonContent')) schedule();
+  }, true);
   function handleShortcut(event) {
     if (event.key === 'Escape') {
       menu.hidden = true;
