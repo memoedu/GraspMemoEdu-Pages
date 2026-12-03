@@ -1,10 +1,10 @@
-import {getLanguage} from './i18n.js?v=997c167f92fe5064';
-import {learningSelectionBlock} from './content-report.js?v=997c167f92fe5064';
-import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=997c167f92fe5064';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=997c167f92fe5064';
-import {clipperAcquisition} from './clipper-acquisition.js?v=997c167f92fe5064';
-import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=997c167f92fe5064';
-import {selectionActions} from './selection-actions.js?v=997c167f92fe5064';
+import {getLanguage} from './i18n.js?v=cf40e4e92f7b0c91';
+import {learningSelectionBlock} from './content-report.js?v=cf40e4e92f7b0c91';
+import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=cf40e4e92f7b0c91';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=cf40e4e92f7b0c91';
+import {clipperAcquisition} from './clipper-acquisition.js?v=cf40e4e92f7b0c91';
+import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=cf40e4e92f7b0c91';
+import {selectionActions} from './selection-actions.js?v=cf40e4e92f7b0c91';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -191,7 +191,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   }
 
   function preload() {
-    workspaceModule ??= import('./clipper-workspace.js?v=997c167f92fe5064').catch(error => { workspaceModule = null; throw error; });
+    workspaceModule ??= import('./clipper-workspace.js?v=cf40e4e92f7b0c91').catch(error => { workspaceModule = null; throw error; });
     return workspaceModule.then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
@@ -243,8 +243,13 @@ export function installClipper({request, identity, markedRange, readingSelection
       const revision = ++feedbackRevision;
       const reading = id === 'read' && settings.values.languageAutoRead;
       if (reading) app?.pause();
-      const earlySpeech = reading && !source.isImage ? speakClipperWord(source, settings.values, settings.bindings.speech) : null;
       const update = feedback.begin(rect, reading);
+      let earlySpeech;
+      if (reading && !source.isImage) {
+        try {
+          earlySpeech = speakClipperWord(source, settings.values, settings.bindings.speech);
+        } catch { /* The workflow can still synthesize the recording through the selected service. */ }
+      }
       const current = () => scope === owner && scope === identity() && revision === feedbackRevision && page === location.hash;
       try {
         const workspace = await preload();
