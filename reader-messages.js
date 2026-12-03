@@ -88,6 +88,8 @@ export const readerMessages = {
   'reader.appearance.narrow': ['窄', 'Narrow'],
   'reader.appearance.standard': ['标准', 'Standard'],
   'reader.appearance.wide': ['宽', 'Wide'],
+  'reader.appearance.wider': ['更宽', 'Wider'],
+  'reader.appearance.widest': ['最宽', 'Widest'],
   'focus.enter': ['专注模式', 'Focus Mode'],
   'focus.exit': ['退出专注模式', 'Exit Focus Mode'],
   'focus.fullscreen': ['进入全屏', 'Enter fullscreen'],
