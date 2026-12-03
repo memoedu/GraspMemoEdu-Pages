@@ -9,6 +9,10 @@ export function contentPath(path, method = 'GET') {
   if (method === 'POST') return ['choose', 'continue', 'select', 'reveal', 'skip', 'submit'].includes(name)
     || /^review\/(begin|sessions\/[^/]+\/(continue|reveal|submit))$/.test(name);
   if (method !== 'GET') return false;
+  if (name === 'reading-library') {
+    const params = new URLSearchParams(path.split('?')[1]);
+    return params.get('image_delivery') === 'lazy' && params.has('article') && !params.has('image');
+  }
   return ['state', 'guide', 'training/group', 'training/state', 'materials/content'].includes(name)
     || /^(tasks\/[^/]+\/answers|submissions\/[^/]+|review\/(sessions|submissions)\/[^/]+)$/.test(name);
 }
