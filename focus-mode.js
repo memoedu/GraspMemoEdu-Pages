@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=5c7a769169c451c7';
+import {t} from './i18n.js?v=596b992325db4296';
 
 const fullscreenExitPreference = 'graspmemoedu:focus-exit-with-fullscreen';
 let exitWithFullscreen = false;
@@ -56,9 +56,11 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
       if (href) next.href = readerHref(href);
       else next.removeAttribute('href');
       // Keep the return action if the learner has already tabbed to it.
-      fallback.hidden = enabled && Boolean(href) && document.activeElement !== fallback;
-      fallback.classList.toggle('primaryButton', enabled || !href);
-      fallback.classList.toggle('secondaryButton', !enabled && Boolean(href));
+      if (!action.hasAttribute('data-keep-fallback')) {
+        fallback.hidden = enabled && Boolean(href) && document.activeElement !== fallback;
+        fallback.classList.toggle('primaryButton', enabled || !href);
+        fallback.classList.toggle('secondaryButton', !enabled && Boolean(href));
+      }
       next.hidden = !href;
     };
     showNext(next.getAttribute('href'));
@@ -144,9 +146,11 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
       if (visible) syncActions();
     },
     readerHref,
-    completion(fallback) {
+    invalidateNext() { pending = null; },
+    completion(fallback, {keepFallback = false} = {}) {
       const action = document.createElement('span');
       action.className = 'focusCompletion';
+      if (keepFallback) action.setAttribute('data-keep-fallback', '');
       const next = document.createElement('a');
       next.className = 'primaryButton';
       next.textContent = t('focus.next');
