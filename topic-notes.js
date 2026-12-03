@@ -1,12 +1,12 @@
-import {getLanguage} from './i18n.js?v=596b992325db4296';
-import {outlineFrame} from './outline-frame.js?v=596b992325db4296';
-import {noteAsset} from './topic-note-media.js?v=596b992325db4296';
+import {getLanguage} from './i18n.js?v=7dfd8b2a9fb2af5d';
+import {outlineFrame} from './outline-frame.js?v=7dfd8b2a9fb2af5d';
+import {noteAsset} from './topic-note-media.js?v=7dfd8b2a9fb2af5d';
 
 const say = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading/topic-notes';
 const draftPrefix = 'graspmemoedu:topic-note-draft:';
 
-export function installTopicNotes({button, shell, request, origin, actor, topic, source}) {
+export function installTopicNotes({button, shell, request, origin, actor, topic, source, fetchGuideAsset}) {
   const panel = document.createElement('aside');
   panel.className = 'topicNotesPanel';
   panel.id = 'topicNotesPanel';
@@ -140,7 +140,8 @@ export function installTopicNotes({button, shell, request, origin, actor, topic,
       else announce(session, '');
     } else if (data?.type === 'asset' && typeof data.id === 'string' && attached(session)) {
       const owned = () => attached(session) && permitted(session);
-      void noteAsset(session.media, request, source, data.action, data.value, owned).then(result => {
+      void noteAsset(session.media, request, source, data.action, data.value, owned,
+        value => fetchGuideAsset(value, session.subject)).then(result => {
         if (owned()) session.port.postMessage({type: 'asset-result', id: data.id, result});
       }, () => {
         if (owned()) session.port.postMessage({type: 'asset-result', id: data.id,
@@ -281,7 +282,7 @@ export function installTopicNotes({button, shell, request, origin, actor, topic,
         }
         if (key) {
           const query = '?' + new URLSearchParams({subject_id: scope.subject, topic_id: scope.id});
-          current = {key, owner, path: endpoint + query, media: endpoint + '/media' + query};
+          current = {key, owner, subject: scope.subject, path: endpoint + query, media: endpoint + '/media' + query};
           void load(current);
         }
       }

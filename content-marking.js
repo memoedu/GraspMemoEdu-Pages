@@ -1,12 +1,14 @@
-import {clipText as tx} from './clipper.js?v=596b992325db4296';
-import {captureClipboard, imageSelectionRange} from './clipper-selection.js?v=596b992325db4296';
-import {createReadingToolWindow} from './clipper-workspace.js?v=596b992325db4296';
-import {currentModal} from './question-tools.js?v=596b992325db4296';
-import {selectionActions} from './selection-actions.js?v=596b992325db4296';
-import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=596b992325db4296';
-import {prepareReadingAppearance} from './progressive-marking.js?v=596b992325db4296';
-import {getLanguage} from './i18n.js?v=596b992325db4296';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=596b992325db4296';
+import {clipText as tx} from './clipper.js?v=7dfd8b2a9fb2af5d';
+import {captureClipboard, displayFormulaRange, expandFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=7dfd8b2a9fb2af5d';
+import {prepareMathContent} from './math-presentation.js?v=7dfd8b2a9fb2af5d';
+import {createReadingToolWindow} from './clipper-workspace.js?v=7dfd8b2a9fb2af5d';
+import {currentModal} from './question-tools.js?v=7dfd8b2a9fb2af5d';
+import {selectionActions} from './selection-actions.js?v=7dfd8b2a9fb2af5d';
+import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=7dfd8b2a9fb2af5d';
+import {prepareReadingAppearance} from './progressive-marking.js?v=7dfd8b2a9fb2af5d';
+import {addBookmarkedPage, currentPageBookmark} from './progressive-reading.js?v=7dfd8b2a9fb2af5d';
+import {getLanguage} from './i18n.js?v=7dfd8b2a9fb2af5d';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=7dfd8b2a9fb2af5d';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -62,7 +64,7 @@ async function writeClipboard(material) {
   })]);
 }
 
-export function installContentMarking({request, identity, scope, origin, openCards, toggle, extension, appearance}) {
+export function installContentMarking({request, identity, scope, origin, openCards, toggle, extension, appearance, readingSelection}) {
   const supported = Boolean(globalThis.CSS?.highlights && globalThis.Highlight && globalThis.crypto?.subtle);
   const {element: actions, place} = selectionActions('marking', 0, 'contentMarkActions');
   const menu = element('div', 'contentMarkActions contentMarkMenu');
@@ -82,23 +84,34 @@ export function installContentMarking({request, identity, scope, origin, openCar
     document.body.toggleAttribute('data-marking-preset', Boolean(kind));
   }
   const active = () => supported && Boolean(owner) && owner === identity() && connection === scope() && route === routeOf();
-  const canSelect = () => active() && enabled && !currentModal() && !document.body.hasAttribute('data-tutor-selecting');
-  function heldRange() {
-    const range = gesture?.held && gesture.pick.range;
-    return range && !range.collapsed && canSelect() && range.commonAncestorContainer.isConnected ? range.cloneRange() : null;
+  const canSelect = (allowDisabled = false) => active() && (enabled || allowDisabled) &&
+    !currentModal() && !document.body.hasAttribute('data-tutor-selecting');
+  const anchorRange = range => selectionAnchor({rangeCount: 1, isCollapsed: range.collapsed, getRangeAt: () => range});
+  const newGesture = picks => ({picks: picks.map(pick => ({pick, id: crypto.randomUUID(), step: 0})), intent: 0, held: false});
+  function heldRanges() {
+    if (!gesture?.held || !canSelect()) return null;
+    const ranges = gesture.picks.map(({pick}) => pick.range);
+    return ranges.every(range => !range.collapsed && range.commonAncestorContainer.isConnected)
+      ? ranges.map(range => range.cloneRange()) : null;
   }
-  function selected() {
-    if (!canSelect()) return null;
+  function visibleSelection() {
     const native = document.getSelection();
-    if (!native?.rangeCount || native.isCollapsed) {
-      return gesture?.held && gesture.pick.range.commonAncestorContainer.isConnected ? gesture : null;
-    }
-    const pick = selectionAnchor(native);
-    if (!pick) return null;
-    if (!gesture || gesture.held || gesture.pick.block !== pick.block || gesture.pick.text !== pick.text ||
-        gesture.pick.anchor.start !== pick.anchor.start || gesture.pick.anchor.end !== pick.anchor.end) {
-      gesture = {id: crypto.randomUUID(), pick, step: 0, intent: 0, held: false};
-    }
+    if (native?.rangeCount && !native.isCollapsed) return {picks: [selectionAnchor(native)]};
+    const lines = readingSelection.capture();
+    return lines ? {picks: lines.ranges.map(anchorRange), control: lines.anchor} : null;
+  }
+  function selected({visibleOnly = false, allowDisabled = false} = {}) {
+    if (!canSelect(allowDisabled) || readingSelection.dragging) return null;
+    const visible = visibleSelection();
+    if (!visible) return !visibleOnly && heldRanges() ? gesture : null;
+    if (visible.picks.some(pick => !pick)) return null;
+    const prior = gesture?.picks;
+    if (!prior || gesture.held || prior.length !== visible.picks.length || visible.picks.some((pick, index) => {
+      const old = prior[index].pick;
+      return old.block !== pick.block || old.sourceRoute !== pick.sourceRoute || old.text !== pick.text ||
+        old.anchor.start !== pick.anchor.start || old.anchor.end !== pick.anchor.end;
+    })) gesture = newGesture(visible.picks);
+    gesture.control = visible.control;
     return gesture;
   }
   const key = () => 'graspmemoedu:marking:enabled:' + owner;
@@ -206,7 +219,9 @@ export function installContentMarking({request, identity, scope, origin, openCar
   }
 
   function position() {
-    place(preset ? null : selected()?.pick.range.getBoundingClientRect());
+    const current = !preset && selected();
+    place(current && (current.control?.getBoundingClientRect() || current.picks.at(-1).pick.range.getBoundingClientRect()),
+      Boolean(current?.control));
   }
 
   function load() {
@@ -303,23 +318,38 @@ export function installContentMarking({request, identity, scope, origin, openCar
 
   async function apply(kind, current, copy = false) {
     if (!current) return;
+    if (current.picks.length > 16) {
+      showStatus(tx('一次最多标记 16 段，请分批选择。', 'Select up to 16 passages at a time.'));
+      return;
+    }
     const generationAtSelection = generation;
-    const {pick} = current, intent = ++current.intent;
+    const intent = ++current.intent;
     try {
       // Start the clipboard operation during the trusted event. Serialize its result with the page writes.
-      const clipboard = copy ? writeClipboard(markedClipboard([pick.range]) || {text: pick.anchor.exact})
+      const ranges = current.picks.map(({pick}) => pick.range);
+      const clipboard = copy ? writeClipboard(markedClipboard(ranges) ||
+        {text: current.picks.map(({pick}) => pick.anchor.exact).join('\n\n')})
         .then(() => null, error => error) : null;
       current.held = true;
+      current.control = null;
       document.getSelection()?.removeAllRanges();
-      current.digest ||= snapshot(pick.text);
-      const result = await mutate(async () => {
-        const error = await clipboard;
-        if (error) throw error;
-        return {action: 'mark', route: pick.sourceRoute || route, block: pick.block, snapshot: await current.digest, kind,
-          anchor: pick.anchor, selection: current.id, step: current.step + 1};
-      }, () => current.step++);
-      if (!result || current !== gesture || intent !== current.intent) return;
-      if (kind === 'card' && !reading) openCardDialog(result.item, current);
+      readingSelection.clear();
+      const results = await Promise.allSettled(current.picks.map(record => {
+        const {pick} = record;
+        record.digest ||= snapshot(pick.text);
+        return mutate(async () => {
+          const error = await clipboard;
+          if (error) throw error;
+          return {action: 'mark', route: pick.sourceRoute || route, block: pick.block, snapshot: await record.digest, kind,
+            anchor: pick.anchor, selection: record.id, step: record.step + 1};
+        }, () => record.step++);
+      }));
+      if (current !== gesture || intent !== current.intent) return;
+      const marked = [...new Set(results.flatMap(result => result.value?.item?.id ?? []))].map(id => items.get(id)).filter(Boolean);
+      const failed = results.find(result => result.status === 'rejected');
+      if (failed) throw failed.reason;
+      if (!marked.length) return;
+      if (kind === 'card' && !reading) openCardDialog(marked, current);
       else if (dialog?.gesture === current) dialog.close();
     } catch (error) {
       if (generation === generationAtSelection && active()) showStatus(error.message);
@@ -346,15 +376,23 @@ export function installContentMarking({request, identity, scope, origin, openCar
     return view;
   }
 
-  function openCardDialog(item, current) {
+  function openCardDialog(marked, current, index = 0) {
     if (!active()) return;
     const view = openDialog(tx('从标记内容制卡', 'Make cards from marked text'), current);
     const layout = element('div', 'contentMarkCardLayout');
     const status = element('p', 'fieldError');
+    if (marked.length > 1) {
+      const choices = element('select');
+      choices.setAttribute('aria-label', tx('制卡原文', 'Card source'));
+      choices.append(...marked.map(mark => element('option', '', [...markedText(mark)].slice(0, 60).join(''))));
+      choices.selectedIndex = index;
+      choices.addEventListener('change', () => openCardDialog(marked, current, choices.selectedIndex));
+      view.panels.append(choices);
+    }
     view.panels.append(layout, status);
     view.host.tabIndex = -1;
     view.host.focus({preventScroll: true});
-    Promise.resolve(openCards(layout, item, () => active() && Boolean(view.host))).then(dispose => {
+    Promise.resolve(openCards(layout, marked[index], () => active() && Boolean(view.host))).then(dispose => {
       if (view.host) view.dispose = dispose;
       else dispose?.();
     }).catch(error => { status.textContent = error.message; });
@@ -397,7 +435,8 @@ export function installContentMarking({request, identity, scope, origin, openCar
     if (material) {
       quote.dataset.structuredQuote = '';
       quote.append(...material.content.childNodes);
-    } else quote.textContent = markedText(item);
+    } else quote.textContent = markedText(item).replace(/\$(\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\])\$/g, '$1');
+    prepareMathContent(quote);
     const form = element('form', 'contentMarkCommentForm');
     const status = element('p', 'fieldError');
     status.setAttribute('role', 'status');
@@ -421,7 +460,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
         retry.hidden = false;
       }
       const mounted = outlineFrame({origin: origin(), title: tx('评论大纲', 'Comment outline'), document: outline,
-        editable: true, mode: 'notes', language: getLanguage(), onMessage(data) {
+        editable: true, mode: 'comment', language: getLanguage(), onMessage(data) {
           if (session !== mounted) return;
           if (data?.type === 'error') fail();
           else if (data?.type === 'loaded') {
@@ -468,8 +507,8 @@ export function installContentMarking({request, identity, scope, origin, openCar
   }
 
   function at(event) {
-    if (!active() || currentModal() || !event.target.closest('#portalContent,#lessonContent') ||
-        event.target.closest(excluded)) return [];
+    const target = formulaAt(event.target) || event.target;
+    if (!active() || currentModal() || !target.closest('#portalContent,#lessonContent') || target.closest(excluded)) return [];
     return painted.filter(({ranges, formulas, images}) => [...ranges.flatMap(range => [...range.getClientRects()]),
       ...[...formulas, ...images].map(node => node.getBoundingClientRect())]
       .some(rect => event.clientX >= rect.left && event.clientX <= rect.right &&
@@ -552,41 +591,71 @@ export function installContentMarking({request, identity, scope, origin, openCar
   function renderExtension(panel, hide) {
     panel.replaceChildren(...KINDS.map(kind => {
       const control = button(labelFor(kind), () => {
-        document.getSelection()?.removeAllRanges();
-        setEnabled(true, kind);
+        const current = selected({visibleOnly: true, allowDisabled: true});
+        if (current) {
+          if (!enabled) setEnabled(true);
+          gesture = current;
+          void apply(kind, current);
+        } else setEnabled(true, kind);
         hide();
       }, 'secondaryButton');
       control.setAttribute('aria-pressed', String(kind === preset));
       return control;
     }));
+    const bookmark = currentPageBookmark();
+    const enqueue = button(tx('入列', 'Add to queue'), () => {
+      const current = currentPageBookmark();
+      if (current) void addBookmarkedPage(current);
+      hide();
+    }, 'secondaryButton');
+    enqueue.disabled = !bookmark;
+    panel.append(enqueue);
   }
   toggle.addEventListener('click', () => setEnabled(!enabled));
   function finishSelection() {
-    if (!preset || skipPreset || pointer != null || pickingWithKeys || document.getSelection()?.isCollapsed) return;
-    const current = selected();
+    if (!preset || skipPreset || pointer != null || pickingWithKeys) return;
+    const current = selected({visibleOnly: true});
     if (current) void apply(preset, current);
   }
+  function snapNativeSelection() {
+    const selection = document.getSelection();
+    if (!canSelect() || pointer != null || pickingWithKeys || !selection?.rangeCount || selection.isCollapsed) return;
+    const range = selection.getRangeAt(0);
+    const expanded = expandFormulaRange(range);
+    if (expanded === range || !anchorRange(expanded)) return;
+    const backwards = selection.anchorNode === range.endContainer && selection.anchorOffset === range.endOffset;
+    const start = backwards ? 'end' : 'start', end = backwards ? 'start' : 'end';
+    selection.setBaseAndExtent(expanded[start + 'Container'], expanded[start + 'Offset'],
+      expanded[end + 'Container'], expanded[end + 'Offset']);
+  }
   document.addEventListener('selectionchange', () => {
+    snapNativeSelection();
+    position();
+    if (preset) requestAnimationFrame(finishSelection);
+  });
+  document.addEventListener('reading-selection-change', () => {
     position();
     if (preset) requestAnimationFrame(finishSelection);
   });
   document.addEventListener('pointerdown', event => {
-    if (event.button !== 0 || event.target.closest?.('.contentMarkActions,.clipperWorkspace,.clipperActions,.toolbarExtension')) return;
+    if (event.button !== 0 || event.target.closest?.('.contentMarkActions,.clipperWorkspace,.clipperActions,.questionTools,.toolbarExtensionPanel')) return;
     gesture = null;
     pointer = event.pointerId;
     pointerTarget = event.target;
     skipPreset = event.altKey;
   }, true);
-  // Set the native range before the clipper's document listener reads the same click.
+  // Give the clipper the same complete object before its document listener processes the click.
   window.addEventListener('pointerup', event => {
     if (event.button !== 0 || pointer !== event.pointerId || pointerTarget !== event.target ||
         !canSelect() || event.altKey || !document.getSelection()?.isCollapsed || at(event).length) return;
-    const range = imageSelectionRange(event.target, image => image.closest('#portalContent,#lessonContent') && !image.closest(excluded));
-    const pick = range && selectionAnchor({rangeCount: 1, isCollapsed: false, getRangeAt: () => range});
+    const accepts = node => node.closest('#portalContent,#lessonContent') && !node.closest(excluded);
+    const image = imageSelectionRange(event.target, accepts);
+    const range = image || displayFormulaRange(event.target, accepts);
+    const pick = range && anchorRange(range);
     if (!pick) return;
-    if (preset && document.querySelector('[data-question-tool="clipper"][aria-pressed="true"]')) {
+    if (image && preset && document.querySelector('[data-question-tool="clipper"][aria-pressed="true"]')) {
       // Keep the clipper's explicit image action while applying the marking preset.
-      gesture = {id: crypto.randomUUID(), pick, step: 0, intent: 0, held: false};
+      gesture = newGesture([pick]);
       void apply(preset, gesture);
       return;
     }
@@ -596,6 +665,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
   document.addEventListener('pointerup', event => {
     if (pointer !== event.pointerId) return;
     pointer = null;
+    snapNativeSelection();
     if (preset) requestAnimationFrame(finishSelection);
   }, true);
   document.addEventListener('pointercancel', event => {
@@ -698,14 +768,15 @@ export function installContentMarking({request, identity, scope, origin, openCar
     comment(mark);
   }, true);
   document.addEventListener('contextmenu', event => {
-    if (!active() || currentModal() || !event.target.closest('#portalContent,#lessonContent') || event.target.closest(excluded)) return;
+    const target = formulaAt(event.target) || event.target;
+    if (!active() || currentModal() || !target.closest('#portalContent,#lessonContent') || target.closest(excluded)) return;
     const inside = pick => [...pick.range.getClientRects()].some(rect => event.clientX >= rect.left &&
       event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom);
     const imageRange = imageSelectionRange(event.target, image => !image.closest(excluded));
     const native = selectionAnchor() || (imageRange && selectionAnchor({
       rangeCount: 1, isCollapsed: false, getRangeAt: () => imageRange,
     }));
-    const selection = native || (preset && gesture?.held ? gesture.pick : null);
+    const selection = native || (preset && gesture?.held ? gesture.picks.map(({pick}) => pick).find(inside) : null);
     const inSelection = selection && inside(selection);
     const hits = at(event);
     const entries = inSelection ? (hits.length ? hits : painted).filter(entry => cutsFor(entry, selection).length) : hits;
@@ -752,5 +823,5 @@ export function installContentMarking({request, identity, scope, origin, openCar
   observer.observe(document.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'inert']});
   window.addEventListener('pagehide', () => dialog?.close());
   refresh();
-  return {refresh, renderExtension, heldRange};
+  return {refresh, renderExtension, heldRanges};
 }

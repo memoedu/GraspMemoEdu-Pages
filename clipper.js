@@ -1,10 +1,9 @@
-import {getLanguage} from './i18n.js?v=596b992325db4296';
-import {learningSelectionBlock} from './content-report.js?v=596b992325db4296';
-import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=596b992325db4296';
-import {createClipperLines} from './clipper-lines.js?v=596b992325db4296';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=596b992325db4296';
-import {clipperAcquisition} from './clipper-acquisition.js?v=596b992325db4296';
-import {selectionActions} from './selection-actions.js?v=596b992325db4296';
+import {getLanguage} from './i18n.js?v=7dfd8b2a9fb2af5d';
+import {learningSelectionBlock} from './content-report.js?v=7dfd8b2a9fb2af5d';
+import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=7dfd8b2a9fb2af5d';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=7dfd8b2a9fb2af5d';
+import {clipperAcquisition} from './clipper-acquisition.js?v=7dfd8b2a9fb2af5d';
+import {selectionActions} from './selection-actions.js?v=7dfd8b2a9fb2af5d';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -112,44 +111,21 @@ function select(node) {
   return range;
 }
 
-export function installClipper({request, identity, markedRange}) {
+export function installClipper({request, identity, markedRange, readingSelection}) {
   const label = () => clipText('零碎知识简藏', 'Knowledge Clipper');
   const toggle = toolbarAction('clipper', 'M7 3h10l2 2v16l-7-4-7 4V5a2 2 0 0 1 2-2zM9 8h6M9 11h6');
   toggle.classList.add('clipperToggle');
-  const acquisition = clipperAcquisition({label: label(), text: clipText, onOpen: openSource, pageSource, externalSource});
+  const acquisition = clipperAcquisition({label: label(), text: clipText, onOpen: openSource, pageSource, externalSource,
+    currentSelection: () => {
+      const picked = capture() || imageSelection || readingSelection.capture();
+      return picked ? {source: captureSource(picked)} : null;
+    }});
   const extension = toolbarExtension(toggle, (panel, hide) => acquisition.render(panel, hide, toggle));
   let prefs, pending, imageSelection;
   let owner, enabled = false, selection, app, hover, loading = false, frame = 0;
   const surface = selectionActions('clipper', 1, 'clipperActions', () =>
     !document.body.hasAttribute('data-marking-preset') || (imageSelection && selection === imageSelection));
   const {element: actions} = surface;
-  const lineSelectors = new Map();
-  function captureLines() {
-    for (const selector of lineSelectors.values()) {
-      const captured = selector.capture();
-      if (captured) return captured;
-    }
-    return null;
-  }
-  const clearLines = () => lineSelectors.forEach(selector => selector.clear());
-
-  function syncLines() {
-    const roots = enabled && owner ? [...document.querySelectorAll(CONTENT)]
-      .filter(root => !root.parentElement?.closest(CONTENT)) : [];
-    for (const [root, selector] of lineSelectors) {
-      if (roots.includes(root)) continue;
-      selector.destroy();
-      lineSelectors.delete(root);
-    }
-    for (const root of roots) {
-      if (lineSelectors.has(root)) lineSelectors.get(root).refresh();
-      else lineSelectors.set(root, createClipperLines(root, {
-        onChange: queueSelection, blocked: () => currentModal() || tutorSelecting() ||
-          document.body.hasAttribute('data-marking-preset'), actions,
-      }));
-    }
-  }
-
   function guardedRequest(...args) {
     const scope = owner;
     const current = () => scope && scope === owner && identity() === scope;
@@ -187,12 +163,12 @@ export function installClipper({request, identity, markedRange}) {
   }
 
   function showSelection() {
-    if (!enabled || !owner || acquisition.selecting || tutorSelecting() || currentModal() ||
-        [...lineSelectors.values()].some(selector => selector.dragging)) selection = null;
+    if ((!enabled && !readingSelection.enabled) || !owner || acquisition.selecting || tutorSelecting() || currentModal() ||
+        readingSelection.dragging) selection = null;
     else {
       const native = capture();
-      if (native || imageSelection) clearLines();
-      const next = native || imageSelection || captureLines();
+      if (native || imageSelection) readingSelection.clear();
+      const next = native || imageSelection || readingSelection.capture();
       if (next || selection?.ranges || !actions.contains(document.activeElement)) selection = next;
     }
     renderActions();
@@ -200,12 +176,12 @@ export function installClipper({request, identity, markedRange}) {
   }
 
   function queueSelection() {
-    if (!enabled || frame) return;
+    if (!owner || frame) return;
     frame = requestAnimationFrame(() => { frame = 0; showSelection(); });
   }
 
   function preload() {
-    return import('./clipper-workspace.js?v=596b992325db4296').then(module => {
+    return import('./clipper-workspace.js?v=7dfd8b2a9fb2af5d').then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
     });
@@ -213,7 +189,8 @@ export function installClipper({request, identity, markedRange}) {
 
   function renderActions(){
     const image=!!selection?.image;
-    const definitions=!prefs||image&&!prefs.values.clipboardImageDotEnabled?[]:prefs.workflow[image?'image':'text'];
+    const definitions = !enabled ? (readingSelection.enabled ? [{id: 'excerpt', label: '摘录', englishLabel: 'Excerpt'}] : []) :
+      !prefs || image && !prefs.values.clipboardImageDotEnabled ? [] : prefs.workflow[image ? 'image' : 'text'];
     const signature=definitions.map(d=>d.id).join(',')+getLanguage();
     if(actions.dataset.signature===signature)return;
     actions.dataset.signature=signature;
@@ -230,7 +207,7 @@ export function installClipper({request, identity, markedRange}) {
   }
   function pageSource(image, target) {
     if (!image) {
-      const picked = capture() || captureLines();
+      const picked = capture() || readingSelection.capture();
       const source = picked && captureSource(picked);
       if (source && /\S/u.test(source.text.replace(/!\[[^\]]*\]\(clipper-image:\d+\)/g, ''))) return {...source, isImage: false};
       return null;
@@ -263,11 +240,10 @@ export function installClipper({request, identity, markedRange}) {
       acquisition.stop();
       extension.hide();
       app?.close(); app=null; prefs=pending=null; imageSelection=null;
-      clearLines();
       owner = next;
       enabled = clipperEnabled(owner);
     }
-    syncLines(); sync();
+    sync();
     showSelection();
     if(enabled && !prefs)void preferences().then(()=>{sync();showSelection();}).catch(()=>{});
   }
@@ -287,7 +263,8 @@ export function installClipper({request, identity, markedRange}) {
   window.addEventListener('copy', event => {
     if (event.defaultPrevented || !event.clipboardData || elementOf(event.target)?.closest(EDITING) || currentModal()) return;
     const held = getSelection()?.isCollapsed && markedRange?.();
-    const source = capture() || (held && captureRange(held)) || captureLines();
+    const first = held?.length && captureRange(held[0]);
+    const source = capture() || (first && {...first, ranges: held}) || readingSelection.capture();
     if (!source || !source.root.isConnected || source.root.closest('[hidden],[inert]')) return;
     const material = captureClipboard(source.ranges || [source.range], source.root, {knownContent: Boolean(held || source.ranges)});
     if (!material) return;
@@ -298,9 +275,10 @@ export function installClipper({request, identity, markedRange}) {
     event.stopImmediatePropagation();
   }, {capture: true});
   document.addEventListener('selectionchange', queueSelection);
+  document.addEventListener('reading-selection-change', queueSelection);
   document.addEventListener('pointerover', event => { hover = event.target; }, true);
   document.addEventListener('pointerdown', event => {
-    if (imageSelection && !actions.contains(event.target)) {
+    if (imageSelection && !event.target.closest('.questionTools,.toolbarExtensionPanel,[data-selection-actions]')) {
       imageSelection = null;
       showSelection();
     }
@@ -314,8 +292,6 @@ export function installClipper({request, identity, markedRange}) {
     }
   }, true);
   document.addEventListener('keydown', event => {
-    if (!elementOf(event.target)?.closest(EDITING) && !currentModal() &&
-        (event.key === 'Escape' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a'))) clearLines();
     if(enabled&&owner&&!event.isComposing&&!elementOf(event.target)?.closest(EDITING)&&prefs){
       const match=(key)=>{
         const parts=(key||'').toLowerCase().split('+'), last=parts.pop();
@@ -325,7 +301,7 @@ export function installClipper({request, identity, markedRange}) {
       if(match(prefs.values.originalExcerptHotkey)&&selection){event.preventDefault();void invoke('excerpt',true);return;}
       if(match(prefs.values.replayLastHotkey)){event.preventDefault();void preload().then(workspace=>workspace.replay());return;}
     }
-    if (!enabled || !owner || !event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey ||
+    if ((!enabled && !readingSelection.enabled) || !owner || !event.altKey || !event.shiftKey || event.ctrlKey || event.metaKey ||
         event.isComposing || elementOf(event.target)?.closest(EDITING) || currentModal()) return;
     if (event.code === 'KeyS') {
       const at = [getSelection()?.anchorNode, event.target, hover].find(usable);
@@ -338,12 +314,7 @@ export function installClipper({request, identity, markedRange}) {
       if (!actions.hidden) { event.preventDefault(); actions.firstElementChild.focus({preventScroll: true}); }
     }
   }, true);
-  window.addEventListener('hashchange', () => { acquisition.stop(); extension.hide(); clearLines(); imageSelection=null; selection = null; surface.place(null); });
-  const contentObserver = new MutationObserver(records => {
-    if (enabled && records.some(record => [...record.addedNodes, ...record.removedNodes]
-      .some(node => node.nodeType === Node.ELEMENT_NODE && (node.matches(CONTENT) || node.querySelector(CONTENT))))) syncLines();
-  });
-  contentObserver.observe(document.body, {childList: true, subtree: true});
+  window.addEventListener('hashchange', () => { acquisition.stop(); extension.hide(); imageSelection=null; selection = null; surface.place(null); });
   window.addEventListener('resize', positionSelection);
   window.addEventListener('scroll', () => { if (selection?.ranges) queueSelection(); else positionSelection(); }, {capture: true, passive: true});
   const invalidate=()=>{prefs=pending=null;refresh();};

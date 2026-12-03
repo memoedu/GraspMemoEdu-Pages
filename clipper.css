@@ -85,7 +85,7 @@
   inline-size: .23rem; block-size: .22rem; border-inline-start: 1.5px solid currentColor;
   transform: skewY(-32deg);
 }
-.contentMarkStatus:not(:empty) {
+:is(.contentMarkStatus,.progressiveQueueStatus):not(:empty) {
   position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%);
   z-index: 71; padding: .45rem .75rem; border-radius: 8px;
   color: var(--ma-ink); background: var(--paper, white); border: 1px solid var(--selection-border);

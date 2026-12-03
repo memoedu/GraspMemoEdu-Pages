@@ -1,5 +1,5 @@
-import {t} from './i18n.js?v=596b992325db4296';
-import {bindTopicCode} from './code-blocks.js?v=596b992325db4296';
+import {t} from './i18n.js?v=7dfd8b2a9fb2af5d';
+import {bindTopicCode} from './code-blocks.js?v=7dfd8b2a9fb2af5d';
 
 const blocks = new WeakMap();
 const helpBlocks = new WeakMap();
@@ -15,7 +15,7 @@ export const correctionShortcuts = [
 let helpPolicy = null, showHelp = null;
 let readingButton = null;
 export function installReadingPageToggle(factory) { readingButton = factory; }
-export function readingPageToggle(topic, page) { return readingButton?.(topic, page); }
+export function readingPageToggle(topic, page, title) { return readingButton?.(topic, page, title); }
 export function markablePage(element, topic, page, part = 'body') {
   element.dataset.markingBlock = '';
   element.dataset.markingKey = ['page', ...[topic, page, part].map(encodeURIComponent)].join('/');
@@ -35,7 +35,7 @@ export function helpableContent(element, context, contentBlockId, contentVersion
   const readingTopic = context.reading_topic || (!context.bank_id && context.topic_id);
   if (readingTopic) {
     markablePage(element, readingTopic, context.reading_page || contentBlockId, context.reading_part);
-    const button = readingPageToggle(readingTopic, context.reading_page || contentBlockId);
+    const button = readingPageToggle(readingTopic, context.reading_page || contentBlockId, context.reading_title);
     if (button && (!context.reading_part || context.reading_part === 'body')) {
       const holder = document.createElement('div');
       holder.className = 'progressivePageActions';
