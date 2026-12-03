@@ -1,6 +1,6 @@
-import {ct, contextError} from './context-library-messages.js?v=2102dfe9f8d0f29d';
-import {sourceAttributions} from './memory-chunk.js?v=2102dfe9f8d0f29d';
-import {markablePage, readingPageToggle} from './content-report.js?v=2102dfe9f8d0f29d';
+import {ct, contextError} from './context-library-messages.js?v=e6cc12dc60ccfaad';
+import {sourceAttributions} from './memory-chunk.js?v=e6cc12dc60ccfaad';
+import {markablePage, readingPageToggle} from './content-report.js?v=e6cc12dc60ccfaad';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -31,7 +31,7 @@ export function readingContextExport(data) {
 export function createContextLibraryView(bridge) {
   const root = bridge.root;
   let epoch = 0, selectionEpoch = 0, data = null, selection = null, detail = null, topic = null;
-  let panel = null, records = null, busy = false, destroyed = false;
+  let panel = null, records = null, lookupTrigger = null, busy = false, destroyed = false;
   const call = (path, options) => bridge.request(path, options);
   const suffix = () => new URLSearchParams({topic_id: topic, material_id: data.material.id}).toString();
   const findRecord = () => data.records.find(r => !r.stale && r.paragraph_id === selection.paragraph_id &&
@@ -40,7 +40,7 @@ export function createContextLibraryView(bridge) {
     : record?.memory_status === 'pending' ? ct('已加入初学队列；完成对应练习后进入复习。')
     : record?.memory_status === 'candidate' ? ct('已保存为待审核候选，保留原文语境；尚未进入复习。') : '';
   function stop() {
-    epoch++; selectionEpoch++; destroyed = true; data = null; selection = null; detail = null; panel = null;
+    epoch++; selectionEpoch++; destroyed = true; data = null; selection = null; detail = null; panel = null; lookupTrigger = null;
   }
   function status(message, error = false) {
     const el = panel?.querySelector('[data-reading-status]');
@@ -63,10 +63,22 @@ export function createContextLibraryView(bridge) {
       if (page === epoch && ticket === selectionEpoch) { busy = false; renderDetail(); status(contextError(error.message), true); }
     }
   }
+  function resetLookup() {
+    selectionEpoch++;
+    selection = detail = null;
+    delete panel.dataset.state;
+    panel.replaceChildren(node('p', 'inputHint', ct('选择词语后，释义和记录操作会显示在这里。')));
+  }
   function renderDetail() {
     if (!panel || !selection) return;
     panel.replaceChildren(); panel.dataset.state = detail ? 'default' : 'loading';
-    panel.append(node('h3', '', selection.quote.exact));
+    const header = node('div', 'readingLookupHeader');
+    const close = button(ct('收起释义'), () => {
+      resetLookup();
+      lookupTrigger?.focus({preventScroll: true});
+    }, 'textButton readingLookupDismiss');
+    header.append(node('h3', '', selection.quote.exact), close);
+    panel.append(header);
     if (!detail) { panel.append(node('p', 'inputHint', ct('正在查找释义…'))); return; }
     if (detail.definitions.length) {
       const list = node('ol', 'readingDefinitions');
@@ -129,6 +141,7 @@ export function createContextLibraryView(bridge) {
     if (!detail.point_ids.length) panel.append(node('p', 'inputHint', ct('候选需先关联或补充知识点与练习，再进入原有学习和复习流程。')));
   }
   async function select(values) {
+    lookupTrigger = document.activeElement;
     selection = values; detail = null; busy = false;
     const ticket = ++selectionEpoch, page = epoch;
     renderDetail();
@@ -220,7 +233,7 @@ export function createContextLibraryView(bridge) {
     }
     article.addEventListener('pointerup', capture); article.addEventListener('keyup', capture);
     panel = node('aside', 'readingPanel'); panel.setAttribute('aria-label', ct('词义与语境'));
-    panel.append(node('p', 'inputHint', ct('选择词语后，释义和记录操作会显示在这里。')));
+    resetLookup();
     const main = node('div'); main.append(article, lookup); columns.append(main, panel); view.append(columns);
     const sources = sourceAttributions(data.material.source ? [{text: data.material.source}] : []);
     if (sources) view.append(sources);

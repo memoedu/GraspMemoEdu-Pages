@@ -1,4 +1,4 @@
-import {getLanguage, translateMessage} from './i18n.js?v=2102dfe9f8d0f29d';
+import {getLanguage, translateMessage} from './i18n.js?v=e6cc12dc60ccfaad';
 
 const pairs = [
   ['旧版语境：保留原文与笔记，不定位到当前正文。', 'Earlier version: original text and notes are preserved without locating them in the current text.'],
@@ -22,6 +22,7 @@ const pairs = [
   ['点击带下划线的词查看释义；也可以选中文字后查词并保留疑惑。', 'Select an underlined word for its meaning, or highlight text to look it up and save a question.'],
   ['查词：{word}', 'Look up: {word}'], ['查所选文字', 'Look up selection'], ['词义与语境', 'Meaning and context'],
   ['选择词语后，释义和记录操作会显示在这里。', 'Select a word to see meanings and save its context.'],
+  ['收起释义', 'Close definition'],
   ['正在读取阅读材料…', 'Loading reading materials…'], ['阅读材料', 'Reading library'],
   ['当前课程还没有阅读材料。可以先从学习页进入课程。', 'This course has no reading materials yet. Open a lesson from the Learning page.'],
   ['重新读取', 'Reload'], ['听说练习', 'Listening and speaking'], ['加载题目音频', 'Load audio'],

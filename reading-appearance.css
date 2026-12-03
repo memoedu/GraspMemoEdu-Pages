@@ -251,3 +251,111 @@ body .readerView .readerProse {
 @media (641px <= width <= 768px) {
   .readerView .luteBookControls { position: static; }
 }
+
+.readerSettingsActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem .75rem;
+  margin-block-start: 1rem;
+  padding-block-start: .75rem;
+  border-block-start: 1px solid var(--reader-line);
+  color: var(--reader-muted);
+}
+.readerSettingsActions button { min-block-size: 44px; }
+.readerFocusProgress {
+  position: absolute;
+  inset-inline: var(--reader-focus-margin);
+  inset-block-end: 0;
+  inline-size: calc(100% - 2 * var(--reader-focus-margin));
+  block-size: 2px;
+  appearance: none;
+  border: 0;
+  background: var(--reader-line);
+  color: var(--reader-link);
+  pointer-events: none;
+}
+.readerFocusProgress::-webkit-progress-bar { background: var(--reader-line); }
+.readerFocusProgress::-webkit-progress-value { background: var(--reader-link); }
+.readerFocusProgress::-moz-progress-bar { background: var(--reader-link); }
+.readingLookupDismiss { display: none; }
+
+body.learningFocus:has(.readerView) {
+  --reader-focus-width: calc(var(--reader-measure) + 2 * var(--reader-inset));
+  --reader-focus-gutter: max(var(--reader-gutter), env(safe-area-inset-left), env(safe-area-inset-right));
+  --reader-focus-margin: max(var(--reader-focus-gutter), (100% - var(--reader-focus-width)) / 2);
+  background: var(--reader-paper);
+}
+body.learningFocus:has(.readerView) .focusToolbar:not([hidden]) {
+  padding-inline: var(--reader-focus-margin);
+  border-block-end: 0;
+  background: var(--reader-paper);
+}
+body.learningFocus:has(.readerView) .readerSettings { inset-inline-end: var(--reader-focus-margin); }
+body.learningFocus:has(.readerView) .pageTools {
+  max-inline-size: var(--reader-focus-width);
+  inline-size: calc(100% - 2 * var(--reader-focus-gutter));
+  padding-inline: 0;
+}
+.learningFocus .portalShell:has(.readerView) {
+  padding-inline: var(--reader-focus-gutter);
+  padding-block: clamp(14px, 2.1vw, 32px) max(48px, env(safe-area-inset-bottom));
+}
+body.learningFocus .portalShell .readerView { max-inline-size: var(--reader-focus-width); }
+.learningFocus .readerView .readerHeader {
+  padding-inline: var(--reader-inset);
+  gap: .4rem;
+  margin-block-end: clamp(8px, 1.6vw, 24px);
+}
+.learningFocus .readerView :is(.beginnerOnly, .luteBookLookupHint, .readingPanel:not([data-state])) { display: none; }
+.learningFocus .readerView .readerProse {
+  background: transparent;
+  border: 0;
+  padding-block: clamp(12px, 1.6vw, 24px);
+}
+.learningFocus .readerView .readingOriginal {
+  border-block-start: 1px solid var(--reader-line);
+  border-radius: 0;
+  padding-block-start: clamp(24px, 3vw, 44px);
+}
+.learningFocus .readerView :is(.readingSpread, .readingColumns, .luteBookBody) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.learningFocus .readingSpread > .toolSidebarDivider { display: none; }
+.learningFocus .readerView .readingGuide {
+  position: static;
+  justify-self: stretch;
+  max-block-size: min(45dvh, 26rem);
+  margin-inline: var(--reader-inset);
+  padding-block: .35rem;
+  border: 0;
+}
+.learningFocus .readerView .readingGuide:not([open]) {
+  justify-self: start;
+  background: transparent;
+  padding-inline: 0;
+}
+.learningFocus .readingGuide > summary { min-block-size: 36px; line-height: 36px; }
+.learningFocus .readerView :is(.readingPanel[data-state], .luteBookControls:not([hidden])) {
+  position: fixed;
+  inset: auto 0 max(12px, env(safe-area-inset-bottom));
+  z-index: 7;
+  inline-size: min(30rem, calc(100% - 2 * var(--reader-focus-gutter)));
+  max-block-size: min(45dvh, 26rem);
+  margin-inline: auto;
+  overflow: auto;
+  box-shadow: 0 6px 24px #2928211a;
+}
+.learningFocus .readerView:has(.readingPanel[data-state], .luteBookControls:not([hidden])) {
+  padding-block-end: min(45dvh, 26rem);
+}
+.learningFocus .readerView .luteBookBody { padding-block-end: 0; }
+.learningFocus .readerView .readingLookupHeader {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: .75rem;
+}
+.learningFocus .readerView .readingLookupDismiss { display: inline-flex; flex-shrink: 0; }

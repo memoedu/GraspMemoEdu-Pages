@@ -1,4 +1,4 @@
-import {freeStudyTab, parsePlatformRoute} from './subjects.js?v=2102dfe9f8d0f29d';
+import {freeStudyTab, parsePlatformRoute} from './subjects.js?v=e6cc12dc60ccfaad';
 
 const siteRoot = new URL('./', import.meta.url);
 const freeStudy = {id: 'free-study', directory: 'pwa-free-study/', home: '#/free-study', installLabel: 'pwa.installFreeStudy'};
