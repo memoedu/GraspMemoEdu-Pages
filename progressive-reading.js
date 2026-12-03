@@ -1,14 +1,14 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=10b4bacc4d4d7af8';
-import {enhanceTopicContent} from './topic-content.js?v=10b4bacc4d4d7af8';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=10b4bacc4d4d7af8';
-import {setOptionContent} from './math-presentation.js?v=10b4bacc4d4d7af8';
-import {referenceAnswer} from './self-assessment.js?v=10b4bacc4d4d7af8';
-import {sourceAttributions} from './memory-chunk.js?v=10b4bacc4d4d7af8';
-import {markablePage} from './content-report.js?v=10b4bacc4d4d7af8';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=10b4bacc4d4d7af8';
-import {createVisibleContent} from './visible-content.js?v=10b4bacc4d4d7af8';
-import {createToolSidebar} from './tool-sidebar.js?v=10b4bacc4d4d7af8';
-import {resolveMarks} from './content-mark-anchors.js?v=10b4bacc4d4d7af8';
+import {getLanguage, t, translateMessage} from './i18n.js?v=02b96f02de8cbc34';
+import {enhanceTopicContent} from './topic-content.js?v=02b96f02de8cbc34';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=02b96f02de8cbc34';
+import {setOptionContent} from './math-presentation.js?v=02b96f02de8cbc34';
+import {referenceAnswer} from './self-assessment.js?v=02b96f02de8cbc34';
+import {sourceAttributions} from './memory-chunk.js?v=02b96f02de8cbc34';
+import {markablePage} from './content-report.js?v=02b96f02de8cbc34';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=02b96f02de8cbc34';
+import {createVisibleContent} from './visible-content.js?v=02b96f02de8cbc34';
+import {createToolSidebar} from './tool-sidebar.js?v=02b96f02de8cbc34';
+import {resolveMarks} from './content-mark-anchors.js?v=02b96f02de8cbc34';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -168,7 +168,7 @@ function pageTitle(item, fallback) {
 }
 
 function renderPage(item, topic, title, bookmark) {
-  const article = node('article', 'progressivePage courseChoice');
+  const article = node('article', 'progressivePage readerProse');
   const heading = readingSectionHeading(item.section) || node('h2', '', pageTitle(item, title));
   const header = node('header', 'progressivePageHeader');
   header.append(heading);
@@ -265,7 +265,7 @@ function renderLibraryOutline(root, items, renderItem, expanded, prefix) {
   }
 }
 
-function connectReadingNavigation(body, article, initialAnchor) {
+function connectReadingNavigation(body, article, initialAnchor, readerHref) {
   const anchorPattern = /^pr-[a-f0-9]{12}$/;
   const targets = new Map([...body.querySelectorAll('a[id]')]
     .filter(anchor => anchorPattern.test(anchor.id)).map(anchor => [anchor.id, anchor]));
@@ -284,7 +284,8 @@ function connectReadingNavigation(body, article, initialAnchor) {
   for (const link of body.querySelectorAll('a[href^="#"]')) {
     const id = link.getAttribute('href').slice(1);
     if (!targets.has(id)) continue;
-    link.href = libraryUrl({article, anchor: id});
+    link.dataset.readerPage = '';
+    link.href = readerHref(libraryUrl({article, anchor: id}));
     link.addEventListener('click', event => {
       if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -293,6 +294,7 @@ function connectReadingNavigation(body, article, initialAnchor) {
     });
   }
   if (initialAnchor && targets.has(initialAnchor)) {
+    body.dataset.readerAnchor = '';
     requestAnimationFrame(() => { if (body.isConnected) jump(initialAnchor); });
   }
 }
@@ -400,7 +402,8 @@ function loadReadingImages(body, media, whenVisible, signal) {
   }
 }
 
-export function mountReadingLibrary({root, params, request, mathStyle, setReadingAppearance, live, registerStop}) {
+export function mountReadingLibrary({root, params, request, mathStyle, setReadingAppearance, live, registerStop,
+  readerHref = href => href, onReady}) {
   const shelf = params.get('library'), id = params.get('article'), queued = params.has('queue');
   const standalone = Boolean(shelf || id || queued);
   const expanded = new Map();
@@ -448,7 +451,9 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       source.target = '_blank';
       source.rel = 'noopener noreferrer';
       const content = node('article', 'progressiveContent');
-      const body = node('div', 'courseContent');
+      const header = node('header', 'readerHeader');
+      const toolbar = node('div', 'readerActions');
+      const body = node('div', 'courseContent readerProse');
       presentation?.abort();
       presentation = new AbortController();
       const signal = AbortSignal.any([controller.signal, presentation.signal]);
@@ -460,7 +465,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       let text = body;
       if (data.original_html) {
         text = node('div', 'readingText');
-        const original = node('section', 'courseContent readingOriginal');
+        const original = node('section', 'courseContent readerProse readingOriginal');
         original.setAttribute('aria-label', tx('原文', 'Original text'));
         original.innerHTML = data.original_html;
         prepareReadingDiagrams(original, media, whenVisible, signal);
@@ -498,14 +503,19 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       markablePage(reading, id, 'article').dataset.markingRoute = data.mark_route;
       content.append(reading);
       view.dataset.learningPage = '';
-      view.classList.add('readingLibraryArticle');
-      view.replaceChildren(parent, heading, selector(data, load), source, status, content);
+      view.classList.add('readerView');
+      toolbar.append(selector(data, load), source);
+      header.append(parent, heading, toolbar, status);
+      view.replaceChildren(header, content);
+      document.title = data.title + ' · GraspMemoEdu';
       sidebar?.show(true);
-      if (data.subscribed) status.textContent = tx('已随阅读库订阅加入队列。', 'Included through your library subscription.');
+      status.textContent = data.subscribed
+        ? tx('已随阅读库订阅加入队列。', 'Included through your library subscription.') : '';
       mathStyle(data.math_css);
       setReadingAppearance({root: content, marks: data.annotations.items, sourceRoute: data.mark_route});
       loadReadingImages(reading, media, whenVisible, signal);
-      connectReadingNavigation(reading, id, params.get('anchor'));
+      connectReadingNavigation(reading, id, params.get('anchor'), readerHref);
+      onReady?.();
       return;
     }
     const list = node('div', 'courseTree progressiveEntries');
@@ -571,7 +581,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
   return open();
 }
 
-export function createProgressiveReading({getAccess, subject, request, href, mathStyle, setReadingAppearance}) {
+export function createProgressiveReading({getAccess, subject, request, href, mathStyle, setReadingAppearance, readerHref}) {
   let state = null;
   const notice = node('div', 'progressiveQueueStatus');
   notice.setAttribute('role', 'status');
@@ -680,7 +690,8 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     const view = node('section', 'contextLibrary progressiveReading');
     const selected = params.get('view');
     const back = topic ? destination({}, selected || (mark ? 'highlight' : page ? 'page' : 'topic')) : href('/reading');
-    view.append(link(topic ? tx('返回队列', 'Back to queue') : tx('返回阅读', 'Back to reading'), back));
+    const backLink = link(topic ? tx('返回队列', 'Back to queue') : tx('返回阅读', 'Back to reading'), back);
+    view.append(backLink);
     if (!enabled()) {
       view.append(node('h1', 'portalPageTitle', tx('渐进学习队列', 'Progressive reading queue')),
         link(tx('在设置中开启渐进学习', 'Enable progressive reading in Settings'), '#/settings'));
@@ -712,8 +723,11 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     const index = pages.indexOf(chosen);
     mathStyle(data.math_css);
     view.dataset.learningPage = '';
-    view.append(node('h1', 'portalPageTitle', data.title));
-    const article = node('div', 'progressiveContent');
+    if (chosen) view.classList.add('readerView', 'progressiveReader');
+    const header = node('header', 'readerHeader');
+    header.append(backLink, node('h1', 'portalPageTitle', data.title));
+    view.prepend(header);
+    const article = node('div', chosen && !chosen.kind ? 'progressiveContent readerProse' : 'progressiveContent');
     if (!chosen) {
       article.append(node('p', 'inputHint', tx('此 Topic 暂无队列内容。', 'This topic has no queued content.')));
     } else if (chosen.kind) {
@@ -722,7 +736,7 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     view.append(article);
     if (chosen) {
       readerNavigation(view, {previous: index > 0 && pages[index - 1], next: pages[index + 1],
-        onSelect: target => { location.hash = destination({topic_id: topic, page: target.id}, selected || 'topic'); },
+        onSelect: target => { location.hash = readerHref(destination({topic_id: topic, page: target.id}, selected || 'topic')); },
         titleOf: target => target.kind ? pageTitle(target, data.title) : target.title,
         idPrefix: 'progressive', nextAsPrimary: true,
         extra: [node('span', 'stepCounter', `${index + 1} / ${pages.length}`)]});

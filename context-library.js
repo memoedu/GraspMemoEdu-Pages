@@ -1,6 +1,6 @@
-import {ct, contextError} from './context-library-messages.js?v=10b4bacc4d4d7af8';
-import {sourceAttributions} from './memory-chunk.js?v=10b4bacc4d4d7af8';
-import {markablePage, readingPageToggle} from './content-report.js?v=10b4bacc4d4d7af8';
+import {ct, contextError} from './context-library-messages.js?v=02b96f02de8cbc34';
+import {sourceAttributions} from './memory-chunk.js?v=02b96f02de8cbc34';
+import {markablePage, readingPageToggle} from './content-report.js?v=02b96f02de8cbc34';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -171,12 +171,14 @@ export function createContextLibraryView(bridge) {
   }
   function renderMaterial() {
     root.replaceChildren();
-    const view = node('section', 'contextLibrary');
+    const view = node('section', 'contextLibrary readerView contextReader');
     view.dataset.learningPage = '';
-    view.append(button(ct('返回阅读材料'), () => bridge.returnToDirectory?.() || show(), 'textButton'));
-    view.append(node('h1', 'lessonTitle', data.material.title));
-    view.append(node('p', 'inputHint beginnerOnly', ct('点击带下划线的词查看释义；也可以选中文字后查词并保留疑惑。')));
-    const columns = node('div', 'readingColumns'), article = node('article', 'readingArticle');
+    const header = node('header', 'readerHeader');
+    header.append(button(ct('返回阅读材料'), () => bridge.returnToDirectory?.() || show(), 'textButton'),
+      node('h1', 'lessonTitle', data.material.title),
+      node('p', 'inputHint beginnerOnly', ct('点击带下划线的词查看释义；也可以选中文字后查词并保留疑惑。')));
+    view.append(header);
+    const columns = node('div', 'readingColumns'), article = node('article', 'readingArticle readerProse');
     const page = 'material:' + data.material.id, queue = readingPageToggle(data.topic_id, page, data.material.title);
     if (queue) {
       const actions = node('div', 'progressivePageActions');
@@ -223,6 +225,7 @@ export function createContextLibraryView(bridge) {
     const sources = sourceAttributions(data.material.source ? [{text: data.material.source}] : []);
     if (sources) view.append(sources);
     records = node('section', 'readingSaved'); view.append(records); root.append(view); renderRecords();
+    bridge.readingReady?.();
   }
   function directory(items, {open = item => show(item.topic_id, item.id), empty, title = ct('阅读材料')} = {}) {
     const view = node('section', 'contextLibrary'); view.append(node('h1', 'lessonTitle', title));
