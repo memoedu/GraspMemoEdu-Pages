@@ -29,6 +29,8 @@ body[data-reader-size="small"]:has(.readerView) { --reader-text-size: 1rem; }
 body[data-reader-size="large"]:has(.readerView) { --reader-text-size: 1.3125rem; }
 body[data-reader-measure="narrow"]:has(.readerView) { --reader-measure: 36rem; }
 body[data-reader-measure="wide"]:has(.readerView) { --reader-measure: 56rem; }
+body[data-reader-measure="wider"]:has(.readerView) { --reader-measure: 68rem; }
+body[data-reader-measure="widest"]:has(.readerView) { --reader-measure: 80rem; }
 body.learningFocus:has(.readerView) {
   --reader-toolbar-top: 0px;
   --reader-toolbar-height: calc(52px + env(safe-area-inset-top));
@@ -88,6 +90,10 @@ body:has(.readerView) .focusFullscreenNotice { padding-block: .25rem; }
   padding: 0;
   border: 0;
 }
+.readerSettings fieldset:has(input[name="reader-measure"]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
 .readerSettings fieldset + fieldset { margin-top: .85rem; }
 .readerSettings legend { padding: 0 0 .35rem; color: var(--reader-muted); }
 .readerSettings label {
@@ -133,7 +139,7 @@ body:has(.readerView) .focusFullscreenNotice { padding-block: .25rem; }
   max-inline-size: calc(var(--reader-measure) + 20rem + var(--reader-inset) * 2);
 }
 .readerView:has(.readingGuide[open]) {
-  max-inline-size: min(110rem, calc((var(--reader-measure) + var(--reader-inset) * 2) * 1.6 + 16px));
+  max-inline-size: calc((var(--reader-measure) + var(--reader-inset) * 2) * 1.6 + 16px);
 }
 .readerHeader { display: grid; justify-items: start; gap: .6rem; margin: 0 0 clamp(16px, 2.8vw, 32px); }
 .readerHeader > :is(.textButton, a) { color: var(--reader-link); white-space: normal; text-align: start; }

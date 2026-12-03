@@ -1,14 +1,14 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=93b5c5e3b1eafb3d';
-import {enhanceTopicContent} from './topic-content.js?v=93b5c5e3b1eafb3d';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=93b5c5e3b1eafb3d';
-import {setOptionContent} from './math-presentation.js?v=93b5c5e3b1eafb3d';
-import {referenceAnswer} from './self-assessment.js?v=93b5c5e3b1eafb3d';
-import {sourceAttributions} from './memory-chunk.js?v=93b5c5e3b1eafb3d';
-import {markablePage} from './content-report.js?v=93b5c5e3b1eafb3d';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=93b5c5e3b1eafb3d';
-import {createVisibleContent} from './visible-content.js?v=93b5c5e3b1eafb3d';
-import {createToolSidebar} from './tool-sidebar.js?v=93b5c5e3b1eafb3d';
-import {resolveMarks} from './content-mark-anchors.js?v=93b5c5e3b1eafb3d';
+import {getLanguage, t, translateMessage} from './i18n.js?v=2102dfe9f8d0f29d';
+import {enhanceTopicContent} from './topic-content.js?v=2102dfe9f8d0f29d';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=2102dfe9f8d0f29d';
+import {setOptionContent} from './math-presentation.js?v=2102dfe9f8d0f29d';
+import {referenceAnswer} from './self-assessment.js?v=2102dfe9f8d0f29d';
+import {sourceAttributions} from './memory-chunk.js?v=2102dfe9f8d0f29d';
+import {markablePage} from './content-report.js?v=2102dfe9f8d0f29d';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=2102dfe9f8d0f29d';
+import {createVisibleContent} from './visible-content.js?v=2102dfe9f8d0f29d';
+import {createToolSidebar} from './tool-sidebar.js?v=2102dfe9f8d0f29d';
+import {resolveMarks} from './content-mark-anchors.js?v=2102dfe9f8d0f29d';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';

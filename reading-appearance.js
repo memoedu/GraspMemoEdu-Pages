@@ -1,10 +1,10 @@
-import {t} from './i18n.js?v=93b5c5e3b1eafb3d';
+import {t} from './i18n.js?v=2102dfe9f8d0f29d';
 
 const storageKey = 'gme-reading-appearance';
 const options = {
   theme: {initial: 'paper', values: ['paper', 'white']},
   size: {initial: 'medium', values: ['small', 'medium', 'large']},
-  measure: {initial: 'standard', values: ['narrow', 'standard', 'wide']},
+  measure: {initial: 'standard', values: ['narrow', 'standard', 'wide', 'wider', 'widest']},
 };
 
 export function createReadingAppearance(before) {
