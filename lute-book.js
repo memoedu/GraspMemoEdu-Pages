@@ -1,4 +1,4 @@
-import {clipText as tx} from './clipper.js?v=02b96f02de8cbc34';
+import {clipText as tx} from './clipper.js?v=4af3d577352d9e60';
 
 const privateReadingPath = '#/free-study/reading';
 const bookLink = (readingPath, id, page) => readingPath + '?' + new URLSearchParams({lute_book: id, page});
@@ -374,12 +374,10 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     });
     button.tabIndex = -1;
     if (term) {
-      button.dataset.level = term.status;
+      if (term.status !== 0 || !subjectId) button.dataset.level = term.status;
       button.dataset.termId = term.term_id;
       button.title = levelLabel(term.status);
       button.setAttribute('aria-label', surface + ' · ' + levelLabel(term.status));
-    } else if (courseVocabulary()) {
-      button.dataset.unmarked = '';
     }
     word.button = button;
     words.push(word);

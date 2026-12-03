@@ -1,5 +1,5 @@
-import {t} from './i18n.js?v=02b96f02de8cbc34';
-import {bindTopicCode} from './code-blocks.js?v=02b96f02de8cbc34';
+import {t} from './i18n.js?v=4af3d577352d9e60';
+import {bindTopicCode} from './code-blocks.js?v=4af3d577352d9e60';
 
 const blocks = new WeakMap();
 const helpBlocks = new WeakMap();

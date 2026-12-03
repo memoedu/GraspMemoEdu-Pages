@@ -364,7 +364,6 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
   user-select: text;
 }
 .luteBookTerm[data-level="0"] { background: #a7daf7; color: #172b39; }
-.luteBookTerm[data-unmarked] { background: #e4f2fc; color: #172b39; }
 .luteBookTerm[data-level="1"] { background: #f9b9ad; color: #31211d; }
 .luteBookTerm[data-level="2"] { background: #f6d0aa; color: #322416; }
 .luteBookTerm[data-level="3"] { background: #f6e89f; color: #312a15; }
