@@ -1,12 +1,13 @@
-import {getLanguage} from './i18n.js?v=7dfd8b2a9fb2af5d';
-import {outlineFrame} from './outline-frame.js?v=7dfd8b2a9fb2af5d';
-import {noteAsset} from './topic-note-media.js?v=7dfd8b2a9fb2af5d';
+import {createToolSidebar} from './tool-sidebar.js?v=6899e22e7c8a7a59';
+import {getLanguage} from './i18n.js?v=6899e22e7c8a7a59';
+import {outlineFrame} from './outline-frame.js?v=6899e22e7c8a7a59';
+import {noteAsset} from './topic-note-media.js?v=6899e22e7c8a7a59';
 
 const say = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading/topic-notes';
 const draftPrefix = 'graspmemoedu:topic-note-draft:';
 
-export function installTopicNotes({button, shell, request, origin, actor, topic, source, fetchGuideAsset}) {
+export function installTopicNotes({button, request, origin, actor, topic, source, fetchGuideAsset}) {
   const panel = document.createElement('aside');
   panel.className = 'topicNotesPanel';
   panel.id = 'topicNotesPanel';
@@ -16,7 +17,8 @@ export function installTopicNotes({button, shell, request, origin, actor, topic,
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'textButton';
-  header.append(title, close);
+  const sidebar = createToolSidebar({panel, local: say, onDismiss: () => closePanel(false)});
+  header.append(title, sidebar.swap, close);
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
   const retry = document.createElement('button');
@@ -28,7 +30,6 @@ export function installTopicNotes({button, shell, request, origin, actor, topic,
   const view = document.createElement('div');
   view.className = 'topicNotesOutline';
   panel.append(header, status, retry, copy, view);
-  shell.append(panel);
   button.setAttribute('aria-controls', panel.id);
 
   let current, previousActor;
@@ -54,7 +55,7 @@ export function installTopicNotes({button, shell, request, origin, actor, topic,
     button.setAttribute('aria-expanded', String(open));
     panel.setAttribute('aria-label', text);
     title.textContent = text;
-    document.body.classList.toggle('topicNotesOpen', open);
+    sidebar.refreshLabels();
     close.textContent = say('关闭', 'Close');
     retry.textContent = say('重试', 'Retry');
     copy.textContent = say('下载草稿', 'Download draft');
@@ -226,18 +227,20 @@ export function installTopicNotes({button, shell, request, origin, actor, topic,
       if (!loading.signal.aborted && attached(session) && permitted(session)) failed(session, error.message);
     }
   }
-  function closePanel() {
+  function closePanel(returnFocus = true) {
     if (!current) return;
     const session = current;
     panel.hidden = true;
+    sidebar.show(false);
     label(false);
-    button.focus({preventScroll: true});
+    if (returnFocus) button.focus({preventScroll: true});
     void flush(session).then(() => { if (session.next) void save(session); });
   }
   button.addEventListener('click', () => {
     if (!current) return;
     if (!panel.hidden) { closePanel(); return; }
     panel.hidden = false;
+    sidebar.show(true);
     label(true);
     if (!current.opened) {
       current.opened = true;
@@ -246,7 +249,7 @@ export function installTopicNotes({button, shell, request, origin, actor, topic,
     }
     if (!current.frame) void load(current);
   });
-  close.addEventListener('click', closePanel);
+  close.addEventListener('click', () => closePanel());
   retry.addEventListener('click', () => {
     if (!current) return;
     if (current.ready) void save(current);
@@ -275,6 +278,7 @@ export function installTopicNotes({button, shell, request, origin, actor, topic,
         const old = current;
         current = null;
         panel.hidden = true;
+        sidebar.show(false);
         if (old) {
           const done = retire(old, old.owner === owner);
           retiring.set(old.key, done);

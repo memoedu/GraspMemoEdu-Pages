@@ -1,9 +1,10 @@
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=7dfd8b2a9fb2af5d';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=7dfd8b2a9fb2af5d';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=7dfd8b2a9fb2af5d';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=7dfd8b2a9fb2af5d';
-import {whiteboardDocument} from './whiteboard-editor.js?v=7dfd8b2a9fb2af5d';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=7dfd8b2a9fb2af5d';
+import {createToolSidebar} from './tool-sidebar.js?v=6899e22e7c8a7a59';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=6899e22e7c8a7a59';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=6899e22e7c8a7a59';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=6899e22e7c8a7a59';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=6899e22e7c8a7a59';
+import {whiteboardDocument} from './whiteboard-editor.js?v=6899e22e7c8a7a59';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=6899e22e7c8a7a59';
 
 const boards = new WeakMap();
 const work = new Map();
@@ -162,18 +163,13 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     geometry = value;
     tutorSelection?.repaint();
   });
-  const divider = node('div', 'whiteboardDivider');
-  divider.tabIndex = 0;
-  divider.setAttribute('role', 'separator');
-  divider.setAttribute('aria-orientation', 'vertical');
-  divider.setAttribute('aria-label', local('调整题目与白板比例', 'Resize question and whiteboard'));
-  divider.setAttribute('aria-valuemin', '30');
-  divider.setAttribute('aria-valuemax', '70');
+  const sidebar = createToolSidebar({panel, local, workspace, preference: session.whiteboardLayout ??= {}});
+  header.append(sidebar.swap);
   const status = node('p', 'whiteboardStatus');
   status.setAttribute('role', 'status');
   const ioError = () => local('无法读写白板。请检查目录授权或重试。', 'Could not access the whiteboard. Check folder access or try again.');
   const loading = local('正在打开白板…', 'Opening whiteboard…');
-  let ready = false, loadFailed = false, busy = false, closed = false, shown = false, used = false, hydrated = false, share = 55, swapped = false;
+  let ready = false, loadFailed = false, busy = false, closed = false, shown = false, used = false, hydrated = false;
   let selected, identified, selectionBusy = false, voiceSubstitute = false;
   let selectionOcr;
   const state = {options, dispose, toggle, refresh, stopTutorSelection, element: panel, checkpoint,
@@ -188,30 +184,6 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     parent.append(button);
     return button;
   }
-  function resize(value) {
-    share = Math.min(70, Math.max(30, Math.round(value)));
-    divider.setAttribute('aria-valuenow', String(share));
-    workspace.style.setProperty('--question-share', share + '%');
-  }
-  divider.addEventListener('pointerdown', event => {
-    if (event.button === 0) divider.setPointerCapture(event.pointerId);
-  });
-  divider.addEventListener('pointermove', event => {
-    if (!divider.hasPointerCapture(event.pointerId)) return;
-    const area = workspace.getBoundingClientRect();
-    resize((event.clientX - area.left) * 100 / area.width);
-  });
-  divider.addEventListener('keydown', event => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-    event.preventDefault();
-    resize({ArrowLeft: share - 2, ArrowRight: share + 2, Home: 30, End: 70}[event.key]);
-  });
-  resize(share);
-  control(header, '交换位置', 'Swap sides', () => {
-    swapped = !swapped;
-    workspace.classList.toggle('whiteboardFirst', swapped);
-    resize(100 - share);
-  });
   const folder = control(header, '归档目录', 'Archive folder', async () => {
     if (busy || !ready) return;
     busy = true;
@@ -342,7 +314,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   if (stores || evaluates) math.append(selectionTools);
   math.append(result);
   panel.append(header, surface, math, status);
-  workspace.append(divider, panel);
+  workspace.append(sidebar.divider, panel);
   show(initiallyOpen);
 
   function selectionChanged({id, count}) {
@@ -528,8 +500,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
       if (presentedBoard === state) presentedBoard = undefined;
     }
     workspace.classList.toggle('whiteboardOpen', value);
-    workspace.classList.toggle('whiteboardFirst', value && swapped);
-    divider.hidden = panel.hidden = !value;
+    sidebar.show(value);
     (workspace.querySelector('[data-question-tool=whiteboard]') || launcher).setAttribute('aria-expanded', String(value));
     if (changed) refreshVoiceInput();
   }
@@ -702,7 +673,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     if (preparedBoard === state) preparedBoard = undefined;
     boards.delete(workspace);
     show(false);
-    divider.remove();
+    sidebar.remove();
     panel.hidden = true;
     // Keep the frame attached until the unsent scene has been read.
     const finish = () => { port.dispose(); panel.remove(); };
