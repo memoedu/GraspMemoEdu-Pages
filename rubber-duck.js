@@ -1,6 +1,6 @@
-import {t, translateMessage} from './i18n.js?v=6899e22e7c8a7a59';
-import {recordingPayload} from './microphone-recorder.js?v=6899e22e7c8a7a59';
-import {releaseMicrophone, segmentMicrophone} from './voice-stream.js?v=6899e22e7c8a7a59';
+import {t, translateMessage} from './i18n.js?v=e0398fe1f9bdfae6';
+import {recordingPayload} from './microphone-recorder.js?v=e0398fe1f9bdfae6';
+import {releaseMicrophone, segmentMicrophone} from './voice-stream.js?v=e0398fe1f9bdfae6';
 
 const limit = 120000;
 const context = {style: 'literal'};
