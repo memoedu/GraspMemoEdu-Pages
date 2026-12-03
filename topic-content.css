@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=cf40e4e92f7b0c91');
+@import url('./vendor/book-font/font.css?v=87f09d9aae31cca4');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -379,3 +379,29 @@
   height: 360px;
   border: 0;
 }
+
+.readingSpread {
+  display: grid;
+  grid-template-columns: minmax(13rem, 28%) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1rem, 3vw, 2rem);
+}
+.readingSpread:has(> .readingGuide:not([open])) { grid-template-columns: auto minmax(0, 1fr); }
+.readingSpread > .courseContent { min-width: 0; }
+.readingGuide {
+  position: sticky;
+  top: 1rem;
+  border: 1px solid var(--line, #d8dce3);
+  border-radius: .5rem;
+  padding: .65rem .8rem;
+  max-height: calc(100dvh - 7rem);
+  overflow: auto;
+}
+.readingGuide > summary { cursor: pointer; font-weight: 600; }
+.readingGuideContent { margin-top: .8rem; overflow-wrap: anywhere; }
+@media (max-width: 850px) {
+  .readingSpread { display: block; }
+  .readingGuide { position: static; max-height: none; margin-block: .75rem 1.25rem; }
+}
+
+.readingPreparedDiagram img { display: block; max-width: none; height: auto; }

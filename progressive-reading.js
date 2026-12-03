@@ -1,13 +1,13 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=cf40e4e92f7b0c91';
-import {enhanceTopicContent} from './topic-content.js?v=cf40e4e92f7b0c91';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=cf40e4e92f7b0c91';
-import {setOptionContent} from './math-presentation.js?v=cf40e4e92f7b0c91';
-import {referenceAnswer} from './self-assessment.js?v=cf40e4e92f7b0c91';
-import {sourceAttributions} from './memory-chunk.js?v=cf40e4e92f7b0c91';
-import {markablePage} from './content-report.js?v=cf40e4e92f7b0c91';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=cf40e4e92f7b0c91';
-import {createVisibleContent} from './visible-content.js?v=cf40e4e92f7b0c91';
-import {resolveMarks} from './content-mark-anchors.js?v=cf40e4e92f7b0c91';
+import {getLanguage, t, translateMessage} from './i18n.js?v=87f09d9aae31cca4';
+import {enhanceTopicContent} from './topic-content.js?v=87f09d9aae31cca4';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=87f09d9aae31cca4';
+import {setOptionContent} from './math-presentation.js?v=87f09d9aae31cca4';
+import {referenceAnswer} from './self-assessment.js?v=87f09d9aae31cca4';
+import {sourceAttributions} from './memory-chunk.js?v=87f09d9aae31cca4';
+import {markablePage} from './content-report.js?v=87f09d9aae31cca4';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=87f09d9aae31cca4';
+import {createVisibleContent} from './visible-content.js?v=87f09d9aae31cca4';
+import {resolveMarks} from './content-mark-anchors.js?v=87f09d9aae31cca4';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -264,42 +264,135 @@ function renderLibraryOutline(root, items, renderItem, expanded, prefix) {
   }
 }
 
-function loadReadingImages(body, id, request, whenVisible, signal) {
+function connectReadingNavigation(body, article, initialAnchor) {
+  const anchorPattern = /^pr-[a-f0-9]{12}$/;
+  const targets = new Map([...body.querySelectorAll('a[id]')]
+    .filter(anchor => anchorPattern.test(anchor.id)).map(anchor => [anchor.id, anchor]));
+
+  function jump(id) {
+    const anchor = targets.get(id);
+    if (!anchor) return;
+    const block = anchor.closest('li,p,h1,h2,h3,h4,h5,h6');
+    const target = anchor.dataset.readingAfterTarget && !block?.textContent.trim()
+      ? (block || anchor).previousElementSibling || anchor : block || anchor;
+    target.scrollIntoView({block: 'center'});
+    if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
+    target.focus({preventScroll: true});
+  }
+
+  for (const link of body.querySelectorAll('a[href^="#"]')) {
+    const id = link.getAttribute('href').slice(1);
+    if (!targets.has(id)) continue;
+    link.href = libraryUrl({article, anchor: id});
+    link.addEventListener('click', event => {
+      if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.pushState(null, '', link.href);
+      jump(id);
+    });
+  }
+  if (initialAnchor && targets.has(initialAnchor)) {
+    requestAnimationFrame(() => { if (body.isConnected) jump(initialAnchor); });
+  }
+}
+
+function readingMedia(article, request, signal) {
   const urls = new Map();
   signal.addEventListener('abort', () => {
-    for (const pending of urls.values()) void pending.then(URL.revokeObjectURL, () => {});
+    for (const pending of urls.values()) void pending.then(resource => URL.revokeObjectURL(resource.url), () => {});
     urls.clear();
   }, {once: true});
 
+  return (kind, digest, preview = false) => {
+    const params = new URLSearchParams({article, [kind]: digest});
+    if (preview) params.set('image_variant', 'preview');
+    const key = params.toString();
+    if (!urls.has(key)) {
+      const types = kind === 'diagram' ? ['image/svg+xml'] : ['image/png', 'image/webp'];
+      urls.set(key, request(libraryEndpoint + '?' + key, {responseFormat: 'blob', signal})
+        .then(blob => {
+          if (!types.includes(blob.type)) throw new Error('Invalid reading image');
+          signal.throwIfAborted();
+          return {url: URL.createObjectURL(blob), preview: blob.type === 'image/webp'};
+        }).catch(error => {
+          urls.delete(key);
+          throw error;
+        }));
+    }
+    return urls.get(key);
+  };
+}
+
+function retryReadingMedia(element, text, display) {
+  const retry = node('button', 'textButton', text);
+  retry.type = 'button';
+  retry.dataset.contentActions = '';
+  retry.addEventListener('click', () => {
+    retry.remove();
+    void display();
+  }, {once: true});
+  element.after(retry);
+}
+
+function prepareReadingDiagrams(body, media, whenVisible, signal) {
+  for (const pre of body.querySelectorAll('pre[data-reading-diagram]')) {
+    const figure = node('div', 'local-mermaid');
+    const output = node('div', 'mermaid-output readingPreparedDiagram');
+    const image = node('img');
+    image.width = Number(pre.dataset.width);
+    image.height = Number(pre.dataset.height);
+    image.alt = tx('图表', 'Diagram');
+    image.decoding = 'async';
+    output.tabIndex = 0;
+    output.setAttribute('aria-label', tx('图表，可横向滚动查看', 'Diagram, scroll horizontally to explore'));
+    output.append(image);
+    const details = node('details');
+    const label = node('summary', '', tx('查看图表源码', 'View diagram source'));
+    label.dataset.contentActions = '';
+    pre.replaceWith(figure);
+    details.append(label, pre);
+    figure.append(output, details);
+    async function display() {
+      try {
+        const resource = await media('diagram', pre.dataset.readingDiagram);
+        if (!signal.aborted) image.src = resource.url;
+      } catch {
+        if (!signal.aborted) retryReadingMedia(output, tx('重试图表', 'Retry diagram'), display);
+      }
+    }
+    whenVisible(output, () => void display());
+  }
+}
+
+function loadReadingImages(body, media, whenVisible, signal) {
   for (const image of body.querySelectorAll('img[data-reading-image]')) {
     const digest = image.dataset.readingImage;
-    const query = new URLSearchParams({article: id, image: digest});
     image.decoding = 'async';
     async function display() {
       if (signal.aborted) return;
-      const pending = urls.get(digest) ?? request(libraryEndpoint + '?' + query, {responseFormat: 'blob', signal})
-        .then(blob => {
-          if (blob.type !== 'image/png') throw new Error('Invalid reading image');
-          signal.throwIfAborted();
-          return URL.createObjectURL(blob);
-        }).catch(error => {
-          urls.delete(digest);
-          throw error;
-        });
-      urls.set(digest, pending);
       try {
-        const url = await pending;
-        if (!signal.aborted) image.src = url;
+        const resource = await media('image', digest, true);
+        if (signal.aborted) return;
+        image.src = resource.url;
+        if (!resource.preview) return;
+        const original = node('button', 'textButton', tx('查看原图', 'Load full-resolution image'));
+        original.type = 'button';
+        original.dataset.contentActions = '';
+        original.addEventListener('click', async () => {
+          original.disabled = true;
+          try {
+            const full = await media('image', digest);
+            if (signal.aborted) return;
+            image.src = full.url;
+            original.remove();
+          } catch {
+            if (!signal.aborted) original.textContent = tx('重试原图', 'Retry full-resolution image');
+          } finally { original.disabled = false; }
+        });
+        image.after(original);
       } catch {
         if (signal.aborted) return;
-        const retry = node('button', 'textButton', tx('重试图片', 'Retry image'));
-        retry.type = 'button';
-        retry.dataset.contentActions = '';
-        retry.addEventListener('click', () => {
-          retry.remove();
-          void display();
-        }, {once: true});
-        image.after(retry);
+        retryReadingMedia(image, tx('重试图片', 'Retry image'), display);
       }
     }
     whenVisible(image, () => void display());
@@ -343,7 +436,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
   }
 
   async function load() {
-    const query = new URLSearchParams(id ? {article: id, image_delivery: 'lazy'} : (queued || !standalone) ? {queue: 'true'} : shelf && shelf !== 'all' ? {library: shelf} : {});
+    const query = new URLSearchParams(id ? {article: id, image_delivery: 'lazy', layout: 'split'} : (queued || !standalone) ? {queue: 'true'} : shelf && shelf !== 'all' ? {library: shelf} : {});
     const data = await request(libraryEndpoint + (query.size ? '?' + query : ''),
       {fresh: true, signal: controller.signal});
     if (!active()) return;
@@ -358,17 +451,34 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       presentation?.abort();
       presentation = new AbortController();
       const signal = AbortSignal.any([controller.signal, presentation.signal]);
-      const whenVisible = createVisibleContent(signal);
+      const whenVisible = createVisibleContent(signal, {rootMargin: '720px 0px'});
+      const media = readingMedia(id, request, signal);
       body.innerHTML = data.html;
+      prepareReadingDiagrams(body, media, whenVisible, signal);
       enhanceTopicContent(body, undefined, {staticReading: true, whenVisible, signal});
-      markablePage(body, id, 'article').dataset.markingRoute = data.mark_route;
-      content.append(body);
+      let reading = body;
+      if (data.guide_html) {
+        reading = node('div', 'readingSpread');
+        const guide = node('details', 'readingGuide');
+        guide.open = matchMedia('(min-width: 851px)').matches;
+        const label = node('summary', '', tx('导读', 'Reading guide'));
+        label.dataset.contentActions = '';
+        const guideContent = node('div', 'courseContent readingGuideContent');
+        guideContent.innerHTML = data.guide_html;
+        prepareReadingDiagrams(guideContent, media, whenVisible, signal);
+        enhanceTopicContent(guideContent, undefined, {staticReading: true, whenVisible, signal});
+        guide.append(label, guideContent);
+        reading.append(guide, body);
+      }
+      markablePage(reading, id, 'article').dataset.markingRoute = data.mark_route;
+      content.append(reading);
       view.dataset.learningPage = '';
       view.replaceChildren(parent, heading, selector(data, load), source, status, content);
       if (data.subscribed) status.textContent = tx('已随阅读库订阅加入队列。', 'Included through your library subscription.');
       mathStyle(data.math_css);
       setReadingAppearance({root: content, marks: data.annotations.items, sourceRoute: data.mark_route});
-      loadReadingImages(body, id, request, whenVisible, signal);
+      loadReadingImages(reading, media, whenVisible, signal);
+      connectReadingNavigation(reading, id, params.get('anchor'));
       return;
     }
     const list = node('div', 'courseTree progressiveEntries');
