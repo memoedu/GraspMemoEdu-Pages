@@ -1,12 +1,13 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=7719e57a93da8258';
-import {enhanceTopicContent} from './topic-content.js?v=7719e57a93da8258';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=7719e57a93da8258';
-import {setOptionContent} from './math-presentation.js?v=7719e57a93da8258';
-import {referenceAnswer} from './self-assessment.js?v=7719e57a93da8258';
-import {sourceAttributions} from './memory-chunk.js?v=7719e57a93da8258';
-import {markablePage} from './content-report.js?v=7719e57a93da8258';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=7719e57a93da8258';
-import {resolveMarks} from './content-mark-anchors.js?v=7719e57a93da8258';
+import {getLanguage, t, translateMessage} from './i18n.js?v=997c167f92fe5064';
+import {enhanceTopicContent} from './topic-content.js?v=997c167f92fe5064';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=997c167f92fe5064';
+import {setOptionContent} from './math-presentation.js?v=997c167f92fe5064';
+import {referenceAnswer} from './self-assessment.js?v=997c167f92fe5064';
+import {sourceAttributions} from './memory-chunk.js?v=997c167f92fe5064';
+import {markablePage} from './content-report.js?v=997c167f92fe5064';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=997c167f92fe5064';
+import {createVisibleContent} from './visible-content.js?v=997c167f92fe5064';
+import {resolveMarks} from './content-mark-anchors.js?v=997c167f92fe5064';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -263,7 +264,49 @@ function renderLibraryOutline(root, items, renderItem, expanded, prefix) {
   }
 }
 
-export function mountReadingLibrary({root, params, request, mathStyle, setReadingAppearance, live}) {
+function loadReadingImages(body, id, request, whenVisible, signal) {
+  const urls = new Map();
+  signal.addEventListener('abort', () => {
+    for (const pending of urls.values()) void pending.then(URL.revokeObjectURL, () => {});
+    urls.clear();
+  }, {once: true});
+
+  for (const image of body.querySelectorAll('img[data-reading-image]')) {
+    const digest = image.dataset.readingImage;
+    const query = new URLSearchParams({article: id, image: digest});
+    image.decoding = 'async';
+    async function display() {
+      if (signal.aborted) return;
+      const pending = urls.get(digest) ?? request(libraryEndpoint + '?' + query, {responseFormat: 'blob', signal})
+        .then(blob => {
+          if (blob.type !== 'image/png') throw new Error('Invalid reading image');
+          signal.throwIfAborted();
+          return URL.createObjectURL(blob);
+        }).catch(error => {
+          urls.delete(digest);
+          throw error;
+        });
+      urls.set(digest, pending);
+      try {
+        const url = await pending;
+        if (!signal.aborted) image.src = url;
+      } catch {
+        if (signal.aborted) return;
+        const retry = node('button', 'textButton', tx('重试图片', 'Retry image'));
+        retry.type = 'button';
+        retry.dataset.contentActions = '';
+        retry.addEventListener('click', () => {
+          retry.remove();
+          void display();
+        }, {once: true});
+        image.after(retry);
+      }
+    }
+    whenVisible(image, () => void display());
+  }
+}
+
+export function mountReadingLibrary({root, params, request, mathStyle, setReadingAppearance, live, registerStop}) {
   const shelf = params.get('library'), id = params.get('article'), queued = params.has('queue');
   const standalone = Boolean(shelf || id || queued);
   const expanded = new Map();
@@ -271,7 +314,10 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
   const title = tx('渐进阅读队列', 'Progressive reading queue');
   const status = node('p', 'inputHint');
   status.setAttribute('role', 'status');
-  const active = () => live() && view.isConnected;
+  const controller = new AbortController();
+  registerStop?.(() => controller.abort());
+  const active = () => !controller.signal.aborted && live() && view.isConnected;
+  let presentation;
 
   function change(text, values, refresh) {
     const button = node('button', 'secondaryButton', text);
@@ -297,8 +343,9 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
   }
 
   async function load() {
-    const query = new URLSearchParams(id ? {article: id} : (queued || !standalone) ? {queue: 'true'} : shelf && shelf !== 'all' ? {library: shelf} : {});
-    const data = await request(libraryEndpoint + (query.size ? '?' + query : ''), {fresh: true});
+    const query = new URLSearchParams(id ? {article: id, image_delivery: 'lazy'} : (queued || !standalone) ? {queue: 'true'} : shelf && shelf !== 'all' ? {library: shelf} : {});
+    const data = await request(libraryEndpoint + (query.size ? '?' + query : ''),
+      {fresh: true, signal: controller.signal});
     if (!active()) return;
     if (id) {
       const heading = node('h1', 'portalPageTitle', data.title);
@@ -308,16 +355,20 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       source.rel = 'noopener noreferrer';
       const content = node('article', 'progressiveContent');
       const body = node('div', 'courseContent');
+      presentation?.abort();
+      presentation = new AbortController();
+      const signal = AbortSignal.any([controller.signal, presentation.signal]);
+      const whenVisible = createVisibleContent(signal);
       body.innerHTML = data.html;
-      enhanceTopicContent(body, undefined, {staticReading: true});
+      enhanceTopicContent(body, undefined, {staticReading: true, whenVisible, signal});
       markablePage(body, id, 'article').dataset.markingRoute = data.mark_route;
       content.append(body);
-      content.dataset.readingPending = '';
       view.dataset.learningPage = '';
       view.replaceChildren(parent, heading, selector(data, load), source, status, content);
       if (data.subscribed) status.textContent = tx('已随阅读库订阅加入队列。', 'Included through your library subscription.');
       mathStyle(data.math_css);
       setReadingAppearance({root: content, marks: data.annotations.items, sourceRoute: data.mark_route});
+      loadReadingImages(body, id, request, whenVisible, signal);
       return;
     }
     const list = node('div', 'courseTree progressiveEntries');
@@ -367,12 +418,20 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
 
   if (shelf || queued || id) root.replaceChildren(view);
   else root.append(view);
+  const retry = node('button', 'secondaryButton', tx('重试', 'Retry'));
+  retry.type = 'button';
   const showFailure = error => {
     if (!active()) return;
     status.textContent = translateMessage(error.message);
-    view.replaceChildren(...(standalone ? [link(tx('返回阅读', 'Back to reading'), freeReading)] : []), status);
+    view.replaceChildren(...(standalone ? [link(tx('返回阅读', 'Back to reading'), freeReading)] : []), status, retry);
   };
-  return load().catch(showFailure);
+  function open() {
+    status.textContent = id ? tx('正在读取正文…', 'Loading article…') : '';
+    view.replaceChildren(status);
+    return load().catch(showFailure);
+  }
+  retry.addEventListener('click', open);
+  return open();
 }
 
 export function createProgressiveReading({getAccess, subject, request, href, mathStyle, setReadingAppearance}) {

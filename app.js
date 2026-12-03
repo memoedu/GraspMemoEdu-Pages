@@ -1,31 +1,31 @@
-import { t, getLanguage, translateMessage, applyStaticTranslations, learningTitle } from "./i18n.js?v=7719e57a93da8258";
-import {answerReady} from './question-input.js?v=7719e57a93da8258';
-import {reportableContent, visibleContentTopics} from './content-report.js?v=7719e57a93da8258';
-import {startPresence} from './presence.js?v=7719e57a93da8258';
-import {createLearningCache} from './learning-cache.js?v=7719e57a93da8258';
-import {createReadCache, createContentCache, createValidationCache, readLifetime, contentPath, contentKey} from './response-cache.js?v=7719e57a93da8258';
+import { t, getLanguage, translateMessage, applyStaticTranslations, learningTitle } from "./i18n.js?v=997c167f92fe5064";
+import {answerReady} from './question-input.js?v=997c167f92fe5064';
+import {reportableContent, visibleContentTopics} from './content-report.js?v=997c167f92fe5064';
+import {startPresence} from './presence.js?v=997c167f92fe5064';
+import {createLearningCache} from './learning-cache.js?v=997c167f92fe5064';
+import {createReadCache, createContentCache, createValidationCache, readLifetime, contentPath, contentKey} from './response-cache.js?v=997c167f92fe5064';
 
-import {answerEditor, readerContent, readerStepTitle as sharedReaderStepTitle, readerHistorySteps, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, readerDrawerState, topicProgress, topicHistory} from './learning-ui.js?v=7719e57a93da8258';
-import {canCheckAnswer, isCourseSelfRating, selfAssessment, showAnswerButton} from './self-assessment.js?v=7719e57a93da8258';
-import {mountTopicBacklinks, focusContentNode} from './topic-content.js?v=7719e57a93da8258';
-import {configureJavaExamples, configurePersonalCode} from './code-blocks.js?v=7719e57a93da8258';
-import {renderSourceReader} from './learning-ui.js?v=7719e57a93da8258';
-import {lessonTaskLabel, readingSectionHeading} from './learning-ui.js?v=7719e57a93da8258';
-import {createTrainingView} from './training.js?v=7719e57a93da8258';
-import {clearLearningHint, learningHint, practiceHint} from './beginner-hints.js?v=7719e57a93da8258';
-import {installToolbars, setQuestionTools, toolbarAction, toolbarExtension} from './question-tools.js?v=7719e57a93da8258';
-import {installClipper} from './clipper.js?v=7719e57a93da8258';
-import {installReadingSelection} from './clipper-lines.js?v=7719e57a93da8258';
-import {configureWhiteboardTutor} from './whiteboard-tutor.js?v=7719e57a93da8258';
-import {installTopicNavigation} from './topic-sync-navigation.js?v=7719e57a93da8258';
-import {installSelectableMath} from './math-presentation.js?v=7719e57a93da8258';
-import {installAutocomplete} from './autocomplete.js?v=7719e57a93da8258';
-import {expressionCompletions} from './calculator-policy.js?v=7719e57a93da8258';
-import {installVoiceInput, refreshVoiceInput, voiceAnswerPending} from './voice-input.js?v=7719e57a93da8258';
-import {installAnswerConversion, setAnswerCommandInputEnabled} from './answer-conversion.js?v=7719e57a93da8258';
-import {questionWhiteboard} from './whiteboard-answer.js?v=7719e57a93da8258';
-import {parsePlatformRoute} from './subjects.js?v=7719e57a93da8258';
-import {progressiveReadingEnabled} from './progressive-reading.js?v=7719e57a93da8258';
+import {answerEditor, readerContent, readerStepTitle as sharedReaderStepTitle, readerHistorySteps, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, readerDrawerState, topicProgress, topicHistory} from './learning-ui.js?v=997c167f92fe5064';
+import {canCheckAnswer, isCourseSelfRating, selfAssessment, showAnswerButton} from './self-assessment.js?v=997c167f92fe5064';
+import {mountTopicBacklinks, focusContentNode} from './topic-content.js?v=997c167f92fe5064';
+import {configureJavaExamples, configurePersonalCode} from './code-blocks.js?v=997c167f92fe5064';
+import {renderSourceReader} from './learning-ui.js?v=997c167f92fe5064';
+import {lessonTaskLabel, readingSectionHeading} from './learning-ui.js?v=997c167f92fe5064';
+import {createTrainingView} from './training.js?v=997c167f92fe5064';
+import {clearLearningHint, learningHint, practiceHint} from './beginner-hints.js?v=997c167f92fe5064';
+import {installToolbars, setQuestionTools, toolbarAction, toolbarExtension} from './question-tools.js?v=997c167f92fe5064';
+import {installClipper} from './clipper.js?v=997c167f92fe5064';
+import {installReadingSelection} from './clipper-lines.js?v=997c167f92fe5064';
+import {configureWhiteboardTutor} from './whiteboard-tutor.js?v=997c167f92fe5064';
+import {installTopicNavigation} from './topic-sync-navigation.js?v=997c167f92fe5064';
+import {installSelectableMath} from './math-presentation.js?v=997c167f92fe5064';
+import {installAutocomplete} from './autocomplete.js?v=997c167f92fe5064';
+import {expressionCompletions} from './calculator-policy.js?v=997c167f92fe5064';
+import {installVoiceInput, refreshVoiceInput, voiceAnswerPending} from './voice-input.js?v=997c167f92fe5064';
+import {installAnswerConversion, setAnswerCommandInputEnabled} from './answer-conversion.js?v=997c167f92fe5064';
+import {questionWhiteboard} from './whiteboard-answer.js?v=997c167f92fe5064';
+import {parsePlatformRoute} from './subjects.js?v=997c167f92fe5064';
+import {progressiveReadingEnabled} from './progressive-reading.js?v=997c167f92fe5064';
 
 let topicTraining = null, topicTrainingKey = null;
 function stopTopicTraining() { topicTraining?.stop(); topicTraining = null; topicTrainingKey = null; }
@@ -301,7 +301,7 @@ async function request(path, options = {}) {
     } finally { if (mutation) invalidateReads(); }
 }
 
-async function requestNetwork(path, { method = "GET", body, bootstrap = false, timeout = REQUEST_TIMEOUT, signal, reauthenticated = false, skipIdentity = false, suppressIdentity = false, identityOverride, identityOperation = false, deploymentRetried = false, keepalive = false, contentRetried = false, stateRetried = false } = {}) {
+async function requestNetwork(path, { method = "GET", body, bootstrap = false, timeout = REQUEST_TIMEOUT, signal, reauthenticated = false, skipIdentity = false, suppressIdentity = false, identityOverride, identityOperation = false, deploymentRetried = false, keepalive = false, contentRetried = false, stateRetried = false, responseFormat = "json" } = {}) {
   signal?.throwIfAborted();
   const identityEpoch = identityGeneration;
   if (!deploymentReady) await ensureDeployment();
@@ -314,7 +314,7 @@ async function requestNetwork(path, { method = "GET", body, bootstrap = false, t
   const changed = () => base !== apiBase || identityEpoch !== identityGeneration || (!identityOperation && generation !== connectionGeneration)
     || (!bootstrap && storedIdentity !== storageRead(localStorage, identityKey(), ""));
   if (changed()) throw new ApiError(t("身份或学习页面已更新，请重试。"), 0, "connection_changed");
-  const headers = { Accept: "application/json" };
+  const headers = { Accept: responseFormat === "blob" ? "application/octet-stream, image/*" : "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (!bootstrap) {
     if (local) headers["X-Learning-Session"] = sessionToken;
@@ -327,7 +327,8 @@ async function requestNetwork(path, { method = "GET", body, bootstrap = false, t
     const accessSnapshot = access;
     const validationTicket = validationCache.prepare(JSON.stringify([cacheScope(), identityEpoch, path]));
     const contentTicket = contentPath(path, method) && access && !bootstrap
-      ? await contentCache.prepare(cacheScope(), contentKey(path), !access.is_admin) : null;
+      ? await contentCache.prepare(cacheScope(), contentKey(path),
+          !access.is_admin && !path.startsWith('reading-library?')) : null;
     if (changed()) throw new ApiError(t("身份或学习页面已更新，请重试。"), 0, "connection_changed");
     const contentQuery = contentTicket ? `${path.includes('?') ? '&' : '?'}content_revision=${contentRetried ? '1' : contentTicket.record?.revision || '1'}` : '';
     const query = new URLSearchParams({access_revision: accessSnapshot?.access_revision || '1'});
@@ -342,6 +343,11 @@ async function requestNetwork(path, { method = "GET", body, bootstrap = false, t
       cache: "no-store",
       redirect: "error",
     });
+    if (responseFormat === "blob" && response.ok) {
+      const blob = await response.blob();
+      if (changed()) throw new ApiError(t("身份或学习页面已更新。"), 0, "connection_changed");
+      return blob;
+    }
     let result;
     try { result = await response.json(); } catch {
       throw new ApiError(t("服务暂时无法返回学习内容，请稍后重试。"), response.status, "invalid_response");
@@ -352,7 +358,7 @@ async function requestNetwork(path, { method = "GET", body, bootstrap = false, t
       if (local && !bootstrap && !reauthenticated && response.status === 401 && ["authentication_required", "invalid_session"].includes(detail?.code)) {
         sessionToken = null;
         await ensureSession();
-        return request(path, { method, body, timeout, signal, skipIdentity, suppressIdentity, identityOverride, identityOperation, reauthenticated: true });
+        return request(path, { method, body, timeout, signal, skipIdentity, suppressIdentity, identityOverride, identityOperation, responseFormat, reauthenticated: true });
       }
       const message = ["authentication_required", "invalid_session"].includes(detail?.code) ? t("服务暂不可用，请稍后重试。") : typeof detail === "string" ? detail : detail?.message || t("操作未完成，请刷新学习进度后重试。");
       throw new ApiError(message, response.status, detail?.code || "request_error");
@@ -378,7 +384,7 @@ async function requestNetwork(path, { method = "GET", body, bootstrap = false, t
       // A failed write may already have reached the backend. Only reads can be
       // replayed here; existing submission reconciliation handles uncertain writes.
       if (method === "GET" && identityEpoch === identityGeneration) {
-        return request(path, { method, body, bootstrap, timeout, signal, reauthenticated, skipIdentity, suppressIdentity, identityOverride, identityOperation, deploymentRetried: true });
+        return request(path, { method, body, bootstrap, timeout, signal, reauthenticated, skipIdentity, suppressIdentity, identityOverride, identityOperation, responseFormat, deploymentRetried: true });
       }
     }
     throw failure;
@@ -681,12 +687,12 @@ async function recoverIdentity(error) {
 function refreshMarking() {
   if (marking) { marking.refresh(); return; }
   if (!markingToggle || markingLoad || !markingIdentity()) return;
-  markingLoad = import('./content-marking.js?v=7719e57a93da8258').then(({installContentMarking}) => {
+  markingLoad = import('./content-marking.js?v=997c167f92fe5064').then(({installContentMarking}) => {
     marking = installContentMarking({request, toggle: markingToggle, extension: markingExtension,
       identity: markingIdentity, scope: () => `${apiBase}:${identityGeneration}`, origin: () => apiBase || location.origin,
       appearance: () => readingAppearance, readingSelection,
       async openCards(layout, item, live) {
-        const {mountMarkedMemoryPoints} = await import('./clipper-host.js?v=7719e57a93da8258');
+        const {mountMarkedMemoryPoints} = await import('./clipper-host.js?v=997c167f92fe5064');
         if (live()) return mountMarkedMemoryPoints(layout, {item, request, identity: clipperIdentity, live, language: getLanguage});
       },
     });
@@ -2046,7 +2052,7 @@ const refreshNotes = () => {
   }
 };
 function readyNotes() {
-  return notesLauncher ??= import('./topic-notes.js?v=7719e57a93da8258').then(({installTopicNotes}) => {
+  return notesLauncher ??= import('./topic-notes.js?v=997c167f92fe5064').then(({installTopicNotes}) => {
     // A note belongs to the signed-in account and Topic even when the lesson view restarts.
     topicNotes = installTopicNotes({button: notesButton,
       request: (path, options) => request(path, {...options, identityOperation: true}),
@@ -2078,7 +2084,7 @@ installToolbars($('pageTools'), installVoiceInput({canUse: () => !identityProble
   getIdentity: () => `${identityGeneration}:${connectionGeneration}`, getAccountScope: () => identityGeneration, request}),
   clipper.extension, topicNavigation.tools, markingExtension.item, notesButton, readingSelection.toggle);
 installAnswerConversion(request);
-const { initPortal } = await import("./portal.js?v=7719e57a93da8258");
+const { initPortal } = await import("./portal.js?v=997c167f92fe5064");
 startPresence({getAccess: () => identityProblem ? null : access, request, getTopics: visibleContentTopics});
 portal = initPortal({
   fetchGuideAsset: async (url, subjectId) => {

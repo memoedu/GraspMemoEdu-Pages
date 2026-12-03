@@ -1,12 +1,13 @@
-import {getLanguage} from './i18n.js?v=7719e57a93da8258';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=7719e57a93da8258';
-import {markedText, resolveMarks} from './content-mark-anchors.js?v=7719e57a93da8258';
+import {getLanguage} from './i18n.js?v=997c167f92fe5064';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=997c167f92fe5064';
+import {markedText, resolveMarks} from './content-mark-anchors.js?v=997c167f92fe5064';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
 const frameUrl=new URL('index.html',base);
+frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
-const readingStyle = new URL('./clipper.css?v=7719e57a93da8258', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=997c167f92fe5064', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -56,6 +57,9 @@ async function play(owner,key,enabled=true){
     }
     return true;
   }finally{db.close();}
+}
+export function pauseClipperRecording(owner) {
+  if (owner && owner === audioOwner) stopAudio();
 }
 export async function replayRecording(owner){
   if(!owner)return;
@@ -132,7 +136,27 @@ async function collect(source){
   const resolve=value=>(value||'').replace(/\(clipper-image:(\d+)\)/g,(all,id)=>images[id]?'(asset:'+images[id].hash+')':all);
   return {images,source:{title:source.title,route:source.route,text:resolve(source.text),prefix:resolve(source.prefix),suffix:resolve(source.suffix),isImage:source.isImage,tutor:source.tutor}};
 }
+function createFrame() {
+  const frame = document.createElement('iframe');
+  frame.title = tx('零碎知识简藏操作页','Knowledge Clipper workspace');
+  frame.className = 'clipperFeatureFrame';
+  frame.allow = 'clipboard-read; clipboard-write; autoplay';
+  frame.src = frameUrl;
+  return frame;
+}
+
+export function prepareClipperFrame() {
+  const frame = createFrame();
+  frame.hidden = true;
+  frame.addEventListener('load', () => {
+    frame.contentWindow.postMessage({kind: 'knowledge-clipper:warm'}, frameUrl.origin);
+  }, {once: true});
+  document.body.append(frame);
+  return frame;
+}
+
 export async function mountFloating(session,{request,identity,preferences,language}){
+  const {background, earlySpeech, report} = session;
   const owner=identity(), epoch=session.kind==='read'?++latestPlayback:latestPlayback;
   const live=()=>!!owner&&identity()===owner&&!session.closed;
   if(!live())return;
@@ -142,20 +166,31 @@ export async function mountFloating(session,{request,identity,preferences,langua
       prefs = settings; defaults = rules; material = captured; source = material.source;
       prepareFirstQuestion = Boolean(source.tutor);
     });
-  const doc=session.panel.ownerDocument, frame=doc.createElement('iframe');
-  frame.title=tx('零碎知识简藏操作页','Knowledge Clipper workspace');
-  frame.className='clipperFeatureFrame';frame.allow='clipboard-read; clipboard-write; autoplay';frame.src=frameUrl;
-  const layout=doc.createElement('div');
-  layout.className='clipperFrameLayout';
-  layout.append(frame);
-  let channel,savedId=null,tutor,frameLoad=0;
+  const frame = session.frame || createFrame();
+  const layout = session.panel?.ownerDocument.createElement('div');
+  if (layout) {
+    layout.className = 'clipperFrameLayout';
+    layout.append(frame);
+  }
+  let channel, savedId = session.savedId ?? null, tutor, connectedDocument, frameLoad = 0, recording, state;
+  function reportState(update, done) {
+    state = {...state, ...update};
+    report({...state, done, savedId, replay: recording && livePlayback() ? () => play(owner, recording) : null});
+  }
+  const livePlayback = () => owner === identity() && epoch === latestPlayback;
   const tutorPoints=()=>tutor??=mountTutorPoints(layout,{archive:()=>archive(owner),request,live,language,
     timeout:prefs.values.contentTimeoutSeconds*1000+5000,studyAuthoring:prefs.studyAuthoring});
-  session.pause=()=>{if(audioOwner===owner)stopAudio();};
-  session.dispose=()=>{session.pause();channel?.close();tutor?.dispose();};
+  session.pause=()=>pauseClipperRecording(owner);
+  session.dispose=()=>{if (!background) session.pause();channel?.close();tutor?.dispose();frame.remove();};
   const operation=async(name,data)=>{
     if(!live())throw new Error(tx('账号已切换。','Your account changed.'));
-    if(name==='play')return epoch<latestPlayback?false:play(owner,data.key,data.play);
+    if(name==='play'){
+      recording = data.key;
+      const spoke = await earlySpeech;
+      return livePlayback() ? play(owner, data.key, data.play && !spoke) : false;
+    }
+    if (background && name === 'progress') { session.ready(); reportState(data, false); return true; }
+    if (background && name === 'complete') { reportState(data, true); session.finish(); return true; }
     if(name==='settings'){window.location.hash='#/settings/knowledge-clipper';return true;}
     if(name==='checkpoint'){savedId=data;return true;}
     if(name==='resume'){
@@ -181,8 +216,11 @@ export async function mountFloating(session,{request,identity,preferences,langua
     }
     return response;
   };
-  frame.addEventListener('load',async()=>{
-    styleReadingFrame(frame, session.panel);
+  const connect = async () => {
+    const frameDocument = frame.contentDocument;
+    if (frameDocument?.URL !== frameUrl.href || connectedDocument === frameDocument) return;
+    connectedDocument = frameDocument;
+    if (!background) styleReadingFrame(frame, session.panel);
     const loading=++frameLoad;
     try { await startup; } catch { return; }
     if(!live()||loading!==frameLoad)return;
@@ -195,9 +233,11 @@ export async function mountFloating(session,{request,identity,preferences,langua
     frame.contentWindow.postMessage({kind:'knowledge-clipper:open',owner,language:language(),images:savedId?[]:material.images,
       options:{action:session.kind,source,values:session.source.originalExcerpt?{...prefs.values,quickExcerpt:true}:prefs.values,
         model:source.tutor && !savedId && material.images.length ? prefs.imageModel : prefs.model,
-        imageModel:prefs.imageModel,defaults:defaults.rules,overrides:prefs.rules,savedId}},
+        imageModel:prefs.imageModel,defaults:defaults.rules,overrides:prefs.rules,savedId,background}},
       frameUrl.origin,[pair.port2]);
-  });
-  session.panel.append(layout);
+  };
+  frame.addEventListener('load', connect);
+  if (layout) session.panel.append(layout);
+  else if (frame.contentDocument?.URL === frameUrl.href && frame.contentDocument.readyState === 'complete') void connect();
   await startup;
 }

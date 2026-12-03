@@ -97,13 +97,13 @@ export function clipperAcquisition({label, text, onOpen, pageSource, externalSou
     const image = id === 'image';
     const picked = currentSelection();
     if (picked) {
-      const {source} = picked;
+      const {source, anchor} = picked;
       if (!source || (image && !source.assets.length)) {
         message(image ? text('选区没有可用的图片。', 'The selection contains no usable images.') :
           text('当前选区无法剪藏。', 'The selection cannot be clipped.'));
         return;
       }
-      await onOpen(id, {...source, isImage: image}).catch(error => message(error.message));
+      await onOpen(id, {...source, isImage: source.isImage || image}, anchor).catch(error => message(error.message));
       return;
     }
     const controller = new AbortController();

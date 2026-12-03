@@ -1,8 +1,8 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=7719e57a93da8258';
-import {t} from './i18n.js?v=7719e57a93da8258';
-import {prepareMathContent} from './math-presentation.js?v=7719e57a93da8258';
-import {mountInteractiveDemos} from './interactive-demo.js?v=7719e57a93da8258';
-import {mountCodeBlocks} from './code-blocks.js?v=7719e57a93da8258';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=997c167f92fe5064';
+import {t} from './i18n.js?v=997c167f92fe5064';
+import {prepareMathContent} from './math-presentation.js?v=997c167f92fe5064';
+import {mountInteractiveDemos} from './interactive-demo.js?v=997c167f92fe5064';
+import {mountCodeBlocks} from './code-blocks.js?v=997c167f92fe5064';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -75,7 +75,7 @@ export function enhanceTopicContent(root, references, options) {
 
 // Source headings describe document structure, independently of learning cards.
 // Move the original nodes so formatting, list numbering and code text survive.
-export function enhanceSourceContent(root, {staticReading = false} = {}) {
+export function enhanceSourceContent(root, {staticReading = false, whenVisible, signal} = {}) {
   if (root.dataset.sourceEnhanced) return;
   root.dataset.sourceEnhanced = 'true';
   root.classList.add('sourceReading');
@@ -146,7 +146,7 @@ export function enhanceSourceContent(root, {staticReading = false} = {}) {
       }
     }
   }
-  mountCodeBlocks(root, {staticReading});
+  mountCodeBlocks(root, {staticReading, whenVisible, signal});
   for (const table of root.querySelectorAll('table')) {
     if (table.closest('.sourceTable')) continue;
     const frame = document.createElement('div'); frame.className = 'sourceTable'; frame.tabIndex = 0;

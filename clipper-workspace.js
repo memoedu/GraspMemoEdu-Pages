@@ -1,5 +1,5 @@
-import {clipText as tx, openClipperPopup} from './clipper.js?v=7719e57a93da8258';
-import {mountFloating, replayRecording, warmFloating} from './clipper-host.js?v=7719e57a93da8258';
+import {clipText as tx, openClipperPopup} from './clipper.js?v=997c167f92fe5064';
+import {mountFloating, pauseClipperRecording, prepareClipperFrame, replayRecording, warmFloating} from './clipper-host.js?v=997c167f92fe5064';
 
 const title = () => tx('零碎知识简藏', 'Knowledge Clipper');
 const toolName = {
@@ -142,7 +142,8 @@ export function createReadingToolWindow(caption, {className = '', onClose, allow
 }
 
 export function createClipperWorkspace({request,identity,preferences,language}) {
-  let current;
+  let current, standby, disposed = false;
+  const jobs = new Set();
   const sessions = [];
   const view = createReadingToolWindow(title, {onClose() {
     for (const session of sessions) {session.closed=true;session.dispose?.();}
@@ -170,7 +171,7 @@ export function createClipperWorkspace({request,identity,preferences,language}) 
     for(const item of sessions)item.panel.hidden=item!==session;
   }
 
-  function open(kind, source, opened) {
+  function open(kind, source, opened, savedId) {
     if (view.surface?.closed) close();
     if (!view.host) view.attach(opened === undefined ? openClipperPopup() : opened);
     else if (opened) {
@@ -186,7 +187,7 @@ export function createClipperWorkspace({request,identity,preferences,language}) 
     }
     const doc = view.panels.ownerDocument;
     const panel = create(doc, 'section', '', 'clipperPanel');
-    const session = {kind, source, panel, closed: false};
+    const session = {kind, source, panel, savedId, closed: false};
     sessions.push(session);
     show(session);
     view.surface?.focus();
@@ -196,6 +197,53 @@ export function createClipperWorkspace({request,identity,preferences,language}) 
     });
   }
 
-  window.addEventListener('pagehide', close);
-  return {open,close,replay:()=>replayRecording(identity()),warm:()=>warmFloating(request,preferences)};
+  function discardWarmFrame() {
+    standby?.remove();
+    standby = null;
+  }
+
+  function prepareQuick() {
+    if (disposed || standby) return;
+    standby = prepareClipperFrame();
+    void warmFloating(request, preferences).catch(() => {});
+  }
+
+  async function quick(kind, source, settings, earlySpeech, report) {
+    if (jobs.size >= 4) throw new Error(tx('有四个剪藏正在处理，请稍后再试。', 'Four clips are running. Try again shortly.'));
+    const frame = standby || prepareClipperFrame();
+    standby = null;
+    const session = {kind, source, frame, background: true, earlySpeech, report, closed: false};
+    jobs.add(session);
+    let timer;
+    try {
+      const done = new Promise(resolve => { session.finish = resolve; });
+      const startup = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(tx('剪藏启动超时。','Clipper startup timed out.'))), 45000);
+      });
+      session.ready = () => clearTimeout(timer);
+      const work = mountFloating(session,{request,identity,preferences:()=>settings,language}).then(() => done);
+      await Promise.race([work, startup]);
+    } finally {
+      clearTimeout(timer);
+      session.closed = true;
+      session.dispose?.();
+      jobs.delete(session);
+    }
+  }
+
+  function dispose() {
+    disposed = true;
+    discardWarmFrame();
+    pauseClipperRecording(identity());
+    close();
+    for (const session of jobs) {
+      session.closed = true;
+      session.dispose?.();
+      session.finish();
+    }
+    window.removeEventListener('pagehide', dispose);
+  }
+  window.addEventListener('pagehide', dispose);
+  return {open, close, dispose, quick, prepareQuick, discardWarmFrame,
+    pause:()=>pauseClipperRecording(identity()),replay:()=>replayRecording(identity()),warm:()=>warmFloating(request,preferences)};
 }
