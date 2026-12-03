@@ -1,9 +1,10 @@
-import {getLanguage} from './i18n.js?v=db2d0bf3a6a5a566';
-import {learningSelectionBlock} from './content-report.js?v=db2d0bf3a6a5a566';
-import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=db2d0bf3a6a5a566';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=db2d0bf3a6a5a566';
-import {clipperAcquisition} from './clipper-acquisition.js?v=db2d0bf3a6a5a566';
-import {selectionActions} from './selection-actions.js?v=db2d0bf3a6a5a566';
+import {getLanguage} from './i18n.js?v=997c167f92fe5064';
+import {learningSelectionBlock} from './content-report.js?v=997c167f92fe5064';
+import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=997c167f92fe5064';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=997c167f92fe5064';
+import {clipperAcquisition} from './clipper-acquisition.js?v=997c167f92fe5064';
+import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=997c167f92fe5064';
+import {selectionActions} from './selection-actions.js?v=997c167f92fe5064';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -118,7 +119,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   const acquisition = clipperAcquisition({label: label(), text: clipText, onOpen: openSource, pageSource, externalSource,
     currentSelection: () => {
       const picked = capture() || imageSelection || readingSelection.capture();
-      return picked ? {source: captureSource(picked)} : null;
+      return picked ? {source: captureSource(picked), anchor: () => anchor(picked)} : null;
     }});
   const extension = toolbarExtension(toggle, (panel, hide) => acquisition.render(panel, hide, toggle));
   let prefs, pending, imageSelection;
@@ -126,6 +127,13 @@ export function installClipper({request, identity, markedRange, readingSelection
   const surface = selectionActions('clipper', 1, 'clipperActions', () =>
     !document.body.hasAttribute('data-marking-preset') || (imageSelection && selection === imageSelection));
   const {element: actions} = surface;
+  const feedback = createClipperFeedback();
+  let feedbackRevision = 0, workspaceModule;
+  function clearFeedback() { feedbackRevision++; feedback.hide(); }
+  function anchor(picked) {
+    return picked?.ranges ? picked.anchor?.getBoundingClientRect() :
+      [...(picked?.range.getClientRects() || [])].at(-1);
+  }
   function guardedRequest(...args) {
     const scope = owner;
     const current = () => scope && scope === owner && identity() === scope;
@@ -160,6 +168,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   function positionSelection() {
     const rect = selection && !currentModal() && (selection.ranges ? selection.anchor?.getBoundingClientRect() : selection.range.getBoundingClientRect());
     surface.place(rect, Boolean(selection?.ranges));
+    feedback.place();
   }
 
   function showSelection() {
@@ -170,6 +179,7 @@ export function installClipper({request, identity, markedRange, readingSelection
       if (native || imageSelection) readingSelection.clear();
       const next = native || imageSelection || readingSelection.capture();
       if (next || selection?.ranges || !actions.contains(document.activeElement)) selection = next;
+      if (next && prefs?.workflow[next.image ? 'image' : 'text'].some(entry => prefs.values[entry.quickSetting])) app?.prepareQuick();
     }
     renderActions();
     positionSelection();
@@ -181,7 +191,8 @@ export function installClipper({request, identity, markedRange, readingSelection
   }
 
   function preload() {
-    return import('./clipper-workspace.js?v=db2d0bf3a6a5a566').then(module => {
+    workspaceModule ??= import('./clipper-workspace.js?v=997c167f92fe5064').catch(error => { workspaceModule = null; throw error; });
+    return workspaceModule.then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
     });
@@ -220,8 +231,40 @@ export function installClipper({request, identity, markedRange, readingSelection
     const source = picked && captureSource(picked);
     return source?.assets.length ? {...source, isImage: true} : null;
   }
-  async function openSource(id, source) {
-    if (loading || !owner || owner !== identity()) return;
+  async function openSource(id, source, rect) {
+    if (!owner || owner !== identity()) return;
+    const initialOwner = owner;
+    const settings = prefs ?? await preferences();
+    if (owner !== initialOwner || owner !== identity()) return;
+    const entry = settings.workflow[source.isImage ? 'image' : 'text'].find(item => item.id === id);
+    const quick = id === 'excerpt' && source.originalExcerpt || entry?.quickSetting && settings.values[entry.quickSetting];
+    if (quick) {
+      const scope = owner, page = location.hash;
+      const revision = ++feedbackRevision;
+      const reading = id === 'read' && settings.values.languageAutoRead;
+      if (reading) app?.pause();
+      const earlySpeech = reading && !source.isImage ? speakClipperWord(source, settings.values, settings.bindings.speech) : null;
+      const update = feedback.begin(rect, reading);
+      const current = () => scope === owner && scope === identity() && revision === feedbackRevision && page === location.hash;
+      try {
+        const workspace = await preload();
+        if (scope !== owner || scope !== identity()) return;
+        await workspace.quick(id, source, settings, earlySpeech, state => {
+          if (!current()) return;
+          const error = state.error || state.speechError;
+          const result = state.replayOnly ? clipText('已复用历史记录', 'Reused reading history') :
+            state.receipt ? clipText('已保存到个人自由学习', 'Saved to personal study') : state.status;
+          const text = error || state.lookup?.meaningZh || (reading && state.lookupError) || (state.done ? result : null);
+          update({text, play: reading && state.replay, dismiss: state.done && !reading && !error,
+            open: error && state.savedId ? () => workspace.open(id, source, undefined, state.savedId) : null});
+        });
+      } catch (error) {
+        if (current()) update({text: error.message});
+      }
+      return;
+    }
+    if (loading) return;
+    clearFeedback();
     const scope = owner;
     const route = location.hash;
     loading = true;
@@ -232,24 +275,30 @@ export function installClipper({request, identity, markedRange, readingSelection
   }
   function invoke(id, originalExcerpt = false) {
     const source = selection && captureSource(selection);
-    if (source) return openSource(id, {...source, originalExcerpt});
+    const picked = selection;
+    if (source) return openSource(id, {...source, originalExcerpt}, () => anchor(picked))
+      .catch(error => feedback.begin(() => anchor(picked), false)({text: error.message}));
   }
   function refresh() {
     const next = identity();
     if (owner !== next) {
       acquisition.stop();
       extension.hide();
-      app?.close(); app=null; prefs=pending=null; imageSelection=null;
+      clearFeedback(); app?.dispose(); app=null; prefs=pending=null; imageSelection=null;
       owner = next;
       enabled = clipperEnabled(owner);
     }
     sync();
     showSelection();
-    if(enabled && !prefs)void preferences().then(()=>{sync();showSelection();}).catch(()=>{});
+    if (enabled && !prefs) void preferences().then(() => {
+      sync(); showSelection();
+      void preload().then(workspace => { if (enabled && owner) workspace.prepareQuick(); }).catch(() => {});
+      window.speechSynthesis?.getVoices();
+    }).catch(()=>{});
   }
   const updateEnabled = value => {
     enabled = value;
-    if (!enabled) app?.close();
+    if (!enabled) { clearFeedback(); app?.close(); app?.discardWarmFrame(); }
     refresh();
   };
   toggle.addEventListener('click', () => setClipperEnabled(owner, !enabled));
@@ -278,6 +327,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   document.addEventListener('reading-selection-change', queueSelection);
   document.addEventListener('pointerover', event => { hover = event.target; }, true);
   document.addEventListener('pointerdown', event => {
+    if (!feedback.contains(event.target) && !event.target.closest('[data-selection-actions]')) clearFeedback();
     if (imageSelection && !event.target.closest('.questionTools,.toolbarExtensionPanel,[data-selection-actions]')) {
       imageSelection = null;
       showSelection();
@@ -292,6 +342,7 @@ export function installClipper({request, identity, markedRange, readingSelection
     }
   }, true);
   document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') clearFeedback();
     if(enabled&&owner&&!event.isComposing&&!elementOf(event.target)?.closest(EDITING)&&prefs){
       const match=(key)=>{
         const parts=(key||'').toLowerCase().split('+'), last=parts.pop();
@@ -314,7 +365,7 @@ export function installClipper({request, identity, markedRange, readingSelection
       if (!actions.hidden) { event.preventDefault(); actions.firstElementChild.focus({preventScroll: true}); }
     }
   }, true);
-  window.addEventListener('hashchange', () => { acquisition.stop(); extension.hide(); imageSelection=null; selection = null; surface.place(null); });
+  window.addEventListener('hashchange', () => { acquisition.stop(); extension.hide(); clearFeedback(); imageSelection=null; selection = null; surface.place(null); });
   window.addEventListener('resize', positionSelection);
   window.addEventListener('scroll', () => { if (selection?.ranges) queueSelection(); else positionSelection(); }, {capture: true, passive: true});
   const invalidate=()=>{prefs=pending=null;refresh();};
