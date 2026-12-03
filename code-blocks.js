@@ -1,8 +1,8 @@
-import {t} from './i18n.js?v=7719e57a93da8258';
-import {mountMermaid} from './vendor/mermaid/index.js?v=7719e57a93da8258';
-import {codeLanguage, shellExample} from './shell-examples.js?v=7719e57a93da8258';
-import {codeDate, codeEditor} from './code-workspace.js?v=7719e57a93da8258';
-import {verifiedCodeRuns} from './code-run-verifications.js?v=7719e57a93da8258';
+import {t} from './i18n.js?v=db2d0bf3a6a5a566';
+import {mountMermaid} from './vendor/mermaid/index.js?v=db2d0bf3a6a5a566';
+import {codeLanguage, shellExample} from './shell-examples.js?v=db2d0bf3a6a5a566';
+import {codeDate, codeEditor} from './code-workspace.js?v=db2d0bf3a6a5a566';
+import {verifiedCodeRuns} from './code-run-verifications.js?v=db2d0bf3a6a5a566';
 
 const browserLanguages = new Map([
   ['javascript', 'javascript'], ['js', 'javascript'], ['mjs', 'javascript'],
@@ -69,6 +69,7 @@ function prepareDiagram(pre, code) {
   pre.before(diagram);
   diagram.append(pre);
   code.classList.add('mermaid-source');
+  return diagram;
 }
 
 function runExample(block, example, execute) {
@@ -105,7 +106,7 @@ const codeBlocks = new WeakMap();
 function syntaxMarkup(source, language, example) {
   if (syntaxWorker === null) return Promise.resolve(null);
   if (!syntaxWorker) {
-    syntaxWorker = new Worker(new URL('./vendor/code-blocks/syntax.js?v=7719e57a93da8258', import.meta.url),
+    syntaxWorker = new Worker(new URL('./vendor/code-blocks/syntax.js?v=db2d0bf3a6a5a566', import.meta.url),
       {type: 'module'});
     syntaxWorker.addEventListener('message', ({data}) => syntaxRequests.get(data.id)?.(data.markup));
     syntaxWorker.addEventListener('error', () => {
@@ -134,7 +135,7 @@ async function highlightCode(code, language, source, example) {
     markup = await syntaxMarkup(source, language, example);
   } catch { /* The fallback also works on browsers without the richer syntax engine. */ }
   if (markup == null && example?.kind !== 'transcript') {
-    highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=7719e57a93da8258');
+    highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=db2d0bf3a6a5a566');
     markup = (await highlightRuntime).highlight(source, language);
   }
   if (markup != null && code.textContent === source) code.innerHTML = markup;
@@ -289,21 +290,32 @@ function personalControls({block, header, pre, source, language, status, start, 
 let runnerModule;
 async function loadRunner() {
   try {
-    return await (runnerModule ??= import('./code-runner.js?v=7719e57a93da8258'));
+    return await (runnerModule ??= import('./code-runner.js?v=db2d0bf3a6a5a566'));
   } catch (error) {
     runnerModule = undefined;
     throw error;
   }
 }
 
-export function mountCodeBlocks(root, {staticReading = false} = {}) {
+export function mountCodeBlocks(root, {staticReading = false, whenVisible, signal} = {}) {
+  let diagramQueue = Promise.resolve();
   for (const pre of root.querySelectorAll('pre')) {
     if (pre.closest('.local-mermaid,.sourceCodeBlock')) continue;
     let code = pre.querySelector(':scope > code');
     const displayed = codeLanguage([...(code?.classList || []), ...pre.classList]);
     const language = displayed?.toLowerCase();
     if (language === 'mermaid' && code) {
-      prepareDiagram(pre, code);
+      const diagram = prepareDiagram(pre, code);
+      if (whenVisible) {
+        const container = element('div');
+        diagram.before(container);
+        container.append(diagram);
+        whenVisible(container, () => {
+          diagramQueue = diagramQueue.then(async () => {
+            if (container.isConnected && !signal?.aborted) await mountMermaid(container);
+          }).catch(() => {});
+        });
+      }
       continue;
     }
 
@@ -360,12 +372,12 @@ export function mountCodeBlocks(root, {staticReading = false} = {}) {
     if (!staticReading && shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
       action(actions, 'code.terminal', () => runExample(block, example, async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=7719e57a93da8258');
+          const terminal = await import('./code-terminal.js?v=db2d0bf3a6a5a566');
           await terminal.sendToTerminal(block, shell, runSource, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
       })).classList.add('sourceCodeTerminal');
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=7719e57a93da8258');
+        const terminal = await import('./code-terminal.js?v=db2d0bf3a6a5a566');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));
@@ -390,6 +402,7 @@ export function mountCodeBlocks(root, {staticReading = false} = {}) {
       void highlightCode(code, language, source, example).catch(() => {});
     }
   }
+  if (whenVisible) return;
   // Readers often assemble content before attaching it to the page.
   queueMicrotask(async () => {
     if (!root.isConnected) return;
