@@ -1,13 +1,14 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=87f09d9aae31cca4';
-import {enhanceTopicContent} from './topic-content.js?v=87f09d9aae31cca4';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=87f09d9aae31cca4';
-import {setOptionContent} from './math-presentation.js?v=87f09d9aae31cca4';
-import {referenceAnswer} from './self-assessment.js?v=87f09d9aae31cca4';
-import {sourceAttributions} from './memory-chunk.js?v=87f09d9aae31cca4';
-import {markablePage} from './content-report.js?v=87f09d9aae31cca4';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=87f09d9aae31cca4';
-import {createVisibleContent} from './visible-content.js?v=87f09d9aae31cca4';
-import {resolveMarks} from './content-mark-anchors.js?v=87f09d9aae31cca4';
+import {getLanguage, t, translateMessage} from './i18n.js?v=76a47afef7cf8ff9';
+import {enhanceTopicContent} from './topic-content.js?v=76a47afef7cf8ff9';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=76a47afef7cf8ff9';
+import {setOptionContent} from './math-presentation.js?v=76a47afef7cf8ff9';
+import {referenceAnswer} from './self-assessment.js?v=76a47afef7cf8ff9';
+import {sourceAttributions} from './memory-chunk.js?v=76a47afef7cf8ff9';
+import {markablePage} from './content-report.js?v=76a47afef7cf8ff9';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=76a47afef7cf8ff9';
+import {createVisibleContent} from './visible-content.js?v=76a47afef7cf8ff9';
+import {createToolSidebar} from './tool-sidebar.js?v=76a47afef7cf8ff9';
+import {resolveMarks} from './content-mark-anchors.js?v=76a47afef7cf8ff9';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -436,7 +437,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
   }
 
   async function load() {
-    const query = new URLSearchParams(id ? {article: id, image_delivery: 'lazy', layout: 'split'} : (queued || !standalone) ? {queue: 'true'} : shelf && shelf !== 'all' ? {library: shelf} : {});
+    const query = new URLSearchParams(id ? {article: id, image_delivery: 'lazy', layout: 'sections'} : (queued || !standalone) ? {queue: 'true'} : shelf && shelf !== 'all' ? {library: shelf} : {});
     const data = await request(libraryEndpoint + (query.size ? '?' + query : ''),
       {fresh: true, signal: controller.signal});
     if (!active()) return;
@@ -456,7 +457,18 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       body.innerHTML = data.html;
       prepareReadingDiagrams(body, media, whenVisible, signal);
       enhanceTopicContent(body, undefined, {staticReading: true, whenVisible, signal});
-      let reading = body;
+      let text = body;
+      if (data.original_html) {
+        text = node('div', 'readingText');
+        const original = node('section', 'courseContent readingOriginal');
+        original.setAttribute('aria-label', tx('原文', 'Original text'));
+        original.innerHTML = data.original_html;
+        prepareReadingDiagrams(original, media, whenVisible, signal);
+        enhanceTopicContent(original, undefined, {staticReading: true, whenVisible, signal});
+        text.append(body, original);
+      }
+      let reading = text;
+      let sidebar;
       if (data.guide_html) {
         reading = node('div', 'readingSpread');
         const guide = node('details', 'readingGuide');
@@ -468,12 +480,27 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         prepareReadingDiagrams(guideContent, media, whenVisible, signal);
         enhanceTopicContent(guideContent, undefined, {staticReading: true, whenVisible, signal});
         guide.append(label, guideContent);
-        reading.append(guide, body);
+        const preference = {side: 'left', width: 38};
+        const key = 'gme-reading-guide-width';
+        try {
+          const width = Number(localStorage.getItem(key));
+          if (width >= 30 && width <= 70) preference.width = width;
+        } catch { /* Browser preferences may be unavailable. */ }
+        sidebar = createToolSidebar({panel: guide, local: tx, workspace: reading, preference,
+          onResize({width}) {
+            try { localStorage.setItem(key, String(width)); } catch { /* Keep the current size. */ }
+          }});
+        sidebar.divider.setAttribute('aria-label', tx('调整导读和正文的宽度', 'Resize reading guide and text'));
+        sidebar.divider.dataset.contentActions = '';
+        signal.addEventListener('abort', sidebar.remove, {once: true});
+        reading.append(guide, sidebar.divider, text);
       }
       markablePage(reading, id, 'article').dataset.markingRoute = data.mark_route;
       content.append(reading);
       view.dataset.learningPage = '';
+      view.classList.add('readingLibraryArticle');
       view.replaceChildren(parent, heading, selector(data, load), source, status, content);
+      sidebar?.show(true);
       if (data.subscribed) status.textContent = tx('已随阅读库订阅加入队列。', 'Included through your library subscription.');
       mathStyle(data.math_css);
       setReadingAppearance({root: content, marks: data.annotations.items, sourceRoute: data.mark_route});

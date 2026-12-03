@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=87f09d9aae31cca4');
+@import url('./vendor/book-font/font.css?v=76a47afef7cf8ff9');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -380,14 +380,17 @@
   border: 0;
 }
 
+.contextLibrary.readingLibraryArticle { max-width: none; padding-inline: 0; }
 .readingSpread {
   display: grid;
-  grid-template-columns: minmax(13rem, 28%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--tool-sidebar-left, 38fr)) 14px minmax(0, var(--tool-sidebar-right, 62fr));
   align-items: start;
-  gap: clamp(1rem, 3vw, 2rem);
+  gap: .5rem;
 }
-.readingSpread:has(> .readingGuide:not([open])) { grid-template-columns: auto minmax(0, 1fr); }
-.readingSpread > .courseContent { min-width: 0; }
+.readingSpread:has(> .readingGuide:not([open])) { grid-template-columns: auto minmax(0, 1fr); gap: 1rem; }
+.readingSpread:has(> .readingGuide:not([open])) > .toolSidebarDivider { display: none; }
+.readingSpread > *, .readingText { min-width: 0; }
+.readingSpread > .toolSidebarDivider::after { position: sticky; top: 1.5rem; margin-block-start: 12px; }
 .readingGuide {
   position: sticky;
   top: 1rem;
@@ -399,8 +402,19 @@
 }
 .readingGuide > summary { cursor: pointer; font-weight: 600; }
 .readingGuideContent { margin-top: .8rem; overflow-wrap: anywhere; }
+.readingOriginal {
+  margin-top: 2.5rem;
+  border: 1px solid var(--line, #d8dce3);
+  border-radius: .5rem;
+  padding: clamp(.75rem, 2vw, 1.5rem);
+}
+.readingOriginal > h2:first-child { margin-top: 0; }
+.readingSpread.toolSidebarStacked { display: block; }
+.readingSpread.toolSidebarStacked > .toolSidebarDivider { display: none; }
+.readingSpread.toolSidebarStacked > .readingGuide { position: static; max-height: none; margin-block: .75rem 1.25rem; }
 @media (max-width: 850px) {
   .readingSpread { display: block; }
+  .readingSpread > .toolSidebarDivider { display: none; }
   .readingGuide { position: static; max-height: none; margin-block: .75rem 1.25rem; }
 }
 

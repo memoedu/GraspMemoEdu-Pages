@@ -102,6 +102,7 @@ body { padding-top: 50px; }
 .userMenu > a span, .userMenu > button span:not(#identityAction):not(#identityName) { font-size: 12px; color: #969696; margin-left: 8px; }
 .portalShell { max-width: 1110px; margin: 29px auto 80px; padding: 0 20px; outline: 0; }
 .portalShell.reviewShell { max-width: 1380px; }
+.portalShell:has(.readingLibraryArticle) { max-width: none; padding-inline: clamp(12px, 1.5vw, 28px); }
 .reviewLayout { display: grid; grid-template-columns: 220px minmax(0, 820px); gap: 40px; }
 .reviewMain { min-width: 0; outline: 0; }
 .reviewHistory { align-self: start; position: sticky; top: 100px; border-right: 1px solid #e4e9ed; padding-right: 20px; }

@@ -1,14 +1,14 @@
-import {clipText as tx} from './clipper.js?v=87f09d9aae31cca4';
-import {captureClipboard, displayFormulaRange, expandFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=87f09d9aae31cca4';
-import {prepareMathContent} from './math-presentation.js?v=87f09d9aae31cca4';
-import {createReadingToolWindow} from './clipper-workspace.js?v=87f09d9aae31cca4';
-import {currentModal} from './question-tools.js?v=87f09d9aae31cca4';
-import {selectionActions} from './selection-actions.js?v=87f09d9aae31cca4';
-import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=87f09d9aae31cca4';
-import {prepareReadingAppearance} from './progressive-marking.js?v=87f09d9aae31cca4';
-import {currentPageBookmark} from './progressive-reading.js?v=87f09d9aae31cca4';
-import {getLanguage} from './i18n.js?v=87f09d9aae31cca4';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=87f09d9aae31cca4';
+import {clipText as tx} from './clipper.js?v=76a47afef7cf8ff9';
+import {captureClipboard, displayFormulaRange, expandFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=76a47afef7cf8ff9';
+import {prepareMathContent} from './math-presentation.js?v=76a47afef7cf8ff9';
+import {createReadingToolWindow} from './clipper-workspace.js?v=76a47afef7cf8ff9';
+import {currentModal} from './question-tools.js?v=76a47afef7cf8ff9';
+import {selectionActions} from './selection-actions.js?v=76a47afef7cf8ff9';
+import {cutsFor, editing, excluded, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=76a47afef7cf8ff9';
+import {prepareReadingAppearance} from './progressive-marking.js?v=76a47afef7cf8ff9';
+import {currentPageBookmark} from './progressive-reading.js?v=76a47afef7cf8ff9';
+import {getLanguage} from './i18n.js?v=76a47afef7cf8ff9';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=76a47afef7cf8ff9';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];

@@ -1,7 +1,7 @@
-import {createToolSidebar} from './tool-sidebar.js?v=87f09d9aae31cca4';
-import {getLanguage} from './i18n.js?v=87f09d9aae31cca4';
-import {outlineFrame} from './outline-frame.js?v=87f09d9aae31cca4';
-import {noteAsset} from './topic-note-media.js?v=87f09d9aae31cca4';
+import {createToolSidebar} from './tool-sidebar.js?v=76a47afef7cf8ff9';
+import {getLanguage} from './i18n.js?v=76a47afef7cf8ff9';
+import {outlineFrame} from './outline-frame.js?v=76a47afef7cf8ff9';
+import {noteAsset} from './topic-note-media.js?v=76a47afef7cf8ff9';
 
 const say = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading/topic-notes';
