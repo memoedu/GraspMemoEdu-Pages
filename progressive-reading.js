@@ -1,14 +1,14 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=2102dfe9f8d0f29d';
-import {enhanceTopicContent} from './topic-content.js?v=2102dfe9f8d0f29d';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=2102dfe9f8d0f29d';
-import {setOptionContent} from './math-presentation.js?v=2102dfe9f8d0f29d';
-import {referenceAnswer} from './self-assessment.js?v=2102dfe9f8d0f29d';
-import {sourceAttributions} from './memory-chunk.js?v=2102dfe9f8d0f29d';
-import {markablePage} from './content-report.js?v=2102dfe9f8d0f29d';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=2102dfe9f8d0f29d';
-import {createVisibleContent} from './visible-content.js?v=2102dfe9f8d0f29d';
-import {createToolSidebar} from './tool-sidebar.js?v=2102dfe9f8d0f29d';
-import {resolveMarks} from './content-mark-anchors.js?v=2102dfe9f8d0f29d';
+import {getLanguage, t, translateMessage} from './i18n.js?v=e6cc12dc60ccfaad';
+import {enhanceTopicContent} from './topic-content.js?v=e6cc12dc60ccfaad';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=e6cc12dc60ccfaad';
+import {setOptionContent} from './math-presentation.js?v=e6cc12dc60ccfaad';
+import {referenceAnswer} from './self-assessment.js?v=e6cc12dc60ccfaad';
+import {sourceAttributions} from './memory-chunk.js?v=e6cc12dc60ccfaad';
+import {markablePage} from './content-report.js?v=e6cc12dc60ccfaad';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=e6cc12dc60ccfaad';
+import {createVisibleContent} from './visible-content.js?v=e6cc12dc60ccfaad';
+import {createToolSidebar} from './tool-sidebar.js?v=e6cc12dc60ccfaad';
+import {resolveMarks} from './content-mark-anchors.js?v=e6cc12dc60ccfaad';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -276,6 +276,8 @@ function connectReadingNavigation(body, article, initialAnchor, readerHref) {
     const block = anchor.closest('li,p,h1,h2,h3,h4,h5,h6');
     const target = anchor.dataset.readingAfterTarget && !block?.textContent.trim()
       ? (block || anchor).previousElementSibling || anchor : block || anchor;
+    for (let section = target.closest('details'); section && body.contains(section);
+      section = section.parentElement.closest('details')) section.open = true;
     target.scrollIntoView({block: 'center'});
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
     target.focus({preventScroll: true});
@@ -313,10 +315,20 @@ function readingMedia(article, request, signal) {
     if (!urls.has(key)) {
       const types = kind === 'diagram' ? ['image/svg+xml'] : ['image/png', 'image/webp'];
       urls.set(key, request(libraryEndpoint + '?' + key, {responseFormat: 'blob', signal})
-        .then(blob => {
+        .then(async blob => {
           if (!types.includes(blob.type)) throw new Error('Invalid reading image');
           signal.throwIfAborted();
-          return {url: URL.createObjectURL(blob), preview: blob.type === 'image/webp'};
+          const url = URL.createObjectURL(blob);
+          try {
+            const image = new Image();
+            image.src = url;
+            await image.decode();
+            signal.throwIfAborted();
+            return {url, preview: blob.type === 'image/webp'};
+          } catch (error) {
+            URL.revokeObjectURL(url);
+            throw error;
+          }
         }).catch(error => {
           urls.delete(key);
           throw error;
@@ -345,6 +357,7 @@ function prepareReadingDiagrams(body, media, whenVisible, signal) {
     image.width = Number(pre.dataset.width);
     image.height = Number(pre.dataset.height);
     image.alt = tx('图表', 'Diagram');
+    image.dataset.readingDiagramImage = '';
     image.decoding = 'async';
     output.tabIndex = 0;
     output.setAttribute('aria-label', tx('图表，可横向滚动查看', 'Diagram, scroll horizontally to explore'));
@@ -374,7 +387,10 @@ function loadReadingImages(body, media, whenVisible, signal) {
     async function display() {
       if (signal.aborted) return;
       try {
-        const resource = await media('image', digest, true);
+        const resource = await media('image', digest, true).catch(() => {
+          signal.throwIfAborted();
+          return media('image', digest);
+        });
         if (signal.aborted) return;
         image.src = resource.url;
         if (!resource.preview) return;

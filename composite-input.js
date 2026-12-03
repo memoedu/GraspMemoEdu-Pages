@@ -1,7 +1,7 @@
 // Hallmark · component: composite-answer · genre: editorial · theme: existing learning UI
 // States: default, hover, focus, active, disabled, loading (parent), error, success.
-import {optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=2102dfe9f8d0f29d';
-import {attachLiteralAnswer} from './formula-input.js?v=2102dfe9f8d0f29d';
+import {optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=e6cc12dc60ccfaad';
+import {attachLiteralAnswer} from './formula-input.js?v=e6cc12dc60ccfaad';
 
 const node = (tag, cls, text) => {
   const el = document.createElement(tag); el.className = cls;

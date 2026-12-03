@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=2102dfe9f8d0f29d';
+import {t} from './i18n.js?v=e6cc12dc60ccfaad';
 
 const fullscreenExitPreference = 'graspmemoedu:focus-exit-with-fullscreen';
 let exitWithFullscreen = false;
@@ -26,9 +26,10 @@ export function freeReadingFocusRoute({path, params}) {
 }
 
 export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, nextHref, locationChanged, modeChanged, appearance}) {
-  let enabled = false, pending = null;
+  let enabled = false, reading = false, pending = null;
   let nativeActive = false, requesting = false, fullscreenFailed = false;
   const surface = document.documentElement;
+  const readerView = () => reading ? document.querySelector('#portalContent .readerView') : null;
   const canFullscreen = () => document.fullscreenEnabled && typeof surface.requestFullscreen === 'function';
   const render = () => {
     if (document.body.classList.contains('learningFocus') !== enabled) {
@@ -43,7 +44,8 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     fullscreen.disabled = requesting;
     const message = !canFullscreen() ? t('focus.fullscreenUnavailable') : fullscreenFailed ? t('focus.fullscreenFailed') : '';
     if (fullscreenNotice.textContent !== message) fullscreenNotice.textContent = message;
-    fullscreenNotice.hidden = !enabled || !message;
+    fullscreenNotice.hidden = !enabled || !message || (reading && !canFullscreen());
+    appearance.focus(enabled && !toolbar.hidden ? readerView() : null);
   };
   function readerHref(href, active = enabled) {
     const [path, search] = href.split('?');
@@ -82,6 +84,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     });
   }
   function setEnabled(active) {
+    const restorePosition = appearance.position(readerView());
     enabled = active;
     pending = null;
     fullscreenFailed = false;
@@ -91,6 +94,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
       link.href = readerHref(link.getAttribute('href'));
     }
     render();
+    restorePosition?.();
     syncActions();
   }
   function closeFullscreen() {
@@ -125,7 +129,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
   window.addEventListener('resize', syncNativeFullscreen);
   window.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented || !enabled || !nativeActive
-        || document.querySelector('dialog[open]')) return;
+        || document.querySelector('dialog[open], :popover-open')) return;
     closeFullscreen();
   });
   toggle.addEventListener('click', () => {
@@ -135,6 +139,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
   });
   fullscreen.addEventListener('click', openFullscreen);
   function show(visible, reader = false) {
+    reading = reader && visible;
     toolbar.hidden = !visible;
     appearance.show(reader);
     if (!visible) {
@@ -146,6 +151,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
   }
   return {
     start(route) {
+      reading = false;
       pending = null;
       enabled = Boolean(route && (focusReaderRoute(route) || freeReadingFocusRoute(route)) && route.params.get('focus') === '1');
       appearance.show(false);

@@ -1,8 +1,8 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=2102dfe9f8d0f29d';
-import {t} from './i18n.js?v=2102dfe9f8d0f29d';
-import {prepareMathContent} from './math-presentation.js?v=2102dfe9f8d0f29d';
-import {mountInteractiveDemos} from './interactive-demo.js?v=2102dfe9f8d0f29d';
-import {mountCodeBlocks} from './code-blocks.js?v=2102dfe9f8d0f29d';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=e6cc12dc60ccfaad';
+import {t} from './i18n.js?v=e6cc12dc60ccfaad';
+import {prepareMathContent} from './math-presentation.js?v=e6cc12dc60ccfaad';
+import {mountInteractiveDemos} from './interactive-demo.js?v=e6cc12dc60ccfaad';
+import {mountCodeBlocks} from './code-blocks.js?v=e6cc12dc60ccfaad';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -153,16 +153,26 @@ export function enhanceSourceContent(root, {staticReading = false, whenVisible, 
     frame.setAttribute('role', 'region'); frame.setAttribute('aria-label', '表格');
     table.before(frame); frame.append(table);
   }
-  for (const image of root.querySelectorAll('img')) {
+  // The reading library assigns these sources on demand and handles its own retries.
+  for (const image of root.querySelectorAll('img:not([data-reading-image], [data-reading-diagram-image])')) {
     image.decoding = 'async';
-    const failed = () => {
-      if (image.nextElementSibling?.classList.contains('sourceImageError')) return;
-      const notice = document.createElement('span'); notice.className = 'sourceImageError';
-      notice.setAttribute('role', 'status'); notice.textContent = `图片未能加载${image.alt ? `：${image.alt}` : ''}`;
+    let notice;
+    function failed() {
+      if (image.naturalWidth || notice) return;
+      notice = document.createElement('span');
+      notice.className = 'sourceImageError';
+      notice.dataset.contentActions = '';
+      notice.setAttribute('role', 'status');
+      notice.textContent = image.alt ? t('reader.imageFailedAlt', {alt: image.alt}) : t('reader.imageFailed');
       image.after(notice);
-    };
-    image.addEventListener('error', failed, {once:true});
-    if (!image.getAttribute('src') || image.complete && !image.naturalWidth) failed();
+    }
+    image.addEventListener('error', failed, {signal});
+    image.addEventListener('load', () => {
+      notice?.remove();
+      notice = null;
+    }, {signal});
+    // A completed request can have failed before enhancement attached its listeners.
+    if (image.complete && image.currentSrc && !image.naturalWidth) failed();
   }
   prepareMathContent(root);
 }
