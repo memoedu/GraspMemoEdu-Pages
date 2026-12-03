@@ -84,6 +84,7 @@ export const readerMessages = {
   'reader.returnHome': ['返回主页', 'Back to home'],
   'reader.completeLearning': ['完成学习', 'Complete learning'],
   'reader.markIncomplete': ['标记未完成', 'Mark incomplete'],
+  'reader.completionConfirmation': ['待确认完成', 'Awaiting completion'],
   'reader.completionPending': ['已到达 Topic 末页', 'You have reached the end of this Topic'],
   'focus.next': ['下一个 Topic', 'Next Topic'],
   'focus.retry': ['重试查找下一个 Topic', 'Retry finding the next Topic'],
