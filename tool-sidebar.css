@@ -1,0 +1,77 @@
+.toolSidebarDivider {
+  display: grid;
+  align-self: stretch;
+  place-items: start center;
+  min-block-size: 40px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.toolSidebarDivider::after {
+  content: '';
+  inline-size: 4px;
+  block-size: 80px;
+  margin-block-start: 20px;
+  border-radius: 4px;
+  background: var(--line, #d3daea);
+}
+.toolSidebarDivider:is(:hover, :focus-visible)::after { background: var(--accent, #4167a5); }
+.toolSidebarDivider[aria-orientation="horizontal"] {
+  min-block-size: 0;
+  place-items: center;
+  cursor: row-resize;
+}
+.toolSidebarDivider[aria-orientation="horizontal"]::after { inline-size: 80px; block-size: 4px; margin: 0; }
+.toolSidebarSwap { white-space: nowrap; }
+
+body { --tool-sidebar-gutter: 14px; }
+.toolSidebarDock {
+  position: fixed;
+  display: grid;
+  align-items: stretch;
+  z-index: 12;
+  inset-block: calc(var(--site-header-height, 50px) + 12px) 12px;
+  inline-size: var(--tool-sidebar-size);
+}
+.toolSidebarDock[data-side="right"] { right: 12px; }
+.toolSidebarDock[data-side="left"] { left: 12px; }
+.toolSidebarDock > :not(.toolSidebarDivider) { grid-area: 1 / 1; min-inline-size: 0; min-block-size: 0; }
+.toolSidebarDock > .toolSidebarDivider { position: absolute; inset-block: 0; inline-size: var(--tool-sidebar-gutter); }
+.toolSidebarDock[data-side="right"] > .toolSidebarDivider { right: 100%; }
+.toolSidebarDock[data-side="left"] > .toolSidebarDivider { left: 100%; }
+
+@media (min-width: 1100px) {
+  body.toolSidebarDockOpen {
+    padding-left: var(--tool-sidebar-left-space, 0px);
+    padding-right: var(--tool-sidebar-right-space, 0px);
+  }
+  body.toolSidebarDockOpen > .appLayout:not(.historyCollapsed) {
+    grid-template-columns: minmax(115px, 12vw) minmax(0, 1fr);
+    column-gap: 18px;
+  }
+  .learningFocus.toolSidebarDockOpen .focusToolbar {
+    margin-left: calc(-1 * var(--tool-sidebar-left-space, 0px));
+    margin-right: calc(-1 * var(--tool-sidebar-right-space, 0px));
+  }
+}
+
+@media (width < 1100px) {
+  .toolSidebarDock {
+    inset-block: auto max(8px, env(safe-area-inset-bottom));
+    inline-size: min(var(--tool-sidebar-mobile-width, 510px), calc(100% - 16px));
+    block-size: var(--tool-sidebar-visible-height);
+  }
+  .toolSidebarDock[data-side="right"] { right: 8px; }
+  .toolSidebarDock[data-side="left"] { left: 8px; }
+  .toolSidebarDock[data-side] > .toolSidebarDivider {
+    inset: auto 0 100%;
+    inline-size: auto;
+    block-size: var(--tool-sidebar-gutter);
+  }
+  body.toolSidebarDockOpen {
+    --focus-dock-offset: var(--tool-sidebar-visible-height, 0px);
+    padding-block-end: calc(var(--focus-dock-offset) + 8px);
+  }
+}
+
+@media print { .toolSidebarDock, .toolSidebarSwap, .toolSidebarDivider { display: none !important; } }

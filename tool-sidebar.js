@@ -1,0 +1,169 @@
+const narrowDock = globalThis.matchMedia?.('(width < 1100px)');
+const docked = new Set();
+let sidebarId = 0;
+
+function layoutDock() {
+  for (const side of ['left', 'right']) {
+    const sidebar = [...docked].find(item => item.side === side);
+    const width = sidebar ? `calc(${sidebar.width}% + var(--tool-sidebar-gutter) + 12px)` : '0px';
+    document.body.style.setProperty(`--tool-sidebar-${side}-space`, width);
+  }
+  const active = docked.values().next().value;
+  document.body.style.setProperty('--tool-sidebar-visible-height', active?.mobileHeight || '0px');
+  document.body.classList.toggle('toolSidebarDockOpen', docked.size > 0);
+}
+
+narrowDock?.addEventListener('change', () => {
+  if (narrowDock.matches && docked.size > 1) docked.values().next().value.dismiss();
+  for (const sidebar of docked) sidebar.render();
+});
+
+export function createToolSidebar({panel, local, workspace, preference = {}, onDismiss, compact = false}) {
+  const divider = document.createElement('div');
+  divider.className = 'toolSidebarDivider';
+  divider.tabIndex = 0;
+  divider.setAttribute('role', 'separator');
+  panel.id ||= 'toolSidebarPanel-' + ++sidebarId;
+  divider.setAttribute('aria-controls', panel.id);
+
+  const swap = document.createElement('button');
+  swap.type = 'button';
+  swap.className = 'secondaryButton toolSidebarSwap';
+  swap.setAttribute('aria-controls', panel.id);
+
+  const host = workspace || document.createElement('div');
+  if (!workspace) {
+    host.className = 'toolSidebarDock';
+    host.hidden = true;
+    host.append(divider, panel);
+    document.body.append(host);
+  }
+  let vertical, drag, mobileClearance = 0;
+  const sidebar = {
+    get side() { return preference.side || 'right'; },
+    set side(value) { preference.side = value; },
+    get width() { return Math.min(preference.width ?? (workspace ? 45 : 30), maxWidth()); },
+    get mobileHeight() {
+      return `max(0px, min(${preference.height ?? 72}dvh, calc(100dvh - max(var(--site-header-height, 50px), ${mobileClearance}px) - 16px)))`;
+    },
+    dismiss: onDismiss,
+    render,
+  };
+  const opposite = () => sidebar.side === 'left' ? 'right' : 'left';
+  const other = () => [...docked].find(item => item !== sidebar);
+  const maxWidth = () => !workspace && docked.size > 1 ? 40 : 70;
+  const reversed = () => vertical ? !workspace || sidebar.side === 'right' : sidebar.side === 'right';
+  const maxHeight = () => !workspace && mobileClearance
+    ? Math.max(30, Math.min(85, Math.floor(100 * (innerHeight - mobileClearance - 16) / innerHeight))) : 85;
+  const bounds = () => vertical ? [30, maxHeight()] : [30, maxWidth()];
+  const share = () => vertical ? Math.min(preference.height ?? (workspace ? 66 : 72), maxHeight()) : sidebar.width;
+  const position = () => reversed() ? 100 - share() : share();
+
+  function render() {
+    if (!workspace) vertical = narrowDock.matches;
+    const [min, max] = bounds();
+    divider.setAttribute('aria-orientation', vertical ? 'horizontal' : 'vertical');
+    divider.setAttribute('aria-valuemin', String(reversed() ? 100 - max : min));
+    divider.setAttribute('aria-valuemax', String(reversed() ? 100 - min : max));
+    divider.setAttribute('aria-valuenow', String(position()));
+    host.style.setProperty('--tool-sidebar-height', (preference.height ?? (workspace ? 66 : 72)) + 'dvh');
+    if (workspace) {
+      const left = sidebar.side === 'left' ? sidebar.width : 100 - sidebar.width;
+      host.style.setProperty('--tool-sidebar-left', left + 'fr');
+      host.style.setProperty('--tool-sidebar-right', (100 - left) + 'fr');
+      host.classList.toggle('whiteboardFirst', sidebar.side === 'left');
+      host.classList.toggle('toolSidebarStacked', vertical);
+    } else {
+      host.style.setProperty('--tool-sidebar-size', sidebar.width + '%');
+      host.dataset.side = sidebar.side;
+      layoutDock();
+    }
+  }
+
+  function resize(value) {
+    const [min, max] = bounds();
+    const size = Math.min(max, Math.max(min, Math.round(reversed() ? 100 - value : value)));
+    preference[vertical ? 'height' : 'width'] = size;
+    render();
+  }
+  function refreshLabels() {
+    divider.setAttribute('aria-label', local('调整侧栏比例', 'Resize sidebar'));
+    const name = local('交换位置', 'Swap sides');
+    swap.setAttribute('aria-label', name);
+    swap.title = name;
+    swap.textContent = compact ? '⇄' : name;
+  }
+  refreshLabels();
+  swap.addEventListener('click', () => {
+    if (!workspace && other()) other().side = sidebar.side;
+    sidebar.side = opposite();
+    if (!workspace) other()?.render();
+    render();
+  });
+  divider.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    divider.focus({preventScroll: true});
+    divider.setPointerCapture(event.pointerId);
+    drag = {start: vertical ? event.clientY : event.clientX, position: position()};
+  });
+  divider.addEventListener('pointermove', event => {
+    if (!drag || !divider.hasPointerCapture(event.pointerId)) return;
+    const span = vertical ? innerHeight : (workspace || document.body).clientWidth;
+    const coordinate = vertical ? event.clientY : event.clientX;
+    resize(drag.position + 100 * (coordinate - drag.start) / span);
+  });
+  divider.addEventListener('lostpointercapture', () => { drag = undefined; });
+  divider.addEventListener('keydown', event => {
+    const [min, max] = bounds();
+    const previous = vertical ? 'ArrowUp' : 'ArrowLeft';
+    const next = vertical ? 'ArrowDown' : 'ArrowRight';
+    const value = {
+      [previous]: position() - 2, [next]: position() + 2,
+      Home: reversed() ? 100 - max : min, End: reversed() ? 100 - min : max,
+    }[event.key];
+    if (value === undefined) return;
+    event.preventDefault();
+    resize(value);
+  });
+  const observer = workspace && new ResizeObserver(([entry]) => {
+    vertical = entry.contentRect.width <= 760;
+    render();
+  });
+  return {
+    divider, swap, refreshLabels,
+    show(visible) {
+      if (workspace) {
+        vertical = workspace.clientWidth <= 760;
+        if (visible) observer.observe(workspace);
+        else observer.disconnect();
+        divider.hidden = panel.hidden = !visible;
+        render();
+        return;
+      }
+      if (visible && !docked.has(sidebar)) {
+        const peer = other();
+        if (peer && narrowDock.matches) peer.dismiss();
+        else if (peer?.side === sidebar.side) sidebar.side = opposite();
+        docked.add(sidebar);
+      } else if (!visible) docked.delete(sidebar);
+      host.hidden = !visible;
+      other()?.render();
+      render();
+    },
+    remove() {
+      if (workspace) {
+        observer.disconnect();
+        divider.remove();
+        return;
+      }
+      docked.delete(sidebar);
+      host.remove();
+      other()?.render();
+      layoutDock();
+    },
+    setMobileClearance(value) {
+      mobileClearance = value;
+      render();
+    },
+  };
+}

@@ -1,14 +1,16 @@
-import {inheritVoiceContext} from './voice-context.js?v=7dfd8b2a9fb2af5d';
+import {createToolSidebar} from './tool-sidebar.js?v=6899e22e7c8a7a59';
+import {inheritVoiceContext} from './voice-context.js?v=6899e22e7c8a7a59';
 import {assignableVariable, basedLogKey, constants, expressionCompletions, expressionExtensions, keypad, levels, memoryRegisters,
   normalizeVariableName, permitsBasedLog, permitsConstant, permitsCustomFunctions, permitsExtension, permitsKey, permitsModule,
-  scientificCategories} from './calculator-policy.js?v=7dfd8b2a9fb2af5d';
-import {calculateImmediate} from './calculator-engine.js?v=7dfd8b2a9fb2af5d';
-import {toolInputs} from './calculator-inputs.js?v=7dfd8b2a9fb2af5d';
-import {setInputCompletions} from './autocomplete.js?v=7dfd8b2a9fb2af5d';
-import {nativeFunctionCompletions} from './formula-catalog.js?v=7dfd8b2a9fb2af5d';
-import {answerTarget, answerConversionChange} from './answer-conversion.js?v=7dfd8b2a9fb2af5d';
+  scientificCategories} from './calculator-policy.js?v=6899e22e7c8a7a59';
+import {calculateImmediate} from './calculator-engine.js?v=6899e22e7c8a7a59';
+import {toolInputs} from './calculator-inputs.js?v=6899e22e7c8a7a59';
+import {setInputCompletions} from './autocomplete.js?v=6899e22e7c8a7a59';
+import {nativeFunctionCompletions} from './formula-catalog.js?v=6899e22e7c8a7a59';
+import {answerTarget, answerConversionChange} from './answer-conversion.js?v=6899e22e7c8a7a59';
 
 let active = null;
+const calculatorSidebarPreference = {};
 const create = (tag, className = '', text) => {
   const item = document.createElement(tag);
   item.className = className;
@@ -134,7 +136,13 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
   const title = create('h2', '', local(zh, en)); title.id = 'questionCalculatorTitle';
   const closeButton = button('×', () => close(true), 'button', 'calculatorControl calculatorClose');
   closeButton.setAttribute('aria-label', local('关闭计算器', 'Close calculator'));
-  headline.append(title, closeButton); dialog.append(headline);
+  const sidebar = createToolSidebar({panel: dialog, local, preference: calculatorSidebarPreference,
+    onDismiss: () => close(false), compact: true});
+  sidebar.swap.classList.add('calculatorControl', 'calculatorSwap');
+  const headerTools = create('div', 'calculatorHeaderTools');
+  headerTools.append(sidebar.swap, closeButton);
+  headline.append(title, headerTools);
+  dialog.append(headline);
 
   const content = create('div', 'calculatorContent');
   const output = create('div', 'calculatorResult');
@@ -238,8 +246,7 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
   });
   const narrow = matchMedia('(width < 1100px)');
   const measure = () => {
-    if (narrow.matches && toolRow) dialog.style.setProperty('--calculator-toolbar-bottom',
-      Math.ceil(toolRow.getBoundingClientRect().bottom) + 'px');
+    sidebar.setMobileClearance(narrow.matches && toolRow ? Math.ceil(toolRow.getBoundingClientRect().bottom) : 0);
   };
   const resizeTools = new ResizeObserver(measure);
   function stop() {
@@ -253,7 +260,7 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
     working = false;
   }
   function startWorker() {
-    return worker ||= new Worker(new URL('./calculator-worker.js?v=7dfd8b2a9fb2af5d', import.meta.url), {type: 'module'});
+    return worker ||= new Worker(new URL('./calculator-worker.js?v=6899e22e7c8a7a59', import.meta.url), {type: 'module'});
   }
   function warmOnInput(event, sourceModule) {
     if (warming || event.target.matches('.calculatorStorageName')) return;
@@ -273,8 +280,9 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
     observe.disconnect(); resizeTools.disconnect(); window.removeEventListener('resize', measure);
     document.removeEventListener(answerConversionChange, refreshTransfer);
     stop();
-    dialog.close(); dialog.remove();
+    dialog.close(); sidebar.remove();
     if (toolRow) delete toolRow.dataset.calculatorOpen;
+    launch.removeAttribute('aria-controls');
     launch.setAttribute('aria-expanded', 'false');
     if (returnFocus && launch.isConnected) launch.focus({preventScroll: true});
     if (active?.launch === launch) active = null;
@@ -602,7 +610,6 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
         keys.append(keyButton);
       }
       numericPad.append(keys);
-      const headerTools = create('div', 'calculatorHeaderTools');
       let simplify;
       if (permitsModule(config, 'symbolic') && permitsKey(config, 'simplify')) {
         simplify = button(local('化简', 'Simplify'), () => {
@@ -754,9 +761,9 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
         recall.title = local('调用储值', 'Recall stored value');
         copy.setAttribute('aria-label', copy.title);
         recall.setAttribute('aria-label', recall.title);
-        headerTools.append(copy);
-        if (simplify) headerTools.append(simplify);
-        headerTools.append(recall);
+        sidebar.swap.before(copy);
+        if (simplify) sidebar.swap.before(simplify);
+        sidebar.swap.before(recall);
         recall.setAttribute('aria-controls', memoryPad.id);
         refreshMemory = () => {
           copy.disabled = answer == null || working;
@@ -813,8 +820,7 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
           if (mode !== 'store') (letters.querySelector('button:not(:disabled)') || back).focus();
         }
         refreshMemory();
-      } else if (simplify) headerTools.append(simplify);
-      headerTools.append(closeButton); headline.append(headerTools);
+      } else if (simplify) sidebar.swap.before(simplify);
       if (assign || functionsAllowed) {
         const variableActions = create('div', 'calculatorVariableActions');
         if (functionsAllowed) variableActions.append(define);
@@ -865,12 +871,13 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
   refreshTransfer();
   if (toolRow) toolRow.dataset.calculatorOpen = '';
   (content.querySelector('input, textarea') || closeButton).autofocus = true;
-  document.body.append(dialog);
   measure();
+  sidebar.show(true);
   dialog.show();
   document.addEventListener(answerConversionChange, refreshTransfer);
   window.addEventListener('resize', measure);
   if (toolRow) resizeTools.observe(toolRow);
+  launch.setAttribute('aria-controls', dialog.id);
   launch.setAttribute('aria-expanded', 'true');
   observe.observe(document.body, {childList: true, subtree: true});
   active = {launch, close};

@@ -1,6 +1,7 @@
 /* Calculator display adapted from Calc (Matt, MIT). */
-:root {
-  --calculator-width: clamp(370px, 31vw, 450px);
+.toolSidebarDock:has(> .questionCalculator) {
+  --tool-sidebar-mobile-width: 400px;
+  z-index: 30;
 }
 .questionCalculator {
   --calculator-paper: #fff;
@@ -22,11 +23,9 @@
   --calculator-font: system-ui, sans-serif;
   --calculator-number-font: ui-monospace, "Cascadia Mono", Consolas, monospace;
   box-sizing: border-box;
-  position: fixed;
-  inset: calc(var(--site-header-height, 50px) + 12px) 12px auto auto;
-  z-index: 30;
-  inline-size: var(--calculator-width);
-  max-block-size: calc(100dvh - var(--site-header-height, 50px) - 24px);
+  position: static;
+  inline-size: 100%;
+  max-block-size: 100%;
   margin: 0;
   padding: 16px;
   border: 1px solid var(--calculator-edge);
@@ -39,17 +38,8 @@
   overscroll-behavior: contain;
   scrollbar-width: thin;
 }
-@media (min-width: 1100px) {
-  body:has(.questionCalculator[open]) { padding-inline-end: calc(var(--calculator-width) + 24px); }
-}
 @media (width < 1100px) {
-  .questionCalculator {
-    inset: auto 8px 8px auto;
-    inline-size: min(400px, calc(100% - 16px));
-    max-block-size: min(72dvh, calc(100dvh - var(--calculator-toolbar-bottom, 150px) - 16px));
-    padding: 12px;
-  }
-  body:has(.questionCalculator[open]) { padding-block-end: min(72dvh, calc(100dvh - 150px)); }
+  .questionCalculator { padding: 12px; }
   .questionToolRow[data-calculator-open] {
     position: fixed;
     inset: calc(var(--site-header-height, 50px) + 4px) 8px auto auto;
@@ -65,11 +55,9 @@
   gap: 8px;
   min-inline-size: 0;
 }
-.calculatorHeader { justify-content: space-between; margin-block-end: 12px; gap: 10px; }
-.calculatorHeader:lang(en) { flex-wrap: wrap; row-gap: 4px; }
+.calculatorHeader { margin-block-end: 12px; gap: 6px; }
 .calculatorHeaderTools, .calculatorRegisterHeading { display: flex; align-items: center; gap: 6px; }
-.calculatorHeaderTools { flex: none; }
-.calculatorHeaderTools:lang(en) { margin-inline-start: auto; }
+.calculatorHeaderTools { flex: none; gap: 4px; margin-inline-start: auto; }
 .calculatorHeaderTools .calculatorControl { min-inline-size: 44px; padding-inline: 7px; }
 .calculatorRegisterHeading { justify-content: space-between; margin-block-end: 8px; }
 .calculatorRegisterHeading > span { font-weight: 650; color: var(--calculator-muted); }
@@ -98,7 +86,9 @@
   color: var(--calculator-accent-deep);
 }
 .calculatorVariableActions { display: flex; justify-content: flex-end; gap: 6px; }
+.calculatorHeader .calculatorSwap { font-size: 1.2rem; }
 .calculatorHeader h2 {
+  min-inline-size: 0;
   margin: 0;
   font: 720 clamp(1.06rem, 2.4vw, 1.35rem)/1.2 var(--calculator-font);
   letter-spacing: -.02em;
