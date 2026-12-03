@@ -1,6 +1,6 @@
-import {ct, contextError} from './context-library-messages.js?v=596b992325db4296';
-import {sourceAttributions} from './memory-chunk.js?v=596b992325db4296';
-import {markablePage, readingPageToggle} from './content-report.js?v=596b992325db4296';
+import {ct, contextError} from './context-library-messages.js?v=7dfd8b2a9fb2af5d';
+import {sourceAttributions} from './memory-chunk.js?v=7dfd8b2a9fb2af5d';
+import {markablePage, readingPageToggle} from './content-report.js?v=7dfd8b2a9fb2af5d';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -177,7 +177,7 @@ export function createContextLibraryView(bridge) {
     view.append(node('h1', 'lessonTitle', data.material.title));
     view.append(node('p', 'inputHint beginnerOnly', ct('点击带下划线的词查看释义；也可以选中文字后查词并保留疑惑。')));
     const columns = node('div', 'readingColumns'), article = node('article', 'readingArticle');
-    const page = 'material:' + data.material.id, queue = readingPageToggle(data.topic_id, page);
+    const page = 'material:' + data.material.id, queue = readingPageToggle(data.topic_id, page, data.material.title);
     if (queue) {
       const actions = node('div', 'progressivePageActions');
       actions.append(queue); article.append(actions);

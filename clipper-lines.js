@@ -1,10 +1,74 @@
-import {t} from './i18n.js?v=596b992325db4296';
-import {formulaAt, formulaSelector} from './clipper-selection.js?v=596b992325db4296';
-import {drawLineMarquee, marqueeHitsLine, measureLineBands} from './content-lines.js?v=596b992325db4296';
+import {getLanguage, t} from './i18n.js?v=7dfd8b2a9fb2af5d';
+import {formulaAt, formulaSelector} from './clipper-selection.js?v=7dfd8b2a9fb2af5d';
+import {drawLineMarquee, marqueeHitsLine, measureLineBands} from './content-lines.js?v=7dfd8b2a9fb2af5d';
+import {currentModal, toolbarAction} from './question-tools.js?v=7dfd8b2a9fb2af5d';
 
+const roots = '#portalContent,#lessonContent,[data-learning-page]';
 const readingSurface = '.courseContent,.answerContent,[data-help-block]';
 const ignored = '[hidden],[inert],[aria-hidden="true"],[data-content-actions],[role="toolbar"],.sourceCodeLanguage,script,style,template,button,input,textarea,select,dialog,[contenteditable="true"]';
 const interactive = `${ignored},a,summary,label,img,video,audio`;
+const selectionControls = '.questionTools,.toolbarExtensionPanel,[data-selection-actions],.clipperWorkspace';
+
+export function installReadingSelection(identity) {
+  const toggle = toolbarAction('selection', 'M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M8 9h8m-8 6h8');
+  const selectors = new Map();
+  const changed = () => document.dispatchEvent(new Event('reading-selection-change'));
+  let owner, enabled = false;
+  const clear = () => selectors.forEach(selector => selector.clear());
+  function sync() {
+    const surfaces = enabled ? [...document.querySelectorAll(roots)].filter(root => !root.parentElement?.closest(roots)) : [];
+    for (const [root, selector] of selectors) {
+      if (surfaces.includes(root)) continue;
+      selector.destroy();
+      selectors.delete(root);
+    }
+    for (const root of surfaces) {
+      if (selectors.has(root)) selectors.get(root).refresh();
+      else selectors.set(root, createClipperLines(root, {onChange: changed,
+        blocked: () => currentModal() || document.body.hasAttribute('data-tutor-selecting')}));
+    }
+  }
+  function refresh() {
+    const next = identity();
+    if (next !== owner) {
+      owner = next;
+      enabled = false;
+    }
+    toggle.hidden = !owner;
+    toggle.title = getLanguage() === 'en' ? 'Select' : '选择';
+    toggle.setAttribute('aria-label', toggle.title);
+    toggle.setAttribute('aria-pressed', String(enabled));
+    sync();
+  }
+  toggle.addEventListener('click', () => {
+    if (!owner || owner !== identity()) return;
+    enabled = !enabled;
+    refresh();
+    changed();
+  });
+  toggle.addEventListener('pointerdown', event => { if (event.button === 0) event.preventDefault(); });
+  document.addEventListener('keydown', event => {
+    if (enabled && !currentModal() && !event.target.closest?.('input,textarea,select,[contenteditable="true"]') &&
+        (event.key === 'Escape' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a'))) clear();
+  }, true);
+  window.addEventListener('hashchange', clear);
+  new MutationObserver(records => {
+    if (enabled && records.some(record => [...record.addedNodes, ...record.removedNodes]
+      .some(node => node.nodeType === Node.ELEMENT_NODE && (node.matches(roots) || node.querySelector(roots))))) sync();
+  }).observe(document.body, {subtree: true, childList: true});
+  refresh();
+  return {toggle, refresh, clear,
+    get enabled() { return enabled; },
+    get dragging() { return [...selectors.values()].some(selector => selector.dragging); },
+    capture() {
+      if (!enabled || !owner || identity() !== owner) return null;
+      for (const selector of selectors.values()) {
+        const selection = selector.capture();
+        if (selection) return selection;
+      }
+      return null;
+    }};
+}
 
 function readLines(surface) {
   let order = 0;
@@ -37,7 +101,7 @@ function readLines(surface) {
   });
 }
 
-export function createClipperLines(root, {onChange, blocked, actions}) {
+function createClipperLines(root, {onChange, blocked}) {
   const layer = document.createElement('div'), marquee = document.createElement('div');
   layer.className = 'feedbackLineLayer clipperLineLayer'; layer.dataset.contentActions = '';
   marquee.className = 'feedbackMarquee'; marquee.hidden = true;
@@ -74,27 +138,46 @@ export function createClipperLines(root, {onChange, blocked, actions}) {
     frame = 0;
     if (drag) { measureAfterDrag = true; return; }
     if (!root.getClientRects().length) return;
-    const base = layer.getBoundingClientRect(), previous = [...selected];
+    const base = layer.getBoundingClientRect(), previous = [...selected], oldRows = rows;
     const surfaces = [...root.querySelectorAll(readingSurface)].filter(surface => surface.getClientRects().length &&
       !surface.closest(ignored) && !surface.parentElement.closest(readingSurface));
     rows = surfaces.flatMap(surface => {
       const rect = surface.getBoundingClientRect(), left = Math.max(0, rect.left - base.left - 21);
       return readLines(surface).map(row => ({...row, left, right: rect.right - base.left,
         top: row.top - base.top - 1, bottom: row.bottom - base.top + 1}));
+    }).map((row, index) => {
+      const old = oldRows[index];
+      if (!old || old.surface !== row.surface ||
+          old.range.compareBoundaryPoints(Range.START_TO_START, row.range) ||
+          old.range.compareBoundaryPoints(Range.END_TO_END, row.range)) return row;
+      return Object.assign(old, row);
     });
     selected = new Set(rows.filter(row => previous.some(old => row.surface === old.surface &&
       old.range.compareBoundaryPoints(Range.START_TO_END, row.range) > 0 &&
       old.range.compareBoundaryPoints(Range.END_TO_START, row.range) < 0)));
-    anchor = null; setHovered(null);
+    if (!rows.includes(anchor)) anchor = null;
+    if (!rows.includes(hovered)) setHovered(null);
     rows.forEach((row, index) => {
-      const button = document.createElement('button'); button.type = 'button';
-      button.className = 'feedbackLine'; button.setAttribute('aria-label', t('help.selectLine', {number: index + 1}));
+      if (!row.button) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'feedbackLine';
+        button.addEventListener('click', event => { if (!suppressClick || !event.detail) toggle(row); });
+        row.button = button;
+      }
+      const button = row.button;
+      button.setAttribute('aria-label', t('help.selectLine', {number: index + 1}));
       Object.assign(button.style, {left: `${row.left}px`, width: `${row.right - row.left}px`,
         top: `${row.top}px`, height: `${row.bottom - row.top}px`});
-      button.addEventListener('click', event => { if (!suppressClick || !event.detail) toggle(row); });
-      row.button = button;
     });
-    layer.replaceChildren(...rows.map(row => row.button), marquee); paint(); onChange();
+    const buttons = new Set(rows.map(row => row.button));
+    for (const child of layer.children) {
+      if (child !== marquee && !buttons.has(child)) child.remove();
+    }
+    rows.forEach(({button}, index) => {
+      if (layer.children[index] !== button) layer.insertBefore(button, layer.children[index] ?? marquee);
+    });
+    paint(); onChange();
   }
   const schedule = () => { if (!frame) frame = requestAnimationFrame(measure); };
   const resize = new ResizeObserver(schedule); resize.observe(root);
@@ -112,7 +195,7 @@ export function createClipperLines(root, {onChange, blocked, actions}) {
     (root.contains(event.target) && event.target.closest(readingSurface) && !event.target.closest(interactive));
   document.addEventListener('pointerdown', event => {
     suppressClick = false;
-    if (blocked() || actions.contains(event.target) || event.button !== 0 || drag) return;
+    if (blocked() || event.target.closest(selectionControls) || event.button !== 0 || drag) return;
     if (event.shiftKey || !canStart(event)) { clear(); return; }
     if (event.pointerType === 'touch') return;
     drag = {id: event.pointerId, x: event.clientX, y: event.clientY, row: rowAt(event),

@@ -1,16 +1,34 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=596b992325db4296';
-import {enhanceTopicContent} from './topic-content.js?v=596b992325db4296';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=596b992325db4296';
-import {setOptionContent} from './math-presentation.js?v=596b992325db4296';
-import {referenceAnswer} from './self-assessment.js?v=596b992325db4296';
-import {sourceAttributions} from './memory-chunk.js?v=596b992325db4296';
-import {markablePage} from './content-report.js?v=596b992325db4296';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=596b992325db4296';
-import {resolveMarks} from './content-mark-anchors.js?v=596b992325db4296';
+import {getLanguage, t, translateMessage} from './i18n.js?v=7dfd8b2a9fb2af5d';
+import {enhanceTopicContent} from './topic-content.js?v=7dfd8b2a9fb2af5d';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=7dfd8b2a9fb2af5d';
+import {setOptionContent} from './math-presentation.js?v=7dfd8b2a9fb2af5d';
+import {referenceAnswer} from './self-assessment.js?v=7dfd8b2a9fb2af5d';
+import {sourceAttributions} from './memory-chunk.js?v=7dfd8b2a9fb2af5d';
+import {markablePage} from './content-report.js?v=7dfd8b2a9fb2af5d';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=7dfd8b2a9fb2af5d';
+import {resolveMarks} from './content-mark-anchors.js?v=7dfd8b2a9fb2af5d';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
 export const progressiveReadingEnabled = access => access?.role === 'account' && access.progressive_reading_enabled === true;
+const bookmarkActions = new WeakMap();
+
+export function currentPageBookmark() {
+  const buttons = [...document.querySelectorAll(':is(#lessonContent,#portalContent) .progressiveToggle[data-progressive-page]:not([data-progressive-page=""])')]
+    .filter(button => !button.closest('[hidden],[inert]') && button.getClientRects().length);
+  const anchor = document.getSelection()?.anchorNode;
+  const key = (anchor?.nodeType === Node.ELEMENT_NODE ? anchor : anchor?.parentElement)?.closest('[data-marking-key]')?.dataset.markingKey;
+  const selected = key?.startsWith('page/') && buttons.find(button => key.startsWith(
+    'page/' + [button.dataset.progressiveTopic, button.dataset.progressivePage].map(encodeURIComponent).join('/') + '/'));
+  return selected || buttons.find(button => {
+    const rect = button.getBoundingClientRect();
+    return rect.bottom > 0 && rect.top < innerHeight;
+  }) || buttons[0];
+}
+
+export function addBookmarkedPage(button) {
+  return bookmarkActions.get(button)?.(true);
+}
 
 function node(tag, className = '', text) {
   const element = document.createElement(tag);
@@ -364,6 +382,15 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
 
 export function createProgressiveReading({getAccess, subject, request, href, mathStyle, setReadingAppearance}) {
   let state = null;
+  const notice = node('div', 'progressiveQueueStatus');
+  notice.setAttribute('role', 'status');
+  document.body.append(notice);
+  let noticeTimer;
+  function notify(message) {
+    clearTimeout(noticeTimer);
+    notice.textContent = message;
+    noticeTimer = setTimeout(() => { notice.textContent = ''; }, 4500);
+  }
   const enabled = () => Boolean(subject()) && progressiveReadingEnabled(getAccess());
   const destination = (entry = {}, view) => href('/reading?' + new URLSearchParams({
     progressive: '1', ...(view ? {view} : {}), ...(entry.topic_id ? {topic: entry.topic_id} : {}),
@@ -371,7 +398,11 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
   }));
   function currentState() {
     const key = JSON.stringify([getAccess()?.learner_id, subject()]);
-    if (state?.key !== key) state = {key, topics: {}, pages: {}, resolved: false, busy: new Set(), expanded: new Map()};
+    if (state?.key !== key) {
+      clearTimeout(noticeTimer);
+      notice.textContent = '';
+      state = {key, topics: {}, pages: {}, resolved: false, busy: new Set(), expanded: new Map()};
+    }
     return state;
   }
   function currentSelection(current, topic, page) {
@@ -397,7 +428,7 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     }).finally(() => { current.promise = null; });
     return current.promise;
   }
-  function toggle(topic, page = '') {
+  function toggle(topic, page = '', title = '') {
     if (!enabled() || !topic) return null;
     const current = currentState();
     const button = node('button', 'progressiveToggle');
@@ -411,17 +442,24 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     if (!current.resolved) void load(current).then(() => updateButton(button, current)).catch(error => {
       button.disabled = false; button.title = translateMessage(error.message);
     });
-    button.addEventListener('click', async event => {
-      event.stopPropagation();
-      if (state !== current || !enabled() || current.busy.has(topic)) return;
+    async function change(addOnly = false) {
+      if (!enabled() || currentState() !== current || current.busy.has(topic)) return;
       if (!current.resolved) {
-        try { await load(current); } catch (error) { button.title = translateMessage(error.message); return; }
+        try { await load(current); } catch (error) { if (currentState() === current) notify(translateMessage(error.message)); return; }
       }
+      if (!enabled() || currentState() !== current || current.busy.has(topic)) return;
+      const selected = currentSelection(current, topic, page);
+      const label = title || button.closest('.stepHeader,.progressivePageHeader,.portalTask')?.querySelector(
+        '.stepTitle,.taskTitle,h1,h2,h3')?.textContent.trim() ||
+        button.closest('#lessonContent,#portalContent')?.querySelector('#lessonTitle,.portalPageTitle,h1')?.textContent.trim();
+      const joined = label ? tx(`【${label}】已加入渐进学习队列`, `Added “${label}” to progressive reading`) :
+        tx('已加入渐进学习队列', 'Added to progressive reading');
+      if (addOnly && selected) { notify(joined); return; }
       current.busy.add(topic); updateButtons(current);
       let failure;
       try {
         const data = await request(endpoint, {method: 'POST', body: {topic_id: topic, page: page || null,
-          included: !currentSelection(current, topic, page)}});
+          included: !selected}});
         current.topics[topic] = data.topics[topic];
         current.pages[topic] = data.pages[topic];
       } catch (error) { failure = translateMessage(error.message); }
@@ -429,12 +467,16 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
         current.busy.delete(topic);
         if (state === current) updateButtons(current);
       }
+      if (!enabled() || currentState() !== current) return;
       if (failure) {
         button.title = failure;
-        const status = node('span', 'progressiveToggleError', failure);
-        status.setAttribute('role', 'alert'); button.after(status);
-        setTimeout(() => status.remove(), 4500);
-      }
+        notify(failure);
+      } else if (!selected && currentSelection(current, topic, page)) notify(joined);
+    }
+    bookmarkActions.set(button, change);
+    button.addEventListener('click', event => {
+      event.stopPropagation();
+      void change();
     });
     return button;
   }
@@ -483,7 +525,7 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     if (!chosen) {
       article.append(node('p', 'inputHint', tx('此 Topic 暂无队列内容。', 'This topic has no queued content.')));
     } else if (chosen.kind) {
-      article.append(renderPage(chosen, topic, data.title, toggle(topic, chosen.id)));
+      article.append(renderPage(chosen, topic, data.title, toggle(topic, chosen.id, pageTitle(chosen, data.title))));
     }
     view.append(article);
     if (chosen) {

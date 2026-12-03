@@ -34,7 +34,7 @@ async function captureScreen(isCurrent) {
   }
 }
 
-export function clipperAcquisition({label, text, onOpen, pageSource, externalSource}) {
+export function clipperAcquisition({label, text, onOpen, pageSource, externalSource, currentSelection}) {
   let attempt;
   const note = document.createElement('div');
   note.className = 'clipperCaptureHint';
@@ -94,10 +94,21 @@ export function clipperAcquisition({label, text, onOpen, pageSource, externalSou
 
   async function start(id, origin) {
     stop();
+    const image = id === 'image';
+    const picked = currentSelection();
+    if (picked) {
+      const {source} = picked;
+      if (!source || (image && !source.assets.length)) {
+        message(image ? text('选区没有可用的图片。', 'The selection contains no usable images.') :
+          text('当前选区无法剪藏。', 'The selection cannot be clipped.'));
+        return;
+      }
+      await onOpen(id, {...source, isImage: image}).catch(error => message(error.message));
+      return;
+    }
     const controller = new AbortController();
     attempt = controller;
     const {signal} = controller;
-    const image = id === 'image';
     const finish = source => {
       if (signal.aborted || !source) return;
       stop();
@@ -117,7 +128,10 @@ export function clipperAcquisition({label, text, onOpen, pageSource, externalSou
         }
       };
       document.addEventListener(image ? 'click' : 'pointerup', pick, {signal, capture: image});
-      if (!image) document.addEventListener('keyup', pick, {signal});
+      if (!image) {
+        document.addEventListener('keyup', pick, {signal});
+        document.addEventListener('reading-selection-change', pick, {signal});
+      }
       document.addEventListener('keydown', event => { if (event.key === 'Escape') stop(); }, {signal});
       if (!image) {
         message(text('请在当前页面拖动选中文字。', 'Drag to select text on this page.'));

@@ -1,9 +1,9 @@
-import {setVoiceContext} from './voice-context.js?v=596b992325db4296';
-import {getLanguage} from './i18n.js?v=596b992325db4296';
-import {calculatorToolGroups} from './calculator.js?v=596b992325db4296';
-import {unrestrictedCalculator} from './calculator-policy.js?v=596b992325db4296';
-import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=596b992325db4296';
-import {questionWhiteboard} from './whiteboard-answer.js?v=596b992325db4296';
+import {setVoiceContext} from './voice-context.js?v=7dfd8b2a9fb2af5d';
+import {getLanguage} from './i18n.js?v=7dfd8b2a9fb2af5d';
+import {calculatorToolGroups} from './calculator.js?v=7dfd8b2a9fb2af5d';
+import {unrestrictedCalculator} from './calculator-policy.js?v=7dfd8b2a9fb2af5d';
+import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=7dfd8b2a9fb2af5d';
+import {questionWhiteboard} from './whiteboard-answer.js?v=7dfd8b2a9fb2af5d';
 
 const toolbars = new WeakMap();
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -61,14 +61,18 @@ export function toolbarExtension(button, render) {
   button.setAttribute('aria-controls', panel.id);
   button.setAttribute('aria-expanded', 'false');
   item.append(button, panel);
+  item.addEventListener('pointerdown', event => { if (event.button === 0) event.preventDefault(); });
   let active = false, timer;
   const place = () => {
     if (!active) return;
     const anchor = button.getBoundingClientRect(), bounds = panel.getBoundingClientRect();
     const vertical = item.closest('[aria-orientation="vertical"]') && !item.closest('.whiteboardOpen');
     const width = document.documentElement.clientWidth;
-    const x = vertical ? (anchor.left >= bounds.width + 12 ? anchor.left - bounds.width - 4 : anchor.right + 4) : anchor.left;
-    const y = vertical ? anchor.top : anchor.bottom + 4;
+    const fitsLeft = anchor.left >= bounds.width + 12, fitsRight = width - anchor.right >= bounds.width + 12;
+    const beside = vertical && (fitsLeft || fitsRight);
+    const x = beside ? (fitsLeft ? anchor.left - bounds.width - 4 : anchor.right + 4) : anchor.left;
+    const below = anchor.bottom + bounds.height + 12 <= innerHeight || anchor.top < bounds.height + 12;
+    const y = beside ? anchor.top : below ? anchor.bottom + 4 : anchor.top - bounds.height - 4;
     panel.style.left = Math.max(8, Math.min(x, width - bounds.width - 8)) + 'px';
     panel.style.top = Math.max(8, Math.min(y, innerHeight - bounds.height - 8)) + 'px';
   };
@@ -178,7 +182,7 @@ function toolButton({id, label, icon: path, open}, message, english, expanded = 
   return button;
 }
 
-export function installToolbars(host, voice, clipper, topicTools, marking, notes) {
+export function installToolbars(host, voice, clipper, topicTools, marking, notes, selection) {
   const label = () => getLanguage() === 'en' ? 'Input tools' : '输入工具';
   const pageToolbar = createToolbar(label(), 'horizontal');
   const calculatorStatus = document.createElement('div');
@@ -188,7 +192,8 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
   host.append(pageToolbar);
   const globalTools = document.createElement('div');
   globalTools.className = 'questionToolGroup globalToolGroup';
-  globalTools.append(voice, ...[clipper?.item, marking].filter(Boolean));
+  const readingTools = [selection, clipper?.item, marking].filter(Boolean);
+  globalTools.append(voice, ...readingTools);
   let modalToolbar, calculatorPage, calculatorLanguage;
   let pageCalculators = [];
   const sync = () => {
@@ -203,7 +208,7 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
       modalToolbar.classList.add('dialogTools');
       modal.prepend(modalToolbar);
     }
-    const hasGlobalTools = !voice.hidden || Boolean(clipper && !clipper.item.hidden) || Boolean(marking && !marking.hidden);
+    const hasGlobalTools = !voice.hidden || readingTools.some(tool => !tool.hidden);
     const hasTopicTools = Boolean(topicTools && !topicTools.hidden);
     const hasNotes = Boolean(notes && !notes.hidden);
     const learningPage = suspendCalculatorRestrictions ?

@@ -1,4 +1,4 @@
-import {formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=596b992325db4296';
+import {expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=7dfd8b2a9fb2af5d';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
@@ -93,7 +93,7 @@ function offsetAt(pieces, node, offset, end) {
 
 export function selectionAnchor(selection = document.getSelection(), projection) {
   if (!selection?.rangeCount || selection.isCollapsed) return null;
-  const range = selection.getRangeAt(0);
+  const range = expandFormulaRange(selection.getRangeAt(0));
   const block = blockFor(range.startContainer);
   if (!block || block !== blockFor(range.endContainer)) return null;
   const legacyKey = blockKey(block);

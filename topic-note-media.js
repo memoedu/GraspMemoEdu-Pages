@@ -28,6 +28,10 @@ async function imageBytes(source, root) {
   const image = [...root.querySelectorAll('#lessonContent img, #portalContent img')].find(item => item.complete && item.naturalWidth && item.getClientRects().length &&
     (item.currentSrc === source || item.src === source));
   if (!image) throw Error('image_source_unavailable');
+  if (source.startsWith('blob:')) {
+    const blob = await (await fetch(source)).blob();
+    if (blob.type === 'image/png') return blob;
+  }
   return png(image, image.naturalWidth, image.naturalHeight);
 }
 
@@ -42,10 +46,17 @@ async function png(image, width, height) {
   return blob;
 }
 
-export async function noteAsset(path, request, root, action, value, owned) {
-  if (action === 'read' && typeof value === 'string' && imageName.test(value)) {
-    const {data} = await request(path + '&name=' + value, {fresh: true});
-    return {bytes: decode(data)};
+export async function noteAsset(path, request, root, action, value, owned, readSource) {
+  if (action === 'read' && typeof value === 'string') {
+    if (imageName.test(value)) {
+      const {data} = await request(path + '&name=' + value, {fresh: true});
+      return {bytes: decode(data)};
+    }
+    if (value.length <= 2048 && owned()) {
+      const blob = await readSource(value);
+      if (blob.size <= maxImage && /^image\//.test(blob.type)) return {bytes: new Uint8Array(await blob.arrayBuffer())};
+    }
+    throw Error('image_source_unavailable');
   }
   let blob;
   if (action === 'save' && value instanceof Uint8Array && value.byteLength <= maxImage) {

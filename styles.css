@@ -560,7 +560,6 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
 .progressiveTopicToggle { position: absolute; inset-block-start: 7px; inset-inline-end: 8px; }
 .progressivePageActions { display: flex; justify-content: flex-end; }
 .courseContent > .progressivePageActions, .readingArticle > .progressivePageActions { float: inline-end; }
-.progressiveToggleError { position: absolute; inset-inline-end: 8px; top: 38px; z-index: 2; padding: 6px 8px; background: var(--soft-blue); }
 .progressiveEntry { margin-block: 0 12px; }
 .progressiveViews .studentTab { text-decoration: none; padding-inline: .85em; }
 .progressiveViews [aria-current="page"] { color: var(--ma-navy); border-bottom-color: var(--link-color); font-weight: 600; }

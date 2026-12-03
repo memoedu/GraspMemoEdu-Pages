@@ -1,5 +1,5 @@
-import {sourceMathLatex} from './math-presentation.js?v=596b992325db4296';
-import {learningSelectionBlock} from './content-report.js?v=596b992325db4296';
+import {sourceMathLatex} from './math-presentation.js?v=7dfd8b2a9fb2af5d';
+import {learningSelectionBlock} from './content-report.js?v=7dfd8b2a9fb2af5d';
 
 export const formulaSelector='[data-math-source],[data-tex],.katex-display,.katex,math,mjx-container,.mjpage';
 export const readingSourceSelector = '[data-reading-source]';
@@ -27,6 +27,25 @@ export function formulaAt(node) {
     if (isFormula(candidate)) formula = candidate;
   }
   return formula;
+}
+
+export function expandFormulaRange(range) {
+  const first = formulaAt(range.startContainer), last = formulaAt(range.endContainer);
+  if (!first && !last) return range;
+  const expanded = range.cloneRange();
+  if (first) expanded.setStartBefore(first);
+  if (last) expanded.setEndAfter(last);
+  return expanded;
+}
+
+export function displayFormulaRange(node, accepts) {
+  const formula = formulaAt(node);
+  const display = '.mathDisplay,.katex-display,.mjpage__block,[display="true"],[display="block"]';
+  if (!formula || !accepts(formula) || formula.closest('a,button,label') ||
+      !(formula.matches(display) || formula.querySelector(display))) return null;
+  const range = document.createRange();
+  range.selectNode(formula);
+  return range;
 }
 
 export function imageLabel(image) {
@@ -151,7 +170,7 @@ function appendClipboardRuns(block, runs) {
       target = node;
     }
     if (run.image) {
-      const source = run.image.currentSrc || run.image.src;
+      const source = run.image.dataset.noteImageSource || run.image.currentSrc || run.image.src;
       if (/^(https?:|blob:|data:image\/)/i.test(source)) {
         const image = document.createElement('img');
         image.src = source;
@@ -163,6 +182,42 @@ function appendClipboardRuns(block, runs) {
   }
 }
 
+function clipboardTable(source, parent, runs, tables) {
+  if (!tables.has(source)) {
+    const table = document.createElement('table');
+    parent.append(table);
+    tables.set(source, {table, parts: new Map()});
+  }
+  const {table, parts} = tables.get(source);
+  function mount(original, host) {
+    if (!parts.has(original)) {
+      const target = document.createElement(original.localName);
+      if (original.matches('td,th')) {
+        if (original.colSpan !== 1) target.colSpan = original.colSpan;
+        if (original.rowSpan !== 1) target.rowSpan = original.rowSpan;
+      }
+      parts.set(original, target);
+      host.append(target);
+    }
+    return parts.get(original);
+  }
+  const contents = new Map();
+  for (const run of runs) {
+    const cell = run.element?.closest('td,th,caption');
+    if (!cell || cell.closest('table') !== source) continue;
+    if (!contents.has(cell)) contents.set(cell, []);
+    contents.get(cell).push(run);
+  }
+  for (const [cell, selected] of contents) {
+    const row = cell.closest('tr');
+    const section = row?.parentElement;
+    const parent = row ? mount(row, section.matches('thead,tbody,tfoot') ? mount(section, table) : table) : table;
+    const target = mount(cell, parent);
+    if (target.hasChildNodes()) target.append(document.createElement('br'));
+    appendClipboardRuns(target, selected);
+  }
+}
+
 export function captureClipboard(ranges, root, {knownContent = false} = {}) {
   const parts = ranges.map(range => captureSelection(range, root, {includeContext: false, clipboard: true})).filter(Boolean);
   if (!knownContent && !parts.some(part => part.hasReadingSource || part.hasCompleteFormula)) return null;
@@ -170,14 +225,21 @@ export function captureClipboard(ranges, root, {knownContent = false} = {}) {
   if (!lines.length) return null;
 
   const rich = document.createElement('div');
-  const copiedItems = new Map();
+  const copiedItems = new Map(), tables = new Map();
   const plain = lines.map(({runs, item, parents, pre}) => {
     const firstOfItem = item && !copiedItems.has(item);
     const number = firstOfItem && item.matches('li') ? listNumber(item) : null;
     const parent = copiedItems.get(parents.find(ancestor => copiedItems.has(ancestor))) || rich;
+    const source = runs.find(run => run.element)?.element;
+    const table = source?.closest('table');
+    if (table) {
+      clipboardTable(table, parent, runs, tables);
+      return '\t'.repeat(parents.length) + runs.map(run => run.s).join('');
+    }
+    const heading = source?.closest('h1,h2,h3,h4,h5,h6');
     let block;
     if (item && !firstOfItem) {
-      block = document.createElement('p');
+      block = document.createElement(heading?.localName || 'p');
       copiedItems.get(item).append(block);
     } else if (firstOfItem || parents.length) {
       const kind = number == null ? 'ul' : 'ol';
@@ -190,10 +252,15 @@ export function captureClipboard(ranges, root, {knownContent = false} = {}) {
       if (number != null) block.value = number;
       list.append(block);
     } else {
-      block = document.createElement('p');
+      block = document.createElement(heading?.localName || 'p');
       parent.append(block);
     }
     if (firstOfItem) copiedItems.set(item, block);
+    if (heading && block.matches('li')) {
+      const title = document.createElement(heading.localName);
+      block.append(title);
+      block = title;
+    }
 
     if (pre) {
       const codeBlock = document.createElement('pre');
@@ -276,7 +343,7 @@ export function captureSelection(range,root,{includeContext=true,clipboard=false
     const fence=code||inline?'`'.repeat(Math.max(code?3:1,...[...n.textContent.matchAll(/`+/g)].map(m=>m[0].length+1))):'';
     const inlineBlock = clipboard && style.display === 'inline';
     const breakKind=n.tagName==='LI'||n.tagName==='TR'?'line':!inlineBlock &&
-      (n.matches('p,pre,blockquote,h1,h2,h3,h4,h5,h6,ul,ol,table,[data-paragraph]') ||
+      (n.matches('p,pre,blockquote,h1,h2,h3,h4,h5,h6,ul,ol,table,caption,[data-paragraph]') ||
       (clipboard && n.matches('summary,.outlineNode'))) ? 'paragraph' : null;
     const edge=(before)=>{
       const index=[...n.parentNode.childNodes].indexOf(n)+(before?0:1);
