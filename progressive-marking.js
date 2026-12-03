@@ -1,5 +1,5 @@
-import {excluded, resolveMarks} from './content-mark-anchors.js?v=e6cc12dc60ccfaad';
-import {formulaSelector} from './clipper-selection.js?v=e6cc12dc60ccfaad';
+import {excluded, resolveMarks} from './content-mark-anchors.js?v=2d0f7680cf00b0dc';
+import {formulaSelector} from './clipper-selection.js?v=2d0f7680cf00b0dc';
 
 function groupRanges(entries) {
   const ranges = new Map(), media = new Set();
@@ -129,9 +129,9 @@ function appendQuotedFragments(root, highlight, marks, matched) {
   if (quote.childElementCount) root.append(quote);
 }
 
-export function prepareReadingAppearance({root, marks, highlight, excerpts = highlight ? [highlight] : null}) {
+export function prepareReadingAppearance({root, marks, highlight, excerpts = highlight ? [highlight] : null, legacyLocations}) {
   const previous = marks.filter(mark => mark.kind === 'delete');
-  const resolved = resolveMarks([...previous, ...(excerpts || [])], {root, legacy: true});
+  const resolved = resolveMarks([...previous, ...(excerpts || [])], {root, legacy: true, legacyLocations});
   const deleted = groupRanges(resolved.filter(entry => entry.item.kind === 'delete'));
   if (!excerpts) {
     for (const [text, cuts] of deleted.ranges) concealText(text, cuts);

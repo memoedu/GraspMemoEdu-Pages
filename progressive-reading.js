@@ -1,14 +1,14 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=e6cc12dc60ccfaad';
-import {enhanceTopicContent} from './topic-content.js?v=e6cc12dc60ccfaad';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=e6cc12dc60ccfaad';
-import {setOptionContent} from './math-presentation.js?v=e6cc12dc60ccfaad';
-import {referenceAnswer} from './self-assessment.js?v=e6cc12dc60ccfaad';
-import {sourceAttributions} from './memory-chunk.js?v=e6cc12dc60ccfaad';
-import {markablePage} from './content-report.js?v=e6cc12dc60ccfaad';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=e6cc12dc60ccfaad';
-import {createVisibleContent} from './visible-content.js?v=e6cc12dc60ccfaad';
-import {createToolSidebar} from './tool-sidebar.js?v=e6cc12dc60ccfaad';
-import {resolveMarks} from './content-mark-anchors.js?v=e6cc12dc60ccfaad';
+import {getLanguage, t, translateMessage} from './i18n.js?v=2d0f7680cf00b0dc';
+import {enhanceTopicContent} from './topic-content.js?v=2d0f7680cf00b0dc';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=2d0f7680cf00b0dc';
+import {setOptionContent} from './math-presentation.js?v=2d0f7680cf00b0dc';
+import {referenceAnswer} from './self-assessment.js?v=2d0f7680cf00b0dc';
+import {sourceAttributions} from './memory-chunk.js?v=2d0f7680cf00b0dc';
+import {markablePage} from './content-report.js?v=2d0f7680cf00b0dc';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=2d0f7680cf00b0dc';
+import {createVisibleContent} from './visible-content.js?v=2d0f7680cf00b0dc';
+import {createToolSidebar} from './tool-sidebar.js?v=2d0f7680cf00b0dc';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=2d0f7680cf00b0dc';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -461,15 +461,21 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       {fresh: true, signal: controller.signal});
     if (!active()) return;
     if (id) {
+      const legacyMarks = data.guide_html || data.original_html ?
+        await request('clipper/content-marks?' + new URLSearchParams({route: freeReading}),
+          {fresh: true, timeout: 5000, signal: controller.signal}).then(result => result.items, () => []) : [];
+      if (!active()) return;
       const heading = node('h1', 'portalPageTitle', data.title);
       const parent = link(data.library_title, libraryUrl({library: data.library}), 'textButton');
       const source = link(tx('来源', 'Source'), data.url);
       source.target = '_blank';
       source.rel = 'noopener noreferrer';
       const content = node('article', 'progressiveContent');
+      content.inert = true;
       const header = node('header', 'readerHeader');
       const toolbar = node('div', 'readerActions');
       const body = node('div', 'courseContent readerProse');
+      const priorBlocks = [body];
       presentation?.abort();
       presentation = new AbortController();
       const signal = AbortSignal.any([controller.signal, presentation.signal]);
@@ -482,6 +488,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       if (data.original_html) {
         text = node('div', 'readingText');
         const original = node('section', 'courseContent readerProse readingOriginal');
+        priorBlocks.push(original);
         original.setAttribute('aria-label', tx('原文', 'Original text'));
         original.innerHTML = data.original_html;
         prepareReadingDiagrams(original, media, whenVisible, signal);
@@ -497,6 +504,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         const label = node('summary', '', tx('导读', 'Reading guide'));
         label.dataset.contentActions = '';
         const guideContent = node('div', 'courseContent readingGuideContent');
+        priorBlocks.push(guideContent);
         guideContent.innerHTML = data.guide_html;
         prepareReadingDiagrams(guideContent, media, whenVisible, signal);
         enhanceTopicContent(guideContent, undefined, {staticReading: true, whenVisible, signal});
@@ -528,7 +536,12 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       status.textContent = data.subscribed
         ? tx('已随阅读库订阅加入队列。', 'Included through your library subscription.') : '';
       mathStyle(data.math_css);
-      setReadingAppearance({root: content, marks: data.annotations.items, sourceRoute: data.mark_route});
+      const legacyLocations = await legacyReadingLocations(priorBlocks, legacyMarks);
+      if (!active() || signal.aborted) return;
+      const recovered = legacyMarks.filter(item => hasLegacyReadingLocation(item, legacyLocations));
+      content.inert = false;
+      setReadingAppearance({root: content, marks: [...data.annotations.items, ...recovered], sourceRoute: data.mark_route,
+        legacyRoute: freeReading, legacyLocations});
       loadReadingImages(reading, media, whenVisible, signal);
       connectReadingNavigation(reading, id, params.get('anchor'), readerHref);
       onReady?.();

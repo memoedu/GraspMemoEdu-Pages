@@ -1,4 +1,4 @@
-import {expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=e6cc12dc60ccfaad';
+import {expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=2d0f7680cf00b0dc';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
@@ -14,7 +14,8 @@ const elementOf = node => node?.nodeType === Node.ELEMENT_NODE ? node : node?.pa
 function blockFor(node) {
   const element = elementOf(node), root = element?.closest(ROOTS);
   if (!root || element.closest(excluded)) return null;
-  const block = element.closest(BLOCK) || element.closest(PARAGRAPH) || element.closest(IMAGE_BLOCK);
+  const block = element.closest('[data-marking-block]') || element.closest(BLOCK) ||
+    element.closest(PARAGRAPH) || element.closest(IMAGE_BLOCK);
   return block && root.contains(block) && block !== root ? block : null;
 }
 
@@ -119,6 +120,27 @@ export async function snapshot(text) {
   return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
+const legacyLocation = ({block, snapshot}) => block + ':' + snapshot;
+export const hasLegacyReadingLocation = (item, locations) =>
+  (item.fragments ?? [item]).every(fragment => locations.has(legacyLocation(fragment)));
+
+export async function legacyReadingLocations(blocks, items) {
+  const keys = new Set(items.flatMap(item => (item.fragments ?? [item]).map(fragment => fragment.block)));
+  const locations = new Map();
+  for (const block of blocks.filter(Boolean)) {
+    const path = blockKey(block);
+    if (!path.startsWith('portalContent/')) continue;
+    for (const rich of [false, true]) {
+      const key = (rich ? IMAGE_KEY : '') + path;
+      if (keys.has(key)) {
+        const checksum = await snapshot(project(block, rich).text);
+        locations.set(legacyLocation({block: key, snapshot: checksum}), block);
+      }
+    }
+  }
+  return locations;
+}
+
 function locate(text, anchor) {
   const chars = [...text];
   const at = chars.slice(0, anchor.start).join('').length;
@@ -139,18 +161,20 @@ export function markedText(item) {
   return item.text ?? item.anchor.exact;
 }
 
-export function resolveMarks(items, {root = null, legacy = false} = {}) {
+export function resolveMarks(items, {root = null, legacy = false, legacyLocations} = {}) {
   const projections = new Map(), resolved = [];
   const projected = (block, rich) => {
-    const key = (rich ? IMAGE_KEY : '') + blockKey(block);
-    if (!projections.has(key)) projections.set(key, {block, ...project(block, rich)});
-    return projections.get(key);
+    if (!projections.has(block)) projections.set(block, new Map());
+    const versions = projections.get(block);
+    if (!versions.has(rich)) versions.set(rich, {block, ...project(block, rich)});
+    return versions.get(rich);
   };
   const candidates = legacy ? [...root.querySelectorAll('[data-marking-key]')].filter(block => !block.closest(excluded)) : [];
   function resolve(fragment) {
     const rich = fragment.block.startsWith(IMAGE_KEY);
     const key = rich ? fragment.block.slice(IMAGE_KEY.length) : fragment.block;
-    const block = legacy && !key.startsWith('page/') ? null : blockAt(key, root);
+    const block = legacyLocations?.get(legacyLocation(fragment)) ||
+      (legacy && !key.startsWith('page/') ? null : blockAt(key, root));
     if (block) {
       const source = projected(block, rich);
       const start = locate(source.text, fragment.anchor);
@@ -202,19 +226,62 @@ export function resolveMarks(items, {root = null, legacy = false} = {}) {
 }
 
 export function cutsFor(entry, selection) {
-  const projections = new Map([[selection.block, selection]]);
+  const projections = new Map();
   return entry.parts.flatMap(part => {
-    if (!projections.has(part.key)) {
+    if (!selection.range.intersectsNode(part.block)) return [];
+    let anchor = selection.anchor;
+    if (part.key !== selection.block) {
       const range = selection.range;
-      const alternate = selectionAnchor({rangeCount: 1, isCollapsed: false, getRangeAt: () => range}, part.key);
-      projections.set(part.key, alternate);
+      const rich = part.key.startsWith(IMAGE_KEY);
+      if (!projections.has(part.block)) projections.set(part.block, new Map());
+      const versions = projections.get(part.block);
+      if (!versions.has(rich)) {
+        const {pieces, text} = project(part.block, rich);
+        const from = offsetAt(pieces, range.startContainer, range.startOffset, false);
+        const to = offsetAt(pieces, range.endContainer, range.endOffset, true);
+        versions.set(rich, {start: [...text.slice(0, from)].length, end: [...text.slice(0, to)].length});
+      }
+      anchor = versions.get(rich);
     }
-    const relevant = projections.get(part.key);
-    if (relevant?.block !== part.key) return [];
-    const start = Math.max(part.start, relevant.anchor.start);
-    const end = Math.min(part.end, relevant.anchor.end);
+    const start = Math.max(part.start, anchor.start);
+    const end = Math.min(part.end, anchor.end);
     return start < end ? [{fragment:part.index, start:start - part.start, end:end - part.start}] : [];
   });
+}
+
+export function coversSelection(entries, selection) {
+  const block = blockFor(selection.range.startContainer);
+  if (!block) return false;
+  const rich = selection.block.startsWith(IMAGE_KEY);
+  const intervals = [];
+  let projection;
+  for (const entry of entries) for (const part of entry.parts) {
+    if (!block.contains(part.block) && !part.block.contains(block)) continue;
+    if (part.key === selection.block) {
+      intervals.push([part.start, part.end]);
+      continue;
+    }
+    projection ??= project(block, rich);
+    const {pieces, text} = projection;
+    const {quote} = part;
+    let from = offsetAt(pieces, quote.startContainer, quote.startOffset, false);
+    const to = offsetAt(pieces, quote.endContainer, quote.endOffset, true);
+    const add = (start, end) => intervals.push([[...text.slice(0, start)].length, [...text.slice(0, end)].length]);
+    // A mark saved without images can span their DOM nodes without marking the images themselves.
+    for (const piece of pieces) {
+      if (piece.type !== 'image' || piece.start < from || piece.end > to || entry.images.includes(piece.node)) continue;
+      add(from, piece.start);
+      from = piece.end;
+    }
+    add(from, to);
+  }
+  let end = selection.anchor.start;
+  for (const [start, stop] of intervals.sort(([left], [right]) => left - right)) {
+    if (start > end) return false;
+    end = Math.max(end, stop);
+    if (end >= selection.anchor.end) return true;
+  }
+  return false;
 }
 
 export function markedBlocks(entries) {
