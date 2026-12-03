@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=10b4bacc4d4d7af8';
+import {t} from './i18n.js?v=02b96f02de8cbc34';
 
 const fullscreenExitPreference = 'graspmemoedu:focus-exit-with-fullscreen';
 let exitWithFullscreen = false;
@@ -19,7 +19,13 @@ export function focusReaderRoute({path, params}) {
     || (/^\/banks\/[^/]+\/[^/]+$/.test(path) && params.get('review') !== '1' && params.get('card') !== '1');
 }
 
-export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, nextHref, locationChanged, modeChanged}) {
+export function freeReadingFocusRoute({path, params}) {
+  if (path === '/free-study/reading') return Boolean(params.get('article') || params.get('lute_book'));
+  return path === '/reading' && Boolean(params.get('lute_book') ||
+    (params.get('topic') && (params.get('material') || params.get('progressive') === '1')));
+}
+
+export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, nextHref, locationChanged, modeChanged, appearance}) {
   let enabled = false, pending = null;
   let nativeActive = false, requesting = false, fullscreenFailed = false;
   const surface = document.documentElement;
@@ -81,7 +87,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     fullscreenFailed = false;
     history.replaceState(history.state, '', readerHref(location.hash));
     locationChanged();
-    for (const link of document.querySelectorAll('.lessonProgressLinks a[href]')) {
+    for (const link of document.querySelectorAll('.lessonProgressLinks a[href], a[data-reader-page][href]')) {
       link.href = readerHref(link.getAttribute('href'));
     }
     render();
@@ -128,22 +134,29 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     else closeFullscreen();
   });
   fullscreen.addEventListener('click', openFullscreen);
+  function show(visible, reader = false) {
+    toolbar.hidden = !visible;
+    appearance.show(reader);
+    if (!visible) {
+      enabled = false;
+      closeFullscreen();
+    }
+    render();
+    if (visible) syncActions();
+  }
   return {
     start(route) {
       pending = null;
-      enabled = Boolean(route && focusReaderRoute(route) && route.params.get('focus') === '1');
+      enabled = Boolean(route && (focusReaderRoute(route) || freeReadingFocusRoute(route)) && route.params.get('focus') === '1');
+      appearance.show(false);
       toolbar.hidden = true;
       if (!enabled) closeFullscreen();
       render();
     },
-    show(visible) {
-      toolbar.hidden = !visible;
-      if (!visible) {
-        enabled = false;
-        closeFullscreen();
-      }
-      render();
-      if (visible) syncActions();
+    show,
+    readingReady(route) {
+      if (toolbar.hidden) enabled = route.params.get('focus') === '1';
+      show(true, true);
     },
     readerHref,
     invalidateNext() { pending = null; },

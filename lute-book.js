@@ -1,4 +1,4 @@
-import {clipText as tx} from './clipper.js?v=10b4bacc4d4d7af8';
+import {clipText as tx} from './clipper.js?v=02b96f02de8cbc34';
 
 const privateReadingPath = '#/free-study/reading';
 const bookLink = (readingPath, id, page) => readingPath + '?' + new URLSearchParams({lute_book: id, page});
@@ -162,11 +162,11 @@ export function mountLuteBookLibrary({root, request, node, link, control, isCurr
 }
 
 export function mountLuteBookReader({root, request, node, link, control, loading, isCurrent, id, page,
-  subjectId, readingPath = privateReadingPath, backPath = readingPath}) {
+  subjectId, readingPath = privateReadingPath, backPath = readingPath, readerHref = href => href, onReady}) {
   const controller = new AbortController(), {signal} = controller;
   const active = () => isCurrent() && !signal.aborted;
-  const frame = node('section', 'luteBookReader'), header = node('header', 'luteBookHeader');
-  const body = node('div', 'luteBookBody'), text = node('article', 'luteBookText');
+  const frame = node('section', 'luteBookReader'), header = node('header', 'luteBookHeader readerHeader');
+  const body = node('div', 'luteBookBody'), text = node('article', 'luteBookText readerProse');
   const current = node('aside', 'luteBookControls'), message = node('p', 'luteBookMessage inputHint');
   const gloss = node('p', 'luteBookGloss');
   const retry = control(tx('重试查词', 'Retry lookup'), 'textButton', () => void lookupWord());
@@ -176,7 +176,8 @@ export function mountLuteBookReader({root, request, node, link, control, loading
   current.hidden = true;
   body.append(text, current);
   const back = subjectId ? tx('返回课程目录', 'Back to courses') : tx('返回阅读目录', 'Back to reading');
-  frame.append(link(back, backPath, 'textButton'), header, body, message);
+  const backLink = link(back, backPath, 'textButton');
+  frame.append(header, body, message);
   root.replaceChildren(frame);
   header.append(loading());
 
@@ -399,7 +400,13 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     const {page: pageNumber, page_count: count} = data;
     const nav = node('nav', 'luteBookNav');
     nav.setAttribute('aria-label', tx('读物分页', 'Book pages'));
-    if (pageNumber > 1) nav.append(link(tx('上一页', 'Previous page'), bookLink(readingPath, id, pageNumber - 1), 'textButton'));
+    const pageHref = page => readerHref(bookLink(readingPath, id, page));
+    const pageLink = (label, page) => {
+      const action = link(label, pageHref(page), 'textButton');
+      action.dataset.readerPage = '';
+      return action;
+    };
+    if (pageNumber > 1) nav.append(pageLink(tx('上一页', 'Previous page'), pageNumber - 1));
     const jump = node('form', 'luteBookJump'), number = node('input');
     number.type = 'number';
     number.value = pageNumber;
@@ -410,11 +417,11 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     const go = node('button', 'textButton', tx('前往', 'Go'));
     go.type = 'submit';
     jump.append(number, node('span', '', '/ ' + count), go);
-    jump.addEventListener('submit', event => { event.preventDefault(); location.hash = bookLink(readingPath, id, number.value); });
+    jump.addEventListener('submit', event => { event.preventDefault(); location.hash = pageHref(number.value); });
     nav.append(jump);
-    if (pageNumber < count) nav.append(link(tx('下一页', 'Next page'), bookLink(readingPath, id, pageNumber + 1), 'textButton'));
+    if (pageNumber < count) nav.append(pageLink(tx('下一页', 'Next page'), pageNumber + 1));
     if (courseVocabulary()) nav.append(review.opener);
-    header.replaceChildren(node('h1', 'portalPageTitle', data.title), nav,
+    header.replaceChildren(backLink, node('h1', 'portalPageTitle', data.title), nav,
       node('p', 'inputHint luteBookLookupHint', tx('点词查看中文释义。', 'Select a word for its Chinese meaning.')));
     document.title = data.title + ' · GraspMemoEdu';
 
@@ -456,6 +463,10 @@ export function mountLuteBookReader({root, request, node, link, control, loading
         }
         data = response;
         render();
+        if (!frame.classList.contains('readerView')) {
+          frame.classList.add('readerView');
+          onReady?.();
+        }
         return true;
       }
     } catch (error) {
@@ -519,6 +530,5 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     if (event.key === 'Escape' && selected && !event.defaultPrevented) closeGloss();
   }, {signal});
   window.addEventListener('focus', () => { if (active() && !busy) void load(); }, {signal});
-  void load();
-  return () => controller.abort();
+  return {ready: load(), stop: () => controller.abort()};
 }
