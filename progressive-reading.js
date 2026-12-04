@@ -1,15 +1,15 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=b025329a90b964f0';
-import {enhanceTopicContent} from './topic-content.js?v=b025329a90b964f0';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=b025329a90b964f0';
-import {setOptionContent} from './math-presentation.js?v=b025329a90b964f0';
-import {referenceAnswer} from './self-assessment.js?v=b025329a90b964f0';
-import {sourceAttributions} from './memory-chunk.js?v=b025329a90b964f0';
-import {markablePage} from './content-report.js?v=b025329a90b964f0';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=b025329a90b964f0';
-import {createVisibleContent} from './visible-content.js?v=b025329a90b964f0';
-import {createToolSidebar} from './tool-sidebar.js?v=b025329a90b964f0';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=b025329a90b964f0';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=b025329a90b964f0';
+import {getLanguage, t, translateMessage} from './i18n.js?v=6739e8024bb0b30d';
+import {enhanceTopicContent} from './topic-content.js?v=6739e8024bb0b30d';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=6739e8024bb0b30d';
+import {setOptionContent} from './math-presentation.js?v=6739e8024bb0b30d';
+import {referenceAnswer} from './self-assessment.js?v=6739e8024bb0b30d';
+import {sourceAttributions} from './memory-chunk.js?v=6739e8024bb0b30d';
+import {markablePage} from './content-report.js?v=6739e8024bb0b30d';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=6739e8024bb0b30d';
+import {createVisibleContent} from './visible-content.js?v=6739e8024bb0b30d';
+import {createToolSidebar} from './tool-sidebar.js?v=6739e8024bb0b30d';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=6739e8024bb0b30d';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=6739e8024bb0b30d';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';

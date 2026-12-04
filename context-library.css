@@ -40,6 +40,29 @@
 .readingRecords > li, .readingMaterialList > li { padding: var(--reading-space-sm) 0; border-bottom: 1px solid var(--ma-border); }
 .readingMaterialList .textButton, .readingRecords .textButton { white-space: normal; text-align: left; justify-content: flex-start; }
 .readingAttribution { font-size: 12px; }
+.constructionReader .readerHeader { margin-bottom: 1.25rem; }
+.constructionPreference { display: inline-flex; align-items: center; gap: .5rem; margin-block: .5rem; }
+.constructionPassage { scroll-margin-block-start: 6rem; }
+.constructionWord, .constructionRangeUnit {
+  border: 0; padding: 0; color: inherit; background: transparent; font: inherit;
+}
+.constructionWord { text-decoration: underline dotted; text-underline-offset: .22em; }
+.constructionWord:hover, .constructionRangeUnit:hover, .constructionRangeUnit[aria-pressed=true] {
+  background: var(--answer-help-background);
+}
+.constructionOffer { margin-block: .75rem 1.5rem; padding: .75rem 1rem; border-inline-start: 2px solid var(--ma-border); }
+.constructionOffer .readingStatus:empty { display: none; }
+.constructionRoles { padding-inline-start: 1.25rem; }
+.constructionRoles li { width: fit-content; margin-block: .33rem; }
+.constructionReader [data-role="0"] { background: #faecc7; color: #442d10; }
+.constructionReader [data-role="1"] { background: #d9e9f6; color: #183752; }
+.constructionReader [data-role="2"] { background: #dceee1; color: #204633; }
+.constructionReader [data-role="3"] { background: #f2e0ee; color: #4c2545; }
+.constructionPanel details, .constructionStyle { margin-block: .75rem; }
+.constructionStyle label { display: block; }
+.constructionStyle input { display: block; width: 100%; max-width: 100%; margin-block: .35rem; }
+.contextLibrary .constructionRangeUnit { min-width: 1em; white-space: pre-wrap; }
+.constructionRange { line-height: 2; }
 .trainingAudio { padding: var(--reading-space-md); border: 1px solid var(--control-border); margin: var(--reading-space-md) 0; }
 .trainingAudio audio { display: block; width: 100%; max-width: 100%; margin: var(--reading-space-sm) 0; }
 .trainingAudioStatus { margin: var(--reading-space-sm) 0; font-size: 14px; }

@@ -364,6 +364,9 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 .luteBookContents li { margin-block: .25rem; }
 .luteBookContents a { color: var(--reader-link, var(--link-color)); }
 .luteBookContents a[aria-current="location"] { font-weight: 650; }
+.luteBookBookmarks { margin-block-start: .45rem; }
+.luteBookBookmarkItems { max-block-size: min(44vh, 24rem); overflow: auto; }
+.luteBookPhraseButton[hidden] { display: none; }
 .luteBookLookupHint { margin-block: .6rem 0; }
 .luteBookBody { display: grid; grid-template-columns: minmax(0, 1fr) minmax(10rem, 15rem); gap: 1.25rem; }
 .luteBookText { font-size: 1.13rem; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -397,6 +400,13 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 }
 .luteBookControls h2 { margin-block: 0 .4rem; font-size: 1.1rem; }
 .luteBookGloss { margin-block: 0 .65rem; white-space: pre-line; overflow-wrap: anywhere; }
+.luteBookSenses, .luteBookPassages { margin: .25rem 0 .55rem; padding-inline-start: 1.2rem; }
+.luteBookSenses li + li, .luteBookPassages li + li { margin-block-start: .45rem; }
+.luteBookPassage { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.luteBookSaved { margin-inline-start: .5rem; }
+.luteBookPassageDetails { margin-block: .4rem; }
+.luteBookPassageDetails summary { cursor: pointer; }
+.luteBookPassageDetails .luteBookPassages { max-block-size: 14rem; overflow: auto; }
 .luteBookControls label, .luteBookControls select { display: block; width: 100%; }
 .luteBookMeaningLabel { margin-block-start: .5rem; }
 .luteBookControls .luteBookMeaningLabel[hidden] { display: none; }
@@ -404,10 +414,15 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 .luteBookControls button { margin-block-start: .4rem; }
 .luteBookMessage:empty { display: none; }
 .luteBookReview h2 { margin-block: 0 .75rem; }
+.luteBookReviewModes { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-end: .75rem; }
+.luteBookReviewModes[hidden] { display: none; }
 .luteBookReviewWord { font-size: 1.3rem; font-weight: 600; }
 .luteBookReviewWord, .luteBookReviewMeaning { white-space: pre-wrap; overflow-wrap: anywhere; }
 .luteBookReviewRatings { display: flex; flex-wrap: wrap; gap: .5rem; }
 .luteBookReview > .textButton { margin-block-start: .75rem; }
+.luteBookClozeSentence { line-height: 1.8; font-size: 1.12rem; overflow-wrap: anywhere; }
+.luteBookClozeAnswer { inline-size: min(100%, 12em); box-sizing: border-box; margin-inline: .2rem; }
+.luteBookClozePattern { font-family: ui-monospace, monospace; letter-spacing: .06em; font-weight: 600; }
 @media (max-width: 640px) {
   .luteBookBody { display: block; }
   .luteBookBody:has(.luteBookControls:not([hidden])) {
