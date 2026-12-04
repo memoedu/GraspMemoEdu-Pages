@@ -1,14 +1,15 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=2d0f7680cf00b0dc';
-import {enhanceTopicContent} from './topic-content.js?v=2d0f7680cf00b0dc';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=2d0f7680cf00b0dc';
-import {setOptionContent} from './math-presentation.js?v=2d0f7680cf00b0dc';
-import {referenceAnswer} from './self-assessment.js?v=2d0f7680cf00b0dc';
-import {sourceAttributions} from './memory-chunk.js?v=2d0f7680cf00b0dc';
-import {markablePage} from './content-report.js?v=2d0f7680cf00b0dc';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=2d0f7680cf00b0dc';
-import {createVisibleContent} from './visible-content.js?v=2d0f7680cf00b0dc';
-import {createToolSidebar} from './tool-sidebar.js?v=2d0f7680cf00b0dc';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=2d0f7680cf00b0dc';
+import {getLanguage, t, translateMessage} from './i18n.js?v=b025329a90b964f0';
+import {enhanceTopicContent} from './topic-content.js?v=b025329a90b964f0';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=b025329a90b964f0';
+import {setOptionContent} from './math-presentation.js?v=b025329a90b964f0';
+import {referenceAnswer} from './self-assessment.js?v=b025329a90b964f0';
+import {sourceAttributions} from './memory-chunk.js?v=b025329a90b964f0';
+import {markablePage} from './content-report.js?v=b025329a90b964f0';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=b025329a90b964f0';
+import {createVisibleContent} from './visible-content.js?v=b025329a90b964f0';
+import {createToolSidebar} from './tool-sidebar.js?v=b025329a90b964f0';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=b025329a90b964f0';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=b025329a90b964f0';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -421,6 +422,8 @@ function loadReadingImages(body, media, whenVisible, signal) {
 export function mountReadingLibrary({root, params, request, mathStyle, setReadingAppearance, live, registerStop,
   readerHref = href => href, onReady}) {
   const shelf = params.get('library'), id = params.get('article'), queued = params.has('queue');
+  const requestedQueue = params.get('queue');
+  const queue = readingQueues.includes(requestedQueue) ? requestedQueue : 'reading';
   const standalone = Boolean(shelf || id || queued);
   const expanded = new Map();
   const view = node('section', 'contextLibrary progressiveReading');
@@ -430,7 +433,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
   const controller = new AbortController();
   registerStop?.(() => controller.abort());
   const active = () => !controller.signal.aborted && live() && view.isConnected;
-  let presentation;
+  let presentation, loadVersion = 0;
 
   function change(text, values, refresh) {
     const button = node('button', 'secondaryButton', text);
@@ -456,10 +459,11 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
   }
 
   async function load() {
+    const version = ++loadVersion;
     const query = new URLSearchParams(id ? {article: id, image_delivery: 'lazy', layout: 'sections'} : (queued || !standalone) ? {queue: 'true'} : shelf && shelf !== 'all' ? {library: shelf} : {});
     const data = await request(libraryEndpoint + (query.size ? '?' + query : ''),
       {fresh: true, signal: controller.signal});
-    if (!active()) return;
+    if (!active() || version !== loadVersion) return;
     if (id) {
       const legacyMarks = data.guide_html || data.original_html ?
         await request('clipper/content-marks?' + new URLSearchParams({route: freeReading}),
@@ -528,13 +532,15 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       content.append(reading);
       view.dataset.learningPage = '';
       view.classList.add('readerView');
-      toolbar.append(selector(data, load), source);
-      header.append(parent, heading, toolbar, status);
+      const backToQueue = link(title, libraryUrl({queue: data.queue || 'reading'}));
+      toolbar.append(backToQueue, source);
+      const controls = readingQueueControls({item: data, request, live: active, showMembership: true, onChange() {
+        backToQueue.href = libraryUrl({queue: data.queue || 'reading'});
+      }});
+      header.append(parent, heading, toolbar, controls);
       view.replaceChildren(header, content);
       document.title = data.title + ' · GraspMemoEdu';
       sidebar?.show(true);
-      status.textContent = data.subscribed
-        ? tx('已随阅读库订阅加入队列。', 'Included through your library subscription.') : '';
       mathStyle(data.math_css);
       const legacyLocations = await legacyReadingLocations(priorBlocks, legacyMarks);
       if (!active() || signal.aborted) return;
@@ -554,6 +560,17 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
     if (shelf || queued) view.replaceChildren(link(tx('返回阅读', 'Back to reading'), freeReading), heading);
     else view.replaceChildren(heading);
     view.append(shelf ? link(title, libraryUrl({queue: '1'}), 'secondaryButton') : readingLibraryEntry(), status);
+    if (!shelf) {
+      const tabs = node('nav', 'readingQueueTabs');
+      tabs.setAttribute('aria-label', title);
+      for (const state of readingQueues) {
+        const count = data.items.filter(item => item.queue === state).length;
+        const tab = link(queueLabel(state) + ' (' + count + ')', libraryUrl({queue: state}), 'secondaryButton');
+        if (state === queue) tab.setAttribute('aria-current', 'page');
+        tabs.append(tab);
+      }
+      view.append(tabs);
+    }
     if (shelf && !selected) {
       if (shelf !== 'all') status.textContent = tx('未找到该阅读库。', 'Reading library not found.');
       for (const library of data.libraries) {
@@ -569,15 +586,38 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         {action: 'subscribe', library: selected.id, included: !selected.subscribed}, load));
       const renderItem = item => {
         const article = link(item.title, libraryUrl({article: item.id}), 'progressiveQueueItem');
-        if (!selected) return article;
-        const row = node('div', 'courseChoice');
-        row.append(article, selector(item, load));
+        const row = node('div', selected ? 'courseChoice' : 'readingQueueRow');
+        row.append(article);
+        if (selected) row.append(selector(item, load));
+        else {
+          row.dataset.queueArticle = item.id;
+          row.append(readingQueueControls({item, request, live: active, async onChange(previousQueue, command) {
+            if (command.action === 'move' && previousQueue !== item.queue) {
+              status.textContent = tx('已移至', 'Moved to ') + queueLabel(item.queue);
+              await load();
+              if (active()) view.querySelector('.readingQueueTabs [aria-current]')?.focus({preventScroll: true});
+              return;
+            }
+            if (item.category_paths.length > 1) {
+              // The same article can appear in several branches. Refresh each copy together.
+              const selector = `[data-queue-article="${item.id}"] .readingQueueSettings`;
+              const index = [...view.querySelectorAll(selector)].findIndex(element => row.contains(element));
+              await load();
+              if (!active()) return;
+              const details = view.querySelectorAll(selector)[index];
+              if (details) {
+                details.open = true;
+                details.querySelector('summary')?.focus({preventScroll: true});
+              }
+            }
+          }}));
+        }
         return row;
       };
       if (selected) renderLibraryOutline(list, data.items, renderItem, expanded, selected.id);
       else {
         for (const library of data.libraries) {
-          const items = data.items.filter(item => item.library === library.id);
+          const items = data.items.filter(item => item.library === library.id && item.queue === queue);
           if (!items.length) continue;
           const {group, body} = createOutlineGroup(library.title, {expanded, key: library.id, open: true});
           renderLibraryOutline(body, items, renderItem, expanded, library.id);
@@ -585,9 +625,10 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         }
       }
     }
-    if (!list.childElementCount && !status.textContent) {
+    if (!list.childElementCount && (!shelf || !status.textContent)) {
       list.append(node('p', 'inputHint', shelf ? tx('暂无可阅读的材料。', 'No reading materials yet.') :
-        tx('从阅读库选一篇文章，或订阅整个阅读库。', 'Select an article or subscribe to a reading library.')));
+        queue !== 'reading' || data.items.length ? tx('这个队列暂无文章。', 'This queue is empty.') :
+          tx('从阅读库选一篇文章，或订阅整个阅读库。', 'Select an article or subscribe to a reading library.')));
     }
     view.append(list);
   }
