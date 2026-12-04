@@ -1,15 +1,15 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=b025329a90b964f0';
-import {enhanceTopicContent} from './topic-content.js?v=b025329a90b964f0';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=b025329a90b964f0';
-import {setOptionContent} from './math-presentation.js?v=b025329a90b964f0';
-import {referenceAnswer} from './self-assessment.js?v=b025329a90b964f0';
-import {sourceAttributions} from './memory-chunk.js?v=b025329a90b964f0';
-import {markablePage} from './content-report.js?v=b025329a90b964f0';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=b025329a90b964f0';
-import {createVisibleContent} from './visible-content.js?v=b025329a90b964f0';
-import {createToolSidebar} from './tool-sidebar.js?v=b025329a90b964f0';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=b025329a90b964f0';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=b025329a90b964f0';
+import {getLanguage, t, translateMessage} from './i18n.js?v=e45b7613bfc30282';
+import {enhanceTopicContent} from './topic-content.js?v=e45b7613bfc30282';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=e45b7613bfc30282';
+import {setOptionContent} from './math-presentation.js?v=e45b7613bfc30282';
+import {referenceAnswer} from './self-assessment.js?v=e45b7613bfc30282';
+import {sourceAttributions} from './memory-chunk.js?v=e45b7613bfc30282';
+import {markablePage} from './content-report.js?v=e45b7613bfc30282';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=e45b7613bfc30282';
+import {createVisibleContent} from './visible-content.js?v=e45b7613bfc30282';
+import {createToolSidebar} from './tool-sidebar.js?v=e45b7613bfc30282';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=e45b7613bfc30282';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=e45b7613bfc30282';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -453,6 +453,33 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
     return button;
   }
 
+  function continueReading(readingCount) {
+    const button = node('button', 'primaryButton', id ? tx('阅读下一篇', 'Read next article') : tx('继续阅读', 'Continue reading'));
+    button.type = 'button';
+    button.addEventListener('click', async () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      status.textContent = tx('正在选篇…', 'Choosing an article…');
+      try {
+        const result = await request(libraryEndpoint, {method: 'POST', body: {action: 'next'}, signal: controller.signal});
+        if (!active() || !button.isConnected) return;
+        if (result.article == null) {
+          status.textContent = readingCount === 0 ? tx('阅读队列为空，可从阅读库加入文章。', 'Your reading queue is empty. Add articles from the reading library.') :
+            tx('今天没有待选的文章了。', 'No more articles to select today.');
+        } else if (result.article === id) {
+          status.textContent = tx('本次选中的是当前文章。', 'Your current article was selected.');
+        } else {
+          location.hash = readerHref(libraryUrl({article: result.article}));
+          return;
+        }
+      } catch (error) {
+        if (active() && button.isConnected) status.textContent = tx('选篇失败，请重试。', 'Could not select an article. Please try again.') + ' ' + translateMessage(error.message);
+      }
+      button.disabled = false;
+    });
+    return button;
+  }
+
   function selector(item, refresh) {
     return change(item.selected ? tx('取消单篇加入', 'Remove individual selection') : tx('加入队列', 'Add to queue'),
       {action: 'select', article: item.id, included: !item.selected}, refresh);
@@ -538,7 +565,11 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         backToQueue.href = libraryUrl({queue: data.queue || 'reading'});
       }});
       header.append(parent, heading, toolbar, controls);
-      view.replaceChildren(header, content);
+      const next = node('footer', 'readingQueueActions');
+      next.dataset.contentActions = '';
+      status.textContent = '';
+      next.append(continueReading(), status);
+      view.replaceChildren(header, content, next);
       document.title = data.title + ' · GraspMemoEdu';
       sidebar?.show(true);
       mathStyle(data.math_css);
@@ -559,7 +590,12 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       queued || !shelf ? title : selected?.title || tx('阅读库', 'Reading library'));
     if (shelf || queued) view.replaceChildren(link(tx('返回阅读', 'Back to reading'), freeReading), heading);
     else view.replaceChildren(heading);
-    view.append(shelf ? link(title, libraryUrl({queue: '1'}), 'secondaryButton') : readingLibraryEntry(), status);
+    const actions = node('div', 'readingQueueActions');
+    if (!shelf && queue === 'reading') {
+      actions.append(continueReading(data.items.filter(item => item.queue === 'reading').length));
+    }
+    actions.append(shelf ? link(title, libraryUrl({queue: '1'}), 'secondaryButton') : readingLibraryEntry());
+    view.append(actions, status);
     if (!shelf) {
       const tabs = node('nav', 'readingQueueTabs');
       tabs.setAttribute('aria-label', title);
