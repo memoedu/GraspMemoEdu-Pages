@@ -593,6 +593,8 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
 .readingQueueSettings > .readingQueueForm { margin-block-start: .5rem; }
 .readingQueueField { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .readingQueueField input { inline-size: 6.5em; }
+.readingRatingFields { min-inline-size: 0; margin: .5rem 0; padding: .5rem .65rem; border: 1px solid var(--control-border); }
+.readingRatingFields legend { padding-inline: .25rem; }
 [data-progressive-children-only] { list-style: none; }
 .progressivePage { margin-block: 12px; overflow-wrap: anywhere; }
 .progressivePageHeader { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
