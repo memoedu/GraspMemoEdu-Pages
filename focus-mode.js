@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=b025329a90b964f0';
+import {t} from './i18n.js?v=6739e8024bb0b30d';
 
 const fullscreenExitPreference = 'graspmemoedu:focus-exit-with-fullscreen';
 let exitWithFullscreen = false;
@@ -21,7 +21,7 @@ export function focusReaderRoute({path, params}) {
 
 export function freeReadingFocusRoute({path, params}) {
   if (path === '/free-study/reading') return Boolean(params.get('article') || params.get('lute_book'));
-  return path === '/reading' && Boolean(params.get('lute_book') ||
+  return path === '/reading' && Boolean(params.get('lute_book') || params.get('construction') ||
     (params.get('topic') && (params.get('material') || params.get('progressive') === '1')));
 }
 
