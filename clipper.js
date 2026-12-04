@@ -1,10 +1,10 @@
-import {getLanguage} from './i18n.js?v=2d0f7680cf00b0dc';
-import {learningSelectionBlock} from './content-report.js?v=2d0f7680cf00b0dc';
-import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=2d0f7680cf00b0dc';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=2d0f7680cf00b0dc';
-import {clipperAcquisition} from './clipper-acquisition.js?v=2d0f7680cf00b0dc';
-import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=2d0f7680cf00b0dc';
-import {selectionActions} from './selection-actions.js?v=2d0f7680cf00b0dc';
+import {getLanguage} from './i18n.js?v=b025329a90b964f0';
+import {learningSelectionBlock} from './content-report.js?v=b025329a90b964f0';
+import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=b025329a90b964f0';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=b025329a90b964f0';
+import {clipperAcquisition} from './clipper-acquisition.js?v=b025329a90b964f0';
+import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=b025329a90b964f0';
+import {selectionActions} from './selection-actions.js?v=b025329a90b964f0';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -191,7 +191,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   }
 
   function preload() {
-    workspaceModule ??= import('./clipper-workspace.js?v=2d0f7680cf00b0dc').catch(error => { workspaceModule = null; throw error; });
+    workspaceModule ??= import('./clipper-workspace.js?v=b025329a90b964f0').catch(error => { workspaceModule = null; throw error; });
     return workspaceModule.then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;

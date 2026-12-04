@@ -1,0 +1,153 @@
+import {getLanguage, translateMessage} from './i18n.js?v=b025329a90b964f0';
+
+const local = (zh, en) => getLanguage() === 'en' ? en : zh;
+export const readingQueues = ['reading', 'shelved', 'archived'];
+const queueLabels = {
+  reading: ['阅读', 'Reading'],
+  shelved: ['搁置', 'Shelved'],
+  archived: ['归档', 'Archived'],
+};
+export const queueLabel = queue => local(...queueLabels[queue]);
+
+function node(tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function button(text, action, type = 'button') {
+  const control = node('button', 'secondaryButton', text);
+  control.type = type;
+  if (action) control.addEventListener('click', action);
+  return control;
+}
+
+function input(label, value, options) {
+  const field = node('input');
+  Object.assign(field, {type: 'number', value, required: true, ...options});
+  field.setAttribute('aria-label', label);
+  const wrapper = node('label', 'readingQueueField');
+  wrapper.append(node('span', '', label), field);
+  return {wrapper, field};
+}
+
+function levelLabel(value) {
+  if (value == null) return local('未评级', 'Unrated');
+  return local(...[['极低', 'Very low'], ['低', 'Low'], ['中', 'Medium'],
+    ['高', 'High'], ['极高', 'Very high']][value / 2.5]);
+}
+
+export function readingQueueControls({item, request, live, onChange, showMembership = false}) {
+  const panel = node('div', 'readingQueueControls');
+  const controls = node('div', 'readingQueueFields');
+  controls.dataset.contentActions = '';
+  const status = node('p', 'inputHint');
+  status.setAttribute('role', 'status');
+  panel.append(controls, status);
+  let busy = false;
+  let settingsOpen = false;
+
+  async function save(command) {
+    if (busy) return;
+    busy = true;
+    controls.inert = true;
+    panel.setAttribute('aria-busy', 'true');
+    status.textContent = '';
+    const previousQueue = item.queue;
+    const focused = controls.contains(document.activeElement) ? document.activeElement : null;
+    settingsOpen = controls.querySelector('details')?.open ?? false;
+    try {
+      const result = await request('reading-library', {method: 'POST', body: {...command, article: item.id}});
+      if (!live()) return;
+      const {included, ...state} = result;
+      Object.assign(item, state);
+      if (command.action === 'select') item.selected = included;
+      render();
+      status.textContent = command.action === 'move' ? local('已移至', 'Moved to ') + queueLabel(item.queue) :
+        local('已保存', 'Saved');
+      if (focused && panel.isConnected) {
+        const target = focused.closest('form') ? controls.querySelector('summary') :
+          controls.querySelector('.readingQueueActions button, summary');
+        controls.inert = false;
+        target?.focus({preventScroll: true});
+      }
+      await onChange?.(previousQueue, command);
+    } catch (error) {
+      if (live()) {
+        // Another device may have removed the membership. The directory is still available to reload.
+        status.textContent = translateMessage(error.message);
+      }
+    } finally {
+      busy = false;
+      controls.inert = false;
+      panel.removeAttribute('aria-busy');
+    }
+  }
+
+  function render() {
+    controls.replaceChildren();
+    if (item.queue == null && !showMembership) return;
+    const actions = node('div', 'readingQueueActions');
+    if (showMembership) {
+      if (!item.subscribed || item.selected) {
+        actions.append(button(item.selected ? local('取消单篇加入', 'Remove individual selection') :
+          local('加入队列', 'Add to queue'), () => save({action: 'select', included: !item.selected})));
+      }
+      if (item.subscribed) actions.append(node('span', 'inputHint', local('随阅读库订阅', 'From library subscription')));
+    }
+    if (item.queue == null) {
+      controls.append(actions);
+      return;
+    }
+    const move = (queue, days = null) => save({action: 'move', queue, days});
+    const meta = node('div', 'readingQueueMeta');
+    if (showMembership) meta.append(node('span', 'readingQueueState', queueLabel(item.queue)));
+    meta.append(node('span', 'readingQueuePriority', local('优先级 ', 'Priority ') + item.priority));
+    if (item.resume_on) meta.append(node('span', 'inputHint', local('恢复日期 ', 'Returns ') + item.resume_on));
+    if (item.queue !== 'reading') actions.append(button(local('恢复阅读', 'Resume reading'), () => move('reading')));
+    if (item.queue !== 'shelved') actions.append(button(local('搁置', 'Shelve'), () => move('shelved')));
+    if (item.queue !== 'archived') actions.append(button(local('归档', 'Archive'), () => move('archived')));
+
+    const settings = node('details', 'readingQueueSettings');
+    settings.open = settingsOpen;
+    settings.append(node('summary', '', local('优先级与稍后读', 'Priority and read later')));
+    if (settingsOpen) renderSettings(settings, move);
+    else settings.addEventListener('toggle', () => renderSettings(settings, move), {once: true});
+    controls.append(meta, actions, settings);
+  }
+
+  function renderSettings(settings, move) {
+    const priority = node('form', 'readingQueueForm');
+    const score = input(local('优先级（0–10）', 'Priority (0–10)'), item.priority, {min: 0, max: 10, step: '0.01'});
+    priority.append(score.wrapper, button(local('保存优先级', 'Save priority'), null, 'submit'));
+    if (item.priority_manual) {
+      priority.append(button(local('恢复初始优先级', 'Reset to initial priority'),
+        () => save({action: 'priority', priority: null})));
+    }
+    priority.addEventListener('submit', event => {
+      event.preventDefault();
+      void save({action: 'priority', priority: score.field.valueAsNumber});
+    });
+    const ratings = node('p', 'inputHint', local('导读卡价值判断 ', 'Guide value ') + levelLabel(item.value_rating) +
+      ' · ' + local('信息密度 ', 'Information density ') + levelLabel(item.density_rating));
+
+    const later = node('form', 'readingQueueForm');
+    const days = input(local('自定义天数', 'Custom days'), 7, {min: 1, max: 36500, step: 1});
+    const presets = [[1, local('明天', 'Tomorrow')], [3, local('3 天', '3 days')],
+      [7, local('1 周', '1 week')], [30, local('30 天', '30 days')]];
+    later.append(...presets.map(([count, label]) => button(label, () => move('shelved', count))), days.wrapper,
+      button(local('稍后读', 'Read later'), null, 'submit'));
+    if (item.queue === 'shelved' && item.resume_on) {
+      later.append(button(local('改为无限期搁置', 'Shelve indefinitely'), () => move('shelved')));
+    }
+    later.addEventListener('submit', event => {
+      event.preventDefault();
+      void move('shelved', days.field.valueAsNumber);
+    });
+    settings.append(priority, ratings, later);
+  }
+
+  render();
+  return panel;
+}

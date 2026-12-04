@@ -564,6 +564,35 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
 .progressiveViews .studentTab { text-decoration: none; padding-inline: .85em; }
 .progressiveViews [aria-current="page"] { color: var(--ma-navy); border-bottom-color: var(--link-color); font-weight: 600; }
 .progressiveEntries .progressiveQueueItem { display: block; padding: .4em .5em; overflow-wrap: anywhere; white-space: normal; }
+.readingQueueTabs,
+.readingQueueActions,
+.readingQueueMeta,
+.readingQueueForm { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .65rem; }
+.readingQueueTabs { margin-block: .7rem; }
+.readingQueueTabs [aria-current="page"] {
+  font-weight: 700;
+  color: var(--accent-ink, var(--link-color));
+  border-color: currentColor;
+}
+.readingQueueRow {
+  margin-block: .35rem;
+  padding: .35rem .6rem .65rem;
+  border-block-end: 1px solid var(--control-border);
+}
+.progressiveEntries .readingQueueRow > a { padding-inline: 0; color: var(--link-color); }
+.readingQueueFields { display: grid; gap: .5rem; }
+.readingQueueControls > .inputHint:empty { display: none; }
+.readerHeader .readingQueueControls {
+  max-inline-size: 100%;
+  padding-block: .5rem;
+  border-block-start: 1px solid var(--control-border);
+}
+.readingQueueState, .readingQueuePriority { font-weight: 650; }
+.readingQueuePriority { font-variant-numeric: tabular-nums; }
+.readingQueueSettings > summary { width: fit-content; cursor: pointer; color: var(--link-color); }
+.readingQueueSettings > .readingQueueForm { margin-block-start: .5rem; }
+.readingQueueField { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.readingQueueField input { inline-size: 6.5em; }
 [data-progressive-children-only] { list-style: none; }
 .progressivePage { margin-block: 12px; overflow-wrap: anywhere; }
 .progressivePageHeader { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
