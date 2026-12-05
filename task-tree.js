@@ -1,3 +1,4 @@
+import {bindProcessingTarget} from './reading-workbench.js?v=9011f5efe7f7cd21';
 // Native details/summary groups are shared by task trees and Markdown outlines.
 export function createOutlineGroup(title, {expanded, key, open = false, className = ''} = {}) {
   const group = document.createElement('details'); group.className = `courseUnitGroup ${className}`.trim();
@@ -106,11 +107,12 @@ export function orderTopicSiblings(entries, topicOf, parentOf = () => null) {
 }
 
 // The same tree renderer serves courses, banks and review source directories.
-export function renderTaskTree(pending, data, {renderTask, expanded, keyPrefix = '', sourceOrder = [], defaultOpen = false, sortTopics = false, collapseSingletons = true}) {
+export function renderTaskTree(pending, data, {renderTask, expanded, keyPrefix = '', sourceOrder = [], defaultOpen = false, sortTopics = false, collapseSingletons = true, processingCourse}) {
   const tasks = new Map(data.tasks.map(task => [task.topic_id || task.id, task]));
   const containers = new Map(), rendered = new Set(), cards = new Map();
   const renderCard = task => {
     const card = renderTask(task);
+    if (processingCourse && task.topic_id) bindProcessingTarget(card, {kind:'topic',id:task.topic_id}, task.title);
     cards.set(card, task);
     return card;
   };
@@ -134,6 +136,7 @@ export function renderTaskTree(pending, data, {renderTask, expanded, keyPrefix =
     }
     const key = `${keyPrefix}:${data.course.id}:${unit.id}`;
     const {group, body} = createOutlineGroup(unit.title, {expanded, key, open: defaultOpen || !unit.parent_id});
+    if (processingCourse) bindProcessingTarget(group.firstElementChild, {kind:'course', id:processingCourse, root:unit.id}, unit.title);
     group.dataset.unitId = unit.id;
     containers.set(unit.id, {group, body});
     for (const id of unit.topic_ids || []) if (tasks.has(id)) {

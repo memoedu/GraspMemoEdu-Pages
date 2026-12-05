@@ -1,4 +1,5 @@
-import { portalMessages } from './portal-messages.js?v=c83d3fbfb6da21f1';
+import {bindProcessingTarget} from './reading-workbench.js?v=9011f5efe7f7cd21';
+import { portalMessages } from './portal-messages.js?v=9011f5efe7f7cd21';
 // One dependency-free renderer for the website and self-contained local previews.
 export function renderCourseGraph(target, graph, {language = 'zh', onOpenTopic, onOpenNode} = {}) {
   const t = key => portalMessages[key][language === 'en' ? 1 : 0];
@@ -99,6 +100,9 @@ export function renderCourseGraph(target, graph, {language = 'zh', onOpenTopic, 
   for (const node of nodes) {
     const pos = positions.get(node.topic_id), pending = node.content_status === 'not_imported';
     const group = svgEl('g', {role: 'button', tabindex: 0, 'data-topic-id': node.topic_id, 'aria-label': node.title + ' · ' + status(node)});
+    if (!pending && (!node.kind || node.kind === 'topic') && !node.bank_id) {
+      bindProcessingTarget(group, {kind:'topic',id:node.topic_id},node.title);
+    }
     const fill = node.status === 'completed' ? '#cfdfd9' : node.status === 'in_progress' ? '#dce8f1' : '#fff';
     group.append(svgEl('rect', {x: pos.x - 112, y: pos.y - 33, width: 224, height: 66, rx: 6, fill,
       stroke: '#506e86', 'stroke-dasharray': pending ? '5 3' : 'none'}));

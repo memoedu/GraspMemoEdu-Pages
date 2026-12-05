@@ -1,16 +1,16 @@
-import {connectLinkQueue, mountReadingWorkbench, readingProcessing, workbenchEntry} from './reading-workbench.js?v=c83d3fbfb6da21f1';
-import {getLanguage, t, translateMessage} from './i18n.js?v=c83d3fbfb6da21f1';
-import {enhanceTopicContent} from './topic-content.js?v=c83d3fbfb6da21f1';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=c83d3fbfb6da21f1';
-import {setOptionContent} from './math-presentation.js?v=c83d3fbfb6da21f1';
-import {referenceAnswer} from './self-assessment.js?v=c83d3fbfb6da21f1';
-import {sourceAttributions} from './memory-chunk.js?v=c83d3fbfb6da21f1';
-import {markablePage} from './content-report.js?v=c83d3fbfb6da21f1';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=c83d3fbfb6da21f1';
-import {createVisibleContent} from './visible-content.js?v=c83d3fbfb6da21f1';
-import {createToolSidebar} from './tool-sidebar.js?v=c83d3fbfb6da21f1';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=c83d3fbfb6da21f1';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=c83d3fbfb6da21f1';
+import {bindProcessingTarget, connectLinkQueue, mountReadingWorkbench, readingProcessing, workbenchEntry} from './reading-workbench.js?v=9011f5efe7f7cd21';
+import {getLanguage, t, translateMessage} from './i18n.js?v=9011f5efe7f7cd21';
+import {enhanceTopicContent} from './topic-content.js?v=9011f5efe7f7cd21';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=9011f5efe7f7cd21';
+import {setOptionContent} from './math-presentation.js?v=9011f5efe7f7cd21';
+import {referenceAnswer} from './self-assessment.js?v=9011f5efe7f7cd21';
+import {sourceAttributions} from './memory-chunk.js?v=9011f5efe7f7cd21';
+import {markablePage} from './content-report.js?v=9011f5efe7f7cd21';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=9011f5efe7f7cd21';
+import {createVisibleContent} from './visible-content.js?v=9011f5efe7f7cd21';
+import {createToolSidebar} from './tool-sidebar.js?v=9011f5efe7f7cd21';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=9011f5efe7f7cd21';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=9011f5efe7f7cd21';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -109,8 +109,9 @@ function renderQueue(view, data, selected, destination, expanded) {
     if (!tasks.length) continue;
     const prefix = kind + ':' + course.id;
     const branch = createOutlineGroup(course.title, {expanded, key: prefix, open: !displayed.size});
+    bindProcessingTarget(branch.summary, {kind:'course',id:course.id},course.title);
     renderTaskTree(branch.body, {course, tasks, pending_hierarchy: course.units}, {expanded, keyPrefix: 'queue:' + kind,
-      collapseSingletons: false, renderTask: task => topicNode(task, prefix, tasks.length === 1, course.subject_id)});
+      collapseSingletons: false, processingCourse:course.id, renderTask: task => topicNode(task, prefix, tasks.length === 1, course.subject_id)});
     tree.append(branch.group);
     for (const task of tasks) displayed.add(task.topic_id);
   }
@@ -265,11 +266,12 @@ export function readingLibraryEntry() {
   return link(tx('阅读库', 'Reading library'), libraryUrl({library: 'all'}), 'secondaryButton');
 }
 
-function renderLibraryOutline(root, items, renderItem, expanded, prefix) {
+function renderLibraryOutline(root, items, renderItem, expanded, prefix, library) {
   const categories = new Map();
   const groupFor = (key, parent, label, depth) => {
     if (!categories.has(key)) {
       const group = createOutlineGroup(label, {expanded, key: prefix + key, open: depth < 2});
+      bindProcessingTarget(group.summary,{kind:'library',id:library,path:JSON.parse(key)},label);
       categories.set(key, group.body);
       parent.append(group.group);
     }
@@ -736,7 +738,8 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         if (!items.length) continue;
         const key = 'library:' + library.id;
         const {group, body} = createOutlineGroup(library.title, {expanded, key, open: true});
-        renderLibraryOutline(body, items, item => renderQueueArticle(item, refresh, section), expanded, key);
+        bindProcessingTarget(group.firstElementChild,{kind:'library',id:library.id},library.title);
+        renderLibraryOutline(body, items, item => renderQueueArticle(item, refresh, section), expanded, key, library.id);
         list.append(group);
       }
       if (!list.childElementCount) list.append(node('p', 'inputHint', queue !== 'reading' || data.items.length
@@ -748,7 +751,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
   function renderQueueArticle(item, refresh, section) {
     const row = node('div', 'readingQueueRow');
     row.dataset.queueArticle = item.id;
-    row.append(link(item.title, articleUrl(item.id), 'progressiveQueueItem'),
+    row.append(bindProcessingTarget(link(item.title, articleUrl(item.id), 'progressiveQueueItem'), {kind:'article',id:item.id},item.title),
       readingQueueControls({item, request, live: active, async onChange(previousQueue, command) {
         if (command.action === 'move' && previousQueue !== item.queue) {
           await refresh();
@@ -899,7 +902,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       if (shelf !== 'all') status.textContent = tx('未找到该阅读库。', 'Reading library not found.');
       for (const library of data.libraries) {
         const card = node('section', 'courseChoice');
-        card.append(link(library.title, libraryUrl({library: library.id})),
+        card.append(bindProcessingTarget(link(library.title, libraryUrl({library: library.id})), {kind:'library',id:library.id},library.title),
           node('p', 'inputHint', tx(library.article_count + ' 篇', library.article_count + ' articles')),
           change(library.subscribed ? tx('取消订阅', 'Unsubscribe') : tx('订阅阅读库', 'Subscribe to library'),
             {action: 'subscribe', library: library.id, included: !library.subscribed}, load));
@@ -910,10 +913,11 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         {action: 'subscribe', library: selected.id, included: !selected.subscribed}, load));
       const renderItem = item => {
         const row = node('div', 'readingQueueRow readingLibraryItem');
-        row.append(link(item.title, articleUrl(item.id), 'progressiveQueueItem'), selector(item, load));
+        row.append(bindProcessingTarget(link(item.title, articleUrl(item.id), 'progressiveQueueItem'), {kind:'article',id:item.id},item.title), selector(item, load));
         return row;
       };
-      renderLibraryOutline(list, data.items, renderItem, expanded, 'shelf:' + selected.id);
+      bindProcessingTarget(heading, {kind:'library',id:selected.id},selected.title);
+      renderLibraryOutline(list, data.items, renderItem, expanded, 'shelf:' + selected.id, selected.id);
     }
     if (!list.childElementCount && !status.textContent) list.append(node('p', 'inputHint',
       tx('暂无可阅读的材料。', 'No reading materials yet.')));
