@@ -282,6 +282,7 @@ export const portalMessages = {
   'help.prerequisiteDetail': ['缺失的前置知识：', 'Missing prerequisite knowledge: '],
   'help.selectionHint': ['可点击逐行选中，或拖动框选多行；也可不选。再次点击可取消选中。', 'Click lines or drag a rectangle to select multiple lines. Selection is optional; click again to deselect.'],
   'help.previewLoading': ['正在载入内容预览…', 'Loading content preview…'],
+  'help.selectPage': ['选中整页', 'Select entire page'],
   'help.selectLine': ['选择第 {number} 行', 'Select line {number}'],
   'help.selectedLines': ['已选择 {count} 行', '{count} lines selected'],
   'help.clearSelection': ['清除选中', 'Clear selection'],

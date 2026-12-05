@@ -1,7 +1,8 @@
-import {t, translateMessage} from './i18n.js?v=176db95c8cbcd405';
-import {enhanceSourceContent} from './topic-content.js?v=176db95c8cbcd405';
-import {prepareAnswerContent} from './self-assessment.js?v=176db95c8cbcd405';
-import {helpableContent} from './content-report.js?v=176db95c8cbcd405';
+import {bindReadingSelectionPage} from './content-lines.js?v=9fa06438bb098b17';
+import {t, translateMessage} from './i18n.js?v=9fa06438bb098b17';
+import {enhanceSourceContent} from './topic-content.js?v=9fa06438bb098b17';
+import {prepareAnswerContent} from './self-assessment.js?v=9fa06438bb098b17';
+import {helpableContent} from './content-report.js?v=9fa06438bb098b17';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -131,11 +132,13 @@ function centerSource(viewport) {
 export function memoryChunk(chunk, {topicId, version} = {}) {
   const box = node('section', 'atomicChunk'); box.dataset.chunkId = chunk.id;
   const heading = node('header', 'atomicChunkHeading');
-  heading.append(node('p', 'eyebrow', t('atomic.chunk')), node('h2', '', chunk.title));
+  const title = node('h2', '', chunk.title);
+  heading.append(node('p', 'eyebrow', t('atomic.chunk')), title);
   const annotation = node('div', 'atomicAnnotation');
   const source = node('section', 'atomicSource');
   const sourceHeader = node('header', 'atomicSourceHeader');
-  sourceHeader.append(node('h3', '', t('atomic.fromIntroduction')), node('p', '', t('atomic.sourceHint')));
+  const sourceTitle = node('h3', '', t('atomic.fromIntroduction'));
+  sourceHeader.append(sourceTitle, node('p', '', t('atomic.sourceHint')));
   const viewport = node('div', 'atomicSourceViewport');
   viewport.tabIndex = 0; viewport.setAttribute('role', 'region'); viewport.setAttribute('aria-label', t('atomic.fromIntroduction'));
   const document = node('div', 'courseContent atomicSourceDocument');
@@ -146,7 +149,10 @@ export function memoryChunk(chunk, {topicId, version} = {}) {
   // Prose reflows at the reader's width; diagrams, tables and formula canvases
   // retain the existing two-axis source inspection behavior.
   source.classList.toggle('atomicSourceProse', !document.querySelector('img, svg, math, mjx-container, table, pre'));
-  if (topicId) helpableContent(document, {topic_id: topicId}, 'introduction', version);
+  if (topicId) {
+    helpableContent(document, {topic_id: topicId}, 'introduction', version);
+    bindReadingSelectionPage(document, sourceTitle);
+  }
   viewport.append(document); source.append(sourceHeader, viewport);
   centerSource(viewport);
   const arrow = node('span', 'atomicArrow', '↘'); arrow.setAttribute('aria-hidden', 'true');
@@ -159,7 +165,10 @@ export function memoryChunk(chunk, {topicId, version} = {}) {
     field.append(node('h3', 'atomicFieldLabel', t('atomic.mnemonic')), mnemonic);
     note.append(field);
   }
-  if (topicId) helpableContent(note, {topic_id: topicId}, `chunk:${chunk.id}`, version);
+  if (topicId) {
+    helpableContent(note, {topic_id: topicId}, `chunk:${chunk.id}`, version);
+    bindReadingSelectionPage(note, title);
+  }
   annotation.append(source, arrow, note); box.append(heading, annotation);
   const attributions = sourceAttributions(chunk.source_attributions || chunk.introduction?.source_attributions);
   if (attributions) box.append(attributions);

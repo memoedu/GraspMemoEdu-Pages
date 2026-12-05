@@ -1,16 +1,17 @@
-import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=176db95c8cbcd405';
-import {attachFormulaEditing} from './formula-input.js?v=176db95c8cbcd405';
-import {setQuestionTools} from './question-tools.js?v=176db95c8cbcd405';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=176db95c8cbcd405';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=176db95c8cbcd405';
-import {mountAnswerConversion} from './answer-conversion.js?v=176db95c8cbcd405';
-import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=176db95c8cbcd405';
-import {reportableContent} from './content-report.js?v=176db95c8cbcd405';
-import {createLearningCache} from './learning-cache.js?v=176db95c8cbcd405';
-import {enhanceTopicContent} from './topic-content.js?v=176db95c8cbcd405';
-import {practiceHint} from './beginner-hints.js?v=176db95c8cbcd405';
-import {questionWhiteboard} from './whiteboard-answer.js?v=176db95c8cbcd405';
-import {checkpointWhiteboard} from './whiteboard.js?v=176db95c8cbcd405';
+import {bindReadingSelectionPage} from './content-lines.js?v=9fa06438bb098b17';
+import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=9fa06438bb098b17';
+import {attachFormulaEditing} from './formula-input.js?v=9fa06438bb098b17';
+import {setQuestionTools} from './question-tools.js?v=9fa06438bb098b17';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=9fa06438bb098b17';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=9fa06438bb098b17';
+import {mountAnswerConversion} from './answer-conversion.js?v=9fa06438bb098b17';
+import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=9fa06438bb098b17';
+import {reportableContent} from './content-report.js?v=9fa06438bb098b17';
+import {createLearningCache} from './learning-cache.js?v=9fa06438bb098b17';
+import {enhanceTopicContent} from './topic-content.js?v=9fa06438bb098b17';
+import {practiceHint} from './beginner-hints.js?v=9fa06438bb098b17';
+import {questionWhiteboard} from './whiteboard-answer.js?v=9fa06438bb098b17';
+import {checkpointWhiteboard} from './whiteboard.js?v=9fa06438bb098b17';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -239,7 +240,9 @@ export function createReviewView(bridge) {
     const editable = isCurrent && state.status === 'in_progress' && state.actions.includes('submit');
     const structured = question.interaction && question.interaction.type !== 'text';
     const heading = node('div', 'stepHeader');
-    heading.append(node('h2', 'stepTitle', t('review.questionNumber', {number: index + 1})));
+    const title = node('h2', 'stepTitle', t('review.questionNumber', {number: index + 1}));
+    bindReadingSelectionPage(stem, title);
+    heading.append(title);
     card.append(heading, stem);
     const typeField = choiceTypeField(question.interaction); if (typeField) stem.before(typeField);
     if (structured && !editable) card.append(questionInput(question.interaction, {id: 'reviewSubmittedInteraction',

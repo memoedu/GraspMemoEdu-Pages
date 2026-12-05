@@ -1,13 +1,15 @@
-import {getLanguage, t} from './i18n.js?v=176db95c8cbcd405';
-import {formulaAt, formulaSelector} from './clipper-selection.js?v=176db95c8cbcd405';
-import {drawLineMarquee, marqueeHitsLine, measureLineBands} from './content-lines.js?v=176db95c8cbcd405';
-import {currentModal, toolbarAction} from './question-tools.js?v=176db95c8cbcd405';
+import {getLanguage, t} from './i18n.js?v=9fa06438bb098b17';
+import {formulaAt, formulaSelector} from './clipper-selection.js?v=9fa06438bb098b17';
+import {drawLineMarquee, marqueeHitsLine, measureLineBands, readingSelectionPage, wholeContentRange} from './content-lines.js?v=9fa06438bb098b17';
+import {currentModal, toolbarAction} from './question-tools.js?v=9fa06438bb098b17';
 
 const roots = '#portalContent,#lessonContent,[data-learning-page]';
-const readingSurface = '.courseContent,.answerContent,[data-help-block]';
+const topicContent = '[data-help-block],[data-marking-key^="page/"][data-marking-route^="#/topic/"]';
+const readingSurface = '.courseContent,.answerContent,' + topicContent;
+const headingSelector = 'h1,h2,h3,h4,h5,h6,.readingExampleHeader';
 const ignored = '[hidden],[inert],[aria-hidden="true"],[data-content-actions],[role="toolbar"],.sourceCodeLanguage,script,style,template,button,input,textarea,select,dialog,[contenteditable="true"]';
 const interactive = `${ignored},a,summary,label,img,video,audio`;
-const selectionControls = '.questionTools,.toolbarExtensionPanel,[data-selection-actions],.clipperWorkspace';
+const selectionControls = '.questionTools,.toolbarExtensionPanel,[data-selection-actions],.clipperWorkspace,.readingWholeCheckbox';
 
 export function installReadingSelection(identity) {
   const toggle = toolbarAction('selection', 'M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M8 9h8m-8 6h8');
@@ -48,7 +50,7 @@ export function installReadingSelection(identity) {
   });
   toggle.addEventListener('pointerdown', event => { if (event.button === 0) event.preventDefault(); });
   document.addEventListener('keydown', event => {
-    if (enabled && !currentModal() && !event.target.closest?.('input,textarea,select,[contenteditable="true"]') &&
+    if (enabled && !currentModal() && !document.body.hasAttribute('data-tutor-selecting') && !event.target.closest?.('input,textarea,select,[contenteditable="true"]') &&
         (event.key === 'Escape' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a'))) clear();
   }, true);
   window.addEventListener('hashchange', clear);
@@ -108,7 +110,11 @@ function createClipperLines(root, {onChange, blocked}) {
   const needsPosition = getComputedStyle(root).position === 'static';
   root.classList.toggle('clipperLineStage', needsPosition);
   layer.append(marquee); root.append(layer);
-  let rows = [], selected = new Set(), anchor, hovered, drag, frame = 0, measureAfterDrag = false, suppressClick = false;
+  const pages = new Map();
+  let rows = [], surfaces = [], selected = new Set(), anchor, hovered, drag, frame = 0, measureAfterDrag = false, suppressClick = false;
+
+  const pageFor = surface => pages.get(readingSelectionPage(surface)?.block || surface);
+  const fullySelected = row => Boolean(pageFor(row.surface)?.selected);
 
   function setHovered(row) {
     if (hovered === row) return;
@@ -118,29 +124,78 @@ function createClipperLines(root, {onChange, blocked}) {
   }
 
   function paint() {
+    for (const page of pages.values()) {
+      page.control.setAttribute('aria-checked', String(page.selected));
+      page.block.toggleAttribute('data-reading-whole-selected', page.selected);
+    }
     for (const row of rows) {
+      row.button.hidden = fullySelected(row);
       row.button.classList.toggle('selected', selected.has(row));
       row.button.setAttribute('aria-pressed', String(selected.has(row)));
     }
   }
   function clear() {
-    if (!selected.size) return;
-    selected.clear(); anchor = null; paint(); onChange();
+    if (!selected.size && ![...pages.values()].some(page => page.selected)) return;
+    selected.clear();
+    for (const page of pages.values()) page.selected = false;
+    anchor = null; paint(); onChange();
   }
   function toggle(row) {
-    if (blocked()) return;
+    if (blocked() || fullySelected(row)) return;
     getSelection()?.removeAllRanges();
     if (selected.has(row)) selected.delete(row);
     else selected.add(row);
-    anchor = row; paint(); onChange();
+    anchor = row.button; paint(); onChange();
+  }
+  function refreshPages() {
+    const visible = new Map();
+    for (const surface of surfaces) {
+      const definition = readingSelectionPage(surface);
+      if (!definition && !surface.matches(topicContent)) continue;
+      const {block, title} = definition || {block: surface,
+        title: surface.previousElementSibling?.matches(headingSelector) ? surface.previousElementSibling :
+          surface.querySelector(':scope > :is(' + headingSelector + ')')};
+      visible.set(block, title?.getClientRects().length ? title : surface);
+    }
+    for (const [block, page] of pages) {
+      if (visible.has(block)) continue;
+      page.control.remove();
+      block.removeAttribute('data-reading-whole-selected');
+      pages.delete(block);
+    }
+    for (const [block, title] of visible) {
+      let page = pages.get(block);
+      if (!page) {
+        const control = document.createElement('button');
+        control.type = 'button';
+        control.className = 'readingWholeCheckbox';
+        control.dataset.contentActions = '';
+        control.setAttribute('role', 'checkbox');
+        page = {block, control, selected: false};
+        control.addEventListener('click', () => {
+          if (blocked()) return;
+          getSelection()?.removeAllRanges();
+          page.selected = !page.selected;
+          for (const row of selected) if (pageFor(row.surface) === page) selected.delete(row);
+          anchor = control; paint(); onChange();
+        });
+        pages.set(block, page);
+      }
+      const label = t('help.selectPage');
+      const name = title.matches(headingSelector) ? title.textContent.trim().replace(/\s+/g, ' ').slice(0, 120) : '';
+      page.control.title = label;
+      page.control.setAttribute('aria-label', name ? label + ' · ' + name : label);
+      if (page.control.parentElement !== title) title.prepend(page.control);
+    }
   }
   function measure() {
     frame = 0;
     if (drag) { measureAfterDrag = true; return; }
     if (!root.getClientRects().length) return;
     const base = layer.getBoundingClientRect(), previous = [...selected], oldRows = rows;
-    const surfaces = [...root.querySelectorAll(readingSurface)].filter(surface => surface.getClientRects().length &&
-      !surface.closest(ignored) && !surface.parentElement.closest(readingSurface));
+    surfaces = [...root.querySelectorAll(readingSurface)].filter(surface => surface.getClientRects().length &&
+      !surface.closest(ignored + ',details:not([open])') && !surface.parentElement.closest(readingSurface));
+    refreshPages();
     rows = surfaces.flatMap(surface => {
       const rect = surface.getBoundingClientRect(), left = Math.max(0, rect.left - base.left - 21);
       return readLines(surface).map(row => ({...row, left, right: rect.right - base.left,
@@ -155,7 +210,6 @@ function createClipperLines(root, {onChange, blocked}) {
     selected = new Set(rows.filter(row => previous.some(old => row.surface === old.surface &&
       old.range.compareBoundaryPoints(Range.START_TO_END, row.range) > 0 &&
       old.range.compareBoundaryPoints(Range.END_TO_START, row.range) < 0)));
-    if (!rows.includes(anchor)) anchor = null;
     if (!rows.includes(hovered)) setHovered(null);
     rows.forEach((row, index) => {
       if (!row.button) {
@@ -189,7 +243,7 @@ function createClipperLines(root, {onChange, blocked}) {
   const listeners = new AbortController(), options = {capture: true, signal: listeners.signal};
   const rowAt = (event, base = layer.getBoundingClientRect()) => {
     const x = event.clientX - base.left, y = event.clientY - base.top;
-    return rows.find(row => x >= row.left && x <= row.right && y >= row.top && y <= row.bottom);
+    return rows.find(row => !fullySelected(row) && x >= row.left && x <= row.right && y >= row.top && y <= row.bottom);
   };
   const canStart = event => layer.contains(event.target) ||
     (root.contains(event.target) && event.target.closest(readingSurface) && !event.target.closest(interactive));
@@ -218,9 +272,9 @@ function createClipperLines(root, {onChange, blocked}) {
     getSelection()?.removeAllRanges();
     const box = drawLineMarquee(marquee, drag.x, drag.y, event), base = layer.getBoundingClientRect();
     const area = {left: box.left - base.left, right: box.right - base.left, top: box.top - base.top, bottom: box.bottom - base.top};
-    const hits = rows.filter(row => marqueeHitsLine(area, row));
+    const hits = rows.filter(row => !fullySelected(row) && marqueeHitsLine(area, row));
     selected = new Set([...drag.initial, ...hits]);
-    anchor = rowAt(event, base) || hits.at(-1); paint();
+    anchor = (rowAt(event, base) || hits.at(-1))?.button; paint();
   }, options);
   function finish(event) {
     if (!drag || (event.pointerId !== undefined && event.pointerId !== drag.id)) return;
@@ -247,24 +301,50 @@ function createClipperLines(root, {onChange, blocked}) {
     refresh: schedule,
     get dragging() { return Boolean(drag); },
     capture() {
-      const ranges = [];
-      let previous;
-      for (const row of rows) {
-        if (selected.has(row) && row.surface.isConnected && !row.range.collapsed) {
-          const last = ranges.at(-1);
-          if (previous?.surface === row.surface) last.setEnd(row.range.endContainer, row.range.endOffset);
-          else ranges.push(row.range.cloneRange());
-          previous = row;
-        } else previous = null;
+      if (blocked() || !root.getClientRects().length) return null;
+      const ranges = [], anchors = new Set();
+      const whole = [];
+      let index = 0;
+      for (const surface of surfaces) {
+        const start = index;
+        while (rows[index]?.surface === surface) index++;
+        if (!root.contains(surface)) continue;
+        const page = pageFor(surface);
+        if (page?.selected) {
+          const range = wholeContentRange(surface);
+          if (!range.collapsed) {
+            ranges.push(range);
+            whole.push(surface);
+            anchors.add(page.control);
+          }
+          continue;
+        }
+        let previous;
+        for (const row of rows.slice(start, index)) {
+          if (selected.has(row) && !row.range.collapsed) {
+            if (previous) ranges.at(-1).setEnd(row.range.endContainer, row.range.endOffset);
+            else ranges.push(row.range.cloneRange());
+            anchors.add(row.button);
+            previous = row;
+          } else previous = null;
+        }
       }
-      if (!ranges.length || !root.getClientRects().length) return null;
-      const isVisible = row => selected.has(row) && row.button.getBoundingClientRect().bottom > 0 && row.button.getBoundingClientRect().top < innerHeight;
-      const visible = anchor && isVisible(anchor) ? anchor : rows.findLast(isVisible);
-      return {ranges, root, anchor: visible?.button};
+      if (!ranges.length) return null;
+      const inView = node => {
+        const rect = node.getBoundingClientRect();
+        return rect.height && rect.bottom > 0 && rect.top < innerHeight;
+      };
+      const visible = anchor && anchors.has(anchor) && inView(anchor) ? anchor :
+        [...anchors].findLast(inView) || whole.findLast(inView);
+      return {ranges, root, anchor: visible};
     },
     destroy() {
       cancelAnimationFrame(frame); resize.disconnect(); mutation.disconnect(); listeners.abort();
       root.removeEventListener('load', schedule, true); document.fonts?.removeEventListener('loadingdone', schedule);
+      for (const {block, control} of pages.values()) {
+        control.remove();
+        block.removeAttribute('data-reading-whole-selected');
+      }
       root.classList.remove('clipperLineStage', 'clipperLineDragging'); layer.remove();
     },
   };
