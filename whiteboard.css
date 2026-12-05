@@ -21,7 +21,7 @@
 .tutorWholeBoard { align-self: start; margin: 0 9px 7px; }
 .tutorWholeBoard[aria-pressed="true"] { background: var(--intro-background); }
 .tutorSelectable, .tutorBoardOverlay { outline: 1px dashed var(--muted-accent-border); outline-offset: -1px; cursor: crosshair; touch-action: none; }
-:is(.tutorWholeBlock, body:not([data-tutor-selecting]) [data-reading-whole-selected]) { outline: 2px solid var(--ma-blue); outline-offset: -2px; }
+.tutorWholeBlock { outline: 2px solid var(--ma-blue); outline-offset: -2px; }
 .tutorBoardOverlay { position: absolute; overflow: hidden; }
 .tutorBoardRegions { pointer-events: none; }
 .tutorBoardRegions > div { position: absolute; outline: 2px solid var(--ma-blue); outline-offset: -2px; }

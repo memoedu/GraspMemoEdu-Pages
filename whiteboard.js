@@ -1,10 +1,10 @@
-import {createToolSidebar} from './tool-sidebar.js?v=2ee3d73bd6e69ab1';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=2ee3d73bd6e69ab1';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=2ee3d73bd6e69ab1';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=2ee3d73bd6e69ab1';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=2ee3d73bd6e69ab1';
-import {whiteboardDocument} from './whiteboard-editor.js?v=2ee3d73bd6e69ab1';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=2ee3d73bd6e69ab1';
+import {createToolSidebar} from './tool-sidebar.js?v=d6380bd6fe33f375';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=d6380bd6fe33f375';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=d6380bd6fe33f375';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=d6380bd6fe33f375';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=d6380bd6fe33f375';
+import {whiteboardDocument} from './whiteboard-editor.js?v=d6380bd6fe33f375';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=d6380bd6fe33f375';
 
 const boards = new WeakMap();
 const work = new Map();
@@ -62,6 +62,26 @@ export function questionToolSession(key) {
     if (work.size > 64) work.delete(work.keys().next().value);
   }
   return session;
+}
+
+export function holdWhiteboard() {
+  const board = presentedBoard;
+  if (!board?.connected()) return;
+  void board.checkpoint();
+  return (workspace, launcher, question, options, session, english) => {
+    if (!workspace || !options) {
+      board.dispose();
+      return;
+    }
+    if (boards.get(workspace) === board && board.options.key === options.key) {
+      configureWhiteboard(workspace, options);
+      return;
+    }
+    // Retire the old dock and present its replacement in the same render.
+    board.dispose();
+    boards.get(workspace)?.dispose();
+    openWhiteboard(workspace, launcher, question, options, session, english);
+  };
 }
 
 export function configureWhiteboard(workspace, options) {

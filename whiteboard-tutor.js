@@ -1,6 +1,6 @@
-import {drawLineMarquee, listenContentMarquee, marqueeHitsLine, wholeContentRange} from './content-lines.js?v=2ee3d73bd6e69ab1';
-import {captureSelection, formulaAt} from './clipper-selection.js?v=2ee3d73bd6e69ab1';
-import {clipperPng} from './clipper-host.js?v=2ee3d73bd6e69ab1';
+import {drawLineMarquee, listenContentMarquee, marqueeHitsLine} from './content-lines.js?v=d6380bd6fe33f375';
+import {captureSelection, formulaAt} from './clipper-selection.js?v=d6380bd6fe33f375';
+import {clipperPng} from './clipper-host.js?v=d6380bd6fe33f375';
 
 const preference = 'graspmemoedu:whiteboard-tutor';
 export function whiteboardTutorMode() {
@@ -43,7 +43,9 @@ function blocksOn(root, question) {
 }
 
 function whole(element) {
-  return captureSelection(wholeContentRange(element), element, {includeContext: false});
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return captureSelection(range, element, {includeContext: false});
 }
 
 function partial(element, box) {

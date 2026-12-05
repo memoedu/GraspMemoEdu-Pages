@@ -1,13 +1,13 @@
-import {createToolSidebar} from './tool-sidebar.js?v=2ee3d73bd6e69ab1';
-import {inheritVoiceContext} from './voice-context.js?v=2ee3d73bd6e69ab1';
+import {createToolSidebar} from './tool-sidebar.js?v=d6380bd6fe33f375';
+import {inheritVoiceContext} from './voice-context.js?v=d6380bd6fe33f375';
 import {assignableVariable, basedLogKey, constants, expressionCompletions, expressionExtensions, keypad, levels, memoryRegisters,
   normalizeVariableName, permitsBasedLog, permitsConstant, permitsCustomFunctions, permitsExtension, permitsKey, permitsModule,
-  scientificCategories} from './calculator-policy.js?v=2ee3d73bd6e69ab1';
-import {calculateImmediate} from './calculator-engine.js?v=2ee3d73bd6e69ab1';
-import {toolInputs} from './calculator-inputs.js?v=2ee3d73bd6e69ab1';
-import {setInputCompletions} from './autocomplete.js?v=2ee3d73bd6e69ab1';
-import {nativeFunctionCompletions} from './formula-catalog.js?v=2ee3d73bd6e69ab1';
-import {answerTarget, answerConversionChange} from './answer-conversion.js?v=2ee3d73bd6e69ab1';
+  scientificCategories} from './calculator-policy.js?v=d6380bd6fe33f375';
+import {calculateImmediate} from './calculator-engine.js?v=d6380bd6fe33f375';
+import {toolInputs} from './calculator-inputs.js?v=d6380bd6fe33f375';
+import {setInputCompletions} from './autocomplete.js?v=d6380bd6fe33f375';
+import {nativeFunctionCompletions} from './formula-catalog.js?v=d6380bd6fe33f375';
+import {answerTarget, answerConversionChange} from './answer-conversion.js?v=d6380bd6fe33f375';
 
 let active = null;
 const calculatorSidebarPreference = {};
@@ -124,11 +124,23 @@ export function expandScientificNotation(text) {
   return sign + digits.slice(0, point) + '.' + digits.slice(point);
 }
 
+export function holdCalculator() {
+  if (!active) return;
+  const calculator = active;
+  calculator.hold(true);
+  return (rail, session) => {
+    const launch = rail?.querySelector(`[data-question-tool="${calculator.module}"]`);
+    if (launch) calculator.attach(launch, session);
+    else calculator.close(false);
+    calculator.hold(false);
+  };
+}
+
 export function openCalculator(launch, config, [module, zh, en, operations], english, session) {
-  if (active?.launch === launch) return active.close(true);
+  if (active?.launch === launch) return;
   active?.close(false);
   const local = (zh, en) => english ? en : zh;
-  const toolRow = launch.closest('.questionToolRow');
+  let toolRow, workspace, holding = false;
   const dialog = create('dialog', 'questionCalculator');
   dialog.dataset.module = module;
   dialog.setAttribute('aria-labelledby', 'questionCalculatorTitle');
@@ -172,14 +184,11 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
   }
 
   let worker, timer, warming, runningControl, working = false, closed = false;
-  const {saved, history} = session;
+  let {saved, history, memory} = session;
   let answer = module === 'expression' ? session.expressionAnswer : null, transferring = false, edit = 0;
   let registerCandidate = answer ? session.expressionRegisterCandidate : null;
-  const memory = session.memory;
   let refreshMemory = () => {}, cancelMemory = () => false, remember = () => {}, finishDefinition = () => {};
-  const workspace = launch.closest('.questionWorkspace');
-  inheritVoiceContext(dialog, workspace);
-  const target = () => workspace && answerTarget(workspace);
+  const target = () => holding ? null : workspace && answerTarget(workspace);
   const transferStatus = create('span', 'calculatorTransferStatus');
   transferStatus.setAttribute('role', 'status');
   const destination = create('span', 'calculatorDestination');
@@ -242,7 +251,7 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
   }
   let renderHistory = () => {};
   const observe = new MutationObserver(() => {
-    if (!launch.isConnected) close(false);
+    if (!holding && !launch.isConnected) close(false);
   });
   const narrow = matchMedia('(width < 1100px)');
   const measure = () => {
@@ -260,7 +269,7 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
     working = false;
   }
   function startWorker() {
-    return worker ||= new Worker(new URL('./calculator-worker.js?v=2ee3d73bd6e69ab1', import.meta.url), {type: 'module'});
+    return worker ||= new Worker(new URL('./calculator-worker.js?v=d6380bd6fe33f375', import.meta.url), {type: 'module'});
   }
   function warmOnInput(event, sourceModule) {
     if (warming || event.target.matches('.calculatorStorageName')) return;
@@ -281,11 +290,10 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
     document.removeEventListener(answerConversionChange, refreshTransfer);
     stop();
     dialog.close(); sidebar.remove();
-    if (toolRow) delete toolRow.dataset.calculatorOpen;
-    launch.removeAttribute('aria-controls');
-    launch.setAttribute('aria-expanded', 'false');
-    if (returnFocus && launch.isConnected) launch.focus({preventScroll: true});
-    if (active?.launch === launch) active = null;
+    detach();
+    const focusTarget = launch.closest('.calculatorToolExtension')?.parentElement.firstElementChild ?? launch;
+    if (returnFocus && focusTarget.isConnected) focusTarget.focus({preventScroll: true});
+    if (active === calculator) active = null;
   }
   const showError = code => {
     setAnswer(null);
@@ -867,18 +875,55 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
   dialog.addEventListener('keydown', event => {
     if (event.key === 'Escape') { event.preventDefault(); if (!cancelMemory()) close(true); }
   });
+  function detach() {
+    if (toolRow) {
+      resizeTools.unobserve(toolRow);
+      delete toolRow.dataset.calculatorOpen;
+    }
+    launch.removeAttribute('aria-controls');
+    launch.setAttribute('aria-expanded', 'false');
+  }
+
+  function attach(button, nextSession = session) {
+    if (closed) return;
+    if (button !== launch) detach();
+    launch = button;
+    toolRow = launch.closest('.questionToolRow');
+    workspace = launch.closest('.questionWorkspace');
+    inheritVoiceContext(dialog, workspace);
+    if (toolRow) {
+      toolRow.dataset.calculatorOpen = '';
+      resizeTools.observe(toolRow);
+    }
+    if (nextSession !== session) {
+      stop();
+      session = nextSession;
+      ({saved, history, memory} = session);
+      refreshMemory();
+      renderHistory();
+    }
+    transferStatus.textContent = '';
+    launch.setAttribute('aria-controls', dialog.id);
+    launch.setAttribute('aria-expanded', 'true');
+    measure();
+  }
+  const calculator = {
+    get launch() { return launch; },
+    module, close, attach,
+    hold(value) {
+      holding = value;
+      refreshTransfer();
+    },
+  };
+  attach(launch);
   worksheet();
   refreshTransfer();
-  if (toolRow) toolRow.dataset.calculatorOpen = '';
   (content.querySelector('input, textarea') || closeButton).autofocus = true;
   measure();
   sidebar.show(true);
   dialog.show();
   document.addEventListener(answerConversionChange, refreshTransfer);
   window.addEventListener('resize', measure);
-  if (toolRow) resizeTools.observe(toolRow);
-  launch.setAttribute('aria-controls', dialog.id);
-  launch.setAttribute('aria-expanded', 'true');
   observe.observe(document.body, {childList: true, subtree: true});
-  active = {launch, close};
+  active = calculator;
 }

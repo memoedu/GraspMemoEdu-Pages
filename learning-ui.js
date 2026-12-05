@@ -1,18 +1,17 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=2ee3d73bd6e69ab1';
-import {t, learningTitle} from './i18n.js?v=2ee3d73bd6e69ab1';
-import {attachFormulaEditing} from './formula-input.js?v=2ee3d73bd6e69ab1';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=2ee3d73bd6e69ab1';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=2ee3d73bd6e69ab1';
-import {enhanceTopicContent} from './topic-content.js?v=2ee3d73bd6e69ab1';
-import {prepareMathContent} from './math-presentation.js?v=2ee3d73bd6e69ab1';
-import {sourceAttributions} from './memory-chunk.js?v=2ee3d73bd6e69ab1';
-import {mountPassageBlanks} from './composite-input.js?v=2ee3d73bd6e69ab1';
-import {placeContentActions} from './content-report.js?v=2ee3d73bd6e69ab1';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=2ee3d73bd6e69ab1';
-import {setQuestionTools} from './question-tools.js?v=2ee3d73bd6e69ab1';
-import {enableVoiceAnswer} from './voice-input.js?v=2ee3d73bd6e69ab1';
-import {mountAnswerConversion} from './answer-conversion.js?v=2ee3d73bd6e69ab1';
-import {fromWhiteboard} from './whiteboard-answer.js?v=2ee3d73bd6e69ab1';
+import {t, learningTitle} from './i18n.js?v=d6380bd6fe33f375';
+import {attachFormulaEditing} from './formula-input.js?v=d6380bd6fe33f375';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=d6380bd6fe33f375';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=d6380bd6fe33f375';
+import {enhanceTopicContent} from './topic-content.js?v=d6380bd6fe33f375';
+import {prepareMathContent} from './math-presentation.js?v=d6380bd6fe33f375';
+import {sourceAttributions} from './memory-chunk.js?v=d6380bd6fe33f375';
+import {mountPassageBlanks} from './composite-input.js?v=d6380bd6fe33f375';
+import {placeContentActions} from './content-report.js?v=d6380bd6fe33f375';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=d6380bd6fe33f375';
+import {setQuestionTools} from './question-tools.js?v=d6380bd6fe33f375';
+import {enableVoiceAnswer} from './voice-input.js?v=d6380bd6fe33f375';
+import {mountAnswerConversion} from './answer-conversion.js?v=d6380bd6fe33f375';
+import {fromWhiteboard} from './whiteboard-answer.js?v=d6380bd6fe33f375';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -95,10 +94,8 @@ export function renderMultiStep(target, view, {references, decorate = body => bo
   let currentStem;
   for (const part of view.steps) {
     const panel = node('section', 'multiStepPart'); panel.dataset.stepId = part.id;
-    const title = node('h3', 'multiStepLabel', part.label);
-    const body = decorate(readerContent(part.html, references), `step:${part.id}`);
-    bindReadingSelectionPage(body, title);
-    panel.append(title, body);
+    panel.append(node('h3', 'multiStepLabel', part.label));
+    const body = decorate(readerContent(part.html, references), `step:${part.id}`); panel.append(body);
     if (part.id === view.current_step_id) { currentStem = body; panel.classList.add('multiStepCurrent'); }
     if (part.result) {
       panel.append(node('p', part.result.correct ? 'multiStepPassed' : 'multiStepFailed',
@@ -200,7 +197,6 @@ export function renderReaderStep(target, step, {titleId = 'stepTitle', formatVer
   titleNode.id = titleId; titleNode.tabIndex = -1; heading.append(titleNode);
   if (counter) heading.append(node('span', 'stepCounter', counter));
   let stem = decorate(readerContent(step.html, references), 'question');
-  bindReadingSelectionPage(stem, titleNode);
   const actions = node('div', 'questionActions');
   placeContentActions(stem, actions);
   heading.append(actions);
@@ -248,12 +244,8 @@ export function renderReaderStep(target, step, {titleId = 'stepTitle', formatVer
     stepAnswer(stem.closest('.multiStepPart'), {...referenceSource, explanation_html: step.explanation_html}, references);
   } else if (showExplanation) {
     const reference = referenceAnswer(referenceSource); if (reference) answerSide.append(reference);
-    if (step.explanation_html) {
-      const title = node('h3', 'exampleExplanationHeader', t('Explanation · 解析'));
-      const explanation = prepareAnswerContent(decorate(readerContent(step.explanation_html, references), 'explanation'), {explanation: true});
-      bindReadingSelectionPage(explanation, title);
-      answerSide.append(title, explanation);
-    }
+    if (step.explanation_html) answerSide.append(node('h3', 'exampleExplanationHeader', t('Explanation · 解析')),
+      prepareAnswerContent(decorate(readerContent(step.explanation_html, references), 'explanation'), {explanation: true}));
   }
   const checkAnswer = appendAnswerSide(target, answerSide, {collapsed: collapseAnswer});
   return {heading, title: titleNode, stem, checkAnswer};
@@ -484,5 +476,5 @@ export function readerFrame(template, prefix) {
   skipLink?.addEventListener('click', skip, true);
   narrow.addEventListener('change', resize); document.addEventListener('keydown', escape); toggle(opened);
   return {frame, refs, closeOnMobile: () => { if (narrow.matches) toggle(false); },
-    destroy: () => { narrow.removeEventListener('change', resize); document.removeEventListener('keydown', escape); skipLink?.removeEventListener('click', skip, true); frame.remove(); document.body.classList.remove('historyDrawerOpen', 'topicPage'); }};
+    destroy: (keepFrame = false) => { narrow.removeEventListener('change', resize); document.removeEventListener('keydown', escape); skipLink?.removeEventListener('click', skip, true); if (!keepFrame) frame.remove(); document.body.classList.remove('historyDrawerOpen', 'topicPage'); }};
 }

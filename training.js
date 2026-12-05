@@ -1,27 +1,27 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=2ee3d73bd6e69ab1';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=2ee3d73bd6e69ab1';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=2ee3d73bd6e69ab1';
-import {createLearningCache} from './learning-cache.js?v=2ee3d73bd6e69ab1';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=2ee3d73bd6e69ab1';
-import {helpableContent} from './content-report.js?v=2ee3d73bd6e69ab1';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=2ee3d73bd6e69ab1';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=2ee3d73bd6e69ab1';
-import {prerequisiteStudy} from './memory-chunk.js?v=2ee3d73bd6e69ab1';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=2ee3d73bd6e69ab1';
-import {learningHint} from './beginner-hints.js?v=2ee3d73bd6e69ab1';
-import {trainingNotebook} from './training-notebook.js?v=2ee3d73bd6e69ab1';
+import {t, translateMessage, getLanguage} from './i18n.js?v=d6380bd6fe33f375';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=d6380bd6fe33f375';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=d6380bd6fe33f375';
+import {createLearningCache} from './learning-cache.js?v=d6380bd6fe33f375';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=d6380bd6fe33f375';
+import {helpableContent} from './content-report.js?v=d6380bd6fe33f375';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=d6380bd6fe33f375';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=d6380bd6fe33f375';
+import {prerequisiteStudy} from './memory-chunk.js?v=d6380bd6fe33f375';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=d6380bd6fe33f375';
+import {learningHint} from './beginner-hints.js?v=d6380bd6fe33f375';
+import {trainingNotebook} from './training-notebook.js?v=d6380bd6fe33f375';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=2ee3d73bd6e69ab1';
-import {setQuestionTools} from './question-tools.js?v=2ee3d73bd6e69ab1';
-import {voiceAnswerPending} from './voice-input.js?v=2ee3d73bd6e69ab1';
-import {questionWhiteboard} from './whiteboard-answer.js?v=2ee3d73bd6e69ab1';
-import {checkpointWhiteboard} from './whiteboard.js?v=2ee3d73bd6e69ab1';
-import {rubberDuck} from './rubber-duck.js?v=2ee3d73bd6e69ab1';
+import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=d6380bd6fe33f375';
+import {setQuestionTools} from './question-tools.js?v=d6380bd6fe33f375';
+import {voiceAnswerPending} from './voice-input.js?v=d6380bd6fe33f375';
+import {questionWhiteboard} from './whiteboard-answer.js?v=d6380bd6fe33f375';
+import {checkpointWhiteboard} from './whiteboard.js?v=d6380bd6fe33f375';
+import {rubberDuck} from './rubber-duck.js?v=d6380bd6fe33f375';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -156,17 +156,20 @@ export function createTrainingView(bridge) {
     clockKey = answerKey(state); elapsed = Number(read('elapsed', clockKey)) || 0;
     activeSince = state.phase === 'answer' && !state.submission_id && !document.hidden ? performance.now() : null;
   }
-  function stop() {
+  function stop(keepFrame = false) {
     outlineControl?.dispose(); outlineControl = null;
     flushClock(); clockKey = null; ++epoch; ++selection; clearTimeout(timer);
     if (visibilityHandler) document.removeEventListener('visibilitychange', visibilityHandler);
     visibilityHandler = null; group = current = selectedIntroduction = null;
     clearTimeout(validationTimer); attempts.clear(); histories.clear(); opening.clear();
     if (embedded) setQuestionTools(embedded.toolAnchor);
-    reader?.destroy(); reader = null;
+    const frame = keepFrame ? reader?.frame : null;
+    if (frame) frame.inert = true;
+    reader?.destroy(keepFrame); reader = null;
     reviewCard = false; reviewQuestion = null;
     fieldFocus = null;
     mathStyle?.remove(); mathStyle = null; embedded = null;
+    return frame ? () => frame.remove() : null;
   }
   function error(container, failure, retry) {
     container.querySelector('.trainingError')?.remove();
@@ -175,7 +178,7 @@ export function createTrainingView(bridge) {
     if (retry) box.append(button(t('training.retry'), 'secondaryButton', retry));
     container.append(box);
   }
-  async function open(path, params, workspace = null) {
+  async function open(path, params, workspace = null, continuing = false) {
     cacheAccess = getAccess();
     fieldFocus = params.has('field') ? {field: params.get('field'), anchor: params.get('anchor'),
       question: params.get('question'), attempt: params.get('attempt'), version: params.get('version')} : null;
@@ -186,7 +189,7 @@ export function createTrainingView(bridge) {
     reviewQuestion = reviewCard ? params.get('question') : null;
     selectedRoot = reviewCard ? null : params.get('root');
     const e = ++epoch; ++selection;
-    root.replaceChildren(node('p', '', t('training.loading')));
+    if (!continuing) root.replaceChildren(node('p', '', t('training.loading')));
     const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
     if (parts.length === 1) {
       const data = workspace ? {banks: workspace.entries} : await request('training/catalog'); if (e !== epoch) return;
@@ -271,6 +274,7 @@ export function createTrainingView(bridge) {
         && !(selected.latest_attempt_mode === 'review' && selected.latest_attempt_phase !== 'done'),
         reviewCard ? params.get('attempt') : null);
       scheduleValidation();
+      return true;
     } else throw new Error(t('portal.this.page.does.not.exist.24'));
   }
   function cardGroup(source) {
@@ -377,7 +381,13 @@ export function createTrainingView(bridge) {
     flushClock(); clockKey = null; clearTimeout(timer); ++selection; current = null;
     selectedIntroduction = id; reader.closeOnMobile(); renderSidebar();
     const step = {...intro, kind: 'introduction'};
-    renderReaderStep(main, step, {titleId: 'trainingStepTitle', counter: t('阅读'), toolAnchor: embedded?.toolAnchor ?? main, topicBody});
+    const currentGroup = group, learner = getAccess()?.learner_id;
+    const readingTools = topicBody || {
+      key: JSON.stringify(['bank-body', bridge.getApiOrigin?.() || location.origin, learner, group.bank_id, group.id]),
+      request, current: () => group === currentGroup && getAccess()?.learner_id === learner,
+    };
+    renderReaderStep(main, step, {titleId: 'trainingStepTitle', counter: t('阅读'),
+      toolAnchor: embedded?.toolAnchor ?? main, topicBody: readingTools});
     reader.refs.footerPosition.textContent = readerStepTitle(step); reader.refs.saveStatus.textContent = '';
     if (!embedded) history.replaceState(null, '', (bridge.readerHref || href)(
       groupPath(group.bank_id, group.id) + (selectedRoot ? '&' : '?') + 'introduction=' + encode(id)));

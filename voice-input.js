@@ -1,10 +1,10 @@
-import {getLanguage} from './i18n.js?v=2ee3d73bd6e69ab1';
-import {activeFormulaField, prepareVoiceFormula} from './formula-input.js?v=2ee3d73bd6e69ab1';
-import {microphoneIcon, recordingPayload} from './microphone-recorder.js?v=2ee3d73bd6e69ab1';
-import {retainMicrophone, segmentMicrophone} from './voice-stream.js?v=2ee3d73bd6e69ab1';
-import {dictationContext, voiceContext} from './voice-context.js?v=2ee3d73bd6e69ab1';
-import {answerTarget, answerConversionChange} from './answer-conversion.js?v=2ee3d73bd6e69ab1';
-import {currentModal, toolbarAction} from './question-tools.js?v=2ee3d73bd6e69ab1';
+import {getLanguage} from './i18n.js?v=d6380bd6fe33f375';
+import {activeFormulaField, prepareVoiceFormula} from './formula-input.js?v=d6380bd6fe33f375';
+import {microphoneIcon, recordingPayload} from './microphone-recorder.js?v=d6380bd6fe33f375';
+import {retainMicrophone, segmentMicrophone} from './voice-stream.js?v=d6380bd6fe33f375';
+import {dictationContext, voiceContext} from './voice-context.js?v=d6380bd6fe33f375';
+import {answerTarget, answerConversionChange} from './answer-conversion.js?v=d6380bd6fe33f375';
+import {currentModal} from './question-tools.js?v=d6380bd6fe33f375';
 
 const answerForms = new WeakSet();
 const textTypes = ['text', 'search', 'tel', 'url', 'email', 'number'];
@@ -408,22 +408,24 @@ function voiceControls(holdLayout) {
     // Keep the text selection until the voice action captures it.
     if (event.target.closest('button')) event.preventDefault();
   });
-  const button = (label, action) => {
+  const button = (label, action, path) => {
     const control = document.createElement('button');
-    control.className = 'secondaryButton';
+    control.className = path ? 'questionToolButton' : 'secondaryButton';
     control.type = 'button';
+    if (path) {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+      const line = document.createElementNS(svg.namespaceURI, 'path');
+      line.setAttribute('d', path); svg.append(line); control.append(svg);
+    }
     control.addEventListener('click', action);
     const name = label();
     control.title = name;
     control.setAttribute('aria-label', name);
-    control.textContent = name;
+    if (!path) control.textContent = name;
     return control;
   };
-  const mic = toolbarAction('voice', microphoneIcon);
-  mic.addEventListener('click', () => {
-    if (['recording', 'paused'].includes(current?.phase)) stop();
-    else void start();
-  });
+  const mic = button(() => strings('录音输入', 'Voice input'), () => void start(), microphoneIcon);
   const pause = button(() => '', () => {
     const job = current;
     if (job.phase === 'paused') {
