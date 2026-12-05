@@ -91,7 +91,7 @@ body.learningFocus.historyDrawerOpen:not(.portalModalOpen) { overflow: visible; 
   margin: auto;
 }
 
-.learningFocus :is(.pageShell, .atomicMain, .reviewMain):has(.passageWorkspace) {
+.learningFocus :is(.pageShell, .atomicMain, .reviewMain):has(.passageWorkspace, .whiteboardOpen) {
   --focus-reader-width: var(--focus-wide-width);
 }
 
@@ -119,7 +119,7 @@ body.learningFocus.historyDrawerOpen:not(.portalModalOpen) { overflow: visible; 
 }
 
 @media (min-width: 1000px) {
-  .learningFocus .questionWorkspace {
+  .learningFocus .questionWorkspace:not(.whiteboardOpen) {
     container-type: normal;
   }
 
@@ -129,28 +129,28 @@ body.learningFocus.historyDrawerOpen:not(.portalModalOpen) { overflow: visible; 
 }
 
 @media (width < 1000px) {
-  .learningFocus .questionWorkspace:has(> .questionToolRail) { display: flex; flex-direction: column; }
-  .learningFocus .questionWorkspace > .questionToolRail {
+  .learningFocus .questionWorkspace:not(.whiteboardOpen):has(> .questionToolRail) { display: flex; flex-direction: column; }
+  .learningFocus .questionWorkspace:not(.whiteboardOpen) > .questionToolRail {
     order: -1;
     align-self: end;
     inline-size: auto;
     max-inline-size: 100%;
     margin-block-end: 8px;
   }
-  .learningFocus .questionWorkspace > .questionToolRail .questionToolRow:not([data-calculator-open]) .questionTools {
+  .learningFocus .questionWorkspace:not(.whiteboardOpen) > .questionToolRail .questionToolRow:not([data-calculator-open]) .questionTools {
     flex-direction: row;
     align-items: center;
   }
-  .learningFocus .questionWorkspace > .questionToolRail .questionToolRow:not([data-calculator-open]) .questionToolGroups {
+  .learningFocus .questionWorkspace:not(.whiteboardOpen) > .questionToolRail .questionToolRow:not([data-calculator-open]) .questionToolGroups {
     flex-flow: row wrap;
     min-inline-size: 0;
     scrollbar-gutter: auto;
   }
-  .learningFocus .questionWorkspace > .questionToolRail .questionToolRow:not([data-calculator-open]) .questionToolGroup {
+  .learningFocus .questionWorkspace:not(.whiteboardOpen) > .questionToolRail .questionToolRow:not([data-calculator-open]) .questionToolGroup {
     flex-direction: row;
     flex-wrap: wrap;
   }
-  .learningFocus .questionWorkspace > .questionToolRail .questionToolRow:not([data-calculator-open]) .toolbarMarker { margin: 4px; }
+  .learningFocus .questionWorkspace:not(.whiteboardOpen) > .questionToolRail .questionToolRow:not([data-calculator-open]) .toolbarMarker { margin: 4px; }
 }
 
 @media print { .focusToolbar { display: none; } }

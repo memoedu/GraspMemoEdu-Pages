@@ -1,23 +1,22 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=9fa06438bb098b17';
-import {t, translateMessage, getLanguage} from './i18n.js?v=9fa06438bb098b17';
-import {attachFormulaEditing} from './formula-input.js?v=9fa06438bb098b17';
-import {setQuestionTools} from './question-tools.js?v=9fa06438bb098b17';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=9fa06438bb098b17';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=9fa06438bb098b17';
-import {mountAnswerConversion} from './answer-conversion.js?v=9fa06438bb098b17';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=9fa06438bb098b17';
-import {reportableContent} from './content-report.js?v=9fa06438bb098b17';
-import {createLearningCache} from './learning-cache.js?v=9fa06438bb098b17';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=9fa06438bb098b17';
-import {enhanceSourceContent} from './topic-content.js?v=9fa06438bb098b17';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=9fa06438bb098b17';
-import {topicProgress, topicHistory, atomicRoundProgress, readerStepTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=9fa06438bb098b17';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=9fa06438bb098b17';
-import {trainingAudio} from './training-audio.js?v=9fa06438bb098b17';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=9fa06438bb098b17';
-import {learningHint} from './beginner-hints.js?v=9fa06438bb098b17';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=9fa06438bb098b17';
-import {checkpointWhiteboard} from './whiteboard.js?v=9fa06438bb098b17';
+import {t, translateMessage, getLanguage} from './i18n.js?v=176db95c8cbcd405';
+import {attachFormulaEditing} from './formula-input.js?v=176db95c8cbcd405';
+import {setQuestionTools} from './question-tools.js?v=176db95c8cbcd405';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=176db95c8cbcd405';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=176db95c8cbcd405';
+import {mountAnswerConversion} from './answer-conversion.js?v=176db95c8cbcd405';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=176db95c8cbcd405';
+import {reportableContent} from './content-report.js?v=176db95c8cbcd405';
+import {createLearningCache} from './learning-cache.js?v=176db95c8cbcd405';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=176db95c8cbcd405';
+import {enhanceSourceContent} from './topic-content.js?v=176db95c8cbcd405';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=176db95c8cbcd405';
+import {topicProgress, topicHistory, atomicRoundProgress, readerStepTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=176db95c8cbcd405';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=176db95c8cbcd405';
+import {trainingAudio} from './training-audio.js?v=176db95c8cbcd405';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=176db95c8cbcd405';
+import {learningHint} from './beginner-hints.js?v=176db95c8cbcd405';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=176db95c8cbcd405';
+import {checkpointWhiteboard} from './whiteboard.js?v=176db95c8cbcd405';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -259,10 +258,8 @@ export function createAtomicView(bridge) {
   }
   function renderQuestion(question, history = false) {
     const box = node('section', 'atomicQuestion'); box.dataset.cardId = question.card_id;
-    const title = node('h2', '', question.title);
-    box.append(atomicRoundProgress(question), title);
+    box.append(atomicRoundProgress(question), node('h2', '', question.title));
     const stem = marked(question.html, `question:${question.card_id}`, question.card_id);
-    bindReadingSelectionPage(stem, title);
     const typeField = choiceTypeField(question.interaction); if (typeField) box.append(typeField);
     box.append(stem);
     if(question.hyperskill)return hyperskillQuestion(box,{question,history,topic:true,

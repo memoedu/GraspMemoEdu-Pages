@@ -1,18 +1,17 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=9fa06438bb098b17';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=9fa06438bb098b17';
-import {getLanguage, t, translateMessage} from './i18n.js?v=9fa06438bb098b17';
-import {enhanceTopicContent} from './topic-content.js?v=9fa06438bb098b17';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=9fa06438bb098b17';
-import {setOptionContent} from './math-presentation.js?v=9fa06438bb098b17';
-import {referenceAnswer} from './self-assessment.js?v=9fa06438bb098b17';
-import {sourceAttributions} from './memory-chunk.js?v=9fa06438bb098b17';
-import {markablePage} from './content-report.js?v=9fa06438bb098b17';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=9fa06438bb098b17';
-import {createVisibleContent} from './visible-content.js?v=9fa06438bb098b17';
-import {createToolSidebar} from './tool-sidebar.js?v=9fa06438bb098b17';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=9fa06438bb098b17';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=9fa06438bb098b17';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=176db95c8cbcd405';
+import {getLanguage, t, translateMessage} from './i18n.js?v=176db95c8cbcd405';
+import {enhanceTopicContent} from './topic-content.js?v=176db95c8cbcd405';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=176db95c8cbcd405';
+import {setOptionContent} from './math-presentation.js?v=176db95c8cbcd405';
+import {referenceAnswer} from './self-assessment.js?v=176db95c8cbcd405';
+import {sourceAttributions} from './memory-chunk.js?v=176db95c8cbcd405';
+import {markablePage} from './content-report.js?v=176db95c8cbcd405';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=176db95c8cbcd405';
+import {createVisibleContent} from './visible-content.js?v=176db95c8cbcd405';
+import {createToolSidebar} from './tool-sidebar.js?v=176db95c8cbcd405';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=176db95c8cbcd405';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=176db95c8cbcd405';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -200,7 +199,6 @@ function renderPage(item, topic, title, bookmark) {
   }
   const attribution = sourceAttributions(item.source_attributions);
   if (attribution) article.append(asStatic(attribution));
-  bindReadingSelectionPage(article, heading, article.querySelectorAll('[data-marking-block]'));
   return article;
 }
 

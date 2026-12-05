@@ -18,8 +18,7 @@ narrowDock?.addEventListener('change', () => {
   for (const sidebar of docked) sidebar.render();
 });
 
-export function createToolSidebar({panel, local, workspace, dockParent = document.body,
-  preference = {}, onDismiss, compact = false, onResize}) {
+export function createToolSidebar({panel, local, workspace, preference = {}, onDismiss, compact = false, onResize}) {
   const divider = document.createElement('div');
   divider.className = 'toolSidebarDivider';
   divider.tabIndex = 0;
@@ -37,7 +36,7 @@ export function createToolSidebar({panel, local, workspace, dockParent = documen
     host.className = 'toolSidebarDock';
     host.hidden = true;
     host.append(divider, panel);
-    dockParent.append(host);
+    document.body.append(host);
   }
   let vertical, drag, mobileClearance = 0;
   const sidebar = {
@@ -147,10 +146,8 @@ export function createToolSidebar({panel, local, workspace, dockParent = documen
       }
       if (visible && !docked.has(sidebar)) {
         const peer = other();
-        const sameSide = [...docked].find(item => item.side === sidebar.side);
-        if (narrowDock.matches) peer?.dismiss();
-        else if (sameSide && docked.size > 1) sameSide.dismiss();
-        else if (sameSide) sidebar.side = opposite();
+        if (peer && narrowDock.matches) peer.dismiss();
+        else if (peer?.side === sidebar.side) sidebar.side = opposite();
         docked.add(sidebar);
       } else if (!visible) docked.delete(sidebar);
       host.hidden = !visible;

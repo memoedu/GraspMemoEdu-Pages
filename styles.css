@@ -182,8 +182,7 @@ button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke
   stroke-linejoin: round;
 }
 .questionToolButton:focus-visible { outline: 2px solid var(--ma-blue); outline-offset: 2px; }
-/* An extension may expand on hover while its tool is still off. */
-.questionToolButton:is(:active, [aria-pressed="true"], [aria-expanded="true"]:not([aria-pressed])) {
+.questionToolButton:active, .questionToolButton[aria-expanded="true"], .topicSyncTools [aria-pressed="true"] {
   color: var(--button-active);
   background: var(--intro-background);
   border-color: var(--muted-accent-border);
@@ -221,6 +220,10 @@ button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke
 .dialogTools { margin-inline-start: auto; margin-block-end: 8px; }
 .pageTools > .questionTools { flex-wrap: wrap; max-inline-size: 100%; }
 .voiceTool { position: relative; display: flex; justify-content: flex-end; }
+.voiceTool .questionToolButton[aria-pressed="true"] {
+  background: var(--intro-background);
+  border-color: var(--muted-accent-border);
+}
 .voiceToolPanel {
   position: absolute;
   z-index: 1;

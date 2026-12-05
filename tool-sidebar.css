@@ -56,16 +56,6 @@ body { --tool-sidebar-gutter: 14px; }
 }
 
 @media (width < 1100px) {
-  .questionToolRow[data-calculator-open],
-  .whiteboardOpen > .questionToolRail .questionToolRow {
-    position: fixed;
-    inset: calc(var(--site-header-height, 50px) + 4px) 8px auto auto;
-    inline-size: var(--question-tool-width);
-    z-index: 31;
-  }
-  :is(.questionToolRow[data-calculator-open], .whiteboardOpen > .questionToolRail .questionToolRow) .questionToolGroups {
-    max-block-size: min(16dvh, 144px);
-  }
   .toolSidebarDock {
     inset-block: auto max(8px, env(safe-area-inset-bottom));
     inline-size: min(var(--tool-sidebar-mobile-width, 510px), calc(100% - 16px));
