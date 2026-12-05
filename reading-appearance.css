@@ -222,6 +222,8 @@ body .readerView .readerProse {
   --reading-guide-inset: clamp(12px, 1.7vw, 24px);
   --reading-guide-title-height: 36px;
   --reading-guide-resize-space: 32px;
+  --reading-guide-resize-edge: 7px;
+  --reading-guide-resize-corner: 14px;
   position: sticky;
   top: var(--reader-sticky-top);
   max-block-size: calc(100dvh - var(--reader-sticky-top) - 12px);
@@ -252,7 +254,12 @@ body .readerView .readerProse {
 }
 .readingGuideEdge[data-side="start"] { inset-inline-start: 0; }
 .readingGuideEdge[data-side="end"] { inset-inline-end: 0; }
-.readingGuide[data-floating] > .readingGuideEdge { inset-block-end: var(--reading-guide-resize-space); }
+.readingGuide[data-floating] > .readingGuideEdge {
+  inset-block-end: var(--reading-guide-resize-space);
+  inline-size: calc(var(--reading-guide-inset) - var(--reading-guide-resize-edge));
+}
+.readingGuide[data-floating] > .readingGuideEdge[data-side="start"] { inset-inline-start: var(--reading-guide-resize-edge); }
+.readingGuide[data-floating] > .readingGuideEdge[data-side="end"] { inset-inline-end: var(--reading-guide-resize-edge); }
 .readingGuideMove, .readingGuideResize {
   position: absolute;
   inline-size: 34px;
@@ -268,7 +275,35 @@ body .readerView .readerProse {
 .readingGuideMove:is(:hover, :focus-visible), .readingGuideResize:is(:hover, :focus-visible) { background: var(--reader-target); }
 .readingGuideMove { inset: .75rem var(--reading-guide-inset) auto auto; font-size: 1.2rem; }
 .readingGuide:not([open]) .readingGuideMove,
-.readingGuide:not([data-floating]) .readingGuideResize { display: none; }
+.readingGuide:not([data-floating]) :is(.readingGuideResize, .readingGuideResizeEdge) { display: none; }
+.readingGuideResizeEdge {
+  position: absolute;
+  z-index: 1;
+  width: var(--reading-guide-resize-corner);
+  height: var(--reading-guide-resize-corner);
+  touch-action: none;
+  user-select: none;
+}
+.readingGuideResizeEdge[data-resize^="n"] { top: -1px; }
+.readingGuideResizeEdge[data-resize^="s"] { bottom: -1px; }
+.readingGuideResizeEdge[data-resize$="w"] { left: -1px; }
+.readingGuideResizeEdge[data-resize$="e"] { right: -1px; }
+.readingGuideResizeEdge:is([data-resize="n"], [data-resize="s"]) {
+  left: var(--reading-guide-resize-corner);
+  right: var(--reading-guide-resize-corner);
+  width: auto;
+  height: var(--reading-guide-resize-edge);
+  cursor: ns-resize;
+}
+.readingGuideResizeEdge:is([data-resize="w"], [data-resize="e"]) {
+  top: var(--reading-guide-resize-corner);
+  bottom: var(--reading-guide-resize-corner);
+  width: var(--reading-guide-resize-edge);
+  height: auto;
+  cursor: ew-resize;
+}
+.readingGuideResizeEdge:is([data-resize="nw"], [data-resize="se"]) { cursor: nwse-resize; }
+.readingGuideResizeEdge:is([data-resize="ne"], [data-resize="sw"]) { cursor: nesw-resize; }
 .readingGuideResize { inset: auto 1px 1px auto; cursor: nwse-resize; }
 .readingGuideResize::before {
   content: '';
@@ -299,7 +334,6 @@ body .readerView .readerProse {
   position: fixed;
   z-index: 9;
   max-block-size: none;
-  overflow: hidden;
   background: var(--reader-paper);
   box-shadow: 0 8px 30px #29282138;
 }
