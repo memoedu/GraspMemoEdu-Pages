@@ -1,17 +1,17 @@
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=dc4a1f7594a1b9e0';
-import {getLanguage, t, translateMessage} from './i18n.js?v=dc4a1f7594a1b9e0';
-import {enhanceTopicContent} from './topic-content.js?v=dc4a1f7594a1b9e0';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=dc4a1f7594a1b9e0';
-import {setOptionContent} from './math-presentation.js?v=dc4a1f7594a1b9e0';
-import {referenceAnswer} from './self-assessment.js?v=dc4a1f7594a1b9e0';
-import {sourceAttributions} from './memory-chunk.js?v=dc4a1f7594a1b9e0';
-import {markablePage} from './content-report.js?v=dc4a1f7594a1b9e0';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=dc4a1f7594a1b9e0';
-import {createVisibleContent} from './visible-content.js?v=dc4a1f7594a1b9e0';
-import {createToolSidebar} from './tool-sidebar.js?v=dc4a1f7594a1b9e0';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=dc4a1f7594a1b9e0';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=dc4a1f7594a1b9e0';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=0dea280ccc0310ad';
+import {getLanguage, t, translateMessage} from './i18n.js?v=0dea280ccc0310ad';
+import {enhanceTopicContent} from './topic-content.js?v=0dea280ccc0310ad';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=0dea280ccc0310ad';
+import {setOptionContent} from './math-presentation.js?v=0dea280ccc0310ad';
+import {referenceAnswer} from './self-assessment.js?v=0dea280ccc0310ad';
+import {sourceAttributions} from './memory-chunk.js?v=0dea280ccc0310ad';
+import {markablePage} from './content-report.js?v=0dea280ccc0310ad';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=0dea280ccc0310ad';
+import {createVisibleContent} from './visible-content.js?v=0dea280ccc0310ad';
+import {createToolSidebar} from './tool-sidebar.js?v=0dea280ccc0310ad';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=0dea280ccc0310ad';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=0dea280ccc0310ad';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
