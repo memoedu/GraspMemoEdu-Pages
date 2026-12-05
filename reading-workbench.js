@@ -1,4 +1,4 @@
-import {getLanguage, translateMessage} from './i18n.js?v=4742113f1639f933';
+import {getLanguage, translateMessage} from './i18n.js?v=c83d3fbfb6da21f1';
 
 function node(tag, className = '', text) {
   const element = document.createElement(tag);

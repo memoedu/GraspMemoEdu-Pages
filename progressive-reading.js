@@ -1,16 +1,16 @@
-import {connectLinkQueue, mountReadingWorkbench, readingProcessing, workbenchEntry} from './reading-workbench.js?v=4742113f1639f933';
-import {getLanguage, t, translateMessage} from './i18n.js?v=4742113f1639f933';
-import {enhanceTopicContent} from './topic-content.js?v=4742113f1639f933';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=4742113f1639f933';
-import {setOptionContent} from './math-presentation.js?v=4742113f1639f933';
-import {referenceAnswer} from './self-assessment.js?v=4742113f1639f933';
-import {sourceAttributions} from './memory-chunk.js?v=4742113f1639f933';
-import {markablePage} from './content-report.js?v=4742113f1639f933';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=4742113f1639f933';
-import {createVisibleContent} from './visible-content.js?v=4742113f1639f933';
-import {createToolSidebar} from './tool-sidebar.js?v=4742113f1639f933';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=4742113f1639f933';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=4742113f1639f933';
+import {connectLinkQueue, mountReadingWorkbench, readingProcessing, workbenchEntry} from './reading-workbench.js?v=c83d3fbfb6da21f1';
+import {getLanguage, t, translateMessage} from './i18n.js?v=c83d3fbfb6da21f1';
+import {enhanceTopicContent} from './topic-content.js?v=c83d3fbfb6da21f1';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=c83d3fbfb6da21f1';
+import {setOptionContent} from './math-presentation.js?v=c83d3fbfb6da21f1';
+import {referenceAnswer} from './self-assessment.js?v=c83d3fbfb6da21f1';
+import {sourceAttributions} from './memory-chunk.js?v=c83d3fbfb6da21f1';
+import {markablePage} from './content-report.js?v=c83d3fbfb6da21f1';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=c83d3fbfb6da21f1';
+import {createVisibleContent} from './visible-content.js?v=c83d3fbfb6da21f1';
+import {createToolSidebar} from './tool-sidebar.js?v=c83d3fbfb6da21f1';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=c83d3fbfb6da21f1';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=c83d3fbfb6da21f1';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -51,7 +51,7 @@ const notation = {
 };
 const label = kind => tx(...notation[kind]);
 const directoryViews = {
-  topic: ['按 Topic', 'By topic'], page: ['按页面', 'By page'], highlight: ['按片段', 'By excerpt'],
+  topic: ['按 Topic', 'By topic'], page: ['按页面', 'By page'], highlight: ['按段落', 'By excerpt'],
 };
 
 function queuePageTitle(page) {
@@ -62,7 +62,7 @@ function renderQueue(view, data, selected, destination, expanded) {
   const kinds = Object.keys(directoryViews);
   const kind = kinds.includes(selected) ? selected : kinds.find(k => data.entries.some(entry => entry.kind === k)) || 'topic';
   const controls = node('nav', 'studentTabs progressiveViews');
-  controls.setAttribute('aria-label', tx('队列分类', 'Queue views'));
+  controls.setAttribute('aria-label', tx('站内内容视图', 'Site content views'));
   for (const key of kinds) {
     const tab = link(tx(...directoryViews[key]), destination({}, key), 'studentTab');
     if (key === kind) tab.setAttribute('aria-current', 'page');
@@ -83,8 +83,9 @@ function renderQueue(view, data, selected, destination, expanded) {
     tree.append(node('p', 'inputHint', tx(...empty[kind])));
     return;
   }
-  const row = entry => link(kind === 'page' ? queuePageTitle(entry) : entry.title, destination(entry, kind), 'progressiveQueueItem');
-  function topicNode(topic, prefix, open) {
+  function topicNode(topic, prefix, open, subject) {
+    const row = entry => link(kind === 'page' ? queuePageTitle(entry) : entry.title,
+      destination(entry, kind, subject), 'progressiveQueueItem');
     if (kind === 'topic') return row(topic.entries[0]);
     const key = prefix + ':' + topic.topic_id;
     const branch = createOutlineGroup(topic.title, {expanded, key, open});
@@ -109,7 +110,7 @@ function renderQueue(view, data, selected, destination, expanded) {
     const prefix = kind + ':' + course.id;
     const branch = createOutlineGroup(course.title, {expanded, key: prefix, open: !displayed.size});
     renderTaskTree(branch.body, {course, tasks, pending_hierarchy: course.units}, {expanded, keyPrefix: 'queue:' + kind,
-      collapseSingletons: false, renderTask: task => topicNode(task, prefix, tasks.length === 1)});
+      collapseSingletons: false, renderTask: task => topicNode(task, prefix, tasks.length === 1, course.subject_id)});
     tree.append(branch.group);
     for (const task of tasks) displayed.add(task.topic_id);
   }
@@ -239,6 +240,26 @@ function readerPages(data, topic) {
 const libraryEndpoint = 'reading-library';
 const freeReading = '#/free-study/reading';
 const libraryUrl = params => freeReading + '?' + new URLSearchParams(params);
+const queueSources = {
+  all: ['全部来源', 'All sources'], site: ['站内内容', 'Site content'], library: ['阅读库文章', 'Library articles'],
+};
+const queueTitle = () => tx('渐进阅读队列', 'Progressive reading queue');
+const queueParams = params => ({
+  queue: readingQueues.includes(params.get('queue')) ? params.get('queue') : 'reading',
+  source: Object.hasOwn(queueSources, params.get('source')) ? params.get('source') : 'all',
+  view: Object.hasOwn(directoryViews, params.get('view')) ? params.get('view') : 'topic',
+});
+
+function progressivePath(entry = {}, view, context) {
+  return '/reading?' + new URLSearchParams({
+    progressive: '1', ...context, ...(view ? {view} : {}), ...(entry.topic_id ? {topic: entry.topic_id} : {}),
+    ...(entry.page ? {page: entry.page} : {}), ...(entry.mark ? {mark: entry.mark} : {}),
+  });
+}
+
+export function readingQueueEntry() {
+  return link(queueTitle(), libraryUrl({queue: 'reading'}), 'primaryButton');
+}
 
 export function readingLibraryEntry() {
   return link(tx('阅读库', 'Reading library'), libraryUrl({library: 'all'}), 'secondaryButton');
@@ -398,7 +419,7 @@ function connectFloatingGuide(guide, summary, signal) {
   }
 }
 
-function connectReadingNavigation(reading, text, article, initialAnchor, readerHref, guideTargets = {}) {
+function connectReadingNavigation(reading, text, initialAnchor, anchorHref, guideTargets = {}) {
   const anchorPattern = /^pr-[a-f0-9]{12}$/;
   const targets = new Map([...text.querySelectorAll('a[id]')]
     .filter(anchor => anchorPattern.test(anchor.id)).map(anchor => [anchor.id, anchor]));
@@ -445,7 +466,7 @@ function connectReadingNavigation(reading, text, article, initialAnchor, readerH
     const id = link.getAttribute('href').slice(1);
     if (!targets.has(id)) continue;
     link.dataset.readerPage = '';
-    link.href = readerHref(libraryUrl({article, anchor: id}));
+    link.href = anchorHref(id);
     link.addEventListener('click', event => {
       if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
@@ -577,15 +598,18 @@ function loadReadingImages(body, media, whenVisible, signal) {
 }
 
 export function mountReadingLibrary({root, params, request, mathStyle, setReadingAppearance, live, registerStop,
-  readerHref = href => href, onReady}) {
+  readerHref = href => href, onReady, topicHref, expanded}) {
   const shelf = params.get('library'), id = params.get('article'), queued = params.has('queue');
-  const requestedQueue = params.get('queue');
-  const queue = readingQueues.includes(requestedQueue) ? requestedQueue : 'reading';
+  const context = queueParams(params);
+  const {queue, source, view: directoryView} = context;
   const workbench = params.has('workbench');
-  const standalone = Boolean(shelf || id || queued || workbench);
-  const expanded = new Map();
   const view = node('section', 'contextLibrary progressiveReading');
-  const title = tx('渐进阅读队列', 'Progressive reading queue');
+  const title = queueTitle();
+  const backToReading = () => link(tx('返回阅读', 'Back to reading'), freeReading);
+  const queueUrl = overrides => libraryUrl({...context, ...overrides});
+  const articleUrl = (article, anchor) => libraryUrl({
+    ...(queued ? context : {}), article, ...(anchor ? {anchor} : {}),
+  });
   const status = node('p', 'inputHint');
   status.setAttribute('role', 'status');
   const controller = new AbortController();
@@ -612,7 +636,8 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
   }
 
   function continueReading(readingCount) {
-    const button = node('button', 'primaryButton', id ? tx('阅读下一篇', 'Read next article') : tx('继续阅读', 'Continue reading'));
+    const button = node('button', 'primaryButton', id ? tx('阅读下一篇', 'Read next article') :
+      tx('继续读阅读库文章', 'Continue with a library article'));
     button.type = 'button';
     button.addEventListener('click', async () => {
       if (button.disabled) return;
@@ -627,7 +652,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         } else if (result.article === id) {
           status.textContent = tx('本次选中的是当前文章。', 'Your current article was selected.');
         } else {
-          location.hash = readerHref(libraryUrl({article: result.article}));
+          location.hash = readerHref(articleUrl(result.article));
           return;
         }
       } catch (error) {
@@ -643,14 +668,119 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       {action: 'select', article: item.id, included: !item.selected}, refresh);
   }
 
+  function renderQueueShell() {
+    view.classList.add('readingQueueDirectory');
+    const header = node('header', 'readingQueueHeader');
+    const actions = node('div', 'readingQueueActions');
+    actions.append(readingLibraryEntry(), workbenchEntry(libraryUrl({workbench: '1'})));
+    header.append(backToReading(), node('h1', 'portalPageTitle', title), actions);
+    const sources = node('nav', 'readingQueueTabs');
+    sources.setAttribute('aria-label', tx('队列来源', 'Queue sources'));
+    for (const [key, names] of Object.entries(queueSources)) {
+      const tab = link(tx(...names), queueUrl({source: key}), 'secondaryButton');
+      if (key === source) tab.setAttribute('aria-current', 'page');
+      sources.append(tab);
+    }
+    view.replaceChildren(header, sources);
+  }
+
+  function loadQueue() {
+    renderQueueShell();
+    const showSource = (key, render) => {
+      const section = node('section', 'readingQueueSection');
+      const heading = node('h2', '', tx(...queueSources[key]));
+      section.append(heading);
+      view.append(section);
+      async function refresh() {
+        section.replaceChildren(heading, node('p', 'inputHint', tx('正在加载…', 'Loading…')));
+        section.setAttribute('aria-busy', 'true');
+        try {
+          await render(section, heading, refresh);
+        } catch (error) {
+          if (!active()) return;
+          const retry = node('button', 'secondaryButton', tx('重试', 'Retry'));
+          retry.type = 'button';
+          retry.onclick = refresh;
+          const message = node('p', 'notice', translateMessage(error.message));
+          message.setAttribute('role', 'alert');
+          section.replaceChildren(heading, message, retry);
+        } finally { section.removeAttribute('aria-busy'); }
+      }
+      return refresh();
+    };
+    if (source !== 'library') void showSource('site', async (section, heading) => {
+      const data = await request(endpoint + '?directory=true', {fresh: true, signal: controller.signal});
+      if (!active()) return;
+      section.replaceChildren(heading);
+      renderQueue(section, data, directoryView, (entry, kind, subject) => entry.topic_id
+        ? topicHref(subject, progressivePath(entry, kind, context)) : queueUrl({view: kind}), expanded);
+    });
+    if (source !== 'site') void showSource('library', async (section, heading, refresh) => {
+      const data = await request(libraryEndpoint + '?queue=true', {fresh: true, signal: controller.signal});
+      if (!active()) return;
+      section.replaceChildren(heading);
+      const tabs = node('nav', 'readingQueueTabs');
+      tabs.setAttribute('aria-label', tx('阅读库文章状态', 'Library article status'));
+      for (const state of readingQueues) {
+        const count = data.items.filter(item => item.queue === state).length;
+        const tab = link(`${queueLabel(state)} (${count})`, queueUrl({queue: state}), 'secondaryButton');
+        if (state === queue) tab.setAttribute('aria-current', 'page');
+        tabs.append(tab);
+      }
+      const list = node('div', 'courseTree progressiveEntries');
+      section.append(tabs);
+      if (queue === 'reading' && data.items.some(item => item.queue === 'reading')) section.append(continueReading());
+      section.append(status, list);
+      for (const library of data.libraries) {
+        const items = data.items.filter(item => item.library === library.id && item.queue === queue);
+        if (!items.length) continue;
+        const key = 'library:' + library.id;
+        const {group, body} = createOutlineGroup(library.title, {expanded, key, open: true});
+        renderLibraryOutline(body, items, item => renderQueueArticle(item, refresh, section), expanded, key);
+        list.append(group);
+      }
+      if (!list.childElementCount) list.append(node('p', 'inputHint', queue !== 'reading' || data.items.length
+        ? tx('此状态暂无文章。', 'There are no articles in this state.')
+        : tx('从阅读库加入单篇文章，或订阅整库。', 'Add an article from the reading library or subscribe to a library.')));
+    });
+  }
+
+  function renderQueueArticle(item, refresh, section) {
+    const row = node('div', 'readingQueueRow');
+    row.dataset.queueArticle = item.id;
+    row.append(link(item.title, articleUrl(item.id), 'progressiveQueueItem'),
+      readingQueueControls({item, request, live: active, async onChange(previousQueue, command) {
+        if (command.action === 'move' && previousQueue !== item.queue) {
+          await refresh();
+          if (!active()) return;
+          status.textContent = tx('已移至', 'Moved to ') + queueLabel(item.queue);
+          section.querySelector('.readingQueueTabs [aria-current]')?.focus({preventScroll: true});
+        } else if (item.category_paths.length > 1) {
+          // The same article can appear in several branches. Refresh each copy together.
+          const selector = `[data-queue-article="${item.id}"] .readingQueueSettings`;
+          const index = [...section.querySelectorAll(selector)].findIndex(element => row.contains(element));
+          await refresh();
+          if (!active()) return;
+          const details = section.querySelectorAll(selector)[index];
+          if (details) {
+            details.open = true;
+            details.querySelector('summary')?.focus({preventScroll: true});
+          }
+        }
+      }}));
+    return row;
+  }
+
   async function load() {
     if (workbench) {
       view.replaceChildren(link(tx('返回阅读库', 'Back to reading library'), libraryUrl({library:'all'})));
       return mountReadingWorkbench({view, request, signal:controller.signal, incoming:params.get('add'),
         articleHref: article => readerHref(libraryUrl({article}))});
     }
+    if (!id && !shelf) return loadQueue();
     const version = ++loadVersion;
-    const query = new URLSearchParams(id ? {article: id, image_delivery: 'lazy', layout: 'sections'} : (queued || !standalone) ? {queue: 'true'} : shelf && shelf !== 'all' ? {library: shelf} : {});
+    const query = new URLSearchParams(id ? {article: id, image_delivery: 'lazy', layout: 'sections'} :
+      shelf !== 'all' ? {library: shelf} : {});
     const data = await request(libraryEndpoint + (query.size ? '?' + query : ''),
       {fresh: true, signal: controller.signal});
     if (!active() || version !== loadVersion) return;
@@ -723,10 +853,11 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       content.append(reading);
       view.dataset.learningPage = '';
       view.classList.add('readerView');
-      const backToQueue = link(title, libraryUrl({queue: data.queue || 'reading'}));
+      const queueReturn = () => queued ? queueUrl() : libraryUrl({queue: data.queue || 'reading'});
+      const backToQueue = link(title, queueReturn());
       toolbar.append(backToQueue, source);
       const controls = readingQueueControls({item: data, request, live: active, showMembership: true, onChange() {
-        backToQueue.href = libraryUrl({queue: data.queue || 'reading'});
+        backToQueue.href = queueReturn();
       }});
       const linkStatus = node('p', 'inputHint');
       linkStatus.setAttribute('role', 'status');
@@ -750,35 +881,21 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       setReadingAppearance({root: content, marks: [...data.annotations.items, ...recovered], sourceRoute: data.mark_route,
         legacyRoute: freeReading, legacyLocations});
       loadReadingImages(reading, media, whenVisible, signal);
-      connectReadingNavigation(reading, text, id, params.get('anchor'), readerHref, data.guide_targets);
+      connectReadingNavigation(reading, text, params.get('anchor'), anchor => readerHref(articleUrl(id, anchor)), data.guide_targets);
       onReady?.();
       return;
     }
     const list = node('div', 'courseTree progressiveEntries');
     const selected = data.libraries.find(library => library.id === shelf);
-    const heading = node(shelf || queued ? 'h1' : 'h2', 'trainingSectionTitle',
-      queued || !shelf ? title : selected?.title || tx('阅读库', 'Reading library'));
-    if (shelf || queued) view.replaceChildren(link(tx('返回阅读', 'Back to reading'), freeReading), heading);
-    else view.replaceChildren(heading);
+    const heading = node('h1', 'portalPageTitle', selected?.title || tx('阅读库', 'Reading library'));
+    view.classList.add('readingQueueDirectory');
+    const header = node('header', 'readingQueueHeader');
     const actions = node('div', 'readingQueueActions');
-    if (!shelf && queue === 'reading') {
-      actions.append(continueReading(data.items.filter(item => item.queue === 'reading').length));
-    }
-    actions.append(shelf ? link(title, libraryUrl({queue: '1'}), 'secondaryButton') : readingLibraryEntry());
-    actions.append(workbenchEntry(libraryUrl({workbench: '1'})));
-    view.append(actions, status);
-    if (!shelf) {
-      const tabs = node('nav', 'readingQueueTabs');
-      tabs.setAttribute('aria-label', title);
-      for (const state of readingQueues) {
-        const count = data.items.filter(item => item.queue === state).length;
-        const tab = link(queueLabel(state) + ' (' + count + ')', libraryUrl({queue: state}), 'secondaryButton');
-        if (state === queue) tab.setAttribute('aria-current', 'page');
-        tabs.append(tab);
-      }
-      view.append(tabs);
-    }
-    if (shelf && !selected) {
+    actions.append(readingQueueEntry(), workbenchEntry(libraryUrl({workbench: '1'})));
+    header.append(selected ? link(tx('返回阅读库', 'Back to reading library'), libraryUrl({library: 'all'})) :
+      backToReading(), heading, actions);
+    view.replaceChildren(header, status);
+    if (!selected) {
       if (shelf !== 'all') status.textContent = tx('未找到该阅读库。', 'Reading library not found.');
       for (const library of data.libraries) {
         const card = node('section', 'courseChoice');
@@ -789,65 +906,27 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         list.append(card);
       }
     } else {
-      if (selected) view.append(change(selected.subscribed ? tx('取消订阅', 'Unsubscribe') : tx('订阅阅读库', 'Subscribe to library'),
+      view.append(change(selected.subscribed ? tx('取消订阅', 'Unsubscribe') : tx('订阅阅读库', 'Subscribe to library'),
         {action: 'subscribe', library: selected.id, included: !selected.subscribed}, load));
       const renderItem = item => {
-        const article = link(item.title, libraryUrl({article: item.id}), 'progressiveQueueItem');
-        const row = node('div', selected ? 'courseChoice' : 'readingQueueRow');
-        row.append(article);
-        if (selected) row.append(selector(item, load));
-        else {
-          row.dataset.queueArticle = item.id;
-          row.append(readingQueueControls({item, request, live: active, async onChange(previousQueue, command) {
-            if (command.action === 'move' && previousQueue !== item.queue) {
-              status.textContent = tx('已移至', 'Moved to ') + queueLabel(item.queue);
-              await load();
-              if (active()) view.querySelector('.readingQueueTabs [aria-current]')?.focus({preventScroll: true});
-              return;
-            }
-            if (item.category_paths.length > 1) {
-              // The same article can appear in several branches. Refresh each copy together.
-              const selector = `[data-queue-article="${item.id}"] .readingQueueSettings`;
-              const index = [...view.querySelectorAll(selector)].findIndex(element => row.contains(element));
-              await load();
-              if (!active()) return;
-              const details = view.querySelectorAll(selector)[index];
-              if (details) {
-                details.open = true;
-                details.querySelector('summary')?.focus({preventScroll: true});
-              }
-            }
-          }}));
-        }
+        const row = node('div', 'readingQueueRow readingLibraryItem');
+        row.append(link(item.title, articleUrl(item.id), 'progressiveQueueItem'), selector(item, load));
         return row;
       };
-      if (selected) renderLibraryOutline(list, data.items, renderItem, expanded, selected.id);
-      else {
-        for (const library of data.libraries) {
-          const items = data.items.filter(item => item.library === library.id && item.queue === queue);
-          if (!items.length) continue;
-          const {group, body} = createOutlineGroup(library.title, {expanded, key: library.id, open: true});
-          renderLibraryOutline(body, items, renderItem, expanded, library.id);
-          list.append(group);
-        }
-      }
+      renderLibraryOutline(list, data.items, renderItem, expanded, 'shelf:' + selected.id);
     }
-    if (!list.childElementCount && (!shelf || !status.textContent)) {
-      list.append(node('p', 'inputHint', shelf ? tx('暂无可阅读的材料。', 'No reading materials yet.') :
-        queue !== 'reading' || data.items.length ? tx('这个队列暂无文章。', 'This queue is empty.') :
-          tx('从阅读库选一篇文章，或订阅整个阅读库。', 'Select an article or subscribe to a reading library.')));
-    }
+    if (!list.childElementCount && !status.textContent) list.append(node('p', 'inputHint',
+      tx('暂无可阅读的材料。', 'No reading materials yet.')));
     view.append(list);
   }
 
-  if (standalone) root.replaceChildren(view);
-  else root.append(view);
+  root.replaceChildren(view);
   const retry = node('button', 'secondaryButton', tx('重试', 'Retry'));
   retry.type = 'button';
   const showFailure = error => {
     if (!active()) return;
     status.textContent = translateMessage(error.message);
-    view.replaceChildren(...(standalone ? [link(tx('返回阅读', 'Back to reading'), freeReading)] : []), status, retry);
+    view.replaceChildren(backToReading(), status, retry);
   };
   function open() {
     status.textContent = id ? tx('正在读取正文…', 'Loading article…') : '';
@@ -870,10 +949,7 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     noticeTimer = setTimeout(() => { notice.textContent = ''; }, 4500);
   }
   const enabled = () => Boolean(subject()) && progressiveReadingEnabled(getAccess());
-  const destination = (entry = {}, view) => href('/reading?' + new URLSearchParams({
-    progressive: '1', ...(view ? {view} : {}), ...(entry.topic_id ? {topic: entry.topic_id} : {}),
-    ...(entry.page ? {page: entry.page} : {}), ...(entry.mark ? {mark: entry.mark} : {}),
-  }));
+  const destination = (entry, view, context) => href(progressivePath(entry, view, context));
   function currentState() {
     const key = JSON.stringify([getAccess()?.learner_id, subject()]);
     if (state?.key !== key) {
@@ -965,8 +1041,9 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
   async function show(root, params, live) {
     const topic = params.get('topic'), page = params.get('page'), mark = params.get('mark');
     const view = node('section', 'contextLibrary progressiveReading');
-    const selected = params.get('view');
-    const back = topic ? destination({}, selected || (mark ? 'highlight' : page ? 'page' : 'topic')) : href('/reading');
+    const selected = params.get('view') || (mark ? 'highlight' : page ? 'page' : 'topic');
+    const context = params.get('workspace') === 'reading' && params.has('queue') ? queueParams(params) : null;
+    const back = topic ? (context ? libraryUrl(context) : destination({}, selected)) : href('/reading');
     const backLink = link(topic ? tx('返回队列', 'Back to queue') : tx('返回阅读', 'Back to reading'), back);
     view.append(backLink);
     if (!enabled()) {
@@ -986,7 +1063,7 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
       const current = currentState();
       Object.assign(current, {topics: data.topics, pages: data.pages, resolved: true});
       view.append(node('h1', 'portalPageTitle', tx('渐进学习队列', 'Progressive reading queue')));
-      view.append(link(tx('阅读库队列', 'Reading library queue'), libraryUrl({queue: '1'}), 'secondaryButton'));
+      view.append(readingQueueEntry());
       renderQueue(view, data, selected, destination, current.expanded);
       root.replaceChildren(view);
       return;
@@ -1013,16 +1090,15 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     view.append(article);
     if (chosen) {
       readerNavigation(view, {previous: index > 0 && pages[index - 1], next: pages[index + 1],
-        onSelect: target => { location.hash = readerHref(destination({topic_id: topic, page: target.id}, selected || 'topic')); },
+        onSelect: target => { location.hash = readerHref(destination({topic_id: topic, page: target.id}, selected, context)); },
         titleOf: target => target.kind ? pageTitle(target, data.title) : target.title,
         idPrefix: 'progressive', nextAsPrimary: true,
         extra: [node('span', 'stepCounter', `${index + 1} / ${pages.length}`)]});
     }
     article.dataset.readingPending = '';
     root.replaceChildren(view);
-    const excerpts = chosen?.queued_whole ? null : chosen?.excerpts;
-    const selectedExcerpts = mark && excerpts?.some(excerpt => excerpt.id === mark)
-      ? excerpts.filter(excerpt => excerpt.id === mark) : excerpts;
+    const matched = mark && chosen?.excerpts.filter(excerpt => excerpt.id === mark);
+    const selectedExcerpts = matched?.length ? matched : chosen?.queued_whole ? null : chosen?.excerpts;
     setReadingAppearance({root: article, marks: data.marks, excerpts: selectedExcerpts, sourceRoute: '#/topic/' + encodeURIComponent(topic)});
   }
   return {enabled, toggle, entry, show};
