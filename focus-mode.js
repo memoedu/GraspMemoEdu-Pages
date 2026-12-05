@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=141290dc803b5d4b';
+import {t} from './i18n.js?v=9799af52933068c8';
 
 const fullscreenExitPreference = 'graspmemoedu:focus-exit-with-fullscreen';
 let exitWithFullscreen = false;
@@ -23,6 +23,17 @@ export function freeReadingFocusRoute({path, params}) {
   if (path === '/free-study/reading') return Boolean(params.get('article') || params.get('lute_book'));
   return path === '/reading' && Boolean(params.get('lute_book') || params.get('construction') ||
     (params.get('topic') && (params.get('material') || params.get('progressive') === '1')));
+}
+
+const nextLinkSelector = '.learningFocus .focusCompletion > a[href]:not([hidden])';
+let nextLocation;
+
+export function focusNextLink(target) {
+  return target instanceof Element && target.closest(nextLinkSelector);
+}
+
+export function pendingFocusNext() {
+  return nextLocation === location.href;
 }
 
 export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, nextHref, locationChanged, modeChanged, appearance}) {
@@ -150,12 +161,13 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     if (visible) syncActions();
   }
   return {
-    start(route) {
+    start(route, continuing = false) {
+      nextLocation = undefined;
       reading = false;
       pending = null;
       enabled = Boolean(route && (focusReaderRoute(route) || freeReadingFocusRoute(route)) && route.params.get('focus') === '1');
       appearance.show(false);
-      toolbar.hidden = true;
+      if (!continuing) toolbar.hidden = true;
       if (!enabled) closeFullscreen();
       render();
     },
@@ -173,6 +185,11 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
       const next = document.createElement('a');
       next.className = 'primaryButton';
       next.textContent = t('focus.next');
+      next.addEventListener('click', event => {
+        if (!enabled || event.defaultPrevented || event.button !== 0 ||
+            event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        nextLocation = next.href;
+      });
       const retry = document.createElement('button');
       retry.type = 'button';
       retry.className = 'textButton';

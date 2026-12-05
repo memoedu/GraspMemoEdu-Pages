@@ -1,18 +1,18 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=141290dc803b5d4b';
-import {t, learningTitle} from './i18n.js?v=141290dc803b5d4b';
-import {attachFormulaEditing} from './formula-input.js?v=141290dc803b5d4b';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=141290dc803b5d4b';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=141290dc803b5d4b';
-import {enhanceTopicContent} from './topic-content.js?v=141290dc803b5d4b';
-import {prepareMathContent} from './math-presentation.js?v=141290dc803b5d4b';
-import {sourceAttributions} from './memory-chunk.js?v=141290dc803b5d4b';
-import {mountPassageBlanks} from './composite-input.js?v=141290dc803b5d4b';
-import {placeContentActions} from './content-report.js?v=141290dc803b5d4b';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=141290dc803b5d4b';
-import {setQuestionTools} from './question-tools.js?v=141290dc803b5d4b';
-import {enableVoiceAnswer} from './voice-input.js?v=141290dc803b5d4b';
-import {mountAnswerConversion} from './answer-conversion.js?v=141290dc803b5d4b';
-import {fromWhiteboard} from './whiteboard-answer.js?v=141290dc803b5d4b';
+import {bindReadingSelectionPage} from './content-lines.js?v=9799af52933068c8';
+import {t, learningTitle} from './i18n.js?v=9799af52933068c8';
+import {attachFormulaEditing} from './formula-input.js?v=9799af52933068c8';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=9799af52933068c8';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=9799af52933068c8';
+import {enhanceTopicContent} from './topic-content.js?v=9799af52933068c8';
+import {prepareMathContent} from './math-presentation.js?v=9799af52933068c8';
+import {sourceAttributions} from './memory-chunk.js?v=9799af52933068c8';
+import {mountPassageBlanks} from './composite-input.js?v=9799af52933068c8';
+import {placeContentActions} from './content-report.js?v=9799af52933068c8';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=9799af52933068c8';
+import {setQuestionTools} from './question-tools.js?v=9799af52933068c8';
+import {enableVoiceAnswer} from './voice-input.js?v=9799af52933068c8';
+import {mountAnswerConversion} from './answer-conversion.js?v=9799af52933068c8';
+import {fromWhiteboard} from './whiteboard-answer.js?v=9799af52933068c8';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -484,5 +484,5 @@ export function readerFrame(template, prefix) {
   skipLink?.addEventListener('click', skip, true);
   narrow.addEventListener('change', resize); document.addEventListener('keydown', escape); toggle(opened);
   return {frame, refs, closeOnMobile: () => { if (narrow.matches) toggle(false); },
-    destroy: () => { narrow.removeEventListener('change', resize); document.removeEventListener('keydown', escape); skipLink?.removeEventListener('click', skip, true); frame.remove(); document.body.classList.remove('historyDrawerOpen', 'topicPage'); }};
+    destroy: (keepFrame = false) => { narrow.removeEventListener('change', resize); document.removeEventListener('keydown', escape); skipLink?.removeEventListener('click', skip, true); if (!keepFrame) frame.remove(); document.body.classList.remove('historyDrawerOpen', 'topicPage'); }};
 }
