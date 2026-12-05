@@ -1,26 +1,30 @@
-import {createToolSidebar} from './tool-sidebar.js?v=8b0fc624c9538ec7';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=8b0fc624c9538ec7';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=8b0fc624c9538ec7';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=8b0fc624c9538ec7';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=8b0fc624c9538ec7';
-import {whiteboardDocument} from './whiteboard-editor.js?v=8b0fc624c9538ec7';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=8b0fc624c9538ec7';
+import {createToolSidebar} from './tool-sidebar.js?v=c7b0556ae1a0af8e';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=c7b0556ae1a0af8e';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=c7b0556ae1a0af8e';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=c7b0556ae1a0af8e';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=c7b0556ae1a0af8e';
+import {whiteboardDocument} from './whiteboard-editor.js?v=c7b0556ae1a0af8e';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=c7b0556ae1a0af8e';
 
 const boards = new WeakMap();
 const work = new Map();
+const pageScenes = new Map();
+const whiteboardLayout = {width: 40, height: 66};
 let preparedBoard;
 let presentedBoard;
+let pageAnnotation;
 const casPreference = 'graspmemoedu:whiteboard-cas';
 const releaseBase = 'https://raw.githubusercontent.com/Rowan-memoedu/AnnotationCapture/release-channel';
+const overlayCapability = '<meta name="annotation-whiteboard-overlay" content="1">';
 let editorRequest, editorCheckedAt = 0, editorDigest, editorHtml = whiteboardDocument;
 
-async function releasedEditor() {
+async function releasedEditor(overlay = false) {
   if (!editorRequest && Date.now() - editorCheckedAt > 60000) {
     editorCheckedAt = Date.now();
     editorRequest = refreshEditor().catch(() => {}).finally(() => { editorRequest = undefined; });
   }
   await editorRequest;
-  return editorHtml;
+  return overlay && !editorHtml.includes(overlayCapability) ? whiteboardDocument : editorHtml;
 }
 
 async function refreshEditor() {
@@ -76,8 +80,8 @@ export function holdWhiteboard() {
       configureWhiteboard(workspace, options);
       return;
     }
-    const replacing = boards.get(workspace) === board;
-    board.dispose(replacing);
+    // Retire the old dock and present its replacement in the same render.
+    board.dispose();
     boards.get(workspace)?.dispose();
     openWhiteboard(workspace, launcher, question, options, session, english);
   };
@@ -102,7 +106,7 @@ function node(tag, className, text) {
   return element;
 }
 
-function bridge(frame, onSelection, onGeometry) {
+function bridge(frame, {onSelection, onGeometry, onEscape} = {}) {
   const channel = new MessageChannel();
   const pending = new Map();
   let sequence = 0;
@@ -112,12 +116,13 @@ function bridge(frame, onSelection, onGeometry) {
   const timeout = setTimeout(() => rejectReady(Error('load')), 12000);
   frame.addEventListener('load', () => {
     // This frame is an opaque-origin sandbox containing only the bundled editor.
-    frame.contentWindow.postMessage({type: 'annotation-whiteboard:v1'}, '*', [channel.port2]);
+    frame.contentWindow.postMessage({type: 'annotation-whiteboard:v1', overlay: Boolean(onEscape)}, '*', [channel.port2]);
   }, {once: true});
   channel.port1.onmessage = ({data}) => {
     if (data?.ready === 1) { clearTimeout(timeout); resolveReady(); }
-    if (data?.selection) onSelection(data.selection);
-    if (data?.geometry) onGeometry(data.geometry);
+    if (data?.selection) onSelection?.(data.selection);
+    if (data?.geometry) onGeometry?.(data.geometry);
+    if (data?.escape === true) onEscape?.();
     const task = pending.get(data?.id);
     if (!task) return;
     pending.delete(data.id);
@@ -146,6 +151,139 @@ function bridge(frame, onSelection, onGeometry) {
   };
 }
 
+function editorFrame(title) {
+  const frame = node('iframe');
+  frame.inert = true;
+  frame.title = title;
+  frame.setAttribute('sandbox', 'allow-scripts');
+  frame.referrerPolicy = 'no-referrer';
+  return frame;
+}
+
+function mountEditor(frame, target, english, overlay = false) {
+  void releasedEditor(overlay).then(html => {
+    if (!target.isConnected) return;
+    frame.srcdoc = english ? html.replace('lang="zh-CN"', 'lang="en"') : html;
+    target.prepend(frame);
+  });
+}
+
+export function pageAnnotationActive(anchor) {
+  return pageAnnotation?.entrance?.anchor === anchor;
+}
+
+export function syncPageAnnotation() {
+  const entrance = pageAnnotation?.entrance;
+  if (!entrance) return;
+  if (pageAnnotation.route !== location.hash || !entrance.anchor.getClientRects().length) pageAnnotation.hide(false);
+  else pageAnnotation.position();
+}
+
+export function togglePageAnnotation({key, anchor, source = anchor, english, status}) {
+  const route = location.hash;
+  const sceneKey = JSON.stringify([route, key]);
+  if (pageAnnotation?.sceneKey === sceneKey && pageAnnotationActive(anchor)) {
+    pageAnnotation.hide();
+    return;
+  }
+  if (pageAnnotation && (pageAnnotation.sceneKey !== sceneKey || pageAnnotation.english !== english)) pageAnnotation.dispose();
+  pageAnnotation ??= createPageAnnotation(route, sceneKey, english);
+  pageAnnotation.show({anchor, source, status});
+}
+
+function createPageAnnotation(route, sceneKey, english) {
+  const local = (zh, en) => english ? en : zh;
+  const layer = node('div', 'pageAnnotationLayer');
+  const popover = typeof layer.showPopover === 'function';
+  if (popover) layer.setAttribute('popover', 'manual');
+  const frame = editorFrame(local('全界面批注画布', 'Page annotation canvas'));
+  const signal = new AbortController();
+  const port = bridge(frame, {onEscape: () => hide()});
+  let ready = false;
+  const state = {route, sceneKey, english, entrance: undefined, position, show, hide, dispose};
+
+  function position() {
+    if (!state.entrance) return;
+    const {left, top, right, bottom} = state.entrance.anchor.getBoundingClientRect();
+    // The cutout is also a hit-test region. Only the original launcher can
+    // receive pointer events through the annotation layer.
+    layer.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+      ${left}px ${top}px, ${left}px ${bottom}px, ${right}px ${bottom}px,
+      ${right}px ${top}px, ${left}px ${top}px, 0 0)`;
+  }
+
+  const observer = new ResizeObserver(position);
+  function show(entrance) {
+    hide(false);
+    state.entrance = entrance;
+    entrance.status.textContent = '';
+    entrance.anchor.setAttribute('data-page-annotation-active', '');
+    entrance.source.setAttribute('aria-pressed', 'true');
+    if (popover && !layer.matches(':popover-open')) layer.showPopover();
+    layer.setAttribute('data-active', '');
+    observer.observe(entrance.anchor);
+    position();
+    if (ready) focus();
+  }
+
+  function focus() {
+    frame.focus({preventScroll: true});
+    void port.send('focusCanvas').catch(() => {});
+  }
+
+  function hide(restoreFocus = true) {
+    const entrance = state.entrance;
+    if (!entrance) return;
+    state.entrance = undefined;
+    observer.disconnect();
+    entrance.anchor.removeAttribute('data-page-annotation-active');
+    entrance.source.setAttribute('aria-pressed', 'false');
+    layer.removeAttribute('data-active');
+    if (restoreFocus) (entrance.anchor.querySelector('[data-whiteboard-extension]') || entrance.source).focus({preventScroll: true});
+  }
+
+  function dispose() {
+    hide(false);
+    signal.abort();
+    const finish = () => { port.dispose(); layer.remove(); };
+    if (ready) {
+      pageScenes.delete(sceneKey);
+      pageScenes.set(sceneKey, port.send('scene').catch(() => null).finally(finish));
+      if (pageScenes.size > 64) pageScenes.delete(pageScenes.keys().next().value);
+    } else finish();
+    if (pageAnnotation === state) pageAnnotation = undefined;
+  }
+
+  addEventListener('keydown', event => {
+    if (!state.entrance || event.key !== 'Escape' || event.isComposing) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    hide();
+  }, {capture: true, signal: signal.signal});
+  addEventListener('scroll', position, {capture: true, signal: signal.signal});
+  addEventListener('resize', position, {signal: signal.signal});
+  addEventListener('hashchange', syncPageAnnotation, {signal: signal.signal});
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) hide(false);
+  }, {signal: signal.signal});
+  document.body.append(layer);
+  mountEditor(frame, layer, english, true);
+  void Promise.all([port.ready, pageScenes.get(sceneKey)]).then(async ([, scene]) => {
+    if (signal.signal.aborted) return;
+    if (scene) await port.send('restore', scene);
+    if (signal.signal.aborted) return;
+    ready = true;
+    frame.inert = false;
+    if (state.entrance) focus();
+  }).catch(() => {
+    if (signal.signal.aborted) return;
+    const entrance = state.entrance;
+    dispose();
+    if (entrance) entrance.status.textContent = local('全界面批注载入失败，请重试。', 'Page annotations could not load. Try again.');
+  });
+  return state;
+}
+
 export function prepareWhiteboard(workspace, launcher, question, options, session, english, priority = false) {
   if (!workspace?.isConnected || !launcher.isConnected || boards.has(workspace)) return;
   const previous = presentedBoard;
@@ -171,19 +309,33 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   }
   const local = (zh, en) => english ? en : zh;
   const panel = node('section', 'whiteboardPanel');
+  panel.hidden = true;
   const header = node('header');
   header.append(node('strong', '', local('白板', 'Whiteboard')));
-  const frame = node('iframe');
-  frame.inert = true;
-  frame.title = local('批注画布', 'Annotation canvas');
-  frame.setAttribute('sandbox', 'allow-scripts');
-  frame.referrerPolicy = 'no-referrer';
+  const frame = editorFrame(local('批注画布', 'Annotation canvas'));
   let geometry, tutorSelection, tutorRequest;
-  const port = bridge(frame, selectionChanged, value => {
+  const port = bridge(frame, {onSelection: selectionChanged, onGeometry: value => {
     geometry = value;
     tutorSelection?.repaint();
+  }});
+  const sidebar = createToolSidebar({panel, local, dockParent: workspace,
+    preference: whiteboardLayout, onDismiss: () => show(false)});
+  function fitDock() {
+    const rail = workspace.querySelector('.questionToolRow');
+    sidebar.setMobileClearance(rail && matchMedia('(width < 1100px)').matches
+      ? Math.ceil(rail.getBoundingClientRect().bottom) : 0);
+  }
+  const workspaceObserver = new ResizeObserver(() => {
+    if (workspace.getClientRects().length) { fitDock(); return; }
+    if (workspace.isConnected) show(false);
+    else {
+      // Release the dock space while leaving the board available for the existing rerender handoff.
+      workspaceObserver.disconnect();
+      removeEventListener('resize', fitDock);
+      stopTutorSelection();
+      sidebar.show(false);
+    }
   });
-  const sidebar = createToolSidebar({panel, local, workspace, preference: session.whiteboardLayout ??= {}});
   header.append(sidebar.swap);
   const status = node('p', 'whiteboardStatus');
   status.setAttribute('role', 'status');
@@ -225,14 +377,14 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   const submit = control(header, '提交', 'Submit', primaryAction, 'primaryButton');
   submit.classList.add('whiteboardSubmit');
   const dismiss = control(header, '收起', 'Close', () => toggle());
+  const annotate = control(header, '全界面批注', 'Annotate page', () =>
+    togglePageAnnotation({key: state.options.key, anchor: annotate, english, status}));
+  annotate.setAttribute('aria-pressed', 'false');
+  annotate.classList.add('whiteboardPageAnnotation');
   const surface = node('div', 'whiteboardSurface'), overlay = node('div', 'tutorBoardOverlay');
   overlay.hidden = true;
   surface.append(overlay);
-  void releasedEditor().then(html => {
-    if (closed) return;
-    frame.srcdoc = english ? html.replace('lang="zh-CN"', 'lang="en"') : html;
-    surface.prepend(frame);
-  });
+  mountEditor(frame, surface, english);
 
   const math = node('div', 'whiteboardMath');
   const expression = node('input');
@@ -334,7 +486,6 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   if (stores || evaluates) math.append(selectionTools);
   math.append(result);
   panel.append(header, surface, math, status);
-  workspace.append(sidebar.divider, panel);
   show(initiallyOpen);
 
   function selectionChanged({id, count}) {
@@ -507,6 +658,8 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     const changed = shown !== value;
     shown = value;
     if (shown) {
+      workspaceObserver.observe(workspace);
+      addEventListener('resize', fitDock);
       used = true;
       presentedBoard = state;
       if (preparedBoard === state) preparedBoard = undefined;
@@ -515,12 +668,16 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
         void warmCalculator(mode).catch(() => {});
       }
     } else {
+      workspaceObserver.disconnect();
+      removeEventListener('resize', fitDock);
       stopTutorSelection();
       tutorRequest?.abort();
       if (presentedBoard === state) presentedBoard = undefined;
     }
     workspace.classList.toggle('whiteboardOpen', value);
+    panel.hidden = !value;
     sidebar.show(value);
+    if (shown) fitDock();
     (workspace.querySelector('[data-question-tool=whiteboard]') || launcher).setAttribute('aria-expanded', String(value));
     if (changed) refreshVoiceInput();
   }
@@ -685,22 +842,16 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     }
   }
 
-  function dispose(replacing = false) {
+  function dispose() {
     if (closed) return;
     cancelSelectionOcr();
     tutorRequest?.abort();
     closed = true;
     if (preparedBoard === state) preparedBoard = undefined;
     boards.delete(workspace);
-    if (!replacing) show(false);
-    else {
-      stopTutorSelection();
-      if (presentedBoard === state) presentedBoard = undefined;
-    }
-    sidebar.remove();
-    panel.hidden = true;
+    show(false);
     // Keep the frame attached until the unsent scene has been read.
-    const finish = () => { port.dispose(); panel.remove(); };
+    const finish = () => { port.dispose(); sidebar.remove(); };
     if (used && ready && !busy && frame.isConnected) {
       const capture = port.send('scene')
         .catch(async () => (await port.send('snapshot')).scene)

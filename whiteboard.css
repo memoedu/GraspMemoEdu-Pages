@@ -1,30 +1,51 @@
-.pageShell:has(.questionWorkspace.whiteboardOpen) { max-width: min(1750px, 100%); }
-.questionWorkspace.whiteboardOpen:has(> .questionToolRail) {
-  grid-template-columns: minmax(0, var(--tool-sidebar-left, 55fr)) 14px minmax(0, var(--tool-sidebar-right, 45fr));
-  grid-template-rows: max-content minmax(0, 1fr);
-  column-gap: 0;
-  align-items: start;
+/* Keep the dock viewport-relative while the editor stays in the question's DOM. */
+.questionWorkspace.whiteboardOpen:has(> .questionToolRail) { container-type: normal; }
+.whiteboardPanel {
+  display: flex;
+  flex-direction: column;
+  background: Canvas;
+  border: 1px solid var(--control-border, #d3daea);
+  border-radius: 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
-.whiteboardOpen > :first-child { grid-column: 1; grid-row: 2; min-width: 0; }
-.whiteboardOpen > .questionToolRail { grid-column: 1; grid-row: 1; inline-size: 100%; min-width: 0; position: static; }
-.whiteboardOpen > .questionToolRail .questionTools { inline-size: auto; max-width: 100%; align-items: center; }
-.whiteboardOpen > .questionToolRail :is(.questionTools, .questionToolGroups, .questionToolGroup) { flex-direction: row; }
-.whiteboardOpen > .questionToolRail .questionToolGroups { min-width: 0; overflow: auto hidden; scrollbar-gutter: auto; }
-.whiteboardOpen > .questionToolRail .questionToolGroup { flex-shrink: 0; }
-.whiteboardOpen > .toolSidebarDivider { grid-column: 2; grid-row: 1 / span 2; }
-.whiteboardOpen > .whiteboardPanel { grid-column: 3; grid-row: 1 / span 2; }
-.whiteboardOpen.whiteboardFirst > :is(:first-child, .questionToolRail) { grid-column: 3; }
-.whiteboardOpen.whiteboardFirst > .whiteboardPanel { grid-column: 1; }
-.whiteboardPanel { display: grid; min-width: 0; border: 1px solid var(--control-border, #d3daea); border-radius: 10px; overflow: clip; }
-.whiteboardPanel[hidden], .toolSidebarDivider[hidden] { display: none; }
+.whiteboardPanel[hidden] { display: none; }
+.whiteboardPanel > :not(.whiteboardSurface) { flex-shrink: 0; }
 .whiteboardPanel > :is(header, .whiteboardMath) { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 7px 9px; }
 .whiteboardPanel button { font: inherit; }
 .whiteboardPanel .whiteboardSubmit:disabled { background: var(--ma-border); border-color: var(--ma-border); color: var(--muted); opacity: 1; }
 .whiteboardPanel .whiteboardTutor:not(:disabled) { background: var(--green); border-color: var(--green); }
 .whiteboardPanel > header strong { margin-inline-end: auto; }
-.whiteboardPanel iframe { border: 0; width: 100%; height: clamp(330px, 66dvh, 850px); display: block; background: #f5f7fa; }
-.whiteboardSurface { position: relative; min-inline-size: 0; }
-.tutorWholeBoard { justify-self: start; margin: 0 9px 7px; }
+.whiteboardSplitLauncher { display: flex; align-items: stretch; gap: 2px; }
+.whiteboardSplitLauncher > [data-whiteboard-extension] {
+  flex-basis: 26px;
+  inline-size: 26px;
+}
+.whiteboardSplitLauncher > [data-whiteboard-extension] svg { inline-size: 14px; }
+.whiteboardOpen .whiteboardSplitLauncher > [data-whiteboard-extension] { display: none; }
+.whiteboardPageAnnotation[aria-pressed="true"],
+.whiteboardExtension[data-page-annotation-active] > button { background: var(--intro-background); }
+.pageAnnotationLayer {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  background: transparent;
+  border: 0;
+  z-index: 2000;
+  cursor: crosshair;
+}
+.pageAnnotationLayer iframe { display: block; border: 0; width: 100%; height: 100%; }
+.pageAnnotationLayer:not([data-active]) { visibility: hidden; }
+@media print { .pageAnnotationLayer { display: none; } }
+.whiteboardSurface { position: relative; flex: 1 0 160px; min-inline-size: 0; }
+.whiteboardPanel iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #f5f7fa; }
+.tutorWholeBoard { align-self: start; margin: 0 9px 7px; }
 .tutorWholeBoard[aria-pressed="true"] { background: var(--intro-background); }
 .tutorSelectable, .tutorBoardOverlay { outline: 1px dashed var(--muted-accent-border); outline-offset: -1px; cursor: crosshair; touch-action: none; }
 .tutorWholeBlock { outline: 2px solid var(--ma-blue); outline-offset: -2px; }
@@ -48,23 +69,6 @@
 .whiteboardSelection[hidden] { display: none; }
 .whiteboardSelection [hidden] { display: none; }
 .whiteboardSelection button { white-space: nowrap; }
-.whiteboardMath output, .whiteboardStatus { flex: 1 0 100%; overflow-wrap: anywhere; }
-.whiteboardStatus { margin: 0; padding: 0 9px 8px; }
+.whiteboardMath output { flex: 1 0 100%; overflow-wrap: anywhere; }
+.whiteboardStatus { margin: 0; padding: 0 9px 8px; overflow-wrap: anywhere; }
 .whiteboardStatus:empty { padding: 0; }
-/* Keep the editor usable when the available workspace is too narrow for two columns. */
-.questionWorkspace.whiteboardOpen.toolSidebarStacked:has(> .questionToolRail) {
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto 14px auto;
-}
-.whiteboardOpen.toolSidebarStacked > :is(:first-child, .questionToolRail, .whiteboardPanel, .toolSidebarDivider) {
-  grid-column: 1;
-}
-.whiteboardOpen.toolSidebarStacked > .questionToolRail { grid-row: 1; }
-.whiteboardOpen.toolSidebarStacked > :first-child { grid-row: 2; }
-.whiteboardOpen.toolSidebarStacked > .toolSidebarDivider { grid-row: 3; }
-.whiteboardOpen.toolSidebarStacked > .whiteboardPanel { grid-row: 4; }
-.whiteboardOpen.toolSidebarStacked.whiteboardFirst > .whiteboardPanel { grid-row: 2; }
-.whiteboardOpen.toolSidebarStacked.whiteboardFirst > :first-child { grid-row: 4; }
-.whiteboardOpen.toolSidebarStacked .whiteboardPanel iframe {
-  height: clamp(220px, var(--tool-sidebar-height), 850px);
-}
