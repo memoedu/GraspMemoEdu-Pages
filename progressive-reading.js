@@ -1,15 +1,15 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=26de04b94ebd6b9a';
-import {enhanceTopicContent} from './topic-content.js?v=26de04b94ebd6b9a';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=26de04b94ebd6b9a';
-import {setOptionContent} from './math-presentation.js?v=26de04b94ebd6b9a';
-import {referenceAnswer} from './self-assessment.js?v=26de04b94ebd6b9a';
-import {sourceAttributions} from './memory-chunk.js?v=26de04b94ebd6b9a';
-import {markablePage} from './content-report.js?v=26de04b94ebd6b9a';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=26de04b94ebd6b9a';
-import {createVisibleContent} from './visible-content.js?v=26de04b94ebd6b9a';
-import {createToolSidebar} from './tool-sidebar.js?v=26de04b94ebd6b9a';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=26de04b94ebd6b9a';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=26de04b94ebd6b9a';
+import {getLanguage, t, translateMessage} from './i18n.js?v=472308061d3ebc87';
+import {enhanceTopicContent} from './topic-content.js?v=472308061d3ebc87';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=472308061d3ebc87';
+import {setOptionContent} from './math-presentation.js?v=472308061d3ebc87';
+import {referenceAnswer} from './self-assessment.js?v=472308061d3ebc87';
+import {sourceAttributions} from './memory-chunk.js?v=472308061d3ebc87';
+import {markablePage} from './content-report.js?v=472308061d3ebc87';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=472308061d3ebc87';
+import {createVisibleContent} from './visible-content.js?v=472308061d3ebc87';
+import {createToolSidebar} from './tool-sidebar.js?v=472308061d3ebc87';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=472308061d3ebc87';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=472308061d3ebc87';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -274,18 +274,25 @@ function readerToolbarBottom() {
 
 function connectFloatingGuide(guide, summary, signal) {
   const move = node('button', 'readingGuideMove');
+  const dock = node('button', 'textButton readingGuideDock', tx('放回分栏', 'Dock guide'));
   const resize = node('button', 'readingGuideResize');
-  for (const button of [move, resize]) {
+  const edges = ['start', 'end'].map(side => {
+    const edge = node('span', 'readingGuideEdge');
+    edge.dataset.side = side;
+    edge.dataset.contentActions = '';
+    edge.setAttribute('aria-hidden', 'true');
+    return edge;
+  });
+  for (const button of [move, dock, resize]) {
     button.type = 'button';
     button.dataset.contentActions = '';
   }
   resize.title = tx('拖动调整导读大小', 'Drag to resize the guide');
   resize.setAttribute('aria-label', resize.title);
   summary.append(move);
-  guide.append(resize);
+  guide.append(...edges, dock, resize);
 
   let floating = false;
-  let moved = false;
   let bounds;
   function place({left, top, width, height}) {
     const viewport = document.documentElement;
@@ -305,22 +312,28 @@ function connectFloatingGuide(guide, summary, signal) {
   function setFloating(enabled) {
     floating = enabled;
     guide.toggleAttribute('data-floating', floating);
-    move.textContent = floating ? '↙' : '↗';
-    move.setAttribute('aria-pressed', String(floating));
-    move.setAttribute('aria-label', tx('悬浮导读', 'Float the guide'));
-    move.title = floating ? tx('拖动移动，点击放回分栏', 'Drag to move, click to dock') :
+    move.textContent = floating ? '⠿' : '↗';
+    move.setAttribute('aria-label', floating ? tx('移动导读', 'Move the guide') : tx('悬浮导读', 'Float the guide'));
+    move.title = floating ? tx('拖动或用方向键移动导读', 'Drag or use the arrow keys to move the guide') :
       tx('拖动或点击以悬浮导读', 'Drag or click to float the guide');
     if (!floating) {
       for (const property of ['left', 'top', 'width', 'height']) guide.style.removeProperty(property);
     }
   }
   setFloating(false);
+  summary.addEventListener('click', event => {
+    if (floating) event.preventDefault();
+  });
   move.addEventListener('click', event => {
     event.preventDefault();
-    if (moved && event.detail) return;
+    if (floating) return;
     const rect = guide.getBoundingClientRect();
-    setFloating(!floating);
-    if (floating) place(bounds || {...rect.toJSON(), height: Math.min(rect.height, 420)});
+    setFloating(true);
+    place(bounds || {...rect.toJSON(), height: Math.min(rect.height, 420)});
+  });
+  dock.addEventListener('click', () => {
+    setFloating(false);
+    move.focus({preventScroll: true});
   });
   guide.addEventListener('toggle', () => {
     if (!guide.open && floating) setFloating(false);
@@ -331,14 +344,13 @@ function connectFloatingGuide(guide, summary, signal) {
   signal.addEventListener('abort', () => observer.disconnect(), {once: true});
   window.addEventListener('resize', () => { if (floating) place(bounds); }, {signal});
 
-  for (const handle of [move, resize]) {
+  for (const handle of [summary, move, ...edges, resize]) {
     let drag;
-    const position = (start, dx, dy) => handle === move
-      ? {...start, left: start.left + dx, top: start.top + dy}
-      : {...start, width: start.width + dx, height: start.height + dy};
+    const position = (start, dx, dy) => handle === resize
+      ? {...start, width: start.width + dx, height: start.height + dy}
+      : {...start, left: start.left + dx, top: start.top + dy};
     handle.addEventListener('pointerdown', event => {
-      if (event.button || !event.isPrimary) return;
-      moved = false;
+      if (event.button || !event.isPrimary || !guide.open || (handle === summary && move.contains(event.target))) return;
       const rect = guide.getBoundingClientRect().toJSON();
       if (!floating) rect.height = Math.min(rect.height, 420);
       drag = {x: event.clientX, y: event.clientY, rect};
@@ -347,12 +359,13 @@ function connectFloatingGuide(guide, summary, signal) {
     handle.addEventListener('pointermove', event => {
       if (!drag || !handle.hasPointerCapture(event.pointerId)) return;
       const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
-      if (!moved && Math.hypot(dx, dy) < 5) return;
-      moved = true;
+      if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+      drag.moved = true;
       if (!floating) setFloating(true);
       place(position(drag.rect, dx, dy));
     });
     handle.addEventListener('lostpointercapture', () => { drag = undefined; });
+    if (handle !== move && handle !== resize) continue;
     handle.addEventListener('keydown', event => {
       const delta = {ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16]}[event.key];
       if (!floating || !delta) return;
