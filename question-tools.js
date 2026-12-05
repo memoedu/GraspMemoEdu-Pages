@@ -1,14 +1,16 @@
-import {setVoiceContext} from './voice-context.js?v=d6380bd6fe33f375';
-import {getLanguage} from './i18n.js?v=d6380bd6fe33f375';
-import {holdCalculator} from './calculator-panel.js?v=d6380bd6fe33f375';
-import {focusNextLink} from './focus-mode.js?v=d6380bd6fe33f375';
-import {calculatorToolGroups} from './calculator.js?v=d6380bd6fe33f375';
-import {unrestrictedCalculator} from './calculator-policy.js?v=d6380bd6fe33f375';
-import {configureWhiteboard, holdWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=d6380bd6fe33f375';
-import {questionWhiteboard} from './whiteboard-answer.js?v=d6380bd6fe33f375';
+import {setVoiceContext} from './voice-context.js?v=21a37015531188e1';
+import {getLanguage} from './i18n.js?v=21a37015531188e1';
+import {holdCalculator} from './calculator-panel.js?v=21a37015531188e1';
+import {focusNextLink} from './focus-mode.js?v=21a37015531188e1';
+import {calculatorToolGroups} from './calculator.js?v=21a37015531188e1';
+import {unrestrictedCalculator} from './calculator-policy.js?v=21a37015531188e1';
+import {configureWhiteboard, holdWhiteboard, openWhiteboard, pageAnnotationActive, prepareWhiteboard, questionToolSession,
+  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=21a37015531188e1';
+import {questionWhiteboard} from './whiteboard-answer.js?v=21a37015531188e1';
 
 const toolbars = new WeakMap();
 const toolActions = new WeakMap();
+const whiteboardExtensions = new WeakMap();
 let transition, syncToolbars, calculatorExtensionSequence = 0;
 
 export function beginQuestionToolTransition() {
@@ -44,6 +46,8 @@ export function finishQuestionToolTransition() {
 }
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const learningPageSelector = '[data-learning-page]';
+const whiteboardIcon = 'M3 3h18v15H3zM7 14l5-6 4 3M9 21h6';
+let whiteboardMenuSequence = 0;
 // Re-enable material calculator policies by turning off this temporary override.
 const suspendCalculatorRestrictions = true;
 
@@ -67,7 +71,8 @@ function icon(path) {
 function toolbarButtons(toolbar) {
   return [...toolbar.querySelectorAll('.questionToolButton')].filter(button => {
     const popover = button.closest('.toolbarExtensionPanel[popover]');
-    return !button.disabled && !button.closest('[hidden]') && (!popover || popover.matches(':popover-open'));
+    return !button.disabled && !button.closest('[hidden]') && (!popover || popover.matches(':popover-open')) &&
+      !button.matches('.whiteboardOpen .whiteboardSplitLauncher > [data-whiteboard-extension]');
   });
 }
 
@@ -88,7 +93,8 @@ export function toolbarAction(id, path) {
   return button;
 }
 
-export function toolbarExtension(button, render, {openOnFocus = true, panelId = `tool-extension-${button.dataset.questionTool}`} = {}) {
+export function toolbarExtension(button, render, {pen = false, anchorItem = false, preserveSelection = true,
+  available = () => true, openOnFocus = true, panelId = `tool-extension-${button.dataset.questionTool}`} = {}) {
   const item = document.createElement('div');
   item.className = 'toolbarExtension';
   const panel = document.createElement('div');
@@ -100,11 +106,11 @@ export function toolbarExtension(button, render, {openOnFocus = true, panelId = 
   button.setAttribute('aria-controls', panel.id);
   button.setAttribute('aria-expanded', 'false');
   item.append(button, panel);
-  item.addEventListener('pointerdown', event => { if (event.button === 0) event.preventDefault(); });
+  if (preserveSelection) item.addEventListener('pointerdown', event => { if (event.button === 0) event.preventDefault(); });
   let active = false, timer, cleanup;
   const place = () => {
     if (!active) return;
-    const anchor = button.getBoundingClientRect(), bounds = panel.getBoundingClientRect();
+    const anchor = (anchorItem ? item : button).getBoundingClientRect(), bounds = panel.getBoundingClientRect();
     const vertical = item.closest('[aria-orientation="vertical"]') && !item.closest('.whiteboardOpen');
     const width = document.documentElement.clientWidth;
     const fitsLeft = anchor.left >= bounds.width + 12, fitsRight = width - anchor.right >= bounds.width + 12;
@@ -143,7 +149,7 @@ export function toolbarExtension(button, render, {openOnFocus = true, panelId = 
   if (popover) panel.addEventListener('toggle', () => { if (active && !visible()) hide(); });
   const show = () => {
     clearTimeout(timer);
-    if (item.hidden || button.hidden || button.disabled) return;
+    if (item.hidden || button.hidden || button.disabled || !available()) return;
     if (active && visible()) { place(); return; }
     cleanup = render?.(panel, hide);
     panel.setAttribute('aria-label', button.getAttribute('aria-label'));
@@ -157,9 +163,10 @@ export function toolbarExtension(button, render, {openOnFocus = true, panelId = 
     document.addEventListener('pointerdown', dismiss, true);
     connection.observe(document.body, {childList: true, subtree: true});
   };
-  item.addEventListener('pointerover', event => { if (event.pointerType === 'mouse') show(); });
+  const hover = event => event.pointerType === 'mouse' || pen && event.pointerType === 'pen';
+  item.addEventListener('pointerover', event => { if (hover(event)) show(); });
   item.addEventListener('pointerout', event => {
-    if (event.pointerType === 'mouse' && !item.contains(event.relatedTarget)) {
+    if (hover(event) && !item.contains(event.relatedTarget)) {
       timer = setTimeout(() => {
         if (!panel.contains(document.activeElement) && !transition &&
             !document.querySelector('.learningFocus .focusCompletion > a[href]:hover')) hide();
@@ -178,7 +185,7 @@ export function toolbarExtension(button, render, {openOnFocus = true, panelId = 
     button.focus();
     hide();
   });
-  return {item, panel, hide};
+  return {item, panel, show, hide};
 }
 
 function createToolbar(label, orientation) {
@@ -213,8 +220,49 @@ function createToolbar(label, orientation) {
 }
 
 function whiteboardTool(workspace, question, options, session, english) {
-  return {id: 'whiteboard', label: english ? 'Whiteboard' : '白板', icon: 'M3 3h18v15H3zM7 14l5-6 4 3M9 21h6',
+  return {id: 'whiteboard', label: english ? 'Whiteboard' : '白板', icon: whiteboardIcon,
     open: button => openWhiteboard(workspace(), button, question, options, session, english)};
+}
+
+function whiteboardExtension({launcher, key, language, status}) {
+  const button = toolbarAction('whiteboard-options-' + ++whiteboardMenuSequence, launcher ? 'm6 9 6 6 6-6' : whiteboardIcon);
+  button.setAttribute('data-whiteboard-extension', '');
+  button.setAttribute('aria-haspopup', 'true');
+  const option = document.createElement('button');
+  option.type = 'button';
+  option.className = 'secondaryButton';
+  option.dataset.pageAnnotationOption = '';
+  const {item, show, hide} = toolbarExtension(button, panel => {
+    const english = language() === 'en';
+    option.textContent = english ? 'Annotate page' : '全界面批注';
+    option.setAttribute('aria-pressed', String(pageAnnotationActive(item)));
+    panel.replaceChildren(option);
+  }, {pen: true, anchorItem: Boolean(launcher), preserveSelection: false, available: () => !launcher?.closest('.whiteboardOpen')});
+  item.classList.add('whiteboardExtension');
+  const label = () => {
+    const english = language() === 'en';
+    button.title = launcher ? (english ? 'Whiteboard options' : '白板扩展选项') : (english ? 'Whiteboard' : '白板');
+    button.setAttribute('aria-label', button.title);
+  };
+  label();
+  if (launcher) {
+    item.classList.add('whiteboardSplitLauncher');
+    item.prepend(launcher);
+  }
+  // Prevent the generic toolbar's arrow navigation from taking focus away
+  // when a keyboard user is entering the extension.
+  button.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown' && event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    event.stopPropagation();
+    show();
+    option.focus();
+  });
+  option.addEventListener('click', () => {
+    hide();
+    togglePageAnnotation({key: key(), anchor: item, source: option, english: language() === 'en', status});
+  });
+  return {item, label, show, hide};
 }
 
 function toolButton({id, label, icon: path, open}, message, english, {expanded = false, afterOpen} = {}) {
@@ -234,8 +282,13 @@ function toolButton({id, label, icon: path, open}, message, english, {expanded =
   button.addEventListener('click', () => {
     message.textContent = '';
     try {
-      toolActions.get(button)(button);
-      afterOpen?.();
+      const extension = whiteboardExtensions.get(button);
+      if (extension && pageAnnotationActive(extension.item)) extension.show();
+      else {
+        extension?.hide();
+        toolActions.get(button)(button);
+        afterOpen?.();
+      }
     }
     catch {
       message.textContent = english ? 'Tool couldn’t open. Select it again to retry.' : '工具未能打开，请再次点击重试。';
@@ -281,13 +334,14 @@ function calculatorControls(groups, message, english) {
   return controls;
 }
 
-export function installToolbars(host, voice, clipper, topicTools, marking, notes, selection, processing) {
+export function installToolbars(host, voice, clipper, topicTools, marking, notes, selection, processing, annotationIdentity) {
   const label = () => getLanguage() === 'en' ? 'Input tools' : '输入工具';
   const pageToolbar = createToolbar(label(), 'horizontal');
   const calculatorStatus = document.createElement('div');
   calculatorStatus.className = 'questionToolStatus';
   calculatorStatus.setAttribute('role', 'status');
-  pageToolbar.append(calculatorStatus);
+  const pageWhiteboard = whiteboardExtension({key: annotationIdentity, language: getLanguage, status: calculatorStatus});
+  pageToolbar.append(pageWhiteboard.item, calculatorStatus);
   host.append(pageToolbar);
   const globalTools = document.createElement('div');
   globalTools.className = 'questionToolGroup globalToolGroup';
@@ -345,7 +399,11 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
       notesShelf.prepend(notes);
       setTabStop(previous);
     }
-    const hidePageTools = !(calculatorPage || hasNotes && notesToolbar === pageToolbar || hasGlobalTools && toolbar === pageToolbar ||
+    const showPageWhiteboard = !questionToolbar?.querySelector('[data-question-tool=whiteboard]');
+    if (pageWhiteboard.item.hidden === showPageWhiteboard) pageWhiteboard.item.hidden = !showPageWhiteboard;
+    if (!showPageWhiteboard) pageWhiteboard.hide();
+    pageWhiteboard.label();
+    const hidePageTools = !(showPageWhiteboard || calculatorPage || hasNotes && notesToolbar === pageToolbar || hasGlobalTools && toolbar === pageToolbar ||
       hasTopicTools && lessonToolbar === pageToolbar && !modal);
     if (host.hidden !== hidePageTools) host.hidden = hidePageTools;
     if (globalTools.parentElement !== toolbar) {
@@ -365,6 +423,7 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
     setTabStop(toolbar);
     if (lessonToolbar !== toolbar) setTabStop(lessonToolbar);
     if (notesToolbar !== toolbar) setTabStop(notesToolbar);
+    syncPageAnnotation();
   };
   syncToolbars = sync;
   sync();
@@ -432,7 +491,12 @@ export function setQuestionTools(anchor, question, whiteboard, topicBody) {
     message.setAttribute('role', 'status');
     if (board) {
       const group = toolGroup(board.label);
-      group.append(toolButton(board, message, english, {expanded: anchor.parentElement?.classList.contains('whiteboardOpen')}));
+      const button = toolButton(board, message, english, {expanded: anchor.parentElement?.classList.contains('whiteboardOpen')});
+      const extension = whiteboardExtension({
+        launcher: button, key: () => toolbars.get(anchor)?.key, language: () => language, status: message
+      });
+      whiteboardExtensions.set(button, extension);
+      group.append(extension.item);
       groupList.append(group);
     }
     const controls = calculatorControls(calculators, message, english);
