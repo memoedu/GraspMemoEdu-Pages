@@ -1,16 +1,16 @@
-import {connectLinkQueue, mountReadingWorkbench, readingProcessing, workbenchEntry} from './reading-workbench.js?v=c47628341c385392';
-import {getLanguage, t, translateMessage} from './i18n.js?v=c47628341c385392';
-import {enhanceTopicContent} from './topic-content.js?v=c47628341c385392';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=c47628341c385392';
-import {setOptionContent} from './math-presentation.js?v=c47628341c385392';
-import {referenceAnswer} from './self-assessment.js?v=c47628341c385392';
-import {sourceAttributions} from './memory-chunk.js?v=c47628341c385392';
-import {markablePage} from './content-report.js?v=c47628341c385392';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=c47628341c385392';
-import {createVisibleContent} from './visible-content.js?v=c47628341c385392';
-import {createToolSidebar} from './tool-sidebar.js?v=c47628341c385392';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=c47628341c385392';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=c47628341c385392';
+import {connectLinkQueue, mountReadingWorkbench, readingProcessing, workbenchEntry} from './reading-workbench.js?v=4742113f1639f933';
+import {getLanguage, t, translateMessage} from './i18n.js?v=4742113f1639f933';
+import {enhanceTopicContent} from './topic-content.js?v=4742113f1639f933';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=4742113f1639f933';
+import {setOptionContent} from './math-presentation.js?v=4742113f1639f933';
+import {referenceAnswer} from './self-assessment.js?v=4742113f1639f933';
+import {sourceAttributions} from './memory-chunk.js?v=4742113f1639f933';
+import {markablePage} from './content-report.js?v=4742113f1639f933';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=4742113f1639f933';
+import {createVisibleContent} from './visible-content.js?v=4742113f1639f933';
+import {createToolSidebar} from './tool-sidebar.js?v=4742113f1639f933';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=4742113f1639f933';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=4742113f1639f933';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -283,6 +283,13 @@ function connectFloatingGuide(guide, summary, signal) {
     edge.setAttribute('aria-hidden', 'true');
     return edge;
   });
+  const resizeEdges = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].map(direction => {
+    const edge = node('span', 'readingGuideResizeEdge');
+    edge.dataset.resize = direction;
+    edge.dataset.contentActions = '';
+    edge.setAttribute('aria-hidden', 'true');
+    return edge;
+  });
   for (const button of [move, resize]) {
     button.type = 'button';
     button.dataset.contentActions = '';
@@ -290,24 +297,37 @@ function connectFloatingGuide(guide, summary, signal) {
   resize.title = tx('拖动调整导读大小', 'Drag to resize the guide');
   resize.setAttribute('aria-label', resize.title);
   summary.append(move);
-  guide.append(...edges, resize);
+  guide.append(...edges, ...resizeEdges, resize);
 
   let floating = false;
   let movedFromButton = false;
   let bounds;
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  function limits() {
+    const {clientWidth, clientHeight} = document.documentElement;
+    const left = 6, right = clientWidth - 6, bottom = clientHeight - 6;
+    const top = Math.min(readerToolbarBottom() + 6, bottom);
+    return {left, top, right, bottom, minWidth: Math.min(240, right - left), minHeight: Math.min(140, bottom - top)};
+  }
+
   function place({left, top, width, height}) {
-    const viewport = document.documentElement;
-    const margin = 6;
-    const ceiling = readerToolbarBottom() + margin;
-    const maxWidth = viewport.clientWidth - 2 * margin;
-    const maxHeight = Math.max(0, viewport.clientHeight - ceiling - margin);
-    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
-    width = clamp(width, Math.min(240, maxWidth), maxWidth);
-    height = clamp(height, Math.min(140, maxHeight), maxHeight);
-    left = clamp(left, margin, viewport.clientWidth - width - margin);
-    top = clamp(top, ceiling, viewport.clientHeight - height - margin);
+    const viewport = limits();
+    width = clamp(width, viewport.minWidth, viewport.right - viewport.left);
+    height = clamp(height, viewport.minHeight, viewport.bottom - viewport.top);
+    left = clamp(left, viewport.left, viewport.right - width);
+    top = clamp(top, viewport.top, viewport.bottom - height);
     bounds = {left, top, width, height};
     for (const [property, size] of Object.entries(bounds)) guide.style[property] = size + 'px';
+  }
+
+  function resizeFrom({left, top, width, height}, direction, dx, dy) {
+    const viewport = limits();
+    let right = left + width, bottom = top + height;
+    if (direction.includes('w')) left = clamp(left + dx, viewport.left, right - viewport.minWidth);
+    if (direction.includes('e')) right = clamp(right + dx, left + viewport.minWidth, viewport.right);
+    if (direction.includes('n')) top = clamp(top + dy, viewport.top, bottom - viewport.minHeight);
+    if (direction.includes('s')) bottom = clamp(bottom + dy, top + viewport.minHeight, viewport.bottom);
+    return {left, top, width: right - left, height: bottom - top};
   }
 
   function setFloating(enabled) {
@@ -344,10 +364,11 @@ function connectFloatingGuide(guide, summary, signal) {
   signal.addEventListener('abort', () => observer.disconnect(), {once: true});
   window.addEventListener('resize', () => { if (floating) place(bounds); }, {signal});
 
-  for (const handle of [summary, move, ...edges, resize]) {
+  for (const handle of [summary, move, ...edges, ...resizeEdges, resize]) {
     let drag;
-    const position = (start, dx, dy) => handle === resize
-      ? {...start, width: start.width + dx, height: start.height + dy}
+    const direction = handle === resize ? 'se' : handle.dataset.resize;
+    const position = (start, dx, dy) => direction
+      ? resizeFrom(start, direction, dx, dy)
       : {...start, left: start.left + dx, top: start.top + dy};
     handle.addEventListener('pointerdown', event => {
       if (event.button || !event.isPrimary || !guide.open || (handle === summary && move.contains(event.target))) return;
