@@ -1,5 +1,5 @@
-import {inspectUrls} from './url-import-input.js?v=02b7e931e4e95376';
-import {getLanguage, translateMessage} from './i18n.js?v=02b7e931e4e95376';
+import {inspectUrls} from './url-import-input.js?v=141290dc803b5d4b';
+import {getLanguage, translateMessage} from './i18n.js?v=141290dc803b5d4b';
 
 function node(tag, className = '', text) {
   const element = document.createElement(tag);
@@ -496,7 +496,7 @@ export function installContentProcessing({button: launch, extend, request, actor
     picking = false;
     document.body.classList.remove('processingPick');
     if (!hint.hidden) hint.hidden = true;
-    launch.setAttribute('aria-pressed','false');
+    launch.setAttribute('aria-pressed', String(Boolean(session?.dialog.open)));
   }
   function open(target, title) {
     stopPicking();
@@ -513,14 +513,20 @@ export function installContentProcessing({button: launch, extend, request, actor
     const processing = processingPanel({target,request,signal:controller.signal,showEdition:true,
       onComplete:['article', 'topic'].includes(target.kind) ? () => location.reload() : null});
     const close = () => {
-      if (session?.dialog === dialog) session = null;
+      if (session?.dialog === dialog) {
+        session = null;
+        launch.setAttribute('aria-pressed', 'false');
+      }
       controller.abort();
       if (dialog.open) dialog.close();
     };
     dismiss.addEventListener('click',close);
     dialog.addEventListener('close',() => {
       controller.abort();
-      if (session?.dialog === dialog) session = null;
+      if (session?.dialog === dialog) {
+        session = null;
+        launch.setAttribute('aria-pressed', 'false');
+      }
       dialog.remove();
       if (launch.isConnected && !item.hidden) launch.focus({preventScroll:true});
     },{once:true});
@@ -530,6 +536,7 @@ export function installContentProcessing({button: launch, extend, request, actor
     owner = actor();
     originHash = location.hash;
     dialog.showModal();
+    launch.setAttribute('aria-pressed', 'true');
     void processing.load();
   }
   const refresh = () => {
