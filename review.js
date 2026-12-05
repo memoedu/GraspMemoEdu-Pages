@@ -1,16 +1,16 @@
-import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=64259b1ee712f75b';
-import {attachFormulaEditing} from './formula-input.js?v=64259b1ee712f75b';
-import {setQuestionTools} from './question-tools.js?v=64259b1ee712f75b';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=64259b1ee712f75b';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=64259b1ee712f75b';
-import {mountAnswerConversion} from './answer-conversion.js?v=64259b1ee712f75b';
-import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=64259b1ee712f75b';
-import {reportableContent} from './content-report.js?v=64259b1ee712f75b';
-import {createLearningCache} from './learning-cache.js?v=64259b1ee712f75b';
-import {enhanceTopicContent} from './topic-content.js?v=64259b1ee712f75b';
-import {practiceHint} from './beginner-hints.js?v=64259b1ee712f75b';
-import {questionWhiteboard} from './whiteboard-answer.js?v=64259b1ee712f75b';
-import {checkpointWhiteboard} from './whiteboard.js?v=64259b1ee712f75b';
+import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=26877b5f6a2eb968';
+import {attachFormulaEditing} from './formula-input.js?v=26877b5f6a2eb968';
+import {setQuestionTools} from './question-tools.js?v=26877b5f6a2eb968';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=26877b5f6a2eb968';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=26877b5f6a2eb968';
+import {mountAnswerConversion} from './answer-conversion.js?v=26877b5f6a2eb968';
+import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=26877b5f6a2eb968';
+import {reportableContent} from './content-report.js?v=26877b5f6a2eb968';
+import {createLearningCache} from './learning-cache.js?v=26877b5f6a2eb968';
+import {enhanceTopicContent} from './topic-content.js?v=26877b5f6a2eb968';
+import {practiceHint} from './beginner-hints.js?v=26877b5f6a2eb968';
+import {questionWhiteboard} from './whiteboard-answer.js?v=26877b5f6a2eb968';
+import {checkpointWhiteboard} from './whiteboard.js?v=26877b5f6a2eb968';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -122,10 +122,10 @@ export function createReviewView(bridge) {
     box.append(node('h1', '', t('review.unavailable')), node('p', '', message), home());
     root.replaceChildren(box);
   }
-  async function open(topicId, moduleId, sessionId, restoring = false) {
+  async function open(topicId, moduleId, sessionId, restoring = false, continuing = false) {
     stop(); topic = topicId; module = moduleId; learner = bridge.getAccess()?.learner_id;
     const ticket = epoch;
-    root.replaceChildren(node('p', 'portalLoading', t('review.loading')));
+    if (!continuing) root.replaceChildren(node('p', 'portalLoading', t('review.loading')));
     try {
       const result = sessionId
         ? await call(`sessions/${encodeURIComponent(sessionId)}`)

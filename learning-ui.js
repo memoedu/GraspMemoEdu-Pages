@@ -1,17 +1,17 @@
-import {t, learningTitle} from './i18n.js?v=64259b1ee712f75b';
-import {attachFormulaEditing} from './formula-input.js?v=64259b1ee712f75b';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=64259b1ee712f75b';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=64259b1ee712f75b';
-import {enhanceTopicContent} from './topic-content.js?v=64259b1ee712f75b';
-import {prepareMathContent} from './math-presentation.js?v=64259b1ee712f75b';
-import {sourceAttributions} from './memory-chunk.js?v=64259b1ee712f75b';
-import {mountPassageBlanks} from './composite-input.js?v=64259b1ee712f75b';
-import {placeContentActions} from './content-report.js?v=64259b1ee712f75b';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=64259b1ee712f75b';
-import {setQuestionTools} from './question-tools.js?v=64259b1ee712f75b';
-import {enableVoiceAnswer} from './voice-input.js?v=64259b1ee712f75b';
-import {mountAnswerConversion} from './answer-conversion.js?v=64259b1ee712f75b';
-import {fromWhiteboard} from './whiteboard-answer.js?v=64259b1ee712f75b';
+import {t, learningTitle} from './i18n.js?v=26877b5f6a2eb968';
+import {attachFormulaEditing} from './formula-input.js?v=26877b5f6a2eb968';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=26877b5f6a2eb968';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=26877b5f6a2eb968';
+import {enhanceTopicContent} from './topic-content.js?v=26877b5f6a2eb968';
+import {prepareMathContent} from './math-presentation.js?v=26877b5f6a2eb968';
+import {sourceAttributions} from './memory-chunk.js?v=26877b5f6a2eb968';
+import {mountPassageBlanks} from './composite-input.js?v=26877b5f6a2eb968';
+import {placeContentActions} from './content-report.js?v=26877b5f6a2eb968';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=26877b5f6a2eb968';
+import {setQuestionTools} from './question-tools.js?v=26877b5f6a2eb968';
+import {enableVoiceAnswer} from './voice-input.js?v=26877b5f6a2eb968';
+import {mountAnswerConversion} from './answer-conversion.js?v=26877b5f6a2eb968';
+import {fromWhiteboard} from './whiteboard-answer.js?v=26877b5f6a2eb968';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -476,5 +476,5 @@ export function readerFrame(template, prefix) {
   skipLink?.addEventListener('click', skip, true);
   narrow.addEventListener('change', resize); document.addEventListener('keydown', escape); toggle(opened);
   return {frame, refs, closeOnMobile: () => { if (narrow.matches) toggle(false); },
-    destroy: () => { narrow.removeEventListener('change', resize); document.removeEventListener('keydown', escape); skipLink?.removeEventListener('click', skip, true); frame.remove(); document.body.classList.remove('historyDrawerOpen', 'topicPage'); }};
+    destroy: (keepFrame = false) => { narrow.removeEventListener('change', resize); document.removeEventListener('keydown', escape); skipLink?.removeEventListener('click', skip, true); if (!keepFrame) frame.remove(); document.body.classList.remove('historyDrawerOpen', 'topicPage'); }};
 }
