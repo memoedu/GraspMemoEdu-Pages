@@ -519,6 +519,26 @@ body.learningFocus:has(.readerView) .pageTools {
 .readingWorkbenchState {
   font-size: .85em;
 }
+:is(.readingWorkbenchJobs, .readingExtensionItems) > .readingProcessingJob {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: .25rem .6rem;
+  align-items: baseline;
+}
+.readingProcessingJobTitle { overflow-wrap: anywhere; }
+.contextLibrary .readingProcessingJobTitle { white-space: normal; }
+.readingProcessingJobMeta {
+  grid-column: 1 / -1;
+  color: var(--muted, #545d67);
+  font-size: .85em;
+  overflow-wrap: anywhere;
+}
+.readingProcessingJob .textButton { justify-self: start; }
+.readingExtensionItems .readingProcessingJob { padding-block: .25rem; }
+.readingExtensionItems .readingProcessingJobTitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 480px) {
+  .readingWorkbenchJobs > .readingProcessingJob { grid-template-columns: minmax(0, 1fr); }
+}
 .readingWorkbenchRoster summary,
 .readingWorkbenchProcessing summary {
   cursor: pointer;

@@ -1,27 +1,27 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=30b295f3b46c50fd';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=30b295f3b46c50fd';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=30b295f3b46c50fd';
-import {createLearningCache} from './learning-cache.js?v=30b295f3b46c50fd';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=30b295f3b46c50fd';
-import {helpableContent} from './content-report.js?v=30b295f3b46c50fd';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=30b295f3b46c50fd';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=30b295f3b46c50fd';
-import {prerequisiteStudy} from './memory-chunk.js?v=30b295f3b46c50fd';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=30b295f3b46c50fd';
-import {learningHint} from './beginner-hints.js?v=30b295f3b46c50fd';
-import {trainingNotebook} from './training-notebook.js?v=30b295f3b46c50fd';
+import {t, translateMessage, getLanguage} from './i18n.js?v=2ff9f1662d19186c';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=2ff9f1662d19186c';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=2ff9f1662d19186c';
+import {createLearningCache} from './learning-cache.js?v=2ff9f1662d19186c';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=2ff9f1662d19186c';
+import {helpableContent} from './content-report.js?v=2ff9f1662d19186c';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=2ff9f1662d19186c';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=2ff9f1662d19186c';
+import {prerequisiteStudy} from './memory-chunk.js?v=2ff9f1662d19186c';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=2ff9f1662d19186c';
+import {learningHint} from './beginner-hints.js?v=2ff9f1662d19186c';
+import {trainingNotebook} from './training-notebook.js?v=2ff9f1662d19186c';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=30b295f3b46c50fd';
-import {setQuestionTools} from './question-tools.js?v=30b295f3b46c50fd';
-import {voiceAnswerPending} from './voice-input.js?v=30b295f3b46c50fd';
-import {questionWhiteboard} from './whiteboard-answer.js?v=30b295f3b46c50fd';
-import {checkpointWhiteboard} from './whiteboard.js?v=30b295f3b46c50fd';
-import {rubberDuck} from './rubber-duck.js?v=30b295f3b46c50fd';
+import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=2ff9f1662d19186c';
+import {setQuestionTools} from './question-tools.js?v=2ff9f1662d19186c';
+import {voiceAnswerPending} from './voice-input.js?v=2ff9f1662d19186c';
+import {questionWhiteboard} from './whiteboard-answer.js?v=2ff9f1662d19186c';
+import {checkpointWhiteboard} from './whiteboard.js?v=2ff9f1662d19186c';
+import {rubberDuck} from './rubber-duck.js?v=2ff9f1662d19186c';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;

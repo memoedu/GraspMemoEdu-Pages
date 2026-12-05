@@ -1,17 +1,17 @@
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=30b295f3b46c50fd';
-import {getLanguage, t, translateMessage} from './i18n.js?v=30b295f3b46c50fd';
-import {enhanceTopicContent} from './topic-content.js?v=30b295f3b46c50fd';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=30b295f3b46c50fd';
-import {setOptionContent} from './math-presentation.js?v=30b295f3b46c50fd';
-import {referenceAnswer} from './self-assessment.js?v=30b295f3b46c50fd';
-import {sourceAttributions} from './memory-chunk.js?v=30b295f3b46c50fd';
-import {markablePage} from './content-report.js?v=30b295f3b46c50fd';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=30b295f3b46c50fd';
-import {createVisibleContent} from './visible-content.js?v=30b295f3b46c50fd';
-import {createToolSidebar} from './tool-sidebar.js?v=30b295f3b46c50fd';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=30b295f3b46c50fd';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=30b295f3b46c50fd';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=2ff9f1662d19186c';
+import {getLanguage, t, translateMessage} from './i18n.js?v=2ff9f1662d19186c';
+import {enhanceTopicContent} from './topic-content.js?v=2ff9f1662d19186c';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=2ff9f1662d19186c';
+import {setOptionContent} from './math-presentation.js?v=2ff9f1662d19186c';
+import {referenceAnswer} from './self-assessment.js?v=2ff9f1662d19186c';
+import {sourceAttributions} from './memory-chunk.js?v=2ff9f1662d19186c';
+import {markablePage} from './content-report.js?v=2ff9f1662d19186c';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=2ff9f1662d19186c';
+import {createVisibleContent} from './visible-content.js?v=2ff9f1662d19186c';
+import {createToolSidebar} from './tool-sidebar.js?v=2ff9f1662d19186c';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=2ff9f1662d19186c';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=2ff9f1662d19186c';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -599,7 +599,7 @@ function loadReadingImages(body, media, whenVisible, signal) {
 }
 
 export function mountReadingLibrary({root, params, request, mathStyle, setReadingAppearance, live, registerStop,
-  readerHref = href => href, onReady, topicHref, expanded}) {
+  readerHref = href => href, onReady, topicHref, expanded, canImport}) {
   const shelf = params.get('library'), id = params.get('article'), queued = params.has('queue');
   const context = queueParams(params);
   const {queue, source, view: directoryView} = context;
@@ -753,9 +753,10 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
 
   async function load() {
     if (workbench) {
-      view.replaceChildren(link(tx('返回阅读库', 'Back to reading library'), libraryUrl({library:'all'})));
+      view.replaceChildren(canImport ? link(tx('返回阅读库', 'Back to reading library'), libraryUrl({library:'all'})) : backToReading());
       return mountReadingWorkbench({view, request, signal:controller.signal, incoming:params.get('add'), section:params.get('workbench'),
-        articleHref: article => readerHref(libraryUrl({article}))});
+        canImport, articleHref: article => readerHref(libraryUrl({article})),
+        topicHref: job => topicHref(job.subject_id, '/topic/' + encodeURIComponent(job.topic) + '/content')});
     }
     if (!id && !shelf) return loadQueue();
     const version = ++loadVersion;

@@ -1,5 +1,5 @@
-import {inspectUrls} from './url-import-input.js?v=30b295f3b46c50fd';
-import {getLanguage, translateMessage} from './i18n.js?v=30b295f3b46c50fd';
+import {inspectUrls} from './url-import-input.js?v=2ff9f1662d19186c';
+import {getLanguage, translateMessage} from './i18n.js?v=2ff9f1662d19186c';
 
 function node(tag, className = '', text) {
   const element = document.createElement(tag);
@@ -22,28 +22,23 @@ const steps = [
   ['structure_body', '强结构化整理', 'Restructure text'],
   ['include_reading_guide', '生成导读卡', 'Generate reading guide'],
 ];
-const openJob = job => ['queued', 'running'].includes(job.status);
 export const readingHome = '#/free-study/reading';
 export const readingHref = params => readingHome + '?' + new URLSearchParams(params);
-export const workbenchEntry = href => link(tx('导入与处理', 'Import and process'), href, 'secondaryButton');
+export const workbenchEntry = (href, canImport = true) => link(canImport ?
+  tx('导入与处理', 'Import and process') : tx('处理队列', 'Processing queue'), href, 'secondaryButton');
 
 const importGroups = {
   pending: {title: ['待导入队列', 'Import queue'], empty: ['暂无待导入链接。', 'No links waiting to import.']},
-  active: {title: ['正在导入', 'Imports in progress'], empty: ['暂无正在导入的链接。', 'No imports in progress.']},
+  active: {title: ['处理队列', 'Processing queue'], empty: ['暂无等待或正在处理的任务。', 'No queued or running jobs.']},
 };
 
-function groupImports(data) {
+function pendingImports(data) {
   const recent = new Map();
   for (const job of data.jobs) if (job.link && !recent.has(job.link)) recent.set(job.link, job);
-  const pending = [], active = [];
-  for (const item of data.links) {
+  return data.links.filter(item => !item.import_status).map(item => {
     const last = recent.get(item.id);
-    // Old servers expose active link status only in the recent jobs list.
-    const state = item.import_status === undefined ? last?.status : item.import_status;
-    if (state === 'queued' || state === 'running') active.push({...item, status:state});
-    else pending.push({...item, failure:last?.status === 'failed' ? last : null});
-  }
-  return {pending, active};
+    return {...item, failure:last?.status === 'failed' ? last : null};
+  });
 }
 
 function importRow(item, choice) {
@@ -51,8 +46,7 @@ function importRow(item, choice) {
   const label = choice || node('span', 'readingImportUrl', item.url);
   if (!choice) label.title = item.url;
   row.append(label);
-  if (item.status || item.failure) row.append(node('span', 'readingWorkbenchState',
-    item.status === 'running' ? tx('Mac 正在导入', 'Importing on Mac') : jobState(item.failure || item)));
+  if (item.failure) row.append(node('span', 'readingWorkbenchState', jobState(item.failure)));
   return row;
 }
 
@@ -144,6 +138,29 @@ function jobList(jobs, articleHref) {
   return list;
 }
 
+function queuedJob(job, {articleHref, topicHref, onEdition} = {}) {
+  const row = node('li', 'readingProcessingJob');
+  const source = job.topic ? tx('课程 Topic', 'Course topic') :
+    job.link ? tx('链接导入', 'Link import') : tx('阅读库文章', 'Library article');
+  const stepsLabel = job.link ? (job.options?.mode === 'standard_preprocess' ? tx('标准处理', 'Standard processing') :
+    tx('原文直接导入', 'Import original')) :
+    steps.filter(([id]) => job.options?.steps?.includes(id)).map(([, zh, en]) => tx(zh, en)).join(' · ');
+  const article = job.result_article || job.article;
+  const href = job.topic && topicHref ? topicHref(job) : article && articleHref ? articleHref(article) :
+    job.link && articleHref ? job.url : null;
+  const title = href ? link(job.title, href, 'readingProcessingJobTitle') : node('span', 'readingProcessingJobTitle', job.title);
+  if (href && !article && job.link) { title.target = '_blank'; title.rel = 'noopener noreferrer'; }
+  title.title = job.title;
+  row.append(title, node('span', 'readingWorkbenchState', jobState(job)),
+    node('span', 'readingProcessingJobMeta', [source, stepsLabel].filter(Boolean).join(' · ')));
+  if (job.topic && job.status === 'completed' && onEdition) {
+    const buttonElement = button(tx('阅读处理版', 'Read processed edition'), 'textButton');
+    buttonElement.onclick = () => onEdition(job, buttonElement);
+    row.append(buttonElement);
+  }
+  return row;
+}
+
 function watcher({view, request, signal, status, render}) {
   let timer, version = 0, previous, failure = '';
   signal.addEventListener('abort', () => clearTimeout(timer), {once:true});
@@ -153,14 +170,14 @@ function watcher({view, request, signal, status, render}) {
     const current = ++version;
     clearTimeout(timer);
     try {
-      const data = await request(endpoint, {fresh:true, signal});
+      const data = await request(endpoint + '?queue=true', {fresh:true, signal});
       if (signal.aborted || current !== version || !view.isConnected) return;
       if (failure && status.textContent === failure) status.textContent = '';
       failure = '';
       const snapshot = JSON.stringify(data);
-      if (snapshot !== previous) render(data, groupImports(data));
+      if (snapshot !== previous) render(data, {pending:pendingImports(data), active:data.active_jobs});
       previous = snapshot;
-      timer = schedule(data.jobs.some(openJob) || data.links.some(item => item.import_status) ? 4000 : 15000);
+      timer = schedule(data.active_jobs.length ? 4000 : 15000);
     } catch (error) {
       if (signal.aborted || current !== version) return;
       failure = translateMessage(error.message);
@@ -179,8 +196,9 @@ function watcher({view, request, signal, status, render}) {
   return {load, submit};
 }
 
-export function mountReadingWorkbench({view, request, signal, articleHref, incoming, section}) {
-  const heading = node('h1', 'trainingSectionTitle', tx('导入与处理', 'Import and process'));
+export function mountReadingWorkbench({view, request, signal, articleHref, topicHref, incoming, section, canImport}) {
+  const heading = node('h1', 'trainingSectionTitle', canImport ? tx('导入与处理', 'Import and process') :
+    tx('内容处理', 'Content processing'));
   const status = node('p', 'inputHint');
   status.setAttribute('role', 'status');
   const form = node('form', 'readingWorkbenchAdd');
@@ -208,7 +226,7 @@ export function mountReadingWorkbench({view, request, signal, articleHref, incom
   const queueTitle = node('h2', '', tx(...importGroups.pending.title));
   const progress = node('section', 'readingWorkbenchSection');
   const progressTitle = node('h2', '', tx(...importGroups.active.title));
-  const imports = node('ul', 'readingWorkbenchJobs');
+  const jobs = node('ul', 'readingWorkbenchJobs');
   for (const [target, key, heading] of [[queue,'pending',queueTitle], [progress,'active',progressTitle]]) {
     target.id = 'reading-import-' + key;
     target.tabIndex = -1;
@@ -216,7 +234,7 @@ export function mountReadingWorkbench({view, request, signal, articleHref, incom
     heading.id = target.id + '-title';
     target.setAttribute('aria-labelledby',heading.id);
   }
-  progress.append(progressTitle, imports);
+  progress.append(progressTitle, jobs);
   const selection = new Set();
   const items = node('ul', 'readingWorkbenchLinks');
   const tools = node('div', 'readingQueueActions');
@@ -237,6 +255,7 @@ export function mountReadingWorkbench({view, request, signal, articleHref, incom
     all.disabled = writing || !available.length;
     add.disabled = writing;
   }
+  const jobOptions = {articleHref, topicHref, onEdition: (job, opener) => openQueuedEdition(job, opener, request, signal)};
   function render(data, {pending, active}) {
     const groupHeader = roster(data);
     if (group.querySelector('details')?.open) groupHeader.open = true;
@@ -255,12 +274,15 @@ export function mountReadingWorkbench({view, request, signal, articleHref, incom
       return importRow(item, choice.label);
     }));
     if (focused) (Array.from(items.querySelectorAll('input')).find(input => input.value === focused) || queue).focus({preventScroll:true});
-    imports.replaceChildren(...active.map(item => importRow(item)));
+    jobs.replaceChildren(...active.map(job => queuedJob(job, jobOptions)));
     if (!pending.length) items.append(node('li', 'inputHint', tx(...importGroups.pending.empty)));
-    if (!active.length) imports.append(node('li', 'inputHint', tx(...importGroups.active.empty)));
+    if (!active.length) jobs.append(node('li', 'inputHint', tx(...importGroups.active.empty)));
     history.replaceChildren();
-    const recent = data.jobs.filter(job => !job.link || !openJob(job));
-    if (recent.length) history.append(node('h2', '', tx('最近处理', 'Recent jobs')), jobList(recent, articleHref));
+    if (data.jobs.length) {
+      const list = node('ul', 'readingWorkbenchJobs');
+      list.append(...data.jobs.map(job => queuedJob(job, jobOptions)));
+      history.append(node('h2', '', tx('最近处理', 'Recent jobs')), list);
+    }
     updateControls();
   }
   const watch = watcher({view, request, signal, status, render});
@@ -296,7 +318,9 @@ export function mountReadingWorkbench({view, request, signal, articleHref, incom
   all.addEventListener('click', () => submit(null));
   queue.append(queueTitle, items, tools);
   view.classList.add('readingWorkbench');
-  view.append(heading, form, status, queue, progress, group, history);
+  view.append(heading, status, progress);
+  if (canImport) view.append(form, queue);
+  view.append(history, group);
   return watch.load();
 }
 
@@ -312,6 +336,65 @@ export function bindProcessingTarget(element, target, title) {
   element.dataset.processingTarget = JSON.stringify(target);
   element.dataset.processingTitle = title;
   return element;
+}
+
+function renderEdition(edition, result) {
+  edition.replaceChildren();
+  const guide = node('div', 'readerProse'), text = node('div', 'readerProse courseContent');
+  guide.innerHTML = result.guide_html || '';
+  text.innerHTML = result.html;
+  const style = node('style');
+  style.textContent = result.math_css;
+  edition.append(style,guide,text);
+  const normalize = value => value.replace(/\s+/gu, ' ').trim();
+  for (const anchor of guide.querySelectorAll('a[href^="#pr-"]')) {
+    const id = anchor.hash.slice(1), quote = result.guide_targets?.[id];
+    const block = text.querySelector('[id="' + CSS.escape(id) + '"]') ||
+      (quote && [...text.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6,pre,blockquote')].find(el => normalize(el.textContent) === normalize(quote)));
+    anchor.addEventListener('click', event => {
+      event.preventDefault();
+      if (block) {
+        block.tabIndex = -1;
+        block.focus({preventScroll:true});
+        block.scrollIntoView({block:'center'});
+      }
+    });
+  }
+}
+
+async function openQueuedEdition(job, opener, request, signal) {
+  const dialog = node('dialog', 'processingDialog');
+  dialog.dataset.noToolRelocation = '';
+  const header = node('header', 'processingDialogHeader');
+  const title = node('h2', '', job.title);
+  title.id = 'queuedEditionTitle';
+  dialog.setAttribute('aria-labelledby', title.id);
+  const close = button(tx('关闭', 'Close'));
+  close.onclick = () => dialog.close();
+  const content = node('div', 'processingEdition');
+  const status = node('p', 'inputHint', tx('正在读取处理版…', 'Loading the processed edition…'));
+  status.setAttribute('role', 'status');
+  const controller = new AbortController();
+  signal.addEventListener('abort', () => dialog.close(), {once:true, signal:controller.signal});
+  dialog.addEventListener('close', () => {
+    controller.abort();
+    dialog.remove();
+    if (!signal.aborted) opener.focus({preventScroll:true});
+  }, {once:true});
+  header.append(title, close);
+  dialog.append(header, status, content);
+  document.body.append(dialog);
+  dialog.showModal();
+  try {
+    const {edition} = await request(endpoint, {method:'POST', signal:controller.signal,
+      body:{action:'inspect', target:{kind:'topic', id:job.topic}, with_edition:true}});
+    if (!controller.signal.aborted) {
+      status.textContent = edition ? '' : tx('当前正文版本暂无处理版。', 'No processed edition is available for the current text.');
+      if (edition) renderEdition(content, edition);
+    }
+  } catch (error) {
+    if (!controller.signal.aborted) status.textContent = translateMessage(error.message);
+  }
 }
 
 function processingPanel({target, request, signal, onComplete, showEdition = false}) {
@@ -353,29 +436,6 @@ function processingPanel({target, request, signal, onComplete, showEdition = fal
     translation.select.disabled = !selected.includes('translate');
   };
   fields.addEventListener('change', update);
-  function renderEdition(result) {
-    edition.replaceChildren();
-    const guide = node('div', 'readerProse'), text = node('div', 'readerProse courseContent');
-    guide.innerHTML = result.guide_html || '';
-    text.innerHTML = result.html;
-    const style = node('style');
-    style.textContent = result.math_css;
-    edition.append(style,guide,text);
-    const normalize = value => value.replace(/\s+/gu, ' ').trim();
-    for (const anchor of guide.querySelectorAll('a[href^="#pr-"]')) {
-      const id = anchor.hash.slice(1), quote = result.guide_targets?.[id];
-      const block = text.querySelector('[id="' + CSS.escape(id) + '"]') ||
-        (quote && [...text.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6,pre,blockquote')].find(el => normalize(el.textContent) === normalize(quote)));
-      anchor.addEventListener('click', event => {
-        event.preventDefault();
-        if (block) {
-          block.tabIndex = -1;
-          block.focus({preventScroll:true});
-          block.scrollIntoView({block:'center'});
-        }
-      });
-    }
-  }
   async function load() {
     clearTimeout(timer);
     const ticket = ++sequence;
@@ -398,7 +458,7 @@ function processingPanel({target, request, signal, onComplete, showEdition = fal
       }
       if (data.jobs.length) details.append(jobList(data.jobs));
       if (data.has_edition && showEdition) {
-        if (editionShown && data.edition) renderEdition(data.edition);
+        if (editionShown && data.edition) renderEdition(edition, data.edition);
         else {
           const read = button(tx('阅读处理版','Read processed edition'));
           read.addEventListener('click', () => { editionShown = true; void load(); });
@@ -550,28 +610,30 @@ export function installContentProcessing({button: launch, extend, request, actor
       process.onclick = processSelection;
       panel.append(process);
     }
-    if (!canRead()) return;
     const controller = new AbortController();
-    const directory = link(tx('阅读页面', 'Reading page'), readingHome, 'secondaryButton');
-    directory.addEventListener('click', hide);
-    if (!resume) {
-      const lifetime = new AbortController(), status = node('p','inputHint');
-      status.setAttribute('role','status');
-      const reader = actor(), hash = location.hash;
-      const next = continueReadingButton({request, signal:lifetime.signal, status,
-        current:() => !lifetime.signal.aborted && actor() === reader && location.hash === hash && canRead(),
-        currentArticle:route().params.get('article'), label:tx('继续阅读', 'Continue reading'), style:'secondaryButton',
-        articleHref:article => readerHref(readingHref({queue:'reading',source:'all',view:'topic',article}))});
-      resume = {controller:lifetime, next, status};
+    if (canRead()) {
+      const directory = link(tx('阅读页面', 'Reading page'), readingHome, 'secondaryButton');
+      directory.addEventListener('click', hide);
+      if (!resume) {
+        const lifetime = new AbortController(), status = node('p','inputHint');
+        status.setAttribute('role','status');
+        const reader = actor(), hash = location.hash;
+        const next = continueReadingButton({request, signal:lifetime.signal, status,
+          current:() => !lifetime.signal.aborted && actor() === reader && location.hash === hash && canRead(),
+          currentArticle:route().params.get('article'), label:tx('继续阅读', 'Continue reading'), style:'secondaryButton',
+          articleHref:article => readerHref(readingHref({queue:'reading',source:'all',view:'topic',article}))});
+        resume = {controller:lifetime, next, status};
+      }
+      const title = node('strong','readingExtensionTitle',tx('渐进阅读','Progressive reading'));
+      const actions = node('div','readingExtensionActions');
+      actions.append(directory, resume.next);
+      panel.append(title, actions, resume.status);
     }
-    const title = node('strong','readingExtensionTitle',tx('渐进阅读','Progressive reading'));
-    const actions = node('div','readingExtensionActions');
-    actions.append(directory, resume.next);
     const feedback = node('p','inputHint');
     feedback.setAttribute('role','status');
-    panel.append(title, actions, resume.status);
     const previews = {};
-    for (const [key, group] of Object.entries(importGroups)) {
+    for (const key of canRead() ? ['active', 'pending'] : ['active']) {
+      const group = importGroups[key];
       const section = node('section','readingExtensionSection');
       const href = readingHref({workbench:key});
       const jump = link(tx(...group.title),href,'textButton');
@@ -588,10 +650,10 @@ export function installContentProcessing({button: launch, extend, request, actor
     }
     panel.append(feedback);
     const watch = watcher({view:panel, request, signal:controller.signal, status:feedback, render(_data, groups) {
-      for (const [key, rows] of Object.entries(groups)) {
-        const {jump,list} = previews[key], group = importGroups[key];
+      for (const [key, {jump,list}] of Object.entries(previews)) {
+        const rows = groups[key], group = importGroups[key];
         jump.textContent = tx(...group.title) + ' (' + rows.length + ')';
-        list.replaceChildren(...rows.map(row => importRow(row)));
+        list.replaceChildren(...rows.map(row => key === 'active' ? queuedJob(row) : importRow(row)));
         list.tabIndex = rows.length > 3 ? 0 : -1;
         if (!rows.length) list.append(node('li','inputHint',tx(...group.empty)));
       }
