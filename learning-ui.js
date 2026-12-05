@@ -1,17 +1,17 @@
-import {t, learningTitle, getLanguage} from './i18n.js?v=2929434841d6d71b';
-import {attachFormulaEditing} from './formula-input.js?v=2929434841d6d71b';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=2929434841d6d71b';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=2929434841d6d71b';
-import {enhanceTopicContent} from './topic-content.js?v=2929434841d6d71b';
-import {prepareMathContent} from './math-presentation.js?v=2929434841d6d71b';
-import {sourceAttributions} from './memory-chunk.js?v=2929434841d6d71b';
-import {mountPassageBlanks} from './composite-input.js?v=2929434841d6d71b';
-import {placeContentActions} from './content-report.js?v=2929434841d6d71b';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=2929434841d6d71b';
-import {setQuestionTools} from './question-tools.js?v=2929434841d6d71b';
-import {enableVoiceAnswer} from './voice-input.js?v=2929434841d6d71b';
-import {mountAnswerConversion} from './answer-conversion.js?v=2929434841d6d71b';
-import {fromWhiteboard} from './whiteboard-answer.js?v=2929434841d6d71b';
+import {t, learningTitle} from './i18n.js?v=63499c761ab00e70';
+import {attachFormulaEditing} from './formula-input.js?v=63499c761ab00e70';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=63499c761ab00e70';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=63499c761ab00e70';
+import {enhanceTopicContent} from './topic-content.js?v=63499c761ab00e70';
+import {prepareMathContent} from './math-presentation.js?v=63499c761ab00e70';
+import {sourceAttributions} from './memory-chunk.js?v=63499c761ab00e70';
+import {mountPassageBlanks} from './composite-input.js?v=63499c761ab00e70';
+import {placeContentActions} from './content-report.js?v=63499c761ab00e70';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=63499c761ab00e70';
+import {setQuestionTools} from './question-tools.js?v=63499c761ab00e70';
+import {enableVoiceAnswer} from './voice-input.js?v=63499c761ab00e70';
+import {mountAnswerConversion} from './answer-conversion.js?v=63499c761ab00e70';
+import {fromWhiteboard} from './whiteboard-answer.js?v=63499c761ab00e70';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -69,83 +69,6 @@ export function readerHistorySteps(state) {
 export function readerContent(html, references) {
   const body = node('div', 'courseContent'); body.innerHTML = html || '';
   enhanceTopicContent(body, references); return body;
-}
-
-export async function loadCourseEdition(request, topic, access) {
-  if (access?.role !== 'account') return null;
-  return (await request('reading-workbench?' + new URLSearchParams({topic}), {fresh: true})).edition || null;
-}
-
-export function courseEditionContent(edition, {preview = false} = {}) {
-  const layout = node('div', 'courseEditionText');
-  const body = readerContent(edition.html);
-  body.classList.add('readerProse');
-  body.dataset.courseEditionBody = '';
-  const style = node('style');
-  style.textContent = edition.math_css || '';
-  layout.append(style);
-  if (edition.guide_html) {
-    const guide = readerContent(edition.guide_html);
-    guide.classList.add('readerProse');
-    const normalize = value => value.replace(/\s+/gu, ' ').trim();
-    for (const anchor of guide.querySelectorAll('a[href^="#pr-"]')) {
-      const id = anchor.hash.slice(1), quote = edition.guide_targets?.[id];
-      anchor.addEventListener('click', event => {
-        event.preventDefault();
-        const target = body.querySelector('[id="' + CSS.escape(id) + '"]') ||
-          (quote && [...body.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6,pre,blockquote')]
-            .find(element => normalize(element.textContent) === normalize(quote)));
-        if (!target) return;
-        target.tabIndex = -1;
-        target.focus({preventScroll: true});
-        target.scrollIntoView({block: 'center'});
-      });
-    }
-    if (preview) layout.append(guide);
-    else {
-      const disclosure = node('details', 'sourceReferences');
-      disclosure.append(node('summary', '', getLanguage() === 'en' ? 'Reading guide' : '导读卡'), guide);
-      layout.append(disclosure);
-    }
-  }
-  layout.append(body);
-  return layout;
-}
-
-export function courseEditionDisclosure(edition) {
-  if (!edition) return null;
-  const panel = node('details', 'sourceReferences courseEditionOverview');
-  panel.append(node('summary', '', getLanguage() === 'en' ? 'Read processed course text' : '阅读课程处理版'));
-  panel.addEventListener('toggle', () => {
-    if (panel.open && panel.childElementCount === 1) panel.append(courseEditionContent(edition));
-  });
-  return panel;
-}
-
-export function courseEditionView(edition, showOriginal = false) {
-  if (!edition) return null;
-  const en = getLanguage() === 'en';
-  return original => {
-    const shell = node('section', 'courseEdition');
-    const header = node('div', 'readingQueueActions');
-    const label = node('span', 'inputHint');
-    const content = node('div');
-    let processed;
-    const control = action('', 'textButton', () => {
-      showOriginal = !showOriginal;
-      render();
-    });
-    control.dataset.readOnly = 'true';
-    const render = () => {
-      label.textContent = showOriginal ? (en ? 'Original text' : '课程原文') : (en ? 'Processed reading edition' : '课程处理版');
-      control.textContent = showOriginal ? (en ? 'Read processed edition' : '阅读处理版') : (en ? 'View original' : '查看原文');
-      content.replaceChildren(showOriginal ? original : (processed ??= courseEditionContent(edition)));
-    };
-    header.append(label, control);
-    shell.append(header, content);
-    render();
-    return shell;
-  };
 }
 
 // Revealed, self-rated and unattempted steps keep their source gaps without
@@ -239,8 +162,7 @@ export function renderSourceReader(target, state, index = 0, onNavigate = () => 
     const article = node('section', 'sourceReadingBlock');
     renderReaderStep(article, block, {titleId: 'sourceReadingTitle', submittedId: 'sourceInput', showAnswer: false,
       decorate: (body, kind, id) => draft.decorate?.(body, block, kind, id) ?? body,
-      editInteraction: block.preview_answer ? draft : null, toolAnchor: target, topicBody: draft.topicBody,
-      readingEdition: ['introduction', 'chunk', 'material'].includes(block.kind) ? draft.readingEdition : null});
+      editInteraction: block.preview_answer ? draft : null, toolAnchor: target, topicBody: draft.topicBody});
     target.append(article);
     const nav = node('nav', 'stepNavigation'); nav.setAttribute('aria-label', '阅读内容');
     nav.append(action('上一页', 'secondaryButton', () => onNavigate(index - 1), index === 0),
@@ -269,17 +191,16 @@ export function renderReaderStep(target, step, {titleId = 'stepTitle', formatVer
   showAnswer = step.answer !== null && step.answer !== undefined && step.answer !== '',
   feedback = step.feedback, feedbackClass = '', referenceSource = step,
   showExplanation = !(step.revealed && step.actions?.includes('submit')), collapseAnswer = false,
-  notice, editInteraction = null, toolAnchor = target, whiteboard, topicBody, readingEdition} = {}) {
+  notice, editInteraction = null, toolAnchor = target, whiteboard, topicBody} = {}) {
   setQuestionTools(toolAnchor, step, whiteboard, topicBody);
   const heading = node('div', 'stepHeader'), titleNode = node('h2', 'stepTitle', title);
   titleNode.id = titleId; titleNode.tabIndex = -1; heading.append(titleNode);
   if (counter) heading.append(node('span', 'stepCounter', counter));
   let stem = decorate(readerContent(step.html, references), 'question');
   const actions = node('div', 'questionActions');
-  if (!readingEdition) placeContentActions(stem, actions);
+  placeContentActions(stem, actions);
   heading.append(actions);
-  target.setAttribute('aria-labelledby', titleId);
-  target.replaceChildren(heading, readingEdition ? readingEdition(stem) : stem);
+  target.setAttribute('aria-labelledby', titleId); target.replaceChildren(heading, stem);
   const sectionHeading = readingSectionHeading(step.section); if (sectionHeading) target.prepend(sectionHeading);
   readingFields(target, step, {references, decorate});
   const attributions = sourceAttributions(step.source_attributions); if (attributions) target.append(attributions);

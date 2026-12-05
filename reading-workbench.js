@@ -1,6 +1,5 @@
-import {courseEditionContent} from './learning-ui.js?v=2929434841d6d71b';
-import {inspectUrls} from './url-import-input.js?v=2929434841d6d71b';
-import {getLanguage, translateMessage} from './i18n.js?v=2929434841d6d71b';
+import {inspectUrls} from './url-import-input.js?v=63499c761ab00e70';
+import {getLanguage, translateMessage} from './i18n.js?v=63499c761ab00e70';
 
 function node(tag, className = '', text) {
   const element = document.createElement(tag);
@@ -139,7 +138,7 @@ function jobList(jobs, articleHref) {
   return list;
 }
 
-function queuedJob(job, {articleHref, topicHref, onEdition} = {}) {
+function queuedJob(job, {articleHref, topicHref} = {}) {
   const row = node('li', 'readingProcessingJob');
   const source = job.topic ? tx('课程 Topic', 'Course topic') :
     job.link ? tx('链接导入', 'Link import') : tx('阅读库文章', 'Library article');
@@ -154,11 +153,6 @@ function queuedJob(job, {articleHref, topicHref, onEdition} = {}) {
   title.title = job.title;
   row.append(title, node('span', 'readingWorkbenchState', jobState(job)),
     node('span', 'readingProcessingJobMeta', [source, stepsLabel].filter(Boolean).join(' · ')));
-  if (job.topic && job.status === 'completed' && onEdition) {
-    const buttonElement = button(tx('阅读处理版', 'Read processed edition'), 'textButton');
-    buttonElement.onclick = () => onEdition(job, buttonElement);
-    row.append(buttonElement);
-  }
   return row;
 }
 
@@ -256,7 +250,7 @@ export function mountReadingWorkbench({view, request, signal, articleHref, topic
     all.disabled = writing || !available.length;
     add.disabled = writing;
   }
-  const jobOptions = {articleHref, topicHref, onEdition: (job, opener) => openQueuedEdition(job, opener, request, signal)};
+  const jobOptions = {articleHref, topicHref};
   function render(data, {pending, active}) {
     const groupHeader = roster(data);
     if (group.querySelector('details')?.open) groupHeader.open = true;
@@ -340,41 +334,26 @@ export function bindProcessingTarget(element, target, title) {
 }
 
 function renderEdition(edition, result) {
-  edition.replaceChildren(courseEditionContent(result, {preview: true}));
-}
-
-async function openQueuedEdition(job, opener, request, signal) {
-  const dialog = node('dialog', 'processingDialog');
-  dialog.dataset.noToolRelocation = '';
-  const header = node('header', 'processingDialogHeader');
-  const title = node('h2', '', job.title);
-  title.id = 'queuedEditionTitle';
-  dialog.setAttribute('aria-labelledby', title.id);
-  const close = button(tx('关闭', 'Close'));
-  close.onclick = () => dialog.close();
-  const content = node('div', 'processingEdition');
-  const status = node('p', 'inputHint', tx('正在读取处理版…', 'Loading the processed edition…'));
-  status.setAttribute('role', 'status');
-  const controller = new AbortController();
-  signal.addEventListener('abort', () => dialog.close(), {once:true, signal:controller.signal});
-  dialog.addEventListener('close', () => {
-    controller.abort();
-    dialog.remove();
-    if (!signal.aborted) opener.focus({preventScroll:true});
-  }, {once:true});
-  header.append(title, close);
-  dialog.append(header, status, content);
-  document.body.append(dialog);
-  dialog.showModal();
-  try {
-    const {edition} = await request(endpoint, {method:'POST', signal:controller.signal,
-      body:{action:'inspect', target:{kind:'topic', id:job.topic}, with_edition:true}});
-    if (!controller.signal.aborted) {
-      status.textContent = edition ? '' : tx('当前正文版本暂无处理版。', 'No processed edition is available for the current text.');
-      if (edition) renderEdition(content, edition);
-    }
-  } catch (error) {
-    if (!controller.signal.aborted) status.textContent = translateMessage(error.message);
+  edition.replaceChildren();
+  const guide = node('div', 'readerProse'), text = node('div', 'readerProse courseContent');
+  guide.innerHTML = result.guide_html || '';
+  text.innerHTML = result.html;
+  const style = node('style');
+  style.textContent = result.math_css;
+  edition.append(style,guide,text);
+  const normalize = value => value.replace(/\s+/gu, ' ').trim();
+  for (const anchor of guide.querySelectorAll('a[href^="#pr-"]')) {
+    const id = anchor.hash.slice(1), quote = result.guide_targets?.[id];
+    const block = text.querySelector('[id="' + CSS.escape(id) + '"]') ||
+      (quote && [...text.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6,pre,blockquote')].find(el => normalize(el.textContent) === normalize(quote)));
+    anchor.addEventListener('click', event => {
+      event.preventDefault();
+      if (block) {
+        block.tabIndex = -1;
+        block.focus({preventScroll:true});
+        block.scrollIntoView({block:'center'});
+      }
+    });
   }
 }
 
@@ -438,15 +417,16 @@ function processingPanel({target, request, signal, onComplete, showEdition = fal
         details.prepend(node('p','inputHint',tx('所选目录包含 ' + data.total + ' 篇可访问材料。','This selection contains ' + data.total + ' accessible items.')));
       }
       if (data.jobs.length) details.append(jobList(data.jobs));
-      if (data.has_edition && showEdition) {
+      if (data.has_guide && showEdition) {
         if (editionShown && data.edition) renderEdition(edition, data.edition);
         else {
-          const read = button(tx('阅读处理版','Read processed edition'));
+          const read = button(tx('查看导读卡','Read guide'));
           read.addEventListener('click', () => { editionShown = true; void load(); });
           details.append(read);
         }
-      } else if (changed && onComplete && data.counts.completed && !data.counts.running && !data.counts.queued) {
-        const reload = button(tx('查看处理结果','View processed article'));
+      }
+      if (changed && onComplete && data.counts.completed && !data.counts.running && !data.counts.queued) {
+        const reload = button(tx('打开更新后的正文','Open updated content'));
         reload.addEventListener('click', onComplete);
         details.append(reload);
       }
@@ -531,7 +511,7 @@ export function installContentProcessing({button: launch, extend, request, actor
     header.append(heading,dismiss);
     const controller = new AbortController();
     const processing = processingPanel({target,request,signal:controller.signal,showEdition:true,
-      onComplete:target.kind === 'article' ? () => location.reload() : null});
+      onComplete:['article', 'topic'].includes(target.kind) ? () => location.reload() : null});
     const close = () => {
       if (session?.dialog === dialog) session = null;
       controller.abort();
