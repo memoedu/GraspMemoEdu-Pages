@@ -1,6 +1,7 @@
-import {t, translateMessage} from './i18n.js?v=c83d3fbfb6da21f1';
-import {collectionHref, subjectLabel, subjectPalette} from './subjects.js?v=c83d3fbfb6da21f1';
-import {appendCatalogOutline} from './catalog-outline.js?v=c83d3fbfb6da21f1';
+import {bindProcessingTarget} from './reading-workbench.js?v=9011f5efe7f7cd21';
+import {t, translateMessage} from './i18n.js?v=9011f5efe7f7cd21';
+import {collectionHref, subjectLabel, subjectPalette} from './subjects.js?v=9011f5efe7f7cd21';
+import {appendCatalogOutline} from './catalog-outline.js?v=9011f5efe7f7cd21';
 import {
   DEFAULT_COLLECTIONS,
   DEFAULT_DOMAINS,
@@ -10,7 +11,7 @@ import {
   normalizeCollectionsData,
   referencedCollectionSubjects,
   resolveCollectionSections,
-} from './taxonomy.js?v=c83d3fbfb6da21f1';
+} from './taxonomy.js?v=9011f5efe7f7cd21';
 
 const node = (tag, cls, text) => {
   const item = document.createElement(tag);
@@ -224,6 +225,7 @@ export function createCatalogPicker({
               }
             }
           });
+          if (kind === 'course' && !control.disabled) bindProcessingTarget(control,{kind:'course',id:entry.id,root:entry.root_id || null},item.title);
           return control;
         };
         appendCollection(content, kind, items, choice, 'picker:workspace');
@@ -231,6 +233,7 @@ export function createCatalogPicker({
     } else if (catalog) {
       const courseCard = (course, rootId = null) => {
         const card = node('button', 'catalogCourse'); card.type = 'button'; card.dataset.courseId = course.id;
+        if (course.available !== false) bindProcessingTarget(card,{kind:'course',id:course.id,root:rootId},course.title);
         const selected = course.id === catalog.selected_course_id && rootId === getSelectedRoot(course.id, browsing);
         card.setAttribute('aria-pressed', String(selected));
         card.disabled = saving || course.available === false;

@@ -1,4 +1,5 @@
-import {getLanguage, translateMessage} from './i18n.js?v=c83d3fbfb6da21f1';
+import {inspectUrls} from './url-import-input.js?v=9011f5efe7f7cd21';
+import {getLanguage, translateMessage} from './i18n.js?v=9011f5efe7f7cd21';
 
 function node(tag, className = '', text) {
   const element = document.createElement(tag);
@@ -51,6 +52,7 @@ function jobState(job) {
       source_unavailable: tx('未能取得公开正文', 'Public article unavailable'),
       edition_changed: tx('正文已更新，请重新提交', 'The edition changed. Submit again.'),
       editor_required: tx('编辑权限已变更', 'Editor permission changed'),
+      topic_forbidden: tx('课程访问权限已变更','Course access changed'),
       member_disabled: tx('请求账号已停用', 'Requesting account disabled'),
       attached_media: tx('当前版本的附件尚不能安全地随正文重新处理', 'This edition’s attachments cannot yet be carried into a rewrite'),
     };
@@ -115,13 +117,23 @@ export function mountReadingWorkbench({view, request, signal, articleHref, incom
   const status = node('p', 'inputHint');
   status.setAttribute('role', 'status');
   const form = node('form', 'readingWorkbenchAdd');
-  const label = node('label', '', tx('材料链接（每行一个）', 'Material links, one per line'));
+  const label = node('label', '', tx('材料链接', 'Material links'));
   const urls = node('textarea');
   urls.rows = 3;
   urls.required = true;
   urls.maxLength = 100_000;
   if (incoming && /^https?:\/\//u.test(incoming)) urls.value = incoming;
-  label.append(urls);
+  urls.placeholder = tx('粘贴正文、Markdown 链接或网址', 'Paste text, Markdown links or URLs');
+  const preview = node('p','inputHint');
+  preview.setAttribute('aria-live','polite');
+  function previewLinks() {
+    const {urls: found, duplicates} = inspectUrls(urls.value);
+    preview.textContent = urls.value.trim() ? tx('识别到 ' + found.length + ' 个链接，重复 ' + duplicates + ' 个。',
+      found.length + ' links, ' + duplicates + ' duplicates.') : '';
+  }
+  urls.addEventListener('input', previewLinks);
+  previewLinks();
+  label.append(urls,preview);
   const add = button(tx('加入待导入队列', 'Add to import queue'), 'primaryButton', 'submit');
   form.append(label, add);
   const group = node('div');
@@ -196,12 +208,12 @@ export function mountReadingWorkbench({view, request, signal, articleHref, incom
   }
   form.addEventListener('submit', event => {
     event.preventDefault();
-    const values = urls.value.split(/\r?\n/u).map(value => value.trim()).filter(Boolean);
+    const values = inspectUrls(urls.value).urls;
     if (!values.length || values.length > 50) {
       status.textContent = tx('请填写 1 到 50 个链接。', 'Enter 1 to 50 links.');
       return;
     }
-    void write({action:'add', urls:values}, tx('链接已加入待导入队列。', 'Links added to the import queue.'), () => { urls.value = ''; });
+    void write({action:'add', urls:values}, tx('链接已加入待导入队列。', 'Links added to the import queue.'), () => { urls.value = ''; previewLinks(); });
   });
   const submit = ids => write({action:'import', ids, mode:mode.value}, tx('已提交导入任务。', 'Import jobs submitted.'));
   selected.addEventListener('click', () => submit([...selection]));
@@ -212,75 +224,246 @@ export function mountReadingWorkbench({view, request, signal, articleHref, incom
   return watch.load();
 }
 
-export function readingProcessing({item, request, signal, view, onComplete}) {
-  const panel = node('details', 'readingWorkbenchProcessing');
-  const summary = node('summary', '', tx('处理设置', 'Processing settings'));
+function selectChoice(caption, values) {
+  const label = node('label', 'readingWorkbenchChoice', caption);
+  const select = node('select');
+  for (const [value, zh, en] of values) select.append(option(value, tx(zh, en)));
+  label.append(select);
+  return {label, select};
+}
+
+export function bindProcessingTarget(element, target, title) {
+  element.dataset.processingTarget = JSON.stringify(target);
+  element.dataset.processingTitle = title;
+  return element;
+}
+
+function processingPanel({target, request, signal, onComplete, showEdition = false}) {
+  const panel = node('section', 'readingWorkbenchSection');
   const status = node('p', 'inputHint');
   status.setAttribute('role', 'status');
-  const body = node('div', 'readingWorkbenchSection');
+  const details = node('div', 'readingWorkbenchSection');
   const form = node('form', 'readingWorkbenchSection');
   const fields = node('fieldset', 'readingWorkbenchSteps');
-  const selected = new Set(['include_reading_guide']);
-  const profile = node('select');
-  profile.append(option('auto', tx('自动识别', 'Auto detect')), option('natural_language', tx('通用文章', 'General article')),
-    option('math_lecture', tx('数学讲义', 'Mathematics')), option('literature', tx('文学', 'Literature')));
-  const profileLabel = node('label', 'readingWorkbenchChoice', tx('内容类型', 'Content profile'));
-  profileLabel.append(profile);
   const submit = button(tx('提交处理', 'Submit processing'), 'primaryButton', 'submit');
-  let loaded = false;
-  let changed = false;
-  const watch = watcher({view, request, signal, status, article:item.id, render(data) {
-    fields.replaceChildren(node('legend', '', tx('处理步骤', 'Processing steps')));
-    for (const [id, zh, en] of steps) {
-      const choice = check(tx(zh, en), id);
-      choice.input.disabled = id !== 'include_reading_guide' && !data.can_edit;
-      choice.input.checked = selected.has(id) && !choice.input.disabled;
-      if (choice.input.disabled) selected.delete(id);
-      choice.input.addEventListener('change', () => {
-        if (choice.input.checked) selected.add(id);
-        else selected.delete(id);
-        profile.disabled = ![...selected].some(step => step !== 'include_reading_guide');
-        submit.disabled = !selected.size || data.jobs.some(openJob);
+  submit.disabled = true;
+  const advanced = node('details', 'readingWorkbenchOptions');
+  const profile = selectChoice(tx('内容类型', 'Content profile'), [
+    ['auto','自动识别','Auto detect'], ['natural_language','通用文章','General article'],
+    ['math_lecture','数学讲义','Mathematics'], ['literature','文学','Literature']]);
+  const input = selectChoice(tx('输入形式', 'Input form'), [
+    ['auto','自动识别','Auto detect'], ['written','书面材料','Written text'], ['spoken_transcript','口述转写','Transcript']]);
+  const language = selectChoice(tx('原文语言', 'Source language'), [
+    ['auto','自动识别','Auto detect'], ['zh','中文','Chinese'], ['en','英文','English'],
+    ['bilingual','已有中外文对照','Bilingual'], ['other','其他语言','Other language']]);
+  const translation = selectChoice(tx('翻译方式', 'Translation style'), [
+    ['terminology','保留原文术语','Keep source terminology'], ['plain','普通翻译','Plain translation']]);
+  advanced.append(node('summary','',tx('处理选项','Processing options')), profile.label, input.label, language.label, translation.label);
+  const edition = node('div', 'processingEdition');
+  const choices = new Map();
+  fields.append(node('legend', '', tx('处理步骤', 'Processing steps')));
+  for (const [id, zh, en] of steps) {
+    const choice = check(tx(zh, en), id);
+    choice.input.checked = id === 'include_reading_guide';
+    choices.set(id, choice);
+    fields.append(choice.label);
+  }
+  const selection = () => [...choices].filter(([, c]) => c.input.checked && !c.input.disabled).map(([id]) => id);
+  let data, pending = false, timer, sequence = 0, changed = false, editionShown = false;
+  const update = () => {
+    const selected = selection();
+    submit.disabled = pending || !data?.total || !selected.length;
+    for (const field of [profile, input, language]) field.select.disabled = !selected.some(s => s !== 'include_reading_guide');
+    translation.select.disabled = !selected.includes('translate');
+  };
+  fields.addEventListener('change', update);
+  function renderEdition(result) {
+    edition.replaceChildren();
+    const guide = node('div', 'readerProse'), text = node('div', 'readerProse courseContent');
+    guide.innerHTML = result.guide_html || '';
+    text.innerHTML = result.html;
+    const style = node('style');
+    style.textContent = result.math_css;
+    edition.append(style,guide,text);
+    const normalize = value => value.replace(/\s+/gu, ' ').trim();
+    for (const anchor of guide.querySelectorAll('a[href^="#pr-"]')) {
+      const id = anchor.hash.slice(1), quote = result.guide_targets?.[id];
+      const block = text.querySelector('[id="' + CSS.escape(id) + '"]') ||
+        (quote && [...text.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6,pre,blockquote')].find(el => normalize(el.textContent) === normalize(quote)));
+      anchor.addEventListener('click', event => {
+        event.preventDefault();
+        if (block) {
+          block.tabIndex = -1;
+          block.focus({preventScroll:true});
+          block.scrollIntoView({block:'center'});
+        }
       });
-      fields.append(choice.label);
     }
-    profile.disabled = ![...selected].some(step => step !== 'include_reading_guide');
-    submit.disabled = !selected.size || data.jobs.some(openJob);
-    body.replaceChildren(roster(data));
-    if (!data.can_edit) body.append(node('p', 'inputHint', tx('改写正文的步骤需要阅读组编辑权限。',
-      'Steps that change the article require editing permission.')));
-    if (data.jobs.length) body.append(jobList(data.jobs.slice(0, 4)));
-    if (changed && data.jobs[0]?.status === 'completed') {
-      const reload = button(tx('查看处理结果', 'View processed article'), 'primaryButton');
-      reload.addEventListener('click', onComplete);
-      body.append(reload);
+  }
+  async function load() {
+    clearTimeout(timer);
+    const ticket = ++sequence;
+    try {
+      const result = await request(endpoint,{method:'POST',body:{action:'inspect',target,with_edition:editionShown},signal});
+      if (signal.aborted || ticket !== sequence) return;
+      data = result;
+      for (const [id, choice] of choices) {
+        choice.input.disabled = id !== 'include_reading_guide' && !data.can_edit;
+        if (choice.input.disabled) choice.input.checked = false;
+        choice.label.querySelector('small')?.remove();
+        if (data.steps?.includes(id)) choice.label.append(node('small','inputHint',tx('已具备','Already present')));
+      }
+      const group = roster(data);
+      group.open = !!details.querySelector('details')?.open;
+      details.replaceChildren(group);
+      if (!data.can_edit) details.append(node('p','inputHint',tx('改写正文的步骤需要编辑权限。','Editing permission is required to change the text.')));
+      if (target.kind === 'library' || target.kind === 'course') {
+        details.prepend(node('p','inputHint',tx('所选目录包含 ' + data.total + ' 篇可访问材料。','This selection contains ' + data.total + ' accessible items.')));
+      }
+      if (data.jobs.length) details.append(jobList(data.jobs));
+      if (data.has_edition && showEdition) {
+        if (editionShown && data.edition) renderEdition(data.edition);
+        else {
+          const read = button(tx('阅读处理版','Read processed edition'));
+          read.addEventListener('click', () => { editionShown = true; void load(); });
+          details.append(read);
+        }
+      } else if (changed && onComplete && data.counts.completed && !data.counts.running && !data.counts.queued) {
+        const reload = button(tx('查看处理结果','View processed article'));
+        reload.addEventListener('click', onComplete);
+        details.append(reload);
+      }
+      update();
+      if (data.counts.queued || data.counts.running) timer = setTimeout(load, 4000);
+    } catch (error) {
+      if (!signal.aborted && ticket === sequence) status.textContent = translateMessage(error.message);
     }
-  }});
-  panel.addEventListener('toggle', () => {
-    if (panel.open && !loaded) {
-      loaded = true;
-      void watch.load();
-    }
-  });
+  }
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (submit.disabled || !selected.size) return;
-    submit.disabled = true;
-    status.textContent = '';
+    if (submit.disabled) return;
+    pending = true;
+    update();
     try {
-      changed = true;
-      await watch.submit({action:'process', article:item.id, steps:[...selected], content_profile:profile.value});
-      if (!signal.aborted) status.textContent = tx('已提交给 Mac 处理。', 'Submitted for processing on Mac.');
+      const result = await request(endpoint,{method:'POST',signal,body:{action:'apply',target,steps:selection(),
+        content_profile:profile.select.value,input_form:input.select.value,source_language:language.select.value,
+        translation_mode:translation.select.value}});
+      if (signal.aborted) return;
+      changed = result.jobs.length > 0;
+      status.textContent = tx('已提交 ' + result.jobs.length + ' 篇，已具备所选步骤 ' + result.skipped + ' 篇，正在处理 ' + result.busy + ' 篇，无正文 ' + result.empty + ' 篇。',
+        result.jobs.length + ' submitted, ' + result.skipped + ' already processed, ' + result.busy + ' in progress, ' + result.empty + ' without reading text.');
+      await load();
     } catch (error) {
       if (!signal.aborted) status.textContent = translateMessage(error.message);
-      submit.disabled = false;
+    } finally { pending = false; update(); }
+  });
+  form.append(fields,advanced,submit,status);
+  panel.append(form,details,edition);
+  signal.addEventListener('abort', () => clearTimeout(timer), {once:true});
+  return {panel, load};
+}
+
+export function readingProcessing({item, request, signal, onComplete}) {
+  const panel = node('details', 'readingWorkbenchProcessing');
+  panel.dataset.contentActions = '';
+  panel.append(node('summary', '', tx('处理设置', 'Processing settings')));
+  let current;
+  panel.addEventListener('toggle', () => {
+    if (panel.open && !current) {
+      current = processingPanel({target:{kind:'article',id:item.id},request,signal,onComplete});
+      panel.append(current.panel);
+      void current.load();
     }
   });
-  submit.disabled = true;
-  form.append(fields, profileLabel, submit, status);
-  panel.dataset.contentActions = '';
-  panel.append(summary, form, body);
   return panel;
+}
+
+export function installContentProcessing({button: launch, request, actor, route}) {
+  const item = node('div', 'contentProcessingTool');
+  const hint = node('span', 'processingPickHint');
+  hint.setAttribute('role','status');
+  hint.hidden = true;
+  item.append(launch,hint);
+  let picking = false, session, owner, originHash;
+  const direct = () => {
+    const {path, params} = route();
+    const match = /^\/topic\/([^/]+)(?:\/content)?$/.exec(path);
+    const topic = match ? decodeURIComponent(match[1]) : path.endsWith('/reading') && params.get('topic');
+    if (topic) return {kind:'topic',id:topic};
+    if (path.endsWith('/reading') && params.has('article')) return {kind:'article',id:params.get('article')};
+    return null;
+  };
+  function stopPicking() {
+    picking = false;
+    document.body.classList.remove('processingPick');
+    if (!hint.hidden) hint.hidden = true;
+    launch.setAttribute('aria-pressed','false');
+  }
+  function open(target, title) {
+    stopPicking();
+    session?.close();
+    const dialog = node('dialog','processingDialog');
+    dialog.dataset.noToolRelocation = '';
+    const heading = node('h2','',title || tx('内容处理','Process content'));
+    heading.id = 'contentProcessingTitle';
+    dialog.setAttribute('aria-labelledby',heading.id);
+    const dismiss = button(tx('关闭','Close'));
+    const header = node('header','processingDialogHeader');
+    header.append(heading,dismiss);
+    const controller = new AbortController();
+    const processing = processingPanel({target,request,signal:controller.signal,showEdition:true,
+      onComplete:target.kind === 'article' ? () => location.reload() : null});
+    const close = () => {
+      if (session?.dialog === dialog) session = null;
+      controller.abort();
+      if (dialog.open) dialog.close();
+    };
+    dismiss.addEventListener('click',close);
+    dialog.addEventListener('close',() => {
+      controller.abort();
+      if (session?.dialog === dialog) session = null;
+      dialog.remove();
+      if (launch.isConnected && !item.hidden) launch.focus({preventScroll:true});
+    },{once:true});
+    dialog.append(header,processing.panel);
+    document.body.append(dialog);
+    session = {dialog,close};
+    owner = actor();
+    originHash = location.hash;
+    dialog.showModal();
+    void processing.load();
+  }
+  const refresh = () => {
+    if ((picking || session) && (owner !== actor() || originHash !== location.hash)) {
+      stopPicking();
+      if (session?.dialog.open) session.close();
+    }
+    const hidden = !actor() || !(direct() || document.querySelector('[data-processing-target]'));
+    if (hidden !== item.hidden) item.hidden = hidden;
+    const label = tx('内容处理','Process content');
+    if (launch.title !== label) { launch.title = label; launch.setAttribute('aria-label',label); }
+  };
+  launch.addEventListener('click',() => {
+    if (picking) { stopPicking(); return; }
+    const target = direct();
+    if (target) { open(target, document.querySelector('.readerHeading h1,#lessonTitle,.portalPageTitle')?.textContent); return; }
+    picking = true; owner = actor(); originHash = location.hash;
+    hint.textContent = tx('选择要处理的课程、章节或材料','Select a course, chapter or article');
+    hint.hidden = false;
+    document.body.classList.add('processingPick');
+    launch.setAttribute('aria-pressed','true');
+  });
+  document.addEventListener('click',event => {
+    if (!picking) return;
+    const target = event.target.closest('[data-processing-target]');
+    if (!target || target.matches(':disabled')) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    open(JSON.parse(target.dataset.processingTarget),target.dataset.processingTitle);
+  },true);
+  document.addEventListener('keydown',event => { if (picking && event.key === 'Escape') { event.preventDefault(); stopPicking(); launch.focus(); } });
+  window.addEventListener('hashchange',refresh);
+  return {item,refresh};
 }
 
 export function connectLinkQueue(root, {request, signal, status, scope}) {

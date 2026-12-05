@@ -1,9 +1,9 @@
-import {setVoiceContext} from './voice-context.js?v=c83d3fbfb6da21f1';
-import {getLanguage} from './i18n.js?v=c83d3fbfb6da21f1';
-import {calculatorToolGroups} from './calculator.js?v=c83d3fbfb6da21f1';
-import {unrestrictedCalculator} from './calculator-policy.js?v=c83d3fbfb6da21f1';
-import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=c83d3fbfb6da21f1';
-import {questionWhiteboard} from './whiteboard-answer.js?v=c83d3fbfb6da21f1';
+import {setVoiceContext} from './voice-context.js?v=9011f5efe7f7cd21';
+import {getLanguage} from './i18n.js?v=9011f5efe7f7cd21';
+import {calculatorToolGroups} from './calculator.js?v=9011f5efe7f7cd21';
+import {unrestrictedCalculator} from './calculator-policy.js?v=9011f5efe7f7cd21';
+import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=9011f5efe7f7cd21';
+import {questionWhiteboard} from './whiteboard-answer.js?v=9011f5efe7f7cd21';
 
 const toolbars = new WeakMap();
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -184,7 +184,7 @@ function toolButton({id, label, icon: path, open}, message, english, expanded = 
   return button;
 }
 
-export function installToolbars(host, voice, clipper, topicTools, marking, notes, selection) {
+export function installToolbars(host, voice, clipper, topicTools, marking, notes, selection, processing) {
   const label = () => getLanguage() === 'en' ? 'Input tools' : '输入工具';
   const pageToolbar = createToolbar(label(), 'horizontal');
   const calculatorStatus = document.createElement('div');
@@ -194,11 +194,12 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
   host.append(pageToolbar);
   const globalTools = document.createElement('div');
   globalTools.className = 'questionToolGroup globalToolGroup';
-  const readingTools = [selection, clipper?.item, marking].filter(Boolean);
+  const readingTools = [selection, clipper?.item, marking, processing?.item].filter(Boolean);
   globalTools.append(voice, ...readingTools);
   let modalToolbar, calculatorPage, calculatorLanguage;
   let pageCalculators = [];
   const sync = () => {
+    processing?.refresh();
     const activeDialog = currentModal();
     const modal = voice.hidden || activeDialog?.hasAttribute('data-no-tool-relocation') ? null : activeDialog;
     if (modalToolbar && modalToolbar.parentElement !== modal) {

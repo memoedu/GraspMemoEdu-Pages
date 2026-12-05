@@ -550,3 +550,24 @@ body.learningFocus:has(.readerView) .pageTools {
   background: var(--panel, Canvas);
   box-shadow: 0 .25rem 1rem #0003;
 }
+
+.contentProcessingTool { display: inline-flex; align-items: center; }
+.contentProcessingTool[hidden], .processingPickHint[hidden] { display: none; }
+.processingPickHint {
+  position: fixed; z-index: 110; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+  max-width: calc(100% - 2rem); padding: .65rem 1rem; border-radius: .5rem;
+  background: var(--ink, #253b35); color: white; pointer-events: none;
+}
+.processingPick [data-processing-target] { cursor: pointer; outline: 1px dashed currentColor; outline-offset: -1px; }
+.processingPick [data-processing-target]:hover, .processingPick [data-processing-target]:focus-visible { outline-width: 2px; }
+.processingDialog { width: min(42rem, calc(100% - 2rem)); max-height: 85dvh; overflow: auto; box-sizing: border-box;
+  border: 1px solid #cad3ce; border-radius: .8rem; padding: clamp(1rem, 3vw, 1.8rem); color: inherit; background: var(--surface, white); }
+.processingDialog::backdrop { background: rgb(24 38 34 / .45); }
+.processingDialogHeader { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.processingDialogHeader h2 { margin: 0; font-size: 1.3rem; overflow-wrap: anywhere; }
+.processingDialog .readingWorkbenchSection { margin-top: .85rem; }
+.readingWorkbenchOptions { padding-block: .3rem; }
+.readingWorkbenchOptions summary { cursor: pointer; }
+.readingWorkbenchOptions .readingWorkbenchChoice { margin-top: .6rem; }
+.processingEdition { overflow-wrap: anywhere; }
+.processingEdition .readerProse { max-width: 100%; }
