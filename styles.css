@@ -318,22 +318,45 @@ button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke
 .courseContent code { font-family: Consolas, monospace; font-size: .93em; }
 .courseContent blockquote { border-left: 3px solid var(--control-border); margin: 18px 0; padding-left: 15px; color: #666; }
 .exampleExplanationHeader { font-size: 15px; font-weight: 700; color: var(--ma-navy); margin: 27px 0 20px; padding-top: 20px; border-top: 1px solid var(--ma-border); }
-.mathDisplay { display: block; margin: 20px 0; text-align: center; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
-.mathDisplay mjx-container { display: block; margin: 0 !important; }
-.mathInline { display: inline; }
-.mathDisplay .katex-display { margin: 0; }
+/* An inline flex box keeps the formula baseline while allowing wide formulas to scroll. */
+:is(.mathInline:not(.answerMatrix), .literalMathViewport, .mjpage:not(.mjpage__block), mjx-container:not([display="true"])) {
+  display: inline-flex; max-inline-size: 100%; overflow-x: auto; vertical-align: baseline;
+}
+:is(.mathInline:not(.answerMatrix), .literalMathViewport, .mjpage:not(.mjpage__block), mjx-container:not([display="true"])) > * {
+  flex: none;
+}
+.mathInline > mjx-container:not([display="true"]) { display: block; max-inline-size: none; overflow: visible; }
+:is(.mathDisplay, .answerMatrix, .mjpage__block, mjx-container[display="true"]) {
+  display: block; max-inline-size: 100%; margin: 1em 0; padding: .15em 0;
+  text-align: center; overflow-x: auto; overflow-y: hidden;
+}
+:is(.mathDisplay, .answerMatrix) > mjx-container {
+  display: inline; overflow: visible; margin: 0; padding: 0;
+}
+.mathDisplay > mjx-container { display: block; }
+.mathDisplay > mjx-container[jax][display="true"] { margin: 0; }
+:is(.mathDisplay, .mjpage__block, mjx-container[display="true"]) .katex-display { margin: 0; }
+.katex-display > .katex { inline-size: max-content; min-inline-size: 100%; }
+:is(.katex, mjx-container, .mjpage, .literalMath) {
+  letter-spacing: normal; word-spacing: normal; text-indent: 0;
+}
+:is(.mathDoubleQuote, .mathNativeQuotes) { font-family: Arial, sans-serif; }
 :is(.choiceBody,.statementBody,.matchingSlot,.matchingOption,.choiceAnswer) .mathDisplay { margin: 0; }
 .matchingSlot, .matchingOption { max-width: 100%; }
 mjx-container[jax="SVG"] { direction: ltr; }
-mjx-container[jax="SVG"] > svg { max-width: 100%; overflow: visible; vertical-align: middle; }
-mjx-container[jax="SVG"][display="true"] { display: block; text-align: center; margin: 1em 0; overflow-x: auto; overflow-y: hidden; padding: 3px 0; }
+:is(mjx-container[jax="SVG"], .mjpage) > svg { max-width: none; overflow: visible; }
+:is(mjx-container[jax="SVG"]:not([display="true"]), .mjpage:not(.mjpage__block)):has(> svg) {
+  display: inline; overflow: visible;
+}
+:is(mjx-container[jax="SVG"]:not([display="true"]), .mjpage:not(.mjpage__block)) > svg { max-width: 100%; }
+.mathInline > mjx-container[jax="SVG"] > svg { max-width: none; }
+:is(mjx-container[display="true"], .mjpage__block) > svg { display: block; margin-inline: auto; }
 mjx-container[jax="SVG"] text { font-family: "Microsoft YaHei", sans-serif; }
 .katex .katex-mathml { -webkit-user-select: none; user-select: none; }
 .katex .katex-html, mjx-container[jax="HTML"], math.literalMath {
   -webkit-user-select: text;
   user-select: text;
 }
-mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
 .learningActions { border-top: 1px solid #e9e9e9; margin-top: 28px; padding-top: 22px; }
 .choicePrompt { color: var(--ma-navy); font-weight: 700; font-size: 14px; margin-bottom: 12px !important; }
 .choiceActions { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -389,7 +412,6 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
 .submittedAnswer summary { cursor: pointer; width: fit-content; }
 .submittedAnswerBody { color: var(--ma-ink); background: #fafafa; border-left: 2px solid var(--subtle-accent-border); margin: 9px 0 0; padding: 9px 12px; font-size: 13px; }
 .submittedAnswerBody p { margin: 0; }
-.literalMathViewport { display: inline-block; max-width: 100%; overflow-x: auto; vertical-align: middle; }
 .literalMath { font-size: 1em; }
 .submittedAnswer pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ma-ink); background: #fafafa; border-left: 2px solid var(--subtle-accent-border); margin: 9px 0 0; padding: 9px 12px; font: inherit; font-size: 13px; }
 .waiting { display: flex; align-items: center; gap: 10px; margin-top: 22px; color: #657787; font-size: 13px; }
@@ -524,7 +546,6 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
   .pauseHint { font-size: 10px; }
   .pageButton { padding: 7px 12px; }
   .stepNavigation { gap: 12px; }
-  .mathDisplay mjx-container[jax="SVG"] > svg, mjx-container[jax="SVG"][display="true"] > svg { max-width: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1.7s !important; transition: none !important; scroll-behavior: auto !important; }
@@ -786,13 +807,11 @@ body[data-subject="english"] .passageBlankField:disabled { opacity: 1; }
 .courseContent table { max-width: 100%; border-collapse: collapse; }
 .courseContent td, .courseContent th { padding: 6px; overflow-wrap: anywhere; }
 .courseContent pre { overflow-x: auto; max-width: 100%; white-space: pre; }
-.courseContent .mathDisplay { display: block; max-width: 100%; overflow-x: auto; margin: 12px 0; }
+.courseContent .mathDisplay { margin: 12px 0; }
 .courseContent img { max-width: 100%; height: auto; }
 .courseContent .readingArchiveVideo { display: block; border: 0; width: min(100%, 640px); aspect-ratio: 16 / 9; }
 .sourceReferences a { display: block; overflow-wrap: anywhere; }
-.sourceReadingBlock .mjpage { display: inline-block; max-width: 100%; overflow-x: auto; overflow-y: hidden; vertical-align: middle; }
-.sourceReadingBlock .mjpage__block { display: block; margin: 12px 0; }
-.sourceReadingBlock .mjpage svg { max-width: none; }
+.sourceReadingBlock .mjpage__block { margin: 12px 0; }
 .sourceReadingBlock .courseContent table { display: block; overflow-x: auto; }
 @media (max-width: 600px) {
   .matchingRow { gap: 8px; grid-template-columns: minmax(0,1fr); }

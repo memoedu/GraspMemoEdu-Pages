@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=60c8d5139be92f8a');
+@import url('./vendor/book-font/font.css?v=176db95c8cbcd405');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -18,12 +18,8 @@
 .answerContent :is(ul,ol) { padding-left: 1.5em; }
 .answerContent li + li { margin-top: .85em; }
 .answerContent .mathDisplay, .answerContent .answerMatrix {
-  display: block; max-width: 100%; margin-block: .9em; padding-block: .25em;
-  text-align: center; overflow-x: auto; overflow-y: hidden; letter-spacing: normal;
+  margin-block: .9em; padding-block: .25em;
 }
-.answerContent .answerMatrix mjx-container { display: inline-block; }
-.answerContent :is(.mathDisplay,.answerMatrix) mjx-container[jax="SVG"] > svg { max-width: none; }
-.answerContent .mathInline:not(.answerMatrix) { display: inline-block; max-width: 100%; vertical-align: middle; overflow-x: auto; }
 .answerContent.explanationContent .explanationItem + .explanationItem { margin-top: 1.1em; }
 .choiceOption[data-answer-truth] { flex-wrap: wrap; align-items: flex-start; }
 .choiceOption[data-answer-truth] .choiceBody { flex: 1; }
