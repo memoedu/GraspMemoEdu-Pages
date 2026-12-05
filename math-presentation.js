@@ -1,4 +1,4 @@
-import {escapedAt, mathSpans} from './math-syntax.js?v=c37e35ee51bf6914';
+import {escapedAt, mathSpans} from './math-syntax.js?v=02b7e931e4e95376';
 
 const namespace = 'http://www.w3.org/1998/Math/MathML';
 const greek = /[Α-Ωα-ω]/;
@@ -76,6 +76,8 @@ function formula(segment) {
 }
 
 const archivedMath = 'mjx-container[jax="SVG"],.mjpage:has(> svg)';
+const visibleMath = '.katex-html,mjx-container[jax="HTML"] > math,.mjpage > math';
+const doubleQuote = /(["“”＂])/u;
 const protectedContent = 'mjx-container,.mjpage,math,svg,code,pre,kbd,samp,a,script,style,textarea,input,select,[data-tex],[data-math-source],.katex,[contenteditable="true"]';
 const pendingText = new WeakSet();
 const pendingDisplays = new WeakSet();
@@ -86,7 +88,7 @@ const archivedSources = new WeakMap();
 let fragmentNumber = 0, renderer, svgGlyphLookup;
 
 function loadRenderer() {
-  renderer ||= import('./vendor/formula/editor.mjs?v=c37e35ee51bf6914').catch(error => { renderer = null; throw error; });
+  renderer ||= import('./vendor/formula/editor.mjs?v=02b7e931e4e95376').catch(error => { renderer = null; throw error; });
   return renderer;
 }
 
@@ -147,7 +149,7 @@ function scopeGlyphs(root) {
 async function identifyArchivedPaths(math, hashes) {
   const paths = [...math.querySelectorAll('svg [data-mml-node="math"] path[d]:not([d=""],[data-c])')];
   if (!paths.length || !globalThis.crypto?.subtle) return;
-  svgGlyphLookup ||= import('./vendor/mathjax-svg-glyphs/index.mjs?v=c37e35ee51bf6914').catch(error => {
+  svgGlyphLookup ||= import('./vendor/mathjax-svg-glyphs/index.mjs?v=02b7e931e4e95376').catch(error => {
     svgGlyphLookup = null;
     throw error;
   });
@@ -317,13 +319,43 @@ function normalizeArchivedLatex(source, display) {
     });
 }
 
+function useStraightMathQuotes(math) {
+  if (!doubleQuote.test(math.textContent)) return;
+  const walker = document.createTreeWalker(math, NodeFilter.SHOW_TEXT);
+  const quoted = [];
+  while (walker.nextNode()) {
+    const text = walker.currentNode;
+    if (doubleQuote.test(text.data) && !text.parentElement.closest('.mathDoubleQuote,annotation,annotation-xml')) {
+      quoted.push(text);
+    }
+  }
+  for (const text of quoted) {
+    if (math.localName === 'math') {
+      text.data = text.data.split(doubleQuote).map((part, index) => index % 2 ? '"' : part).join('');
+      text.parentElement.classList.add('mathNativeQuotes');
+      continue;
+    }
+    // KaTeX's main font draws even U+0022 as a curly closing quote.
+    const parts = text.data.split(doubleQuote).map((part, index) => {
+      if (index % 2 === 0) return part;
+      const quote = document.createElement('span');
+      quote.className = 'mathDoubleQuote';
+      quote.textContent = '"';
+      return quote;
+    });
+    text.replaceWith(...parts.filter(Boolean));
+  }
+}
+
 // Use the same visible, selectable HTML for current and archived formulas.
 export function installSelectableMath(root = document.body) {
   const seen = new WeakSet();
-  function candidates(node, batch) {
-    if (node.nodeType !== Node.ELEMENT_NODE) return;
+  function candidates(node, batch, quotes) {
+    if (node.nodeType !== Node.ELEMENT_NODE || node.matches('.mathDoubleQuote')) return;
     if (node.matches(archivedMath)) batch.add(node);
+    if (node.matches(visibleMath)) quotes.add(node);
     for (const math of node.querySelectorAll(archivedMath)) batch.add(math);
+    for (const math of node.querySelectorAll(visibleMath)) quotes.add(math);
   }
   function render(batch) {
     const pending = [...batch].filter(math => !seen.has(math));
@@ -366,12 +398,14 @@ export function installSelectableMath(root = document.body) {
       }));
     }).catch(() => pending.forEach(math => seen.delete(math)));
   }
-  const initial = new Set();
-  candidates(root, initial);
+  const initial = new Set(), initialQuotes = new Set();
+  candidates(root, initial, initialQuotes);
+  initialQuotes.forEach(useStraightMathQuotes);
   render(initial);
   new MutationObserver(records => {
-    const batch = new Set();
-    for (const record of records) for (const node of record.addedNodes) candidates(node, batch);
+    const batch = new Set(), quotes = new Set();
+    for (const record of records) for (const node of record.addedNodes) candidates(node, batch, quotes);
+    quotes.forEach(useStraightMathQuotes);
     render(batch);
   }).observe(root, {childList: true, subtree: true});
 }
