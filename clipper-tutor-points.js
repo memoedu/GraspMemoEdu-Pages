@@ -1,4 +1,4 @@
-import {renderPlainMath} from './math-presentation.js?v=c37e35ee51bf6914';
+import {renderPlainMath} from './math-presentation.js?v=38781a30fae0170e';
 
 const archiveKey = id => 'tutor-points:' + id;
 
@@ -169,6 +169,7 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
       const subject = state.source.route?.match(/^#\/subjects\/([^/]+)/)?.[1];
       const result = await workflow(studyAuthoring ? 'study-points' : 'tutor-points', {
         question: state.source.text, images: images || [], language: modelLanguage(),
+        ...(state.source.wholeBlock ? {whole_block: true} : {}),
         ...(studyAuthoring && subject ? {subject} : {}), ...(state.source.markId ? {mark_id: state.source.markId} : {})});
       state.chunks = studyAuthoring ? groupCandidates(result.candidates) : result.chunks;
       if (studyAuthoring) state.selected = new Set(result.candidates.filter(point => point.priority === 'recommended').map(point => point.id));
