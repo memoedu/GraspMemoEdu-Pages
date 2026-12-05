@@ -1,13 +1,13 @@
-import {getLanguage} from './i18n.js?v=26877b5f6a2eb968';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=26877b5f6a2eb968';
-import {markedText, resolveMarks} from './content-mark-anchors.js?v=26877b5f6a2eb968';
+import {getLanguage} from './i18n.js?v=40bcc1f616bf8c1c';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=40bcc1f616bf8c1c';
+import {markedText, resolveMarks} from './content-mark-anchors.js?v=40bcc1f616bf8c1c';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
 const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
-const readingStyle = new URL('./clipper.css?v=26877b5f6a2eb968', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=40bcc1f616bf8c1c', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -134,7 +134,8 @@ async function collect(source){
     }));
   }
   const resolve=value=>(value||'').replace(/\(clipper-image:(\d+)\)/g,(all,id)=>images[id]?'(asset:'+images[id].hash+')':all);
-  return {images,source:{title:source.title,route:source.route,text:resolve(source.text),prefix:resolve(source.prefix),suffix:resolve(source.suffix),isImage:source.isImage,tutor:source.tutor}};
+  return {images,source:{title:source.title,route:source.route,text:resolve(source.text),prefix:resolve(source.prefix),suffix:resolve(source.suffix),isImage:source.isImage,
+    tutor:source.tutor,tutorTask:source.tutorTask,wholeBlock:source.wholeBlock}};
 }
 function createFrame() {
   const frame = document.createElement('iframe');
@@ -233,7 +234,8 @@ export async function mountFloating(session,{request,identity,preferences,langua
     frame.contentWindow.postMessage({kind:'knowledge-clipper:open',owner,language:language(),images:savedId?[]:material.images,
       options:{action:session.kind,source,values:session.source.originalExcerpt?{...prefs.values,quickExcerpt:true}:prefs.values,
         model:source.tutor && !savedId && material.images.length ? prefs.imageModel : prefs.model,
-        imageModel:prefs.imageModel,defaults:defaults.rules,overrides:prefs.rules,savedId,background}},
+        imageModel:prefs.imageModel,defaults:defaults.rules,overrides:prefs.rules,savedId,background,
+        tutorTask:source.tutorTask}},
       frameUrl.origin,[pair.port2]);
   };
   frame.addEventListener('load', connect);

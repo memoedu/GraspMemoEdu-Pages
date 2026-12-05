@@ -1,6 +1,6 @@
-import {drawLineMarquee, listenContentMarquee, marqueeHitsLine} from './content-lines.js?v=26877b5f6a2eb968';
-import {captureSelection, formulaAt} from './clipper-selection.js?v=26877b5f6a2eb968';
-import {clipperPng} from './clipper-host.js?v=26877b5f6a2eb968';
+import {drawLineMarquee, listenContentMarquee, marqueeHitsLine, wholeContentRange} from './content-lines.js?v=40bcc1f616bf8c1c';
+import {captureSelection, formulaAt} from './clipper-selection.js?v=40bcc1f616bf8c1c';
+import {clipperPng} from './clipper-host.js?v=40bcc1f616bf8c1c';
 
 const preference = 'graspmemoedu:whiteboard-tutor';
 export function whiteboardTutorMode() {
@@ -43,9 +43,7 @@ function blocksOn(root, question) {
 }
 
 function whole(element) {
-  const range = document.createRange();
-  range.selectNodeContents(element);
-  return captureSelection(range, element, {includeContext: false});
+  return captureSelection(wholeContentRange(element), element, {includeContext: false});
 }
 
 function partial(element, box) {
@@ -202,7 +200,7 @@ export function selectTutorContent({scope, root, surface, overlay, geometry, que
     accepts(event) {
       if (!scope.contains(event.target) || event.target.closest(excluded)) return false;
       if (!blockAt(event.target) && event.target !== overlay &&
-          event.target.closest('.whiteboardPanel, .questionToolRail, .whiteboardDivider')) return false;
+          event.target.closest('.whiteboardPanel, .questionToolRail, .toolSidebarDivider')) return false;
       event.preventDefault();
       return true;
     },
@@ -261,7 +259,7 @@ export function selectTutorContent({scope, root, surface, overlay, geometry, que
     value() {
       return {blocks: blocks.filter(({element}) => visible(element) && selected.has(element)).map(({element, kind}) => {
         const picked = selected.get(element);
-        return {kind, ...merge(picked === true ? [whole(element)] :
+        return {kind, whole: picked === true, ...merge(picked === true ? [whole(element)] :
           picked.map(range => captureSelection(range, element, {includeContext: false})))};
       }), board: allBoard || regions.length > 0, regions: allBoard ? [] : regions};
     },
@@ -297,8 +295,8 @@ export async function openWhiteboardTutoring({mode, root, question, correct, sub
     blocks.push({kind: 'submitted', text: submitted, assets: []});
   }
   const [encodedBlocks, board] = await Promise.all([
-    Promise.all(blocks.map(async ({kind, text, assets}) => ({
-      kind, text, images: await Promise.all(assets.map(async image => base64(await clipperPng(image)))),
+    Promise.all(blocks.map(async ({kind, text, assets, whole}) => ({
+      kind, text, whole, images: await Promise.all(assets.map(async image => base64(await clipperPng(image)))),
     }))),
     selection?.board || mode === 'direct' ? snapshot().then(board => base64(board.png)) : null,
   ]);
@@ -311,5 +309,6 @@ export async function openWhiteboardTutoring({mode, root, question, correct, sub
   }});
   signal.throwIfAborted();
   if (account !== host.identity()) return;
-  await host.open({text: prepared.text, tutorImages: prepared.images, tutor: true});
+  await host.open({text: prepared.text, tutorImages: prepared.images, tutor: true,
+    tutorTask: prepared.task, wholeBlock: prepared.wholeBlock});
 }
