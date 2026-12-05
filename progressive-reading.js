@@ -1,17 +1,17 @@
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=2ff9f1662d19186c';
-import {getLanguage, t, translateMessage} from './i18n.js?v=2ff9f1662d19186c';
-import {enhanceTopicContent} from './topic-content.js?v=2ff9f1662d19186c';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=2ff9f1662d19186c';
-import {setOptionContent} from './math-presentation.js?v=2ff9f1662d19186c';
-import {referenceAnswer} from './self-assessment.js?v=2ff9f1662d19186c';
-import {sourceAttributions} from './memory-chunk.js?v=2ff9f1662d19186c';
-import {markablePage} from './content-report.js?v=2ff9f1662d19186c';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=2ff9f1662d19186c';
-import {createVisibleContent} from './visible-content.js?v=2ff9f1662d19186c';
-import {createToolSidebar} from './tool-sidebar.js?v=2ff9f1662d19186c';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=2ff9f1662d19186c';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=2ff9f1662d19186c';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=2929434841d6d71b';
+import {getLanguage, t, translateMessage} from './i18n.js?v=2929434841d6d71b';
+import {enhanceTopicContent} from './topic-content.js?v=2929434841d6d71b';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks, loadCourseEdition, courseEditionView} from './learning-ui.js?v=2929434841d6d71b';
+import {setOptionContent} from './math-presentation.js?v=2929434841d6d71b';
+import {referenceAnswer} from './self-assessment.js?v=2929434841d6d71b';
+import {sourceAttributions} from './memory-chunk.js?v=2929434841d6d71b';
+import {markablePage} from './content-report.js?v=2929434841d6d71b';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=2929434841d6d71b';
+import {createVisibleContent} from './visible-content.js?v=2929434841d6d71b';
+import {createToolSidebar} from './tool-sidebar.js?v=2929434841d6d71b';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=2929434841d6d71b';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=2929434841d6d71b';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -1039,6 +1039,8 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     else query.set('directory', 'true');
     if (page) query.set('page', page);
     if (mark) query.set('mark', mark);
+    const edition = topic && !page && !mark && selected === 'topic'
+      ? loadCourseEdition(request, topic, getAccess()).catch(() => null) : null;
     const data = await request(endpoint + (query.size ? '?' + query : ''), {fresh: true});
     if (!live()) return;
     if (!topic) {
@@ -1064,10 +1066,13 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     header.append(backLink, node('h1', 'portalPageTitle', data.title));
     view.prepend(header);
     const article = node('div', chosen && !chosen.kind ? 'progressiveContent readerProse' : 'progressiveContent');
+    const processed = courseEditionView(await edition);
+    if (!live()) return;
     if (!chosen) {
       article.append(node('p', 'inputHint', tx('此 Topic 暂无队列内容。', 'This topic has no queued content.')));
     } else if (chosen.kind) {
-      article.append(renderPage(chosen, topic, data.title, toggle(topic, chosen.id, pageTitle(chosen, data.title))));
+      const original = renderPage(chosen, topic, data.title, toggle(topic, chosen.id, pageTitle(chosen, data.title)));
+      article.append(processed ? processed(original) : original);
     }
     view.append(article);
     if (chosen) {
