@@ -40,13 +40,6 @@
 }
 @media (width < 1100px) {
   .questionCalculator { padding: 12px; }
-  .questionToolRow[data-calculator-open] {
-    position: fixed;
-    inset: calc(var(--site-header-height, 50px) + 4px) 8px auto auto;
-    inline-size: var(--question-tool-width);
-    z-index: 31;
-  }
-  .questionToolRow[data-calculator-open] .questionToolGroups { max-block-size: min(16dvh, 144px); }
 }
 .calculatorHeader, .calculatorOptions,
 .calculatorToolActions, .calculatorInputModes {

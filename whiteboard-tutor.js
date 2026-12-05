@@ -1,6 +1,6 @@
-import {drawLineMarquee, listenContentMarquee, marqueeHitsLine} from './content-lines.js?v=02b7e931e4e95376';
-import {captureSelection, formulaAt} from './clipper-selection.js?v=02b7e931e4e95376';
-import {clipperPng} from './clipper-host.js?v=02b7e931e4e95376';
+import {drawLineMarquee, listenContentMarquee, marqueeHitsLine, wholeContentRange} from './content-lines.js?v=2ee3d73bd6e69ab1';
+import {captureSelection, formulaAt} from './clipper-selection.js?v=2ee3d73bd6e69ab1';
+import {clipperPng} from './clipper-host.js?v=2ee3d73bd6e69ab1';
 
 const preference = 'graspmemoedu:whiteboard-tutor';
 export function whiteboardTutorMode() {
@@ -43,9 +43,7 @@ function blocksOn(root, question) {
 }
 
 function whole(element) {
-  const range = document.createRange();
-  range.selectNodeContents(element);
-  return captureSelection(range, element, {includeContext: false});
+  return captureSelection(wholeContentRange(element), element, {includeContext: false});
 }
 
 function partial(element, box) {
@@ -202,7 +200,7 @@ export function selectTutorContent({scope, root, surface, overlay, geometry, que
     accepts(event) {
       if (!scope.contains(event.target) || event.target.closest(excluded)) return false;
       if (!blockAt(event.target) && event.target !== overlay &&
-          event.target.closest('.whiteboardPanel, .questionToolRail, .whiteboardDivider')) return false;
+          event.target.closest('.whiteboardPanel, .questionToolRail, .toolSidebarDivider')) return false;
       event.preventDefault();
       return true;
     },

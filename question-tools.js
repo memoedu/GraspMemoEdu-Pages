@@ -1,9 +1,9 @@
-import {setVoiceContext} from './voice-context.js?v=02b7e931e4e95376';
-import {getLanguage} from './i18n.js?v=02b7e931e4e95376';
-import {calculatorToolGroups} from './calculator.js?v=02b7e931e4e95376';
-import {unrestrictedCalculator} from './calculator-policy.js?v=02b7e931e4e95376';
-import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=02b7e931e4e95376';
-import {questionWhiteboard} from './whiteboard-answer.js?v=02b7e931e4e95376';
+import {setVoiceContext} from './voice-context.js?v=2ee3d73bd6e69ab1';
+import {getLanguage} from './i18n.js?v=2ee3d73bd6e69ab1';
+import {calculatorToolGroups} from './calculator.js?v=2ee3d73bd6e69ab1';
+import {unrestrictedCalculator} from './calculator-policy.js?v=2ee3d73bd6e69ab1';
+import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=2ee3d73bd6e69ab1';
+import {questionWhiteboard} from './whiteboard-answer.js?v=2ee3d73bd6e69ab1';
 
 const toolbars = new WeakMap();
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -165,18 +165,14 @@ function whiteboardTool(workspace, question, options, session, english) {
 }
 
 function toolButton({id, label, icon: path, open}, message, english, expanded = false) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.tabIndex = -1;
-  button.className = 'questionToolButton calculatorLaunch';
-  button.dataset.questionTool = id;
+  const button = toolbarAction(id, path);
+  button.classList.add('calculatorLaunch');
   button.dataset.readOnly = 'true';
   button.title = label;
   button.setAttribute('aria-label', label);
   if (id !== 'whiteboard') button.setAttribute('aria-haspopup', 'dialog');
   else if (expanded) button.setAttribute('data-whiteboard-launch', '');
   button.setAttribute('aria-expanded', String(expanded));
-  button.append(icon(path));
   button.addEventListener('click', () => {
     message.textContent = '';
     try { open(button); }
