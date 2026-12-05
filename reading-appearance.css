@@ -219,23 +219,38 @@ body .readerView .readerProse {
 .readingSpread > *, .readingText { min-inline-size: 0; }
 .readingSpread > .toolSidebarDivider::after { position: sticky; top: var(--reader-sticky-top); }
 .readingGuide {
+  --reading-guide-inset: clamp(12px, 1.7vw, 24px);
   position: sticky;
   top: var(--reader-sticky-top);
   max-block-size: calc(100dvh - var(--reader-sticky-top) - 12px);
-  padding: .75rem clamp(12px, 1.7vw, 24px);
+  padding: .75rem var(--reading-guide-inset);
   background: var(--reader-panel);
 }
 .readingGuide:not([open]) { position: static; justify-self: start; }
 .readingGuide > summary {
   position: relative;
-  min-block-size: 36px;
-  padding-inline-end: 2.5rem;
+  margin: -.75rem calc(-1 * var(--reading-guide-inset)) 0;
+  padding: .75rem calc(var(--reading-guide-inset) + 2.5rem) 0 var(--reading-guide-inset);
   cursor: pointer;
   color: var(--reader-link);
   font-weight: 650;
   line-height: 36px;
 }
-.readingGuide:not([open]) > summary { padding-inline-end: 0; }
+.readingGuide:not([open]) > summary { padding-inline-end: var(--reading-guide-inset); }
+.readingGuide[open] > summary, .readingGuideEdge, .readingGuideMove {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+:is(.readingGuide[open] > summary, .readingGuideEdge, .readingGuideMove):active { cursor: grabbing; }
+.readingGuideEdge {
+  position: absolute;
+  inset-block: 0;
+  inline-size: var(--reading-guide-inset);
+}
+.readingGuideEdge[data-side="start"] { inset-inline-start: 0; }
+.readingGuideEdge[data-side="end"] { inset-inline-end: 0; }
+.readingGuide[data-floating] > .readingGuideEdge { inset-block-end: 32px; }
 .readingGuideMove, .readingGuideResize {
   position: absolute;
   inline-size: 34px;
@@ -249,9 +264,17 @@ body .readerView .readerProse {
   user-select: none;
 }
 .readingGuideMove:is(:hover, :focus-visible), .readingGuideResize:is(:hover, :focus-visible) { background: var(--reader-target); }
-.readingGuideMove { inset: 0 0 auto auto; cursor: grab; font-size: 1.2rem; }
-.readingGuideMove:active { cursor: grabbing; }
-.readingGuide:not([open]) .readingGuideMove, .readingGuide:not([data-floating]) .readingGuideResize { display: none; }
+.readingGuideMove { inset: .75rem var(--reading-guide-inset) auto auto; font-size: 1.2rem; }
+.readingGuide:not([open]) .readingGuideMove,
+.readingGuide:not([data-floating]) :is(.readingGuideResize, .readingGuideDock) { display: none; }
+.readingGuideDock {
+  position: absolute;
+  inset: auto auto 1px var(--reading-guide-inset);
+  min-block-size: 30px;
+  padding-block: 0;
+  color: var(--reader-link);
+  font-size: .85rem;
+}
 .readingGuideResize { inset: auto 1px 1px auto; cursor: nwse-resize; }
 .readingGuideResize::before {
   content: '';
@@ -276,7 +299,7 @@ body .readerView .readerProse {
 .readingGuideContent > :first-child { margin-block-start: 0; }
 .readingSpread.toolSidebarStacked { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .readingSpread.toolSidebarStacked > .toolSidebarDivider { display: none; }
-.readingSpread.toolSidebarStacked > .readingGuide:not([data-floating]) { position: static; max-block-size: none; }
+.readingSpread.toolSidebarStacked > .readingGuide:not([data-floating]) { position: relative; top: auto; max-block-size: none; }
 .readingSpread.toolSidebarStacked > .readingGuide:not([data-floating]) > .readingGuideContent { max-block-size: none; }
 .readingSpread > .readingGuide[data-floating] {
   position: fixed;
@@ -311,7 +334,7 @@ body .readerView .readerProse {
 @media (width <= 850px) {
   .readingSpread { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
   .readingSpread > .toolSidebarDivider { display: none; }
-  .readingGuide:not([data-floating]) { position: static; max-block-size: none; }
+  .readingGuide:not([data-floating]) { position: relative; top: auto; max-block-size: none; }
   .readingGuide:not([data-floating]) > .readingGuideContent { max-block-size: none; }
 }
 @media (641px <= width <= 768px) {
