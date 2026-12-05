@@ -1,13 +1,13 @@
-import {createToolSidebar} from './tool-sidebar.js?v=02b7e931e4e95376';
-import {inheritVoiceContext} from './voice-context.js?v=02b7e931e4e95376';
+import {createToolSidebar} from './tool-sidebar.js?v=64259b1ee712f75b';
+import {inheritVoiceContext} from './voice-context.js?v=64259b1ee712f75b';
 import {assignableVariable, basedLogKey, constants, expressionCompletions, expressionExtensions, keypad, levels, memoryRegisters,
   normalizeVariableName, permitsBasedLog, permitsConstant, permitsCustomFunctions, permitsExtension, permitsKey, permitsModule,
-  scientificCategories} from './calculator-policy.js?v=02b7e931e4e95376';
-import {calculateImmediate} from './calculator-engine.js?v=02b7e931e4e95376';
-import {toolInputs} from './calculator-inputs.js?v=02b7e931e4e95376';
-import {setInputCompletions} from './autocomplete.js?v=02b7e931e4e95376';
-import {nativeFunctionCompletions} from './formula-catalog.js?v=02b7e931e4e95376';
-import {answerTarget, answerConversionChange} from './answer-conversion.js?v=02b7e931e4e95376';
+  scientificCategories} from './calculator-policy.js?v=64259b1ee712f75b';
+import {calculateImmediate} from './calculator-engine.js?v=64259b1ee712f75b';
+import {toolInputs} from './calculator-inputs.js?v=64259b1ee712f75b';
+import {setInputCompletions} from './autocomplete.js?v=64259b1ee712f75b';
+import {nativeFunctionCompletions} from './formula-catalog.js?v=64259b1ee712f75b';
+import {answerTarget, answerConversionChange} from './answer-conversion.js?v=64259b1ee712f75b';
 
 let active = null;
 const calculatorSidebarPreference = {};
@@ -124,7 +124,7 @@ export function expandScientificNotation(text) {
   return sign + digits.slice(0, point) + '.' + digits.slice(point);
 }
 
-export function openCalculator(launch, config, [module, zh, en, operations], english, session) {
+export function openCalculator(launch, config, [module, zh, en, operations], english, session, returnFocusTo = launch) {
   if (active?.launch === launch) return;
   active?.close(false);
   const local = (zh, en) => english ? en : zh;
@@ -260,7 +260,7 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
     working = false;
   }
   function startWorker() {
-    return worker ||= new Worker(new URL('./calculator-worker.js?v=02b7e931e4e95376', import.meta.url), {type: 'module'});
+    return worker ||= new Worker(new URL('./calculator-worker.js?v=64259b1ee712f75b', import.meta.url), {type: 'module'});
   }
   function warmOnInput(event, sourceModule) {
     if (warming || event.target.matches('.calculatorStorageName')) return;
@@ -284,7 +284,7 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
     if (toolRow) delete toolRow.dataset.calculatorOpen;
     launch.removeAttribute('aria-controls');
     launch.setAttribute('aria-expanded', 'false');
-    if (returnFocus && launch.isConnected) launch.focus({preventScroll: true});
+    if (returnFocus && returnFocusTo.isConnected) returnFocusTo.focus({preventScroll: true});
     if (active?.launch === launch) active = null;
   }
   const showError = code => {

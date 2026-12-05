@@ -1,5 +1,5 @@
-import {calculatorWorksheets} from './calculator-policy.js?v=02b7e931e4e95376';
-import {openCalculator} from './calculator-panel.js?v=02b7e931e4e95376';
+import {calculatorWorksheets} from './calculator-policy.js?v=64259b1ee712f75b';
+import {openCalculator} from './calculator-panel.js?v=64259b1ee712f75b';
 
 const icons = {
   expression: 'M5 3h14v18H5zM8 7h8M8 11h1m3 0h1m3 0h1m-9 4h1m3 0h1m3 0h1m-9 3h1m3 0h1m3 0h1',
@@ -33,8 +33,8 @@ const toolGroups = [
 export function calculatorToolGroups(config, english, session = {saved: new Map(), history: [], degrees: false, memory: new Map()}) {
   const available = new Map(calculatorWorksheets(config).map(worksheet => {
     const [id, zh, en] = worksheet;
-    return [id, {id, label: english ? en : zh, icon: icons[id], open(launcher) {
-      openCalculator(launcher, config, worksheet, english, session);
+    return [id, {id, label: english ? en : zh, icon: icons[id], open(launcher, returnFocusTo) {
+      openCalculator(launcher, config, worksheet, english, session, returnFocusTo);
     }}];
   }));
   return toolGroups.map(([zh, en, ids]) => ({

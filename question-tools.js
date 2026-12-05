@@ -1,11 +1,12 @@
-import {setVoiceContext} from './voice-context.js?v=02b7e931e4e95376';
-import {getLanguage} from './i18n.js?v=02b7e931e4e95376';
-import {calculatorToolGroups} from './calculator.js?v=02b7e931e4e95376';
-import {unrestrictedCalculator} from './calculator-policy.js?v=02b7e931e4e95376';
-import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=02b7e931e4e95376';
-import {questionWhiteboard} from './whiteboard-answer.js?v=02b7e931e4e95376';
+import {setVoiceContext} from './voice-context.js?v=64259b1ee712f75b';
+import {getLanguage} from './i18n.js?v=64259b1ee712f75b';
+import {calculatorToolGroups} from './calculator.js?v=64259b1ee712f75b';
+import {unrestrictedCalculator} from './calculator-policy.js?v=64259b1ee712f75b';
+import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=64259b1ee712f75b';
+import {questionWhiteboard} from './whiteboard-answer.js?v=64259b1ee712f75b';
 
 const toolbars = new WeakMap();
+let extensionSequence = 0;
 const svgNamespace = 'http://www.w3.org/2000/svg';
 const learningPageSelector = '[data-learning-page]';
 // Re-enable material calculator policies by turning off this temporary override.
@@ -29,7 +30,10 @@ function icon(path) {
 }
 
 function toolbarButtons(toolbar) {
-  return [...toolbar.querySelectorAll('.questionToolButton')].filter(button => !button.disabled && !button.closest('[hidden]'));
+  return [...toolbar.querySelectorAll('.questionToolButton')].filter(button => {
+    const popover = button.closest('.toolbarExtensionPanel[popover]');
+    return !button.disabled && !button.closest('[hidden]') && (!popover || popover.matches(':popover-open'));
+  });
 }
 
 function setTabStop(toolbar, selected) {
@@ -49,12 +53,12 @@ export function toolbarAction(id, path) {
   return button;
 }
 
-export function toolbarExtension(button, render) {
+export function toolbarExtension(button, render, {openOnFocus = true} = {}) {
   const item = document.createElement('div');
   item.className = 'toolbarExtension';
   const panel = document.createElement('div');
   panel.className = 'toolbarExtensionPanel';
-  panel.id = `tool-extension-${button.dataset.questionTool}`;
+  panel.id = `tool-extension-${button.dataset.questionTool}-${++extensionSequence}`;
   const popover = typeof panel.showPopover === 'function';
   if (popover) panel.setAttribute('popover', 'manual'); else panel.hidden = true;
   panel.setAttribute('role', 'group');
@@ -89,7 +93,12 @@ export function toolbarExtension(button, render) {
     button.setAttribute('aria-expanded', 'false');
     window.removeEventListener('scroll', place, true);
     window.removeEventListener('resize', place);
+    document.removeEventListener('pointerdown', dismiss, true);
+    connection.disconnect();
+    setTabStop(item.closest('.questionTools'));
   };
+  const dismiss = event => { if (!item.contains(event.target)) hide(); };
+  const connection = new MutationObserver(() => { if (!item.isConnected) hide(); });
   const visible = () => popover ? panel.matches(':popover-open') : !panel.hidden;
   const panelSize = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
   // Moving the toolbar between page and lesson rails can close a native popover by itself.
@@ -107,6 +116,8 @@ export function toolbarExtension(button, render) {
     place();
     window.addEventListener('scroll', place, true);
     window.addEventListener('resize', place);
+    document.addEventListener('pointerdown', dismiss, true);
+    connection.observe(document.body, {childList: true, subtree: true});
   };
   item.addEventListener('pointerover', event => { if (event.pointerType === 'mouse') show(); });
   item.addEventListener('pointerout', event => {
@@ -114,7 +125,7 @@ export function toolbarExtension(button, render) {
       timer = setTimeout(() => { if (!panel.contains(document.activeElement)) hide(); }, 220);
     }
   });
-  button.addEventListener('focus', () => { if (button.matches(':focus-visible')) show(); });
+  if (openOnFocus) button.addEventListener('focus', () => { if (button.matches(':focus-visible')) show(); });
   button.addEventListener('click', show);
   item.addEventListener('focusout', event => { if (!item.contains(event.relatedTarget)) hide(); });
   item.addEventListener('keydown', event => {
@@ -124,7 +135,6 @@ export function toolbarExtension(button, render) {
     button.focus();
     hide();
   });
-  document.addEventListener('pointerdown', event => { if (!item.contains(event.target)) hide(); }, true);
   return {item, hide};
 }
 
@@ -164,7 +174,7 @@ function whiteboardTool(workspace, question, options, session, english) {
     open: button => openWhiteboard(workspace(), button, question, options, session, english)};
 }
 
-function toolButton({id, label, icon: path, open}, message, english, expanded = false) {
+function toolButton({id, label, icon: path, open}, message, english, {expanded = false, returnFocusTo, afterOpen} = {}) {
   const button = document.createElement('button');
   button.type = 'button';
   button.tabIndex = -1;
@@ -179,12 +189,53 @@ function toolButton({id, label, icon: path, open}, message, english, expanded = 
   button.append(icon(path));
   button.addEventListener('click', () => {
     message.textContent = '';
-    try { open(button); }
+    try {
+      open(button, returnFocusTo);
+      afterOpen?.();
+    }
     catch {
       message.textContent = english ? 'Tool couldn’t open. Select it again to retry.' : '工具未能打开，请再次点击重试。';
     }
   });
   return button;
+}
+
+function toolGroup(label) {
+  const group = document.createElement('div');
+  group.className = 'questionToolGroup';
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-label', label);
+  return group;
+}
+
+function calculatorControls(config, message, english, session) {
+  const groups = calculatorToolGroups(config, english, session);
+  if (!groups.length) return null;
+  const controls = toolGroup(english ? 'Calculators' : '计算器');
+  const more = toolbarAction('more-calculators', 'M5 12h.1m6.9 0h.1m6.9 0h.1');
+  more.title = english ? 'More calculators' : '更多计算器';
+  more.setAttribute('aria-label', more.title);
+  more.dataset.readOnly = 'true';
+  const extensions = [];
+  const {item, hide} = toolbarExtension(more, panel => {
+    panel.classList.add('calculatorToolExtension');
+    if (!panel.childElementCount) panel.append(...extensions);
+  }, {openOnFocus: false});
+  for (const {label, tools} of groups) {
+    const group = toolGroup(label);
+    for (const tool of tools) {
+      if (tool.id === 'expression') {
+        controls.append(toolButton(tool, message, english));
+      } else {
+        const button = toolButton(tool, message, english, {returnFocusTo: more, afterOpen: hide});
+        button.append(tool.label);
+        group.append(button);
+      }
+    }
+    if (group.childElementCount) extensions.push(group);
+  }
+  if (extensions.length) controls.append(item);
+  return controls;
 }
 
 export function installToolbars(host, voice, clipper, topicTools, marking, notes, selection, processing) {
@@ -200,7 +251,7 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
   const readingTools = [selection, clipper?.item, marking, processing?.item].filter(Boolean);
   globalTools.append(voice, ...readingTools);
   let modalToolbar, calculatorPage, calculatorLanguage;
-  let pageCalculators = [];
+  let pageCalculators;
   const sync = () => {
     processing?.refresh();
     const activeDialog = currentModal();
@@ -228,12 +279,11 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
     if (calculatorPage !== calculatorPageNow || calculatorLanguage !== language) {
       calculatorPage = calculatorPageNow;
       calculatorLanguage = language;
-      for (const button of pageCalculators) button.remove();
+      pageCalculators?.remove();
       calculatorStatus.textContent = '';
       const english = language === 'en';
-      pageCalculators = calculatorPage ? calculatorToolGroups(unrestrictedCalculator, english)
-        .flatMap(({tools}) => tools.map(tool => toolButton(tool, calculatorStatus, english))) : [];
-      calculatorStatus.before(...pageCalculators);
+      pageCalculators = calculatorPage ? calculatorControls(unrestrictedCalculator, calculatorStatus, english) : null;
+      if (pageCalculators) calculatorStatus.before(pageCalculators);
     }
     const toolbar = modalToolbar || questionToolbar || pageToolbar;
     const lessonToolbar = questionToolbar?.closest('#lessonContent') ? questionToolbar : pageToolbar;
@@ -295,12 +345,11 @@ export function setQuestionTools(anchor, question, whiteboard, topicBody) {
   if (!anchor.parentNode || !question) return;
   const english = language === 'en';
   const session = questionToolSession(whiteboard?.key);
-  const groups = learningPage ? calculatorToolGroups(question.calculate, english, session) : [];
-  if (whiteboard) {
-    const tool = whiteboardTool(() => anchor.parentElement, question, whiteboard, session, english);
-    groups.unshift({label: tool.label, tools: [tool]});
-  }
-  if (!groups.length) return;
+  const message = document.createElement('div');
+  message.className = 'questionToolStatus';
+  message.setAttribute('role', 'status');
+  const calculators = learningPage ? calculatorControls(question.calculate, message, english, session) : null;
+  if (!whiteboard && !calculators) return;
   const rail = document.createElement('aside');
   rail.className = 'questionToolRail';
   rail.setAttribute('aria-label', reading ? (english ? 'Topic tools' : 'Topic 正文工具') : (english ? 'Tools for this question' : '当前题目的工具'));
@@ -309,19 +358,13 @@ export function setQuestionTools(anchor, question, whiteboard, topicBody) {
   const toolbar = createToolbar(reading ? (english ? 'Topic tools' : '正文工具') : (english ? 'Question tools' : '题目工具'), 'vertical');
   const groupList = document.createElement('div');
   groupList.className = 'questionToolGroups';
-  const message = document.createElement('div');
-  message.className = 'questionToolStatus';
-  message.setAttribute('role', 'status');
-  for (const {label, tools} of groups) {
-    const group = document.createElement('div');
-    group.className = 'questionToolGroup';
-    group.setAttribute('role', 'group');
-    group.setAttribute('aria-label', label);
-    const controls = tools.map(tool => toolButton(tool, message, english,
-      tool.id === 'whiteboard' && anchor.parentElement?.classList.contains('whiteboardOpen')));
-    group.append(...controls);
+  if (whiteboard) {
+    const tool = whiteboardTool(() => anchor.parentElement, question, whiteboard, session, english);
+    const group = toolGroup(tool.label);
+    group.append(toolButton(tool, message, english, {expanded: anchor.parentElement?.classList.contains('whiteboardOpen')}));
     groupList.append(group);
   }
+  if (calculators) groupList.append(calculators);
   toolbar.append(groupList);
   setTabStop(toolbar);
   row.append(toolbar, message);
