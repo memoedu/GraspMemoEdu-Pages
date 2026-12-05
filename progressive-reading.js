@@ -1,16 +1,17 @@
-import {bindProcessingTarget, connectLinkQueue, mountReadingWorkbench, readingProcessing, workbenchEntry} from './reading-workbench.js?v=8a09ddbc062f22cf';
-import {getLanguage, t, translateMessage} from './i18n.js?v=8a09ddbc062f22cf';
-import {enhanceTopicContent} from './topic-content.js?v=8a09ddbc062f22cf';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=8a09ddbc062f22cf';
-import {setOptionContent} from './math-presentation.js?v=8a09ddbc062f22cf';
-import {referenceAnswer} from './self-assessment.js?v=8a09ddbc062f22cf';
-import {sourceAttributions} from './memory-chunk.js?v=8a09ddbc062f22cf';
-import {markablePage} from './content-report.js?v=8a09ddbc062f22cf';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=8a09ddbc062f22cf';
-import {createVisibleContent} from './visible-content.js?v=8a09ddbc062f22cf';
-import {createToolSidebar} from './tool-sidebar.js?v=8a09ddbc062f22cf';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=8a09ddbc062f22cf';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=8a09ddbc062f22cf';
+import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=30b295f3b46c50fd';
+import {getLanguage, t, translateMessage} from './i18n.js?v=30b295f3b46c50fd';
+import {enhanceTopicContent} from './topic-content.js?v=30b295f3b46c50fd';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=30b295f3b46c50fd';
+import {setOptionContent} from './math-presentation.js?v=30b295f3b46c50fd';
+import {referenceAnswer} from './self-assessment.js?v=30b295f3b46c50fd';
+import {sourceAttributions} from './memory-chunk.js?v=30b295f3b46c50fd';
+import {markablePage} from './content-report.js?v=30b295f3b46c50fd';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=30b295f3b46c50fd';
+import {createVisibleContent} from './visible-content.js?v=30b295f3b46c50fd';
+import {createToolSidebar} from './tool-sidebar.js?v=30b295f3b46c50fd';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=30b295f3b46c50fd';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=30b295f3b46c50fd';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -239,8 +240,6 @@ function readerPages(data, topic) {
 }
 
 const libraryEndpoint = 'reading-library';
-const freeReading = '#/free-study/reading';
-const libraryUrl = params => freeReading + '?' + new URLSearchParams(params);
 const queueSources = {
   all: ['全部来源', 'All sources'], site: ['站内内容', 'Site content'], library: ['阅读库文章', 'Library articles'],
 };
@@ -637,32 +636,10 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
     return button;
   }
 
-  function continueReading(readingCount) {
-    const button = node('button', 'primaryButton', id ? tx('阅读下一篇', 'Read next article') :
-      tx('继续读阅读库文章', 'Continue with a library article'));
-    button.type = 'button';
-    button.addEventListener('click', async () => {
-      if (button.disabled) return;
-      button.disabled = true;
-      status.textContent = tx('正在选篇…', 'Choosing an article…');
-      try {
-        const result = await request(libraryEndpoint, {method: 'POST', body: {action: 'next'}, signal: controller.signal});
-        if (!active() || !button.isConnected) return;
-        if (result.article == null) {
-          status.textContent = readingCount === 0 ? tx('阅读队列为空，可从阅读库加入文章。', 'Your reading queue is empty. Add articles from the reading library.') :
-            tx('今天没有待选的文章了。', 'No more articles to select today.');
-        } else if (result.article === id) {
-          status.textContent = tx('本次选中的是当前文章。', 'Your current article was selected.');
-        } else {
-          location.hash = readerHref(articleUrl(result.article));
-          return;
-        }
-      } catch (error) {
-        if (active() && button.isConnected) status.textContent = tx('选篇失败，请重试。', 'Could not select an article. Please try again.') + ' ' + translateMessage(error.message);
-      }
-      button.disabled = false;
-    });
-    return button;
+  function continueReading() {
+    return continueReadingButton({request, signal:controller.signal, current:active, currentArticle:id, status,
+      articleHref:article => readerHref(articleUrl(article)), label:id ? tx('阅读下一篇', 'Read next article') :
+        tx('继续读阅读库文章', 'Continue with a library article')});
   }
 
   function selector(item, refresh) {
@@ -777,7 +754,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
   async function load() {
     if (workbench) {
       view.replaceChildren(link(tx('返回阅读库', 'Back to reading library'), libraryUrl({library:'all'})));
-      return mountReadingWorkbench({view, request, signal:controller.signal, incoming:params.get('add'),
+      return mountReadingWorkbench({view, request, signal:controller.signal, incoming:params.get('add'), section:params.get('workbench'),
         articleHref: article => readerHref(libraryUrl({article}))});
     }
     if (!id && !shelf) return loadQueue();
