@@ -1,12 +1,12 @@
-import {setVoiceContext} from './voice-context.js?v=0dea280ccc0310ad';
-import {getLanguage} from './i18n.js?v=0dea280ccc0310ad';
-import {holdCalculator} from './calculator-panel.js?v=0dea280ccc0310ad';
-import {focusNextLink} from './focus-mode.js?v=0dea280ccc0310ad';
-import {calculatorToolGroups} from './calculator.js?v=0dea280ccc0310ad';
-import {unrestrictedCalculator} from './calculator-policy.js?v=0dea280ccc0310ad';
+import {setVoiceContext} from './voice-context.js?v=40bcc1f616bf8c1c';
+import {getLanguage} from './i18n.js?v=40bcc1f616bf8c1c';
+import {holdCalculator} from './calculator-panel.js?v=40bcc1f616bf8c1c';
+import {focusNextLink} from './focus-mode.js?v=40bcc1f616bf8c1c';
+import {calculatorToolGroups} from './calculator.js?v=40bcc1f616bf8c1c';
+import {unrestrictedCalculator} from './calculator-policy.js?v=40bcc1f616bf8c1c';
 import {configureWhiteboard, holdWhiteboard, openWhiteboard, pageAnnotationActive, prepareWhiteboard, questionToolSession,
-  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=0dea280ccc0310ad';
-import {questionWhiteboard} from './whiteboard-answer.js?v=0dea280ccc0310ad';
+  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=40bcc1f616bf8c1c';
+import {questionWhiteboard} from './whiteboard-answer.js?v=40bcc1f616bf8c1c';
 
 const toolbars = new WeakMap();
 const toolActions = new WeakMap();
@@ -266,18 +266,14 @@ function whiteboardExtension({launcher, key, language, status}) {
 }
 
 function toolButton({id, label, icon: path, open}, message, english, {expanded = false, afterOpen} = {}) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.tabIndex = -1;
-  button.className = 'questionToolButton calculatorLaunch';
-  button.dataset.questionTool = id;
+  const button = toolbarAction(id, path);
+  button.classList.add('calculatorLaunch');
   button.dataset.readOnly = 'true';
   button.title = label;
   button.setAttribute('aria-label', label);
   if (id !== 'whiteboard') button.setAttribute('aria-haspopup', 'dialog');
   else if (expanded) button.setAttribute('data-whiteboard-launch', '');
   button.setAttribute('aria-expanded', String(expanded));
-  button.append(icon(path));
   toolActions.set(button, open);
   button.addEventListener('click', () => {
     message.textContent = '';
