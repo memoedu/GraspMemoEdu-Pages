@@ -1,6 +1,6 @@
-import {ct, contextError} from './context-library-messages.js?v=2929434841d6d71b';
-import {sourceAttributions} from './memory-chunk.js?v=2929434841d6d71b';
-import {markablePage, readingPageToggle} from './content-report.js?v=2929434841d6d71b';
+import {ct, contextError} from './context-library-messages.js?v=63499c761ab00e70';
+import {sourceAttributions} from './memory-chunk.js?v=63499c761ab00e70';
+import {markablePage, readingPageToggle} from './content-report.js?v=63499c761ab00e70';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -198,17 +198,33 @@ export function createContextLibraryView(bridge) {
       actions.append(queue); article.append(actions);
     }
     for (const paragraph of data.material.paragraphs) {
-      const el = markablePage(node('p'), data.topic_id, page, 'paragraph:' + paragraph.id);
+      const el = markablePage(node(paragraph.html ? 'div' : 'p'), data.topic_id, page, 'paragraph:' + paragraph.id);
       el.dataset.paragraph = paragraph.id;
-      const chars = [...paragraph.text]; let start = 0;
-      for (const annotation of data.material.annotations.filter(a => a.paragraph_id === paragraph.id).sort((a, b) => a.start - b.start)) {
-        el.append(document.createTextNode(chars.slice(start, annotation.start).join('')));
-        const word = button(chars.slice(annotation.start, annotation.end).join(''), () => select({
-          content_version: data.content_version, paragraph_id: paragraph.id,
-          quote: readingQuote(paragraph.text, annotation.start, annotation.end)}), 'readingWord');
-        word.setAttribute('aria-label', ct('查词：{word}', {word: word.textContent})); el.append(word); start = annotation.end;
+      if (paragraph.html) el.innerHTML = paragraph.html;
+      else el.textContent = paragraph.text;
+      const annotations = data.material.annotations.filter(a => a.paragraph_id === paragraph.id);
+      for (const annotation of annotations.sort((a, b) => b.start - a.start)) {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        let offset = 0;
+        while (walker.nextNode()) {
+          const text = walker.currentNode;
+          const chars = [...text.data];
+          if (offset <= annotation.start && annotation.start < offset + chars.length) {
+            range.setStart(text, chars.slice(0, annotation.start - offset).join('').length);
+          }
+          if (offset < annotation.end && annotation.end <= offset + chars.length) {
+            range.setEnd(text, chars.slice(0, annotation.end - offset).join('').length);
+            const word = button(range.toString(), () => select({content_version: data.content_version,
+              paragraph_id: paragraph.id, quote: readingQuote(paragraph.text, annotation.start, annotation.end)}), 'readingWord');
+            word.setAttribute('aria-label', ct('查词：{word}', {word: word.textContent}));
+            range.deleteContents();
+            range.insertNode(word);
+            break;
+          }
+          offset += chars.length;
+        }
       }
-      el.append(document.createTextNode(chars.slice(start).join('')));
       article.append(el);
     }
     let captured = null;
