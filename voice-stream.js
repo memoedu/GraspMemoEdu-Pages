@@ -1,4 +1,4 @@
-import {recordMicrophone} from './microphone-recorder.js?v=2e1fe3f51be7cf4a';
+import {recordMicrophone} from './microphone-recorder.js?v=e7f8a1f57c7cb8c2';
 
 function wave(frames, size) {
   if (!size) return null;
@@ -163,7 +163,7 @@ async function prepareGraph(device) {
   const audio = device.audio ||= new AudioContext(options);
   if (audio.sampleRate !== 16000) throw Error('Unsupported microphone sample rate');
   // Start both while the click still carries user activation, alongside the permission request.
-  await Promise.all([audio.resume(), audio.audioWorklet.addModule(new URL('./voice-pcm.js?v=2e1fe3f51be7cf4a', import.meta.url))]);
+  await Promise.all([audio.resume(), audio.audioWorklet.addModule(new URL('./voice-pcm.js?v=e7f8a1f57c7cb8c2', import.meta.url))]);
 }
 
 export async function segmentMicrophone({signal, scope, maxDurationMs, request, onPreview}) {

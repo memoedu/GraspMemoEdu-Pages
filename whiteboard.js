@@ -1,11 +1,11 @@
-import {createToolSidebar} from './tool-sidebar.js?v=2e1fe3f51be7cf4a';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=2e1fe3f51be7cf4a';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=2e1fe3f51be7cf4a';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=2e1fe3f51be7cf4a';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=2e1fe3f51be7cf4a';
-import {whiteboardDocument} from './whiteboard-editor.js?v=2e1fe3f51be7cf4a';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=2e1fe3f51be7cf4a';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=2e1fe3f51be7cf4a';
+import {createToolSidebar} from './tool-sidebar.js?v=e7f8a1f57c7cb8c2';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=e7f8a1f57c7cb8c2';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=e7f8a1f57c7cb8c2';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=e7f8a1f57c7cb8c2';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=e7f8a1f57c7cb8c2';
+import {whiteboardDocument} from './whiteboard-editor.js?v=e7f8a1f57c7cb8c2';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=e7f8a1f57c7cb8c2';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=e7f8a1f57c7cb8c2';
 
 const boards = new WeakMap();
 const work = new Map();
@@ -64,6 +64,26 @@ export function questionToolSession(key) {
     if (work.size > 64) work.delete(work.keys().next().value);
   }
   return session;
+}
+
+export function holdWhiteboard() {
+  const board = presentedBoard;
+  if (!board?.connected()) return;
+  void board.checkpoint();
+  return (workspace, launcher, question, options, session, english) => {
+    if (!workspace || !options) {
+      board.dispose();
+      return;
+    }
+    if (boards.get(workspace) === board && board.options.key === options.key) {
+      configureWhiteboard(workspace, options);
+      return;
+    }
+    const replacing = boards.get(workspace) === board;
+    board.dispose(replacing);
+    boards.get(workspace)?.dispose();
+    openWhiteboard(workspace, launcher, question, options, session, english);
+  };
 }
 
 export function configureWhiteboard(workspace, options) {
@@ -744,14 +764,18 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     }
   }
 
-  function dispose() {
+  function dispose(replacing = false) {
     if (closed) return;
     cancelSelectionOcr();
     tutorRequest?.abort();
     closed = true;
     if (preparedBoard === state) preparedBoard = undefined;
     boards.delete(workspace);
-    show(false);
+    if (!replacing) show(false);
+    else {
+      stopTutorSelection();
+      if (presentedBoard === state) presentedBoard = undefined;
+    }
     sidebar.remove();
     panel.hidden = true;
     // Keep the frame attached until the unsent scene has been read.

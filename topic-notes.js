@@ -1,7 +1,8 @@
-import {createToolSidebar} from './tool-sidebar.js?v=2e1fe3f51be7cf4a';
-import {getLanguage} from './i18n.js?v=2e1fe3f51be7cf4a';
-import {outlineFrame} from './outline-frame.js?v=2e1fe3f51be7cf4a';
-import {noteAsset} from './topic-note-media.js?v=2e1fe3f51be7cf4a';
+import {questionToolTransitionPending} from './question-tools.js?v=e7f8a1f57c7cb8c2';
+import {createToolSidebar} from './tool-sidebar.js?v=e7f8a1f57c7cb8c2';
+import {getLanguage} from './i18n.js?v=e7f8a1f57c7cb8c2';
+import {outlineFrame} from './outline-frame.js?v=e7f8a1f57c7cb8c2';
+import {noteAsset} from './topic-note-media.js?v=e7f8a1f57c7cb8c2';
 
 const say = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading/topic-notes';
@@ -273,12 +274,16 @@ export function installTopicNotes({button, request, origin, actor, topic, source
       if (previousActor && previousActor !== owner) clearDrafts();
       previousActor = owner;
       const scope = topic();
+      if (!scope && current && permitted(current) && questionToolTransitionPending()) return;
       const key = owner && scope && draftPrefix + JSON.stringify([owner, scope.id]);
       if (key !== current?.key) {
         const old = current;
+        const keepOpen = key && old && permitted(old) && !panel.hidden && questionToolTransitionPending();
         current = null;
-        panel.hidden = true;
-        sidebar.show(false);
+        if (!keepOpen) {
+          panel.hidden = true;
+          sidebar.show(false);
+        }
         if (old) {
           const done = retire(old, old.owner === owner);
           retiring.set(old.key, done);
@@ -287,6 +292,10 @@ export function installTopicNotes({button, request, origin, actor, topic, source
         if (key) {
           const query = '?' + new URLSearchParams({subject_id: scope.subject, topic_id: scope.id});
           current = {key, owner, subject: scope.subject, path: endpoint + query, media: endpoint + '/media' + query};
+          if (keepOpen) {
+            current.opened = true;
+            activeSessions.add(current);
+          }
           void load(current);
         }
       }
