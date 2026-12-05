@@ -1,9 +1,9 @@
-import {setVoiceContext} from './voice-context.js?v=8a09ddbc062f22cf';
-import {getLanguage} from './i18n.js?v=8a09ddbc062f22cf';
-import {calculatorToolGroups} from './calculator.js?v=8a09ddbc062f22cf';
-import {unrestrictedCalculator} from './calculator-policy.js?v=8a09ddbc062f22cf';
-import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=8a09ddbc062f22cf';
-import {questionWhiteboard} from './whiteboard-answer.js?v=8a09ddbc062f22cf';
+import {setVoiceContext} from './voice-context.js?v=30b295f3b46c50fd';
+import {getLanguage} from './i18n.js?v=30b295f3b46c50fd';
+import {calculatorToolGroups} from './calculator.js?v=30b295f3b46c50fd';
+import {unrestrictedCalculator} from './calculator-policy.js?v=30b295f3b46c50fd';
+import {configureWhiteboard, openWhiteboard, prepareWhiteboard, questionToolSession} from './whiteboard.js?v=30b295f3b46c50fd';
+import {questionWhiteboard} from './whiteboard-answer.js?v=30b295f3b46c50fd';
 
 const toolbars = new WeakMap();
 const svgNamespace = 'http://www.w3.org/2000/svg';
@@ -80,6 +80,7 @@ export function toolbarExtension(button, render) {
     clearTimeout(timer);
     if (!active) return;
     active = false;
+    panelSize?.disconnect();
     cleanup?.();
     cleanup = null;
     if (popover) {
@@ -90,6 +91,7 @@ export function toolbarExtension(button, render) {
     window.removeEventListener('resize', place);
   };
   const visible = () => popover ? panel.matches(':popover-open') : !panel.hidden;
+  const panelSize = typeof ResizeObserver === 'function' ? new ResizeObserver(place) : null;
   // Moving the toolbar between page and lesson rails can close a native popover by itself.
   if (popover) panel.addEventListener('toggle', () => { if (active && !visible()) hide(); });
   const show = () => {
@@ -100,6 +102,7 @@ export function toolbarExtension(button, render) {
     panel.setAttribute('aria-label', button.getAttribute('aria-label'));
     if (popover) panel.showPopover(); else panel.hidden = false;
     active = true;
+    panelSize?.observe(panel);
     button.setAttribute('aria-expanded', 'true');
     place();
     window.addEventListener('scroll', place, true);

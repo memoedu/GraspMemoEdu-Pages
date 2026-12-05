@@ -553,6 +553,29 @@ body.learningFocus:has(.readerView) .pageTools {
 
 .contentProcessingTool { display: inline-flex; align-items: center; }
 .contentProcessingTool[hidden], .processingPickHint[hidden] { display: none; }
+.toolbarExtensionPanel.readingImportExtension:is(:popover-open, :not([popover], [hidden])) {
+  display: grid;
+  gap: .55rem;
+  width: min(19rem, calc(100vw - 16px));
+  max-height: min(32rem, calc(100dvh - 16px));
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: .75rem;
+}
+.readingExtensionTitle { font-size: .84rem; }
+.readingExtensionActions { display: flex; flex-wrap: wrap; gap: .35rem; }
+.readingExtensionActions .secondaryButton { white-space: nowrap; }
+.readingExtensionSection { min-width: 0; border-top: 1px solid var(--control-border); padding-top: .45rem; }
+.readingExtensionSection .textButton { font-weight: 600; }
+.readingExtensionItems {
+  list-style: none; margin: .25rem 0 0; padding: 0; font-size: .8rem;
+  max-block-size: 5rem; overflow-y: auto; overscroll-behavior: contain;
+}
+.readingExtensionItems li { display: flex; align-items: baseline; gap: .4rem; }
+.readingExtensionItems .readingImportUrl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.readingImportExtension .inputHint { margin: 0; }
+.readingImportExtension .inputHint:empty { display: none; }
+.readingWorkbenchSection[tabindex] { scroll-margin-top: 5rem; }
 .processingPickHint {
   position: fixed; z-index: 110; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
   max-width: calc(100% - 2rem); padding: .65rem 1rem; border-radius: .5rem;
