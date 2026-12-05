@@ -1,14 +1,14 @@
-import {clipText as tx} from './clipper.js?v=30b295f3b46c50fd';
-import {captureClipboard, displayFormulaRange, expandFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=30b295f3b46c50fd';
-import {prepareMathContent} from './math-presentation.js?v=30b295f3b46c50fd';
-import {createReadingToolWindow} from './clipper-workspace.js?v=30b295f3b46c50fd';
-import {currentModal} from './question-tools.js?v=30b295f3b46c50fd';
-import {selectionActions} from './selection-actions.js?v=30b295f3b46c50fd';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=30b295f3b46c50fd';
-import {prepareReadingAppearance} from './progressive-marking.js?v=30b295f3b46c50fd';
-import {currentPageBookmark} from './progressive-reading.js?v=30b295f3b46c50fd';
-import {getLanguage} from './i18n.js?v=30b295f3b46c50fd';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=30b295f3b46c50fd';
+import {clipText as tx} from './clipper.js?v=2ff9f1662d19186c';
+import {captureClipboard, displayFormulaRange, expandFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=2ff9f1662d19186c';
+import {prepareMathContent} from './math-presentation.js?v=2ff9f1662d19186c';
+import {createReadingToolWindow} from './clipper-workspace.js?v=2ff9f1662d19186c';
+import {currentModal} from './question-tools.js?v=2ff9f1662d19186c';
+import {selectionActions} from './selection-actions.js?v=2ff9f1662d19186c';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=2ff9f1662d19186c';
+import {prepareReadingAppearance} from './progressive-marking.js?v=2ff9f1662d19186c';
+import {currentPageBookmark} from './progressive-reading.js?v=2ff9f1662d19186c';
+import {getLanguage} from './i18n.js?v=2ff9f1662d19186c';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=2ff9f1662d19186c';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
