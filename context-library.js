@@ -1,6 +1,6 @@
-import {ct, contextError} from './context-library-messages.js?v=472308061d3ebc87';
-import {sourceAttributions} from './memory-chunk.js?v=472308061d3ebc87';
-import {markablePage, readingPageToggle} from './content-report.js?v=472308061d3ebc87';
+import {ct, contextError} from './context-library-messages.js?v=00044655f6f41c06';
+import {sourceAttributions} from './memory-chunk.js?v=00044655f6f41c06';
+import {markablePage, readingPageToggle} from './content-report.js?v=00044655f6f41c06';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -242,7 +242,9 @@ export function createContextLibraryView(bridge) {
   }
   function directory(items, {open = item => show(item.topic_id, item.id), empty, title = ct('阅读材料')} = {}) {
     const view = node('section', 'contextLibrary'); view.append(node('h1', 'lessonTitle', title));
-    if (!items.length) view.append(node('p', 'inputHint', empty || ct('当前课程还没有阅读材料。可以先从学习页进入课程。')));
+    if (!items.length) {
+      view.append(node('p', 'inputHint readingDirectoryEmpty', empty || ct('当前课程还没有阅读材料。可以先从学习页进入课程。')));
+    }
     const list = node('ul', 'readingMaterialList');
     for (const item of items) {
       const row = node('li'); row.append(button(item.title, () => open(item), 'textButton'));

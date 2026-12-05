@@ -37,6 +37,7 @@
 .readingStatus[data-state=success], .trainingAudioStatus[data-state=success] { color: var(--green); }
 .readingSaved { border-top: 1px solid var(--ma-border); margin-top: 32px; padding-top: var(--reading-space-md); }
 .readingRecords, .readingMaterialList { list-style: none; padding: 0; }
+#portalContent:has(> .constructionShelf) > .contextLibrary > .readingDirectoryEmpty { display: none; }
 .readingRecords > li, .readingMaterialList > li { padding: var(--reading-space-sm) 0; border-bottom: 1px solid var(--ma-border); }
 .readingMaterialList .textButton, .readingRecords .textButton { white-space: normal; text-align: left; justify-content: flex-start; }
 .readingAttribution { font-size: 12px; }

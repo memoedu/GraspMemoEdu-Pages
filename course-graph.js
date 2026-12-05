@@ -1,4 +1,4 @@
-import { portalMessages } from './portal-messages.js?v=472308061d3ebc87';
+import { portalMessages } from './portal-messages.js?v=00044655f6f41c06';
 // One dependency-free renderer for the website and self-contained local previews.
 export function renderCourseGraph(target, graph, {language = 'zh', onOpenTopic, onOpenNode} = {}) {
   const t = key => portalMessages[key][language === 'en' ? 1 : 0];
