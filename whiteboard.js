@@ -1,14 +1,15 @@
-import {createToolSidebar} from './tool-sidebar.js?v=29b3af73b61b661f';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=29b3af73b61b661f';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=29b3af73b61b661f';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=29b3af73b61b661f';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=29b3af73b61b661f';
-import {whiteboardDocument} from './whiteboard-editor.js?v=29b3af73b61b661f';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=29b3af73b61b661f';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=29b3af73b61b661f';
+import {createToolSidebar} from './tool-sidebar.js?v=aec72bec35996f05';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=aec72bec35996f05';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=aec72bec35996f05';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=aec72bec35996f05';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=aec72bec35996f05';
+import {whiteboardDocument} from './whiteboard-editor.js?v=aec72bec35996f05';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=aec72bec35996f05';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=aec72bec35996f05';
 
 const boards = new WeakMap();
 const work = new Map();
+const whiteboardLayout = {width: 40, height: 66};
 let preparedBoard;
 let presentedBoard;
 const casPreference = 'graspmemoedu:whiteboard-cas';
@@ -79,8 +80,8 @@ export function holdWhiteboard() {
       configureWhiteboard(workspace, options);
       return;
     }
-    const replacing = boards.get(workspace) === board;
-    board.dispose(replacing);
+    // Retire the old dock and present its replacement in the same render.
+    board.dispose();
     boards.get(workspace)?.dispose();
     openWhiteboard(workspace, launcher, question, options, session, english);
   };
@@ -174,6 +175,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   }
   const local = (zh, en) => english ? en : zh;
   const panel = node('section', 'whiteboardPanel');
+  panel.hidden = true;
   const header = node('header');
   header.append(node('strong', '', local('白板', 'Whiteboard')));
   const frame = node('iframe');
@@ -186,7 +188,24 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     geometry = value;
     tutorSelection?.repaint();
   });
-  const sidebar = createToolSidebar({panel, local, workspace, preference: session.whiteboardLayout ??= {}});
+  const sidebar = createToolSidebar({panel, local, dockParent: workspace,
+    preference: whiteboardLayout, onDismiss: () => show(false)});
+  function fitDock() {
+    const rail = workspace.querySelector('.questionToolRow');
+    sidebar.setMobileClearance(rail && matchMedia('(width < 1100px)').matches
+      ? Math.ceil(rail.getBoundingClientRect().bottom) : 0);
+  }
+  const workspaceObserver = new ResizeObserver(() => {
+    if (workspace.getClientRects().length) { fitDock(); return; }
+    if (workspace.isConnected) show(false);
+    else {
+      // Release the dock space while leaving the board available for the existing rerender handoff.
+      workspaceObserver.disconnect();
+      removeEventListener('resize', fitDock);
+      stopTutorSelection();
+      sidebar.show(false);
+    }
+  });
   header.append(sidebar.swap);
   const status = node('p', 'whiteboardStatus');
   status.setAttribute('role', 'status');
@@ -372,7 +391,6 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   if (stores || evaluates) math.append(selectionTools);
   math.append(result);
   panel.append(header, surface, math, status);
-  workspace.append(sidebar.divider, panel);
   show(initiallyOpen);
 
   function selectionChanged({id, count}) {
@@ -586,6 +604,8 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     const changed = shown !== value;
     shown = value;
     if (shown) {
+      workspaceObserver.observe(workspace);
+      addEventListener('resize', fitDock);
       used = true;
       presentedBoard = state;
       if (preparedBoard === state) preparedBoard = undefined;
@@ -594,12 +614,16 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
         void warmCalculator(mode).catch(() => {});
       }
     } else {
+      workspaceObserver.disconnect();
+      removeEventListener('resize', fitDock);
       stopTutorSelection();
       tutorRequest?.abort();
       if (presentedBoard === state) presentedBoard = undefined;
     }
     workspace.classList.toggle('whiteboardOpen', value);
+    panel.hidden = !value;
     sidebar.show(value);
+    if (shown) fitDock();
     (workspace.querySelector('[data-question-tool=whiteboard]') || launcher).setAttribute('aria-expanded', String(value));
     if (changed) refreshVoiceInput();
   }
@@ -764,22 +788,16 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     }
   }
 
-  function dispose(replacing = false) {
+  function dispose() {
     if (closed) return;
     cancelSelectionOcr();
     tutorRequest?.abort();
     closed = true;
     if (preparedBoard === state) preparedBoard = undefined;
     boards.delete(workspace);
-    if (!replacing) show(false);
-    else {
-      stopTutorSelection();
-      if (presentedBoard === state) presentedBoard = undefined;
-    }
-    sidebar.remove();
-    panel.hidden = true;
+    show(false);
     // Keep the frame attached until the unsent scene has been read.
-    const finish = () => { port.dispose(); panel.remove(); };
+    const finish = () => { port.dispose(); sidebar.remove(); };
     if (used && ready && !busy && frame.isConnected) {
       const capture = port.send('scene')
         .catch(async () => (await port.send('snapshot')).scene)
