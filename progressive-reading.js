@@ -1,15 +1,15 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=6739e8024bb0b30d';
-import {enhanceTopicContent} from './topic-content.js?v=6739e8024bb0b30d';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=6739e8024bb0b30d';
-import {setOptionContent} from './math-presentation.js?v=6739e8024bb0b30d';
-import {referenceAnswer} from './self-assessment.js?v=6739e8024bb0b30d';
-import {sourceAttributions} from './memory-chunk.js?v=6739e8024bb0b30d';
-import {markablePage} from './content-report.js?v=6739e8024bb0b30d';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=6739e8024bb0b30d';
-import {createVisibleContent} from './visible-content.js?v=6739e8024bb0b30d';
-import {createToolSidebar} from './tool-sidebar.js?v=6739e8024bb0b30d';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=6739e8024bb0b30d';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=6739e8024bb0b30d';
+import {getLanguage, t, translateMessage} from './i18n.js?v=26de04b94ebd6b9a';
+import {enhanceTopicContent} from './topic-content.js?v=26de04b94ebd6b9a';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=26de04b94ebd6b9a';
+import {setOptionContent} from './math-presentation.js?v=26de04b94ebd6b9a';
+import {referenceAnswer} from './self-assessment.js?v=26de04b94ebd6b9a';
+import {sourceAttributions} from './memory-chunk.js?v=26de04b94ebd6b9a';
+import {markablePage} from './content-report.js?v=26de04b94ebd6b9a';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=26de04b94ebd6b9a';
+import {createVisibleContent} from './visible-content.js?v=26de04b94ebd6b9a';
+import {createToolSidebar} from './tool-sidebar.js?v=26de04b94ebd6b9a';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=26de04b94ebd6b9a';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=26de04b94ebd6b9a';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -266,25 +266,136 @@ function renderLibraryOutline(root, items, renderItem, expanded, prefix) {
   }
 }
 
-function connectReadingNavigation(body, article, initialAnchor, readerHref) {
+function readerToolbarBottom() {
+  const toolbar = document.getElementById('focusToolbar');
+  const top = parseFloat(getComputedStyle(toolbar).top) || 0;
+  return top + toolbar.offsetHeight;
+}
+
+function connectFloatingGuide(guide, summary, signal) {
+  const move = node('button', 'readingGuideMove');
+  const resize = node('button', 'readingGuideResize');
+  for (const button of [move, resize]) {
+    button.type = 'button';
+    button.dataset.contentActions = '';
+  }
+  resize.title = tx('拖动调整导读大小', 'Drag to resize the guide');
+  resize.setAttribute('aria-label', resize.title);
+  summary.append(move);
+  guide.append(resize);
+
+  let floating = false;
+  let moved = false;
+  let bounds;
+  function place({left, top, width, height}) {
+    const viewport = document.documentElement;
+    const margin = 6;
+    const ceiling = readerToolbarBottom() + margin;
+    const maxWidth = viewport.clientWidth - 2 * margin;
+    const maxHeight = Math.max(0, viewport.clientHeight - ceiling - margin);
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    width = clamp(width, Math.min(240, maxWidth), maxWidth);
+    height = clamp(height, Math.min(140, maxHeight), maxHeight);
+    left = clamp(left, margin, viewport.clientWidth - width - margin);
+    top = clamp(top, ceiling, viewport.clientHeight - height - margin);
+    bounds = {left, top, width, height};
+    for (const [property, size] of Object.entries(bounds)) guide.style[property] = size + 'px';
+  }
+
+  function setFloating(enabled) {
+    floating = enabled;
+    guide.toggleAttribute('data-floating', floating);
+    move.textContent = floating ? '↙' : '↗';
+    move.setAttribute('aria-pressed', String(floating));
+    move.setAttribute('aria-label', tx('悬浮导读', 'Float the guide'));
+    move.title = floating ? tx('拖动移动，点击放回分栏', 'Drag to move, click to dock') :
+      tx('拖动或点击以悬浮导读', 'Drag or click to float the guide');
+    if (!floating) {
+      for (const property of ['left', 'top', 'width', 'height']) guide.style.removeProperty(property);
+    }
+  }
+  setFloating(false);
+  move.addEventListener('click', event => {
+    event.preventDefault();
+    if (moved && event.detail) return;
+    const rect = guide.getBoundingClientRect();
+    setFloating(!floating);
+    if (floating) place(bounds || {...rect.toJSON(), height: Math.min(rect.height, 420)});
+  });
+  guide.addEventListener('toggle', () => {
+    if (!guide.open && floating) setFloating(false);
+  });
+  const toolbar = document.getElementById('focusToolbar');
+  const observer = new ResizeObserver(() => { if (floating) place(bounds); });
+  observer.observe(toolbar);
+  signal.addEventListener('abort', () => observer.disconnect(), {once: true});
+  window.addEventListener('resize', () => { if (floating) place(bounds); }, {signal});
+
+  for (const handle of [move, resize]) {
+    let drag;
+    const position = (start, dx, dy) => handle === move
+      ? {...start, left: start.left + dx, top: start.top + dy}
+      : {...start, width: start.width + dx, height: start.height + dy};
+    handle.addEventListener('pointerdown', event => {
+      if (event.button || !event.isPrimary) return;
+      moved = false;
+      const rect = guide.getBoundingClientRect().toJSON();
+      if (!floating) rect.height = Math.min(rect.height, 420);
+      drag = {x: event.clientX, y: event.clientY, rect};
+      handle.setPointerCapture(event.pointerId);
+    });
+    handle.addEventListener('pointermove', event => {
+      if (!drag || !handle.hasPointerCapture(event.pointerId)) return;
+      const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      if (!moved && Math.hypot(dx, dy) < 5) return;
+      moved = true;
+      if (!floating) setFloating(true);
+      place(position(drag.rect, dx, dy));
+    });
+    handle.addEventListener('lostpointercapture', () => { drag = undefined; });
+    handle.addEventListener('keydown', event => {
+      const delta = {ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16]}[event.key];
+      if (!floating || !delta) return;
+      event.preventDefault();
+      place(position(bounds, ...delta));
+    });
+  }
+}
+
+function connectReadingNavigation(reading, text, article, initialAnchor, readerHref) {
   const anchorPattern = /^pr-[a-f0-9]{12}$/;
-  const targets = new Map([...body.querySelectorAll('a[id]')]
+  const targets = new Map([...text.querySelectorAll('a[id]')]
     .filter(anchor => anchorPattern.test(anchor.id)).map(anchor => [anchor.id, anchor]));
+  let highlighted;
 
   function jump(id) {
     const anchor = targets.get(id);
     if (!anchor) return;
-    const block = anchor.closest('li,p,h1,h2,h3,h4,h5,h6');
-    const target = anchor.dataset.readingAfterTarget && !block?.textContent.trim()
-      ? (block || anchor).previousElementSibling || anchor : block || anchor;
-    for (let section = target.closest('details'); section && body.contains(section);
+    const block = anchor.closest('li,p,h1,h2,h3,h4,h5,h6,td,th,blockquote');
+    const marker = block || anchor;
+    const target = block?.textContent.trim() ? block :
+      (anchor.hasAttribute('data-reading-after-target') ? marker.previousElementSibling : marker.nextElementSibling)
+      || marker.previousElementSibling || marker;
+    for (let section = target.closest('details'); section && text.contains(section);
       section = section.parentElement.closest('details')) section.open = true;
-    target.scrollIntoView({block: 'center'});
+    highlighted?.removeAttribute('data-reading-target');
+    target.dataset.readingTarget = '';
+    highlighted = target;
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
     target.focus({preventScroll: true});
+
+    const view = reading.closest('.readerView');
+    const lineHeight = parseFloat(getComputedStyle(target.closest('.readerProse') || text).lineHeight) || 32;
+    const top = scrollY + target.getBoundingClientRect().top - readerToolbarBottom() - lineHeight * 1.5;
+    // Near the end of an article, allow enough scroll to position the target under the toolbar.
+    view.style.paddingBlockEnd = '';
+    const page = document.scrollingElement;
+    const extra = Math.ceil(top + page.clientHeight - page.scrollHeight);
+    if (extra > 0) view.style.paddingBlockEnd = extra + 'px';
+    window.scrollTo({top, behavior: 'instant'});
   }
 
-  for (const link of body.querySelectorAll('a[href^="#"]')) {
+  for (const link of reading.querySelectorAll('a[href^="#"]')) {
     const id = link.getAttribute('href').slice(1);
     if (!targets.has(id)) continue;
     link.dataset.readerPage = '';
@@ -297,8 +408,8 @@ function connectReadingNavigation(body, article, initialAnchor, readerHref) {
     });
   }
   if (initialAnchor && targets.has(initialAnchor)) {
-    body.dataset.readerAnchor = '';
-    requestAnimationFrame(() => { if (body.isConnected) jump(initialAnchor); });
+    reading.dataset.readerAnchor = '';
+    requestAnimationFrame(() => { if (reading.isConnected) jump(initialAnchor); });
   }
 }
 
@@ -513,6 +624,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         prepareReadingDiagrams(guideContent, media, whenVisible, signal);
         enhanceTopicContent(guideContent, undefined, {staticReading: true, whenVisible, signal});
         guide.append(label, guideContent);
+        connectFloatingGuide(guide, label, signal);
         const preference = {side: 'left', width: 38};
         const key = 'gme-reading-guide-width';
         try {
@@ -549,7 +661,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       setReadingAppearance({root: content, marks: [...data.annotations.items, ...recovered], sourceRoute: data.mark_route,
         legacyRoute: freeReading, legacyLocations});
       loadReadingImages(reading, media, whenVisible, signal);
-      connectReadingNavigation(reading, id, params.get('anchor'), readerHref);
+      connectReadingNavigation(reading, text, id, params.get('anchor'), readerHref);
       onReady?.();
       return;
     }

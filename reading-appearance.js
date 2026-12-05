@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=6739e8024bb0b30d';
+import {t} from './i18n.js?v=26de04b94ebd6b9a';
 
 const storageKey = 'gme-reading-appearance';
 const options = {
@@ -89,7 +89,7 @@ export function createReadingAppearance(before) {
   progress.max = 1;
   progress.value = 0;
   progress.hidden = true;
-  let focusedView = null, focusedGuide = null, previousGuideOpen = false, frame = 0;
+  let focusedView = null, frame = 0;
 
   function updateProgress() {
     if (!focusedView || frame) return;
@@ -112,15 +112,8 @@ export function createReadingAppearance(before) {
   apply();
   return {
     focus(view) {
-      const guide = view?.querySelector('.readingGuide') || null;
-      if (focusedView === view && focusedGuide === guide) return;
-      if (focusedGuide) focusedGuide.open = previousGuideOpen;
+      if (focusedView === view) return;
       focusedView = view;
-      focusedGuide = guide;
-      if (guide) {
-        previousGuideOpen = guide.open;
-        guide.open = false;
-      }
       progress.hidden = !view;
       progress.value = 0;
       observer.disconnect();
