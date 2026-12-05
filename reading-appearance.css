@@ -6,6 +6,8 @@ body:has(.readerView) {
   --reader-muted: #645d50;
   --reader-line: #ddd6c7;
   --reader-link: #465d4c;
+  --reader-target: #dbeafe;
+  --reader-target-edge: #2563a6;
   --reader-text-size: 1.125rem;
   --reader-measure: 44rem;
   --reader-gutter: clamp(12px, 2.5vw, 36px);
@@ -138,8 +140,10 @@ body:has(.readerView) .focusFullscreenNotice { padding-block: .25rem; }
 .readerView.contextReader {
   max-inline-size: calc(var(--reader-measure) + 20rem + var(--reader-inset) * 2);
 }
-.readerView:has(.readingGuide[open]) {
-  max-inline-size: calc((var(--reader-measure) + var(--reader-inset) * 2) * 1.6 + 16px);
+@media (width > 850px) {
+  .portalShell .readerView:has(.readingSpread > .readingGuide[open]:not([data-floating])) {
+    max-inline-size: calc((var(--reader-measure) + var(--reader-inset) * 2) * 1.6 + 16px);
+  }
 }
 .readerHeader { display: grid; justify-items: start; gap: .6rem; margin: 0 0 clamp(16px, 2.8vw, 32px); }
 .readerHeader > :is(.textButton, a) { color: var(--reader-link); white-space: normal; text-align: start; }
@@ -179,6 +183,16 @@ body .readerView .readerProse {
 .readerView .readerProse > :first-child { margin-block-start: 0; }
 .readerView .readerProse > :last-child { margin-block-end: 0; }
 .readerView .readerProse :is(p, li) { line-height: inherit; }
+.readerProse [data-reading-target] {
+  background-color: var(--reader-target);
+  box-shadow: -3px 0 var(--reader-target-edge);
+  outline: none;
+}
+.readerProse li[data-reading-target]:has(> :is(ul, ol)) {
+  background: linear-gradient(var(--reader-target-edge), var(--reader-target-edge)) left top / 3px 1lh no-repeat,
+    linear-gradient(var(--reader-target), var(--reader-target)) left top / 100% 1lh no-repeat;
+  box-shadow: none;
+}
 .readerView .readerProse :is(h2, h3, h4) { line-height: 1.35; }
 .readerView .readerProse h2 { font-size: 1.24em; }
 .readerView .readerProse :is(h3, h4) { font-size: 1.08em; }
@@ -200,8 +214,8 @@ body .readerView .readerProse {
   align-items: start;
   gap: .3rem;
 }
-.readingSpread:has(> .readingGuide:not([open])) { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
-.readingSpread:has(> .readingGuide:not([open])) > .toolSidebarDivider { display: none; }
+.readingSpread:not(:has(> .readingGuide[open]:not([data-floating]))) { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.readingSpread:not(:has(> .readingGuide[open]:not([data-floating]))) > .toolSidebarDivider { display: none; }
 .readingSpread > *, .readingText { min-inline-size: 0; }
 .readingSpread > .toolSidebarDivider::after { position: sticky; top: var(--reader-sticky-top); }
 .readingGuide {
@@ -209,23 +223,75 @@ body .readerView .readerProse {
   top: var(--reader-sticky-top);
   max-block-size: calc(100dvh - var(--reader-sticky-top) - 12px);
   padding: .75rem clamp(12px, 1.7vw, 24px);
-  overflow: auto;
   background: var(--reader-panel);
 }
 .readingGuide:not([open]) { position: static; justify-self: start; }
-.readingGuide > summary { min-block-size: 24px; cursor: pointer; color: var(--reader-link); font-weight: 650; }
+.readingGuide > summary {
+  position: relative;
+  min-block-size: 36px;
+  padding-inline-end: 2.5rem;
+  cursor: pointer;
+  color: var(--reader-link);
+  font-weight: 650;
+  line-height: 36px;
+}
+.readingGuide:not([open]) > summary { padding-inline-end: 0; }
+.readingGuideMove, .readingGuideResize {
+  position: absolute;
+  inline-size: 34px;
+  block-size: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--reader-link);
+  touch-action: none;
+  user-select: none;
+}
+.readingGuideMove:is(:hover, :focus-visible), .readingGuideResize:is(:hover, :focus-visible) { background: var(--reader-target); }
+.readingGuideMove { inset: 0 0 auto auto; cursor: grab; font-size: 1.2rem; }
+.readingGuideMove:active { cursor: grabbing; }
+.readingGuide:not([open]) .readingGuideMove, .readingGuide:not([data-floating]) .readingGuideResize { display: none; }
+.readingGuideResize { inset: auto 1px 1px auto; cursor: nwse-resize; }
+.readingGuideResize::before {
+  content: '';
+  display: block;
+  inline-size: 12px;
+  block-size: 12px;
+  margin: auto;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+}
 .readingGuideContent {
+  max-block-size: max(0px, calc(100dvh - var(--reader-sticky-top) - 36px - 3rem));
   margin-block-start: .6rem;
   padding-block-start: .6rem;
   border-top: 1px solid var(--reader-line);
   font-size: calc(var(--reader-text-size) - .125rem);
   line-height: 1.7;
   overflow-wrap: anywhere;
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 .readingGuideContent > :first-child { margin-block-start: 0; }
 .readingSpread.toolSidebarStacked { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .readingSpread.toolSidebarStacked > .toolSidebarDivider { display: none; }
-.readingSpread.toolSidebarStacked > .readingGuide { position: static; max-block-size: none; }
+.readingSpread.toolSidebarStacked > .readingGuide:not([data-floating]) { position: static; max-block-size: none; }
+.readingSpread.toolSidebarStacked > .readingGuide:not([data-floating]) > .readingGuideContent { max-block-size: none; }
+.readingSpread > .readingGuide[data-floating] {
+  position: fixed;
+  z-index: 9;
+  max-block-size: none;
+  padding-block-end: 32px;
+  overflow: hidden;
+  background: var(--reader-paper);
+  box-shadow: 0 8px 30px #29282138;
+}
+.readingGuide[data-floating] > .readingGuideContent {
+  block-size: calc(100% - 36px - .6rem);
+  max-block-size: none;
+  padding-inline-end: .4rem;
+}
 
 .readerView .readingPanel { top: var(--reader-sticky-top); }
 .readerView .readingWord {
@@ -243,10 +309,10 @@ body .readerView .readerProse {
   .readerView .luteBookControls { top: var(--reader-sticky-top); }
 }
 @media (width <= 850px) {
-  .readerView:has(.readingGuide[open]) { max-inline-size: calc(var(--reader-measure) + var(--reader-inset) * 2); }
   .readingSpread { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
   .readingSpread > .toolSidebarDivider { display: none; }
-  .readingGuide { position: static; max-block-size: none; }
+  .readingGuide:not([data-floating]) { position: static; max-block-size: none; }
+  .readingGuide:not([data-floating]) > .readingGuideContent { max-block-size: none; }
 }
 @media (641px <= width <= 768px) {
   .readerView .luteBookControls { position: static; }
@@ -301,7 +367,7 @@ body.learningFocus:has(.readerView) .pageTools {
   padding-inline: var(--reader-focus-gutter);
   padding-block: clamp(14px, 2.1vw, 32px) max(48px, env(safe-area-inset-bottom));
 }
-body.learningFocus .portalShell .readerView { max-inline-size: var(--reader-focus-width); }
+.learningFocus .portalShell .readerView { max-inline-size: var(--reader-focus-width); }
 .learningFocus .readerView .readerHeader {
   padding-inline: var(--reader-inset);
   gap: .4rem;
@@ -318,26 +384,11 @@ body.learningFocus .portalShell .readerView { max-inline-size: var(--reader-focu
   border-radius: 0;
   padding-block-start: clamp(24px, 3vw, 44px);
 }
-.learningFocus .readerView :is(.readingSpread, .readingColumns, .luteBookBody) {
+.learningFocus .readerView :is(.readingColumns, .luteBookBody) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
 }
-.learningFocus .readingSpread > .toolSidebarDivider { display: none; }
-.learningFocus .readerView .readingGuide {
-  position: static;
-  justify-self: stretch;
-  max-block-size: min(45dvh, 26rem);
-  margin-inline: var(--reader-inset);
-  padding-block: .35rem;
-  border: 0;
-}
-.learningFocus .readerView .readingGuide:not([open]) {
-  justify-self: start;
-  background: transparent;
-  padding-inline: 0;
-}
-.learningFocus .readingGuide > summary { min-block-size: 36px; line-height: 36px; }
 .learningFocus .readerView :is(.readingPanel[data-state], .luteBookControls:not([hidden])) {
   position: fixed;
   inset: auto 0 max(12px, env(safe-area-inset-bottom));
