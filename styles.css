@@ -561,9 +561,48 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
 .progressivePageActions { display: flex; justify-content: flex-end; }
 .courseContent > .progressivePageActions, .readingArticle > .progressivePageActions { float: inline-end; }
 .progressiveEntry { margin-block: 0 12px; }
-.progressiveViews .studentTab { text-decoration: none; padding-inline: .85em; }
+.progressiveViews.studentTabs { flex-wrap: wrap; margin-block: 0 .65rem; }
+.progressiveViews .studentTab { text-decoration: none; padding: .5rem .75rem; }
 .progressiveViews [aria-current="page"] { color: var(--ma-navy); border-bottom-color: var(--link-color); font-weight: 600; }
-.progressiveEntries .progressiveQueueItem { display: block; padding: .4em .5em; overflow-wrap: anywhere; white-space: normal; }
+.progressiveEntries .progressiveQueueItem {
+  display: flex;
+  align-items: center;
+  padding: .45rem .65rem;
+  border-radius: 6px;
+  color: var(--link-color);
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.progressiveEntries .progressiveQueueItem:hover { background: var(--soft-blue); }
+.readingHomeActions { margin-block: .6rem 1.25rem; }
+.readingQueueDirectory { max-inline-size: 64rem; margin-inline: auto; }
+.readingQueueHeader { display: grid; justify-items: start; gap: .55rem; }
+.readingQueueHeader > h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 1.3rem + 1vw, 2.2rem);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.readingQueueSection {
+  min-inline-size: 0;
+  margin-block-start: 1rem;
+  padding-block-start: .9rem;
+  border-block-start: 1px solid var(--ma-border);
+}
+.readingQueueSection > h2 { margin: 0 0 .65rem; color: var(--ma-navy); font-size: 1.125rem; }
+.readingQueueDirectory > .inputHint:empty, .readingQueueSection > .inputHint:empty { display: none; }
+.readingQueueDirectory .courseUnitGroup { margin-block: .5rem; border-color: var(--ma-border); }
+.readingQueueDirectory .courseUnitHeading { padding: .65rem .8rem; }
+.readingQueueDirectory .courseUnitBody { padding: 0 clamp(.35rem, 1.5vw, .75rem) .4rem; }
+.readingQueueDirectory .courseUnitBody .courseUnitGroup {
+  border-width: 0;
+  border-inline-start-width: 1px;
+  border-radius: 0;
+}
+.readingQueueDirectory .readingQueueActions :is(a, button),
+.readingQueueDirectory .readingQueueTabs a { white-space: normal; text-decoration: none; }
 .readingQueueTabs,
 .readingQueueActions,
 .readingQueueMeta,
@@ -573,13 +612,18 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
   font-weight: 700;
   color: var(--accent-ink, var(--link-color));
   border-color: currentColor;
+  background: var(--soft-blue);
 }
 .readingQueueRow {
-  margin-block: .35rem;
-  padding: .35rem .6rem .65rem;
-  border-block-end: 1px solid var(--control-border);
+  display: grid;
+  min-inline-size: 0;
+  gap: .25rem;
+  padding: .35rem .6rem .75rem;
+  border-block-end: 1px solid var(--ma-border);
 }
-.progressiveEntries .readingQueueRow > a { padding-inline: 0; color: var(--link-color); }
+.readingQueueRow:last-child { border-block-end: 0; }
+.progressiveEntries .readingQueueRow > a { padding-inline: .35rem; margin-inline: -.35rem; }
+.readingLibraryItem > button { justify-self: start; }
 .readingQueueFields { display: grid; gap: .5rem; }
 .readingQueueControls > .inputHint:empty { display: none; }
 .readerHeader .readingQueueControls {
@@ -593,6 +637,7 @@ mjx-container[jax="HTML"][display="true"] { display: block; overflow-x: auto; }
 .readingQueueSettings > .readingQueueForm { margin-block-start: .5rem; }
 .readingQueueField { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .readingQueueField input { inline-size: 6.5em; }
+.readingQueueField select { max-inline-size: 100%; }
 .readingRatingFields { min-inline-size: 0; margin: .5rem 0; padding: .5rem .65rem; border: 1px solid var(--control-border); }
 .readingRatingFields legend { padding-inline: .25rem; }
 [data-progressive-children-only] { list-style: none; }
