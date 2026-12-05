@@ -1,15 +1,16 @@
-import {getLanguage, t, translateMessage} from './i18n.js?v=472308061d3ebc87';
-import {enhanceTopicContent} from './topic-content.js?v=472308061d3ebc87';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=472308061d3ebc87';
-import {setOptionContent} from './math-presentation.js?v=472308061d3ebc87';
-import {referenceAnswer} from './self-assessment.js?v=472308061d3ebc87';
-import {sourceAttributions} from './memory-chunk.js?v=472308061d3ebc87';
-import {markablePage} from './content-report.js?v=472308061d3ebc87';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=472308061d3ebc87';
-import {createVisibleContent} from './visible-content.js?v=472308061d3ebc87';
-import {createToolSidebar} from './tool-sidebar.js?v=472308061d3ebc87';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=472308061d3ebc87';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=472308061d3ebc87';
+import {connectLinkQueue, mountReadingWorkbench, readingProcessing, workbenchEntry} from './reading-workbench.js?v=00044655f6f41c06';
+import {getLanguage, t, translateMessage} from './i18n.js?v=00044655f6f41c06';
+import {enhanceTopicContent} from './topic-content.js?v=00044655f6f41c06';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=00044655f6f41c06';
+import {setOptionContent} from './math-presentation.js?v=00044655f6f41c06';
+import {referenceAnswer} from './self-assessment.js?v=00044655f6f41c06';
+import {sourceAttributions} from './memory-chunk.js?v=00044655f6f41c06';
+import {markablePage} from './content-report.js?v=00044655f6f41c06';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=00044655f6f41c06';
+import {createVisibleContent} from './visible-content.js?v=00044655f6f41c06';
+import {createToolSidebar} from './tool-sidebar.js?v=00044655f6f41c06';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=00044655f6f41c06';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=00044655f6f41c06';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -375,10 +376,20 @@ function connectFloatingGuide(guide, summary, signal) {
   }
 }
 
-function connectReadingNavigation(reading, text, article, initialAnchor, readerHref) {
+function connectReadingNavigation(reading, text, article, initialAnchor, readerHref, guideTargets = {}) {
   const anchorPattern = /^pr-[a-f0-9]{12}$/;
   const targets = new Map([...text.querySelectorAll('a[id]')]
     .filter(anchor => anchorPattern.test(anchor.id)).map(anchor => [anchor.id, anchor]));
+  const normalized = value => value.replace(/\s+/gu, ' ').trim();
+  const quotes = new Map(Object.entries(guideTargets).map(([id, quote]) => [id, normalized(quote)]));
+  if (quotes.size) {
+    const blocks = [...text.querySelectorAll('p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,table')]
+      .map(block => [block, normalized(block.textContent)]);
+    for (const [id, quote] of quotes) {
+      const block = blocks.find(([, content]) => content === quote)?.[0];
+      if (block && !targets.has(id)) targets.set(id, block);
+    }
+  }
   let highlighted;
 
   function jump(id) {
@@ -386,7 +397,7 @@ function connectReadingNavigation(reading, text, article, initialAnchor, readerH
     if (!anchor) return;
     const block = anchor.closest('li,p,h1,h2,h3,h4,h5,h6,td,th,blockquote');
     const marker = block || anchor;
-    const target = block?.textContent.trim() ? block :
+    const target = anchor.tagName !== 'A' ? anchor : block?.textContent.trim() ? block :
       (anchor.hasAttribute('data-reading-after-target') ? marker.previousElementSibling : marker.nextElementSibling)
       || marker.previousElementSibling || marker;
     for (let section = target.closest('details'); section && text.contains(section);
@@ -548,7 +559,8 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
   const shelf = params.get('library'), id = params.get('article'), queued = params.has('queue');
   const requestedQueue = params.get('queue');
   const queue = readingQueues.includes(requestedQueue) ? requestedQueue : 'reading';
-  const standalone = Boolean(shelf || id || queued);
+  const workbench = params.has('workbench');
+  const standalone = Boolean(shelf || id || queued || workbench);
   const expanded = new Map();
   const view = node('section', 'contextLibrary progressiveReading');
   const title = tx('渐进阅读队列', 'Progressive reading queue');
@@ -577,12 +589,44 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
     return button;
   }
 
+  function continueReading(readingCount) {
+    const button = node('button', 'primaryButton', id ? tx('阅读下一篇', 'Read next article') : tx('继续阅读', 'Continue reading'));
+    button.type = 'button';
+    button.addEventListener('click', async () => {
+      if (button.disabled) return;
+      button.disabled = true;
+      status.textContent = tx('正在选篇…', 'Choosing an article…');
+      try {
+        const result = await request(libraryEndpoint, {method: 'POST', body: {action: 'next'}, signal: controller.signal});
+        if (!active() || !button.isConnected) return;
+        if (result.article == null) {
+          status.textContent = readingCount === 0 ? tx('阅读队列为空，可从阅读库加入文章。', 'Your reading queue is empty. Add articles from the reading library.') :
+            tx('今天没有待选的文章了。', 'No more articles to select today.');
+        } else if (result.article === id) {
+          status.textContent = tx('本次选中的是当前文章。', 'Your current article was selected.');
+        } else {
+          location.hash = readerHref(libraryUrl({article: result.article}));
+          return;
+        }
+      } catch (error) {
+        if (active() && button.isConnected) status.textContent = tx('选篇失败，请重试。', 'Could not select an article. Please try again.') + ' ' + translateMessage(error.message);
+      }
+      button.disabled = false;
+    });
+    return button;
+  }
+
   function selector(item, refresh) {
     return change(item.selected ? tx('取消单篇加入', 'Remove individual selection') : tx('加入队列', 'Add to queue'),
       {action: 'select', article: item.id, included: !item.selected}, refresh);
   }
 
   async function load() {
+    if (workbench) {
+      view.replaceChildren(link(tx('返回阅读库', 'Back to reading library'), libraryUrl({library:'all'})));
+      return mountReadingWorkbench({view, request, signal:controller.signal, incoming:params.get('add'),
+        articleHref: article => readerHref(libraryUrl({article}))});
+    }
     const version = ++loadVersion;
     const query = new URLSearchParams(id ? {article: id, image_delivery: 'lazy', layout: 'sections'} : (queued || !standalone) ? {queue: 'true'} : shelf && shelf !== 'all' ? {library: shelf} : {});
     const data = await request(libraryEndpoint + (query.size ? '?' + query : ''),
@@ -662,8 +706,18 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       const controls = readingQueueControls({item: data, request, live: active, showMembership: true, onChange() {
         backToQueue.href = libraryUrl({queue: data.queue || 'reading'});
       }});
-      header.append(parent, heading, toolbar, controls);
-      view.replaceChildren(header, content);
+      const linkStatus = node('p', 'inputHint');
+      linkStatus.setAttribute('role', 'status');
+      toolbar.append(workbenchEntry(libraryUrl({workbench: '1'})));
+      const processing = readingProcessing({item:data, request, signal, view, onComplete:load});
+      header.append(parent, heading, toolbar, controls, processing, linkStatus);
+      connectLinkQueue(header, {request, signal, status:linkStatus, scope:header});
+      connectLinkQueue(reading, {request, signal, status, scope:content});
+      const next = node('footer', 'readingQueueActions');
+      next.dataset.contentActions = '';
+      status.textContent = '';
+      next.append(continueReading(), status);
+      view.replaceChildren(header, content, next);
       document.title = data.title + ' · GraspMemoEdu';
       sidebar?.show(true);
       mathStyle(data.math_css);
@@ -674,7 +728,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       setReadingAppearance({root: content, marks: [...data.annotations.items, ...recovered], sourceRoute: data.mark_route,
         legacyRoute: freeReading, legacyLocations});
       loadReadingImages(reading, media, whenVisible, signal);
-      connectReadingNavigation(reading, text, id, params.get('anchor'), readerHref);
+      connectReadingNavigation(reading, text, id, params.get('anchor'), readerHref, data.guide_targets);
       onReady?.();
       return;
     }
@@ -684,7 +738,13 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       queued || !shelf ? title : selected?.title || tx('阅读库', 'Reading library'));
     if (shelf || queued) view.replaceChildren(link(tx('返回阅读', 'Back to reading'), freeReading), heading);
     else view.replaceChildren(heading);
-    view.append(shelf ? link(title, libraryUrl({queue: '1'}), 'secondaryButton') : readingLibraryEntry(), status);
+    const actions = node('div', 'readingQueueActions');
+    if (!shelf && queue === 'reading') {
+      actions.append(continueReading(data.items.filter(item => item.queue === 'reading').length));
+    }
+    actions.append(shelf ? link(title, libraryUrl({queue: '1'}), 'secondaryButton') : readingLibraryEntry());
+    actions.append(workbenchEntry(libraryUrl({workbench: '1'})));
+    view.append(actions, status);
     if (!shelf) {
       const tabs = node('nav', 'readingQueueTabs');
       tabs.setAttribute('aria-label', title);
@@ -758,7 +818,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
     view.append(list);
   }
 
-  if (shelf || queued || id) root.replaceChildren(view);
+  if (standalone) root.replaceChildren(view);
   else root.append(view);
   const retry = node('button', 'secondaryButton', tx('重试', 'Retry'));
   retry.type = 'button';

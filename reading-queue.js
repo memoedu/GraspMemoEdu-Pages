@@ -1,4 +1,4 @@
-import {getLanguage, translateMessage} from './i18n.js?v=472308061d3ebc87';
+import {getLanguage, translateMessage} from './i18n.js?v=00044655f6f41c06';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 export const readingQueues = ['reading', 'shelved', 'archived'];
@@ -36,6 +36,42 @@ function levelLabel(value) {
   if (value == null) return local('未评级', 'Unrated');
   return local(...[['极低', 'Very low'], ['低', 'Low'], ['中', 'Medium'],
     ['高', 'High'], ['极高', 'Very high']][value / 2.5]);
+}
+
+function ratingFields(item, save) {
+  const group = node('fieldset', 'readingRatingFields');
+  group.append(node('legend', '', local('四项评分', 'Article ratings')));
+  const form = node('form', 'readingQueueForm');
+  const dimensions = [
+    ['value', local('价值（40%）', 'Value (40%)')],
+    ['density', local('信息密度（20%）', 'Information density (20%)')],
+    ['difficulty', local('难度（15%）', 'Difficulty (15%)')],
+    ['interest', local('兴趣（25%）', 'Interest (25%)')],
+  ];
+  for (const [key, title] of dimensions) {
+    const label = node('label', 'readingQueueField');
+    const select = node('select');
+    select.name = key;
+    for (const value of [0, 2.5, 5, 7.5, 10]) {
+      const option = node('option', '', levelLabel(value));
+      option.value = String(value);
+      select.append(option);
+    }
+    select.value = String(item.ratings[key]);
+    label.append(node('span', '', title), select);
+    form.append(label);
+  }
+  form.append(button(local('按评分计算优先级', 'Apply weighted ratings'), null, 'submit'));
+  if (item.ratings_manual) {
+    form.append(button(local('恢复默认评分', 'Restore default ratings'), () => save({action: 'ratings', ratings: null})));
+  }
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const ratings = Object.fromEntries(dimensions.map(([key]) => [key, Number(form.elements.namedItem(key).value)]));
+    void save({action: 'ratings', ratings});
+  });
+  group.append(form);
+  return group;
 }
 
 export function readingQueueControls({item, request, live, onChange, showMembership = false}) {
@@ -104,6 +140,7 @@ export function readingQueueControls({item, request, live, onChange, showMembers
     const meta = node('div', 'readingQueueMeta');
     if (showMembership) meta.append(node('span', 'readingQueueState', queueLabel(item.queue)));
     meta.append(node('span', 'readingQueuePriority', local('优先级 ', 'Priority ') + item.priority));
+    if (item.priority_manual) meta.append(node('span', 'inputHint', local('使用手动总分', 'Using manual total')));
     if (item.resume_on) meta.append(node('span', 'inputHint', local('恢复日期 ', 'Returns ') + item.resume_on));
     if (item.queue !== 'reading') actions.append(button(local('恢复阅读', 'Resume reading'), () => move('reading')));
     if (item.queue !== 'shelved') actions.append(button(local('搁置', 'Shelve'), () => move('shelved')));
@@ -119,10 +156,10 @@ export function readingQueueControls({item, request, live, onChange, showMembers
 
   function renderSettings(settings, move) {
     const priority = node('form', 'readingQueueForm');
-    const score = input(local('优先级（0–10）', 'Priority (0–10)'), item.priority, {min: 0, max: 10, step: '0.01'});
+    const score = input(local('手动总分（0–10）', 'Manual total (0–10)'), item.priority, {min: 0, max: 10, step: '0.01'});
     priority.append(score.wrapper, button(local('保存优先级', 'Save priority'), null, 'submit'));
     if (item.priority_manual) {
-      priority.append(button(local('恢复初始优先级', 'Reset to initial priority'),
+      priority.append(button(item.ratings ? local('使用四项评分', 'Use weighted ratings') : local('恢复初始优先级', 'Reset to initial priority'),
         () => save({action: 'priority', priority: null})));
     }
     priority.addEventListener('submit', event => {
@@ -145,7 +182,9 @@ export function readingQueueControls({item, request, live, onChange, showMembers
       event.preventDefault();
       void move('shelved', days.field.valueAsNumber);
     });
-    settings.append(priority, ratings, later);
+    settings.append(ratings);
+    if (item.ratings) settings.append(ratingFields(item, save));
+    settings.append(priority, later);
   }
 
   render();

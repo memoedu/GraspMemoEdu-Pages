@@ -1,4 +1,4 @@
-import {appendCatalogOutline} from './catalog-outline.js?v=472308061d3ebc87';
+import {appendCatalogOutline} from './catalog-outline.js?v=00044655f6f41c06';
 
 const node = (tag, className) => {
   const element = document.createElement(tag); element.className = className; return element;
