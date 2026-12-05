@@ -1,5 +1,6 @@
-import {inspectUrls} from './url-import-input.js?v=2ff9f1662d19186c';
-import {getLanguage, translateMessage} from './i18n.js?v=2ff9f1662d19186c';
+import {courseEditionContent} from './learning-ui.js?v=2929434841d6d71b';
+import {inspectUrls} from './url-import-input.js?v=2929434841d6d71b';
+import {getLanguage, translateMessage} from './i18n.js?v=2929434841d6d71b';
 
 function node(tag, className = '', text) {
   const element = document.createElement(tag);
@@ -339,27 +340,7 @@ export function bindProcessingTarget(element, target, title) {
 }
 
 function renderEdition(edition, result) {
-  edition.replaceChildren();
-  const guide = node('div', 'readerProse'), text = node('div', 'readerProse courseContent');
-  guide.innerHTML = result.guide_html || '';
-  text.innerHTML = result.html;
-  const style = node('style');
-  style.textContent = result.math_css;
-  edition.append(style,guide,text);
-  const normalize = value => value.replace(/\s+/gu, ' ').trim();
-  for (const anchor of guide.querySelectorAll('a[href^="#pr-"]')) {
-    const id = anchor.hash.slice(1), quote = result.guide_targets?.[id];
-    const block = text.querySelector('[id="' + CSS.escape(id) + '"]') ||
-      (quote && [...text.querySelectorAll('p,li,h1,h2,h3,h4,h5,h6,pre,blockquote')].find(el => normalize(el.textContent) === normalize(quote)));
-    anchor.addEventListener('click', event => {
-      event.preventDefault();
-      if (block) {
-        block.tabIndex = -1;
-        block.focus({preventScroll:true});
-        block.scrollIntoView({block:'center'});
-      }
-    });
-  }
+  edition.replaceChildren(courseEditionContent(result, {preview: true}));
 }
 
 async function openQueuedEdition(job, opener, request, signal) {
