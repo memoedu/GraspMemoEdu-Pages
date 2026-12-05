@@ -1,16 +1,16 @@
-import {connectLinkQueue, mountReadingWorkbench, readingProcessing, workbenchEntry} from './reading-workbench.js?v=00044655f6f41c06';
-import {getLanguage, t, translateMessage} from './i18n.js?v=00044655f6f41c06';
-import {enhanceTopicContent} from './topic-content.js?v=00044655f6f41c06';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=00044655f6f41c06';
-import {setOptionContent} from './math-presentation.js?v=00044655f6f41c06';
-import {referenceAnswer} from './self-assessment.js?v=00044655f6f41c06';
-import {sourceAttributions} from './memory-chunk.js?v=00044655f6f41c06';
-import {markablePage} from './content-report.js?v=00044655f6f41c06';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=00044655f6f41c06';
-import {createVisibleContent} from './visible-content.js?v=00044655f6f41c06';
-import {createToolSidebar} from './tool-sidebar.js?v=00044655f6f41c06';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=00044655f6f41c06';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=00044655f6f41c06';
+import {connectLinkQueue, mountReadingWorkbench, readingProcessing, workbenchEntry} from './reading-workbench.js?v=c47628341c385392';
+import {getLanguage, t, translateMessage} from './i18n.js?v=c47628341c385392';
+import {enhanceTopicContent} from './topic-content.js?v=c47628341c385392';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=c47628341c385392';
+import {setOptionContent} from './math-presentation.js?v=c47628341c385392';
+import {referenceAnswer} from './self-assessment.js?v=c47628341c385392';
+import {sourceAttributions} from './memory-chunk.js?v=c47628341c385392';
+import {markablePage} from './content-report.js?v=c47628341c385392';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=c47628341c385392';
+import {createVisibleContent} from './visible-content.js?v=c47628341c385392';
+import {createToolSidebar} from './tool-sidebar.js?v=c47628341c385392';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=c47628341c385392';
+import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=c47628341c385392';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -275,7 +275,6 @@ function readerToolbarBottom() {
 
 function connectFloatingGuide(guide, summary, signal) {
   const move = node('button', 'readingGuideMove');
-  const dock = node('button', 'textButton readingGuideDock', tx('放回分栏', 'Dock guide'));
   const resize = node('button', 'readingGuideResize');
   const edges = ['start', 'end'].map(side => {
     const edge = node('span', 'readingGuideEdge');
@@ -284,16 +283,17 @@ function connectFloatingGuide(guide, summary, signal) {
     edge.setAttribute('aria-hidden', 'true');
     return edge;
   });
-  for (const button of [move, dock, resize]) {
+  for (const button of [move, resize]) {
     button.type = 'button';
     button.dataset.contentActions = '';
   }
   resize.title = tx('拖动调整导读大小', 'Drag to resize the guide');
   resize.setAttribute('aria-label', resize.title);
   summary.append(move);
-  guide.append(...edges, dock, resize);
+  guide.append(...edges, resize);
 
   let floating = false;
+  let movedFromButton = false;
   let bounds;
   function place({left, top, width, height}) {
     const viewport = document.documentElement;
@@ -313,10 +313,9 @@ function connectFloatingGuide(guide, summary, signal) {
   function setFloating(enabled) {
     floating = enabled;
     guide.toggleAttribute('data-floating', floating);
-    move.textContent = floating ? '⠿' : '↗';
-    move.setAttribute('aria-label', floating ? tx('移动导读', 'Move the guide') : tx('悬浮导读', 'Float the guide'));
-    move.title = floating ? tx('拖动或用方向键移动导读', 'Drag or use the arrow keys to move the guide') :
-      tx('拖动或点击以悬浮导读', 'Drag or click to float the guide');
+    move.textContent = floating ? '↙' : '↗';
+    move.title = floating ? tx('放回分栏', 'Dock guide') : tx('悬浮导读', 'Float the guide');
+    move.setAttribute('aria-label', move.title);
     if (!floating) {
       for (const property of ['left', 'top', 'width', 'height']) guide.style.removeProperty(property);
     }
@@ -327,14 +326,14 @@ function connectFloatingGuide(guide, summary, signal) {
   });
   move.addEventListener('click', event => {
     event.preventDefault();
-    if (floating) return;
+    if (event.detail && movedFromButton) return;
+    if (floating) {
+      setFloating(false);
+      return;
+    }
     const rect = guide.getBoundingClientRect();
     setFloating(true);
     place(bounds || {...rect.toJSON(), height: Math.min(rect.height, 420)});
-  });
-  dock.addEventListener('click', () => {
-    setFloating(false);
-    move.focus({preventScroll: true});
   });
   guide.addEventListener('toggle', () => {
     if (!guide.open && floating) setFloating(false);
@@ -352,6 +351,7 @@ function connectFloatingGuide(guide, summary, signal) {
       : {...start, left: start.left + dx, top: start.top + dy};
     handle.addEventListener('pointerdown', event => {
       if (event.button || !event.isPrimary || !guide.open || (handle === summary && move.contains(event.target))) return;
+      if (handle === move) movedFromButton = false;
       const rect = guide.getBoundingClientRect().toJSON();
       if (!floating) rect.height = Math.min(rect.height, 420);
       drag = {x: event.clientX, y: event.clientY, rect};
@@ -362,6 +362,7 @@ function connectFloatingGuide(guide, summary, signal) {
       const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) < 5) return;
       drag.moved = true;
+      if (handle === move) movedFromButton = true;
       if (!floating) setFloating(true);
       place(position(drag.rect, dx, dy));
     });

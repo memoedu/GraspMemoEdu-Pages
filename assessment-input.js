@@ -1,6 +1,6 @@
-import {attachLiteralAnswer} from './formula-input.js?v=00044655f6f41c06';
-import {enhanceSourceContent} from './topic-content.js?v=00044655f6f41c06';
-import {codeEditor} from './code-workspace.js?v=00044655f6f41c06';
+import {attachLiteralAnswer} from './formula-input.js?v=c47628341c385392';
+import {enhanceSourceContent} from './topic-content.js?v=c47628341c385392';
+import {codeEditor} from './code-workspace.js?v=c47628341c385392';
 
 const node=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const parsed=value=>{try{return JSON.parse(value);}catch{return null;}};

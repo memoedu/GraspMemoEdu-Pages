@@ -220,6 +220,8 @@ body .readerView .readerProse {
 .readingSpread > .toolSidebarDivider::after { position: sticky; top: var(--reader-sticky-top); }
 .readingGuide {
   --reading-guide-inset: clamp(12px, 1.7vw, 24px);
+  --reading-guide-title-height: 36px;
+  --reading-guide-resize-space: 32px;
   position: sticky;
   top: var(--reader-sticky-top);
   max-block-size: calc(100dvh - var(--reader-sticky-top) - 12px);
@@ -234,7 +236,7 @@ body .readerView .readerProse {
   cursor: pointer;
   color: var(--reader-link);
   font-weight: 650;
-  line-height: 36px;
+  line-height: var(--reading-guide-title-height);
 }
 .readingGuide:not([open]) > summary { padding-inline-end: var(--reading-guide-inset); }
 .readingGuide[open] > summary, .readingGuideEdge, .readingGuideMove {
@@ -250,7 +252,7 @@ body .readerView .readerProse {
 }
 .readingGuideEdge[data-side="start"] { inset-inline-start: 0; }
 .readingGuideEdge[data-side="end"] { inset-inline-end: 0; }
-.readingGuide[data-floating] > .readingGuideEdge { inset-block-end: 32px; }
+.readingGuide[data-floating] > .readingGuideEdge { inset-block-end: var(--reading-guide-resize-space); }
 .readingGuideMove, .readingGuideResize {
   position: absolute;
   inline-size: 34px;
@@ -266,15 +268,7 @@ body .readerView .readerProse {
 .readingGuideMove:is(:hover, :focus-visible), .readingGuideResize:is(:hover, :focus-visible) { background: var(--reader-target); }
 .readingGuideMove { inset: .75rem var(--reading-guide-inset) auto auto; font-size: 1.2rem; }
 .readingGuide:not([open]) .readingGuideMove,
-.readingGuide:not([data-floating]) :is(.readingGuideResize, .readingGuideDock) { display: none; }
-.readingGuideDock {
-  position: absolute;
-  inset: auto auto 1px var(--reading-guide-inset);
-  min-block-size: 30px;
-  padding-block: 0;
-  color: var(--reader-link);
-  font-size: .85rem;
-}
+.readingGuide:not([data-floating]) .readingGuideResize { display: none; }
 .readingGuideResize { inset: auto 1px 1px auto; cursor: nwse-resize; }
 .readingGuideResize::before {
   content: '';
@@ -286,7 +280,7 @@ body .readerView .readerProse {
   border-block-end: 2px solid currentColor;
 }
 .readingGuideContent {
-  max-block-size: max(0px, calc(100dvh - var(--reader-sticky-top) - 36px - 3rem));
+  max-block-size: max(0px, calc(100dvh - var(--reader-sticky-top) - var(--reading-guide-title-height) - 3rem));
   margin-block-start: .6rem;
   padding-block-start: .6rem;
   border-top: 1px solid var(--reader-line);
@@ -305,15 +299,15 @@ body .readerView .readerProse {
   position: fixed;
   z-index: 9;
   max-block-size: none;
-  padding-block-end: 32px;
   overflow: hidden;
   background: var(--reader-paper);
   box-shadow: 0 8px 30px #29282138;
 }
 .readingGuide[data-floating] > .readingGuideContent {
-  block-size: calc(100% - 36px - .6rem);
+  position: absolute;
+  inset-block: calc(.75rem + var(--reading-guide-title-height)) var(--reading-guide-resize-space);
+  inset-inline: var(--reading-guide-inset);
   max-block-size: none;
-  padding-inline-end: .4rem;
 }
 
 .readerView .readingPanel { top: var(--reader-sticky-top); }
