@@ -1,6 +1,6 @@
-import {drawLineMarquee, listenContentMarquee, marqueeHitsLine, wholeContentRange} from './content-lines.js?v=6cdaad1f6bfb87fb';
-import {captureSelection, formulaAt} from './clipper-selection.js?v=6cdaad1f6bfb87fb';
-import {clipperPng} from './clipper-host.js?v=6cdaad1f6bfb87fb';
+import {drawLineMarquee, listenContentMarquee, marqueeHitsLine, wholeContentRange} from './content-lines.js?v=efba1755aac0975f';
+import {captureSelection, formulaAt} from './clipper-selection.js?v=efba1755aac0975f';
+import {clipperPng} from './clipper-host.js?v=efba1755aac0975f';
 
 const preference = 'graspmemoedu:whiteboard-tutor';
 export function whiteboardTutorMode() {
@@ -259,7 +259,7 @@ export function selectTutorContent({scope, root, surface, overlay, geometry, que
     value() {
       return {blocks: blocks.filter(({element}) => visible(element) && selected.has(element)).map(({element, kind}) => {
         const picked = selected.get(element);
-        return {kind, ...merge(picked === true ? [whole(element)] :
+        return {kind, whole: picked === true, ...merge(picked === true ? [whole(element)] :
           picked.map(range => captureSelection(range, element, {includeContext: false})))};
       }), board: allBoard || regions.length > 0, regions: allBoard ? [] : regions};
     },
@@ -295,8 +295,8 @@ export async function openWhiteboardTutoring({mode, root, question, correct, sub
     blocks.push({kind: 'submitted', text: submitted, assets: []});
   }
   const [encodedBlocks, board] = await Promise.all([
-    Promise.all(blocks.map(async ({kind, text, assets}) => ({
-      kind, text, images: await Promise.all(assets.map(async image => base64(await clipperPng(image)))),
+    Promise.all(blocks.map(async ({kind, text, assets, whole}) => ({
+      kind, text, whole, images: await Promise.all(assets.map(async image => base64(await clipperPng(image)))),
     }))),
     selection?.board || mode === 'direct' ? snapshot().then(board => base64(board.png)) : null,
   ]);
@@ -309,5 +309,6 @@ export async function openWhiteboardTutoring({mode, root, question, correct, sub
   }});
   signal.throwIfAborted();
   if (account !== host.identity()) return;
-  await host.open({text: prepared.text, tutorImages: prepared.images, tutor: true});
+  await host.open({text: prepared.text, tutorImages: prepared.images, tutor: true,
+    tutorTask: prepared.task, wholeBlock: prepared.wholeBlock});
 }
