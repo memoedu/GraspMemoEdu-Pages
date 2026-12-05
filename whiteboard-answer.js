@@ -1,6 +1,3 @@
-import {calculateSelectedFormula} from './calculator-engine.js?v=40bcc1f616bf8c1c';
-import {whiteboardDiagnostic} from './whiteboard-formula.js?v=40bcc1f616bf8c1c';
-
 const prefix = '\u241eGME-WHITEBOARD-1\n';
 
 export function fromWhiteboard(value) {
@@ -19,58 +16,7 @@ async function recognize(png, request, language, fields, signal) {
     reader.readAsDataURL(png);
   });
   signal?.throwIfAborted();
-  return request('whiteboard/recognize', {method: 'POST', timeout: fields.calculation ? 85000 : 38000, signal, body: {image, language, ...fields}});
-}
-
-function calculationContext(text, question, activePart) {
-  const spec = activePart?.interaction || question.interaction;
-  if (question.proof_rubric || question.multi_step || activePart || !text ||
-      /\b(?:prove|justify|explain|show (?:why|that|your work))\b|证明|解释|推导|写出.{0,8}过程/iu.test(text)) return null;
-  const type = spec?.type || 'text';
-  const field = (index, format) => ({id: 's' + (index + 1), format, current: ''});
-  if (type === 'fill_blank') {
-    if (spec.blanks.some(blank => blank.input_method)) return null;
-    const fields = spec.blanks.map((blank, index) => field(index, 'latex'));
-    let stem = text;
-    for (const [index, blank] of spec.blanks.entries()) {
-      stem = stem.replace('{{blank:' + blank.id + '}}', '[[' + fields[index].id + ']]');
-    }
-    if (fields.every(item => stem.includes('[[' + item.id + ']]'))) return {question: stem, fields};
-    return null;
-  }
-  if (type === 'choice' && !spec.multiple && spec.options.length <= 32) {
-    const fields = [{...field(0, 'choice'), options: spec.options.map(option => option.id)}];
-    const options = spec.options.map(option => {
-      const label = option.text.replaceAll('<', '＜').replaceAll('>', '＞').replace(/\s+/g, ' ').trim();
-      return '<row><cell>' + option.id + '</cell><cell>' + label + '</cell></row>';
-    });
-    return {question: [text, '[[s1]]', ...options].join('\n'), fields};
-  }
-  return type === 'text' ? {question: text + '\n[[s1]]', fields: [field(0, 'latex')]} : null;
-}
-
-async function calculationAnswer(answers, context, language) {
-  const fields = new Map(context.fields.map(field => [field.id, field]));
-  return (await Promise.all(answers.map(async ({id, value, calculation}, index) => {
-    const field = fields.get(id);
-    let resolved = value;
-    if (calculation) {
-      try {
-        const result = await calculateSelectedFormula({expression: calculation, exact: true});
-        if (!result.nonZero?.length) {
-          resolved += (language === 'en' ? ' (CAS result: ' : '（CAS 计算结果：') + result.text + (language === 'en' ? ')' : '）');
-          whiteboardDiagnostic('submission_calculation', 'ready');
-        } else whiteboardDiagnostic('submission_calculation', 'conditional');
-      } catch (error) {
-        whiteboardDiagnostic('submission_calculation', 'error', {reason: error.code || 'unexpected'});
-      }
-    }
-    if (field?.format === 'choice') {
-      const label = field.options.indexOf(value);
-      return label < 0 ? value : (language === 'en' ? 'Selected option ' : '所选选项 ') + value;
-    }
-    return answers.length > 1 ? (index + 1) + '. ' + resolved : resolved;
-  }))).join('\n');
+  return request('whiteboard/recognize', {method: 'POST', timeout: 38000, signal, body: {image, language, ...fields}});
 }
 
 export function questionWhiteboard({key, editable, canSubmit = editable, current, submit, request, question, language, activePart,
@@ -89,9 +35,6 @@ export function questionWhiteboard({key, editable, canSubmit = editable, current
     if (element.style.display === 'none' || element.style.visibility === 'hidden') element.remove();
   }
   for (const details of content.content.querySelectorAll('details:not([open])')) details.replaceWith(details.querySelector('summary')?.textContent || '');
-  for (const field of content.content.querySelectorAll('[data-blank-id]')) {
-    field.replaceWith('{{blank:' + field.dataset.blankId + '}}');
-  }
   for (const formula of content.content.querySelectorAll('[data-tex],[data-math-source]')) {
     formula.replaceWith(formula.getAttribute('data-tex') || formula.getAttribute('data-math-source') || '');
   }
@@ -99,21 +42,17 @@ export function questionWhiteboard({key, editable, canSubmit = editable, current
   for (const element of content.content.querySelectorAll('p,li,br,tr,div')) element.after('\n');
   const text = [...[content.content.textContent || question.question || '', question.constraints || ''].join('\n').trim()]
     .slice(0, 7000).join('').toWellFormed();
-  const calculation = calculationContext(text, question, activePart);
   return {
     ...options,
     submit: async (png, archive) => {
       if (!current()) return '';
-      const [result] = await Promise.all([recognize(png, request, ocrLanguage, {question: text,
-        ...(calculation ? {calculation} : {})}), archive]);
+      const [result] = await Promise.all([recognize(png, request, ocrLanguage, {question: text}), archive]);
       if (!current()) return '';
       if (result.status === 'insufficient') return result.feedback;
-      const answer = result.status === 'ready' && calculation && Array.isArray(result.answers)
-        ? await calculationAnswer(result.answers, calculation, ocrLanguage) : result.answer;
-      if (result.status !== 'ready' || typeof answer !== 'string' || !answer.trim()) {
+      if (result.status !== 'ready' || typeof result.answer !== 'string' || !result.answer.trim()) {
         throw Error(ocrLanguage === 'en' ? 'The whiteboard could not be read.' : '未能读取白板作答。');
       }
-      if (current()) await submit(prefix + answer);
+      await submit(prefix + result.answer);
       return '';
     },
   };

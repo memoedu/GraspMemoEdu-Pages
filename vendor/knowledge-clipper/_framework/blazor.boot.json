@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "KnowledgeClipper.Browser",
   "resources": {
-    "hash": "sha256-0FGp+1hYNRsTFursZlGWLigclsLKA5kTxGSc7T3Qr9Q=",
+    "hash": "sha256-3xdPGhrNhvu2wEQGcp56vWtC2uNPC19gvyG99l1Z3M8=",
     "jsModuleNative": {
       "dotnet.native.8.0.30.yqsx4rudym.js": "sha256-dexsp+9ih2C28zVhNnPXUbkz2QCq7lHpkyDcmaLl7NQ="
     },
@@ -12,8 +12,8 @@
       "dotnet.native.wasm": "sha256-u1TlK1IA8S0kJgWTC6wzigrzwKe2XeA6BKUgMGM2UBQ="
     },
     "assembly": {
-      "KnowledgeClipper.Browser.wasm": "sha256-iysDvIH5k4985LwEvV9JQiQACSvxO2cVkk1jc+c8Tko=",
-      "KnowledgeClipper.Workflow.wasm": "sha256-j+jArv6e1IB7GN0lgEIY1nZEjX9WEUNBJWOUHC9jalQ=",
+      "KnowledgeClipper.Browser.wasm": "sha256-UNTWBbwMDV1Y9JrBMf2/6u4eztOAeKOMYWzhlXA0JO4=",
+      "KnowledgeClipper.Workflow.wasm": "sha256-KZRFrSPfdAIXV3QT1OGz/HHgo2IVEPnR9G1eHi7qdTQ=",
       "Markdig.wasm": "sha256-+ghZcwFs1XCrMWdMmf9qBmtVMA4vpCn32EJveRVEcYs=",
       "Microsoft.AspNetCore.Components.wasm": "sha256-ScF9xRjsGXvJ6jTrbPL9N713jSA2zpTDTQxOdh/gjlA=",
       "Microsoft.AspNetCore.Components.Web.wasm": "sha256-xZJ3lBKOElvD5H5ZPrMlvxAv9tHRiSeUxnaIbsAcmrg=",

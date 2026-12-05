@@ -1,6 +1,6 @@
 import {assignableVariable, constants, expressionExtensions, functions, normalizeVariableName, operators, permitsConstant,
   permitsCustomFunctions, permitsExtension, permitsKey, permitsModule, toolOperation}
-  from './calculator-policy.js?v=40bcc1f616bf8c1c';
+  from './calculator-policy.js?v=21a37015531188e1';
 
 export class CalculationError extends Error {
   constructor(code) {
@@ -13,10 +13,10 @@ const ensure = (value, code = 'invalid') => {
   if (!value) throw new CalculationError(code);
 };
 const checkKey = (config, key, tier) => ensure(permitsKey(config, key, tier), 'restricted');
-const core = () => import('./vendor/calculator/core.mjs?v=40bcc1f616bf8c1c');
-const advanced = () => import('./vendor/calculator/advanced.mjs?v=40bcc1f616bf8c1c');
-const applied = () => import('./vendor/calculator/applied.mjs?v=40bcc1f616bf8c1c');
-const symbolicEngine = () => import('./vendor/calculator/symbolic.mjs?v=40bcc1f616bf8c1c');
+const core = () => import('./vendor/calculator/core.mjs?v=21a37015531188e1');
+const advanced = () => import('./vendor/calculator/advanced.mjs?v=21a37015531188e1');
+const applied = () => import('./vendor/calculator/applied.mjs?v=21a37015531188e1');
+const symbolicEngine = () => import('./vendor/calculator/symbolic.mjs?v=21a37015531188e1');
 const moduleLoaders = {
   integral: advanced, probability: advanced, statistics: advanced, modular: advanced, programmer: advanced,
   symbolic: symbolicEngine, machine_learning: applied, chemistry: applied, signal: applied,
@@ -787,41 +787,9 @@ function namedFormula(expression) {
   return {label, expression: right.trim()};
 }
 
-// The recognition gateway attaches written conditions as ;name=value bindings.
-export function withCalculationBindings(source) {
-  const [formula, ...conditions] = source.split(';').map(part => part.trim());
-  if (!conditions.length) return formula;
-  const bindings = new Map();
-  for (const condition of conditions) {
-    const [name, expression, extra] = condition.split('=').map(part => part.trim());
-    ensure(assignableVariable(name) && expression && extra === undefined && !bindings.has(name), 'invalid_binding');
-    bindings.set(name, expression);
-  }
-  const symbols = /(?<![\p{L}\p{M}\p{Nd}_])[\p{L}][\p{L}\p{M}\p{Nd}_]*/gu;
-  const expanded = new Map(), active = new Set();
-  function substitute(expression) {
-    const result = expression.replace(symbols, name => {
-      if (!bindings.has(name)) return name;
-      if (expanded.has(name)) return expanded.get(name);
-      ensure(!active.has(name), 'invalid_binding');
-      active.add(name);
-      const value = '(' + substitute(bindings.get(name)) + ')';
-      active.delete(name);
-      expanded.set(name, value);
-      return value;
-    });
-    ensure(result.length <= 400, 'limit');
-    return result;
-  }
-  const labelEnd = formula.indexOf('=') + 1;
-  const result = substitute(formula.slice(labelEnd));
-  ensure(expanded.size, 'invalid_binding');
-  return formula.slice(0, labelEnd) + result;
-}
-
 export async function calculateSelectedFormula({expression: selection, config = {level: 'cas'}, cas = true, memory,
   exact = false, decimalPlaces, latex = false}) {
-  const {label, expression} = namedFormula(withCalculationBindings(selection));
+  const {label, expression} = namedFormula(selection);
   const input = {expression};
   const allowSymbolic = cas && permitsModule(config, 'symbolic');
   if (exact || decimalPlaces !== undefined) {

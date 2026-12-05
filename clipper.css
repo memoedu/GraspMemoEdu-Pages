@@ -116,43 +116,6 @@
 .clipperLineLayer .feedbackLine::before { left: 2px; pointer-events: auto; }
 .clipperLineLayer .feedbackLine:not(.selected):not(.clipperLineHover):not(:hover):not(:focus-visible)::before { opacity: .6; }
 .clipperLineDragging { user-select: none; }
-.readingWholeCheckbox {
-  display: inline-grid;
-  place-items: center;
-  vertical-align: middle;
-  inline-size: 28px;
-  block-size: 28px;
-  margin-inline-end: 4px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  color: var(--ma-blue);
-  background: transparent;
-  cursor: pointer;
-}
-.readingWholeCheckbox::before {
-  content: '';
-  grid-area: 1 / 1;
-  inline-size: 15px;
-  block-size: 15px;
-  border: 1px solid currentColor;
-  border-radius: 3px;
-  background: var(--soft-blue);
-}
-.readingWholeCheckbox[aria-checked="true"]::before { background: var(--ma-blue); }
-.readingWholeCheckbox[aria-checked="true"]::after {
-  content: '';
-  grid-area: 1 / 1;
-  inline-size: 7px;
-  block-size: 4px;
-  margin-block-start: -2px;
-  border: solid white;
-  border-width: 0 0 2px 2px;
-  transform: rotate(-45deg);
-}
-.readingWholeCheckbox:focus-visible { outline: 2px solid var(--ma-blue); }
-body[data-tutor-selecting] .readingWholeCheckbox { visibility: hidden; }
-body[data-tutor-selecting] .clipperLineLayer { visibility: hidden; }
 
 body.clipperWindow { margin: 0; padding: 0; min-width: 0; overflow: hidden; }
 .clipperWorkspace {

@@ -1,18 +1,3 @@
-const contentPages = new WeakMap();
-
-export function bindReadingSelectionPage(block, title, surfaces = [block]) {
-  const page = {block, title};
-  for (const surface of surfaces) contentPages.set(surface, page);
-}
-
-export const readingSelectionPage = surface => contentPages.get(surface);
-
-export function wholeContentRange(element) {
-  const range = document.createRange();
-  range.selectNodeContents(element);
-  return range;
-}
-
 // Measure rendered lines without changing the source DOM or its text offsets.
 export function measureLineBands(collect) {
   const bands = [], inlineAtoms = [];

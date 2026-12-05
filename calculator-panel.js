@@ -1,13 +1,13 @@
-import {createToolSidebar} from './tool-sidebar.js?v=40bcc1f616bf8c1c';
-import {inheritVoiceContext} from './voice-context.js?v=40bcc1f616bf8c1c';
+import {createToolSidebar} from './tool-sidebar.js?v=21a37015531188e1';
+import {inheritVoiceContext} from './voice-context.js?v=21a37015531188e1';
 import {assignableVariable, basedLogKey, constants, expressionCompletions, expressionExtensions, keypad, levels, memoryRegisters,
   normalizeVariableName, permitsBasedLog, permitsConstant, permitsCustomFunctions, permitsExtension, permitsKey, permitsModule,
-  scientificCategories} from './calculator-policy.js?v=40bcc1f616bf8c1c';
-import {calculateImmediate} from './calculator-engine.js?v=40bcc1f616bf8c1c';
-import {toolInputs} from './calculator-inputs.js?v=40bcc1f616bf8c1c';
-import {setInputCompletions} from './autocomplete.js?v=40bcc1f616bf8c1c';
-import {nativeFunctionCompletions} from './formula-catalog.js?v=40bcc1f616bf8c1c';
-import {answerTarget, answerConversionChange} from './answer-conversion.js?v=40bcc1f616bf8c1c';
+  scientificCategories} from './calculator-policy.js?v=21a37015531188e1';
+import {calculateImmediate} from './calculator-engine.js?v=21a37015531188e1';
+import {toolInputs} from './calculator-inputs.js?v=21a37015531188e1';
+import {setInputCompletions} from './autocomplete.js?v=21a37015531188e1';
+import {nativeFunctionCompletions} from './formula-catalog.js?v=21a37015531188e1';
+import {answerTarget, answerConversionChange} from './answer-conversion.js?v=21a37015531188e1';
 
 let active = null;
 const calculatorSidebarPreference = {};
@@ -137,7 +137,7 @@ export function holdCalculator() {
 }
 
 export function openCalculator(launch, config, [module, zh, en, operations], english, session) {
-  if (active?.launch === launch) return active.close(true);
+  if (active?.launch === launch) return;
   active?.close(false);
   const local = (zh, en) => english ? en : zh;
   let toolRow, workspace, holding = false;
@@ -269,7 +269,7 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
     working = false;
   }
   function startWorker() {
-    return worker ||= new Worker(new URL('./calculator-worker.js?v=40bcc1f616bf8c1c', import.meta.url), {type: 'module'});
+    return worker ||= new Worker(new URL('./calculator-worker.js?v=21a37015531188e1', import.meta.url), {type: 'module'});
   }
   function warmOnInput(event, sourceModule) {
     if (warming || event.target.matches('.calculatorStorageName')) return;

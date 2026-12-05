@@ -1,6 +1,6 @@
-import {drawLineMarquee, listenContentMarquee, marqueeHitsLine, wholeContentRange} from './content-lines.js?v=40bcc1f616bf8c1c';
-import {captureSelection, formulaAt} from './clipper-selection.js?v=40bcc1f616bf8c1c';
-import {clipperPng} from './clipper-host.js?v=40bcc1f616bf8c1c';
+import {drawLineMarquee, listenContentMarquee, marqueeHitsLine} from './content-lines.js?v=21a37015531188e1';
+import {captureSelection, formulaAt} from './clipper-selection.js?v=21a37015531188e1';
+import {clipperPng} from './clipper-host.js?v=21a37015531188e1';
 
 const preference = 'graspmemoedu:whiteboard-tutor';
 export function whiteboardTutorMode() {
@@ -43,7 +43,9 @@ function blocksOn(root, question) {
 }
 
 function whole(element) {
-  return captureSelection(wholeContentRange(element), element, {includeContext: false});
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return captureSelection(range, element, {includeContext: false});
 }
 
 function partial(element, box) {
@@ -259,7 +261,7 @@ export function selectTutorContent({scope, root, surface, overlay, geometry, que
     value() {
       return {blocks: blocks.filter(({element}) => visible(element) && selected.has(element)).map(({element, kind}) => {
         const picked = selected.get(element);
-        return {kind, whole: picked === true, ...merge(picked === true ? [whole(element)] :
+        return {kind, ...merge(picked === true ? [whole(element)] :
           picked.map(range => captureSelection(range, element, {includeContext: false})))};
       }), board: allBoard || regions.length > 0, regions: allBoard ? [] : regions};
     },
@@ -295,8 +297,8 @@ export async function openWhiteboardTutoring({mode, root, question, correct, sub
     blocks.push({kind: 'submitted', text: submitted, assets: []});
   }
   const [encodedBlocks, board] = await Promise.all([
-    Promise.all(blocks.map(async ({kind, text, assets, whole}) => ({
-      kind, text, whole, images: await Promise.all(assets.map(async image => base64(await clipperPng(image)))),
+    Promise.all(blocks.map(async ({kind, text, assets}) => ({
+      kind, text, images: await Promise.all(assets.map(async image => base64(await clipperPng(image)))),
     }))),
     selection?.board || mode === 'direct' ? snapshot().then(board => base64(board.png)) : null,
   ]);
@@ -309,6 +311,5 @@ export async function openWhiteboardTutoring({mode, root, question, correct, sub
   }});
   signal.throwIfAborted();
   if (account !== host.identity()) return;
-  await host.open({text: prepared.text, tutorImages: prepared.images, tutor: true,
-    tutorTask: prepared.task, wholeBlock: prepared.wholeBlock});
+  await host.open({text: prepared.text, tutorImages: prepared.images, tutor: true});
 }
