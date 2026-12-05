@@ -1,13 +1,13 @@
-import {createToolSidebar} from './tool-sidebar.js?v=176db95c8cbcd405';
-import {inheritVoiceContext} from './voice-context.js?v=176db95c8cbcd405';
+import {createToolSidebar} from './tool-sidebar.js?v=26877b5f6a2eb968';
+import {inheritVoiceContext} from './voice-context.js?v=26877b5f6a2eb968';
 import {assignableVariable, basedLogKey, constants, expressionCompletions, expressionExtensions, keypad, levels, memoryRegisters,
   normalizeVariableName, permitsBasedLog, permitsConstant, permitsCustomFunctions, permitsExtension, permitsKey, permitsModule,
-  scientificCategories} from './calculator-policy.js?v=176db95c8cbcd405';
-import {calculateImmediate} from './calculator-engine.js?v=176db95c8cbcd405';
-import {toolInputs} from './calculator-inputs.js?v=176db95c8cbcd405';
-import {setInputCompletions} from './autocomplete.js?v=176db95c8cbcd405';
-import {nativeFunctionCompletions} from './formula-catalog.js?v=176db95c8cbcd405';
-import {answerTarget, answerConversionChange} from './answer-conversion.js?v=176db95c8cbcd405';
+  scientificCategories} from './calculator-policy.js?v=26877b5f6a2eb968';
+import {calculateImmediate} from './calculator-engine.js?v=26877b5f6a2eb968';
+import {toolInputs} from './calculator-inputs.js?v=26877b5f6a2eb968';
+import {setInputCompletions} from './autocomplete.js?v=26877b5f6a2eb968';
+import {nativeFunctionCompletions} from './formula-catalog.js?v=26877b5f6a2eb968';
+import {answerTarget, answerConversionChange} from './answer-conversion.js?v=26877b5f6a2eb968';
 
 let active = null;
 const calculatorSidebarPreference = {};
@@ -269,7 +269,7 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
     working = false;
   }
   function startWorker() {
-    return worker ||= new Worker(new URL('./calculator-worker.js?v=176db95c8cbcd405', import.meta.url), {type: 'module'});
+    return worker ||= new Worker(new URL('./calculator-worker.js?v=26877b5f6a2eb968', import.meta.url), {type: 'module'});
   }
   function warmOnInput(event, sourceModule) {
     if (warming || event.target.matches('.calculatorStorageName')) return;
@@ -291,7 +291,8 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
     stop();
     dialog.close(); sidebar.remove();
     detach();
-    if (returnFocus && launch.isConnected) launch.focus({preventScroll: true});
+    const focusTarget = launch.closest('.calculatorToolExtension')?.parentElement.firstElementChild ?? launch;
+    if (returnFocus && focusTarget.isConnected) focusTarget.focus({preventScroll: true});
     if (active === calculator) active = null;
   }
   const showError = code => {
