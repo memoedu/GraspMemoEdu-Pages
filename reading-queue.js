@@ -1,4 +1,4 @@
-import {getLanguage, translateMessage} from './i18n.js?v=35557faa730a8fd8';
+import {getLanguage, translateMessage} from './i18n.js?v=a6afddbcfc79d418';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 export const readingQueues = ['reading', 'shelved', 'archived'];
@@ -8,6 +8,7 @@ const queueLabels = {
   archived: ['归档', 'Archived'],
 };
 export const queueLabel = queue => local(...queueLabels[queue]);
+export const queueStatusLabel = queue => queue === 'reading' ? local('阅读中', 'Reading') : queueLabel(queue);
 
 function node(tag, className, text) {
   const element = document.createElement(tag);

@@ -1,14 +1,15 @@
-import {clipText as tx} from './clipper.js?v=35557faa730a8fd8';
-import {captureClipboard, displayFormulaRange, expandFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=35557faa730a8fd8';
-import {prepareMathContent} from './math-presentation.js?v=35557faa730a8fd8';
-import {createReadingToolWindow} from './clipper-workspace.js?v=35557faa730a8fd8';
-import {currentModal} from './question-tools.js?v=35557faa730a8fd8';
-import {selectionActions} from './selection-actions.js?v=35557faa730a8fd8';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=35557faa730a8fd8';
-import {prepareReadingAppearance} from './progressive-marking.js?v=35557faa730a8fd8';
-import {currentPageBookmark} from './progressive-reading.js?v=35557faa730a8fd8';
-import {getLanguage} from './i18n.js?v=35557faa730a8fd8';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=35557faa730a8fd8';
+import {clipText as tx} from './clipper.js?v=a6afddbcfc79d418';
+import {captureClipboard, displayFormulaRange, expandFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=a6afddbcfc79d418';
+import {prepareMathContent} from './math-presentation.js?v=a6afddbcfc79d418';
+import {createReadingToolWindow} from './clipper-workspace.js?v=a6afddbcfc79d418';
+import {currentModal} from './question-tools.js?v=a6afddbcfc79d418';
+import {selectionActions} from './selection-actions.js?v=a6afddbcfc79d418';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=a6afddbcfc79d418';
+import {prepareReadingAppearance} from './progressive-marking.js?v=a6afddbcfc79d418';
+import {currentPageBookmark, pageQueueExtension} from './progressive-reading.js?v=a6afddbcfc79d418';
+import {queueStatusLabel, readingQueues} from './reading-queue.js?v=a6afddbcfc79d418';
+import {getLanguage} from './i18n.js?v=a6afddbcfc79d418';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=a6afddbcfc79d418';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -467,6 +468,11 @@ export function installContentMarking({request, identity, scope, origin, openCar
     const form = element('form', 'contentMarkCommentForm');
     const status = element('p', 'fieldError');
     status.setAttribute('role', 'status');
+    const classification = element('div', 'contentMarkQueueActions');
+    classification.setAttribute('role', 'group');
+    classification.setAttribute('aria-label', tx('调整分类', 'Change reading status'));
+    const queueStatus = element('p', 'inputHint');
+    queueStatus.setAttribute('role', 'status');
     const row = element('div', 'contentMarkDialogActions');
     const save = element('button', 'primaryButton', tx('保存评论', 'Save comment'));
     save.type = 'submit';
@@ -474,7 +480,35 @@ export function installContentMarking({request, identity, scope, origin, openCar
     row.append(button(tx('取消', 'Cancel'), view.close, 'secondaryButton'), save);
     view.panels.append(quote, form);
     const editor = element('div', 'contentMarkCommentEditor');
-    form.append(element('div', 'contentMarkCommentLabel', label), editor, status, retry, row);
+    form.append(classification, queueStatus, element('div', 'contentMarkCommentLabel', label), editor, status, retry, row);
+    function showClassification() {
+      classification.replaceChildren(...readingQueues.filter(queue => queue !== (item.queue || 'reading')).map(queue =>
+        button(queueStatusLabel(queue), () => void move(queue), 'secondaryButton')));
+    }
+    async function move(queue) {
+      if (saving) return;
+      saving = true;
+      save.disabled = true;
+      classification.inert = true;
+      queueStatus.textContent = '';
+      try {
+        const result = await mutate({action: 'move', id: item.id, revision: item.revision, queue});
+        if (result && view.host) {
+          item = result.item;
+          showClassification();
+          queueStatus.textContent = tx(`已移至「${queueStatusLabel(queue)}」`, `Moved to ${queueStatusLabel(queue)}`);
+          classification.inert = false;
+          classification.querySelector('button')?.focus({preventScroll: true});
+        }
+      } catch (error) {
+        queueStatus.textContent = error.message;
+      } finally {
+        saving = false;
+        classification.inert = false;
+        save.disabled = !session?.ready;
+      }
+    }
+    showClassification();
     function mount() {
       release();
       save.disabled = true;
@@ -510,6 +544,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
       if (!session?.ready || saving) return;
       saving = true;
       save.disabled = true;
+      classification.inert = true;
       status.textContent = '';
       try {
         await flush();
@@ -520,7 +555,11 @@ export function installContentMarking({request, identity, scope, origin, openCar
         if (result && view.host) view.close();
       } catch (error) {
         status.textContent = error.message;
-      } finally { saving = false; save.disabled = !session?.ready; }
+      } finally {
+        saving = false;
+        classification.inert = false;
+        save.disabled = !session?.ready;
+      }
     });
     mount();
   }
@@ -640,11 +679,12 @@ export function installContentMarking({request, identity, scope, origin, openCar
       queue.disabled = !bookmark?.isConnected || bookmark.disabled;
     }
     syncQueue();
-    panel.append(queue);
-    if (!bookmark) return;
+    if (!bookmark) { panel.append(queue); return; }
+    const options = pageQueueExtension(queue, bookmark, hide);
+    panel.append(options.item);
     const observer = new MutationObserver(syncQueue);
     observer.observe(bookmark, {attributeFilter: ['aria-pressed', 'disabled']});
-    return () => observer.disconnect();
+    return () => { options.hide(); observer.disconnect(); };
   }
   toggle.addEventListener('click', () => setEnabled(!enabled));
   function finishSelection() {

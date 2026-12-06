@@ -1,8 +1,8 @@
-import {t, locale, learningTitle, translateMessage} from './i18n.js?v=35557faa730a8fd8';
-import {renderTaskTree, createOutlineGroup} from './task-tree.js?v=35557faa730a8fd8';
-import {questionInput, choiceTypeField} from './question-input.js?v=35557faa730a8fd8';
-import {submittedAnswer, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=35557faa730a8fd8';
-import {enhanceTopicContent} from './topic-content.js?v=35557faa730a8fd8';
+import {t, locale, learningTitle, translateMessage} from './i18n.js?v=a6afddbcfc79d418';
+import {renderTaskTree, createOutlineGroup} from './task-tree.js?v=a6afddbcfc79d418';
+import {questionInput, choiceTypeField} from './question-input.js?v=a6afddbcfc79d418';
+import {submittedAnswer, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=a6afddbcfc79d418';
+import {enhanceTopicContent} from './topic-content.js?v=a6afddbcfc79d418';
 
 const el = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text != null) n.textContent = text; return n; };
 const button = (text, action, cls = 'secondaryButton') => { const n = el('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
