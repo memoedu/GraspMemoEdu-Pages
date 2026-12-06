@@ -1,11 +1,11 @@
-import {createToolSidebar} from './tool-sidebar.js?v=b125238e8f0646d9';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=b125238e8f0646d9';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=b125238e8f0646d9';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=b125238e8f0646d9';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=b125238e8f0646d9';
-import {whiteboardDocument} from './whiteboard-editor.js?v=b125238e8f0646d9';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=b125238e8f0646d9';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=b125238e8f0646d9';
+import {createToolSidebar} from './tool-sidebar.js?v=94f3d56fd1d30dcf';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=94f3d56fd1d30dcf';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=94f3d56fd1d30dcf';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=94f3d56fd1d30dcf';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=94f3d56fd1d30dcf';
+import {whiteboardDocument} from './whiteboard-editor.js?v=94f3d56fd1d30dcf';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=94f3d56fd1d30dcf';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=94f3d56fd1d30dcf';
 
 const boards = new WeakMap();
 const work = new Map();
@@ -242,7 +242,7 @@ function createPageAnnotation(route, sceneKey, english) {
     entrance.anchor.removeAttribute('data-page-annotation-active');
     entrance.source.setAttribute('aria-pressed', 'false');
     layer.removeAttribute('data-active');
-    if (restoreFocus) (entrance.anchor.querySelector('[data-whiteboard-extension]') || entrance.source).focus({preventScroll: true});
+    if (restoreFocus) (entrance.anchor.querySelector('[data-toolbar-extension-trigger]') || entrance.source).focus({preventScroll: true});
   }
 
   function dispose() {
@@ -757,7 +757,8 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     panel.hidden = !value;
     sidebar.show(value);
     if (shown) fitDock();
-    (workspace.querySelector('[data-question-tool=whiteboard]') || launcher).setAttribute('aria-expanded', String(value));
+    const button = workspace.querySelector('[data-question-tool=whiteboard]') || launcher;
+    button.setAttribute(button.hasAttribute('data-toolbar-extension-trigger') ? 'aria-pressed' : 'aria-expanded', String(value));
     if (changed) refreshVoiceInput();
   }
 

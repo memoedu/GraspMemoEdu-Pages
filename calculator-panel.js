@@ -1,13 +1,13 @@
-import {createToolSidebar} from './tool-sidebar.js?v=b125238e8f0646d9';
-import {inheritVoiceContext} from './voice-context.js?v=b125238e8f0646d9';
+import {createToolSidebar} from './tool-sidebar.js?v=94f3d56fd1d30dcf';
+import {inheritVoiceContext} from './voice-context.js?v=94f3d56fd1d30dcf';
 import {assignableVariable, basedLogKey, constants, expressionCompletions, expressionExtensions, keypad, levels, memoryRegisters,
   normalizeVariableName, permitsBasedLog, permitsConstant, permitsCustomFunctions, permitsExtension, permitsKey, permitsModule,
-  scientificCategories} from './calculator-policy.js?v=b125238e8f0646d9';
-import {calculateImmediate} from './calculator-engine.js?v=b125238e8f0646d9';
-import {toolInputs} from './calculator-inputs.js?v=b125238e8f0646d9';
-import {setInputCompletions} from './autocomplete.js?v=b125238e8f0646d9';
-import {nativeFunctionCompletions} from './formula-catalog.js?v=b125238e8f0646d9';
-import {answerTarget, answerConversionChange} from './answer-conversion.js?v=b125238e8f0646d9';
+  scientificCategories} from './calculator-policy.js?v=94f3d56fd1d30dcf';
+import {calculateImmediate} from './calculator-engine.js?v=94f3d56fd1d30dcf';
+import {toolInputs} from './calculator-inputs.js?v=94f3d56fd1d30dcf';
+import {setInputCompletions} from './autocomplete.js?v=94f3d56fd1d30dcf';
+import {nativeFunctionCompletions} from './formula-catalog.js?v=94f3d56fd1d30dcf';
+import {answerTarget, answerConversionChange} from './answer-conversion.js?v=94f3d56fd1d30dcf';
 
 let active = null;
 const calculatorSidebarPreference = {};
@@ -269,7 +269,7 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
     working = false;
   }
   function startWorker() {
-    return worker ||= new Worker(new URL('./calculator-worker.js?v=b125238e8f0646d9', import.meta.url), {type: 'module'});
+    return worker ||= new Worker(new URL('./calculator-worker.js?v=94f3d56fd1d30dcf', import.meta.url), {type: 'module'});
   }
   function warmOnInput(event, sourceModule) {
     if (warming || event.target.matches('.calculatorStorageName')) return;
@@ -291,7 +291,7 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
     stop();
     dialog.close(); sidebar.remove();
     detach();
-    const focusTarget = launch.closest('.calculatorToolExtension')?.parentElement.firstElementChild ?? launch;
+    const focusTarget = launch.closest('.toolbarExtensionPanel')?.parentElement.querySelector('[data-toolbar-extension-trigger]') ?? launch;
     if (returnFocus && focusTarget.isConnected) focusTarget.focus({preventScroll: true});
     if (active === calculator) active = null;
   }
@@ -880,8 +880,11 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
       resizeTools.unobserve(toolRow);
       delete toolRow.dataset.calculatorOpen;
     }
-    launch.removeAttribute('aria-controls');
-    launch.setAttribute('aria-expanded', 'false');
+    if (launch.hasAttribute('data-toolbar-extension-trigger')) launch.setAttribute('aria-pressed', 'false');
+    else {
+      launch.removeAttribute('aria-controls');
+      launch.setAttribute('aria-expanded', 'false');
+    }
   }
 
   function attach(button, nextSession = session) {
@@ -903,8 +906,11 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
       renderHistory();
     }
     transferStatus.textContent = '';
-    launch.setAttribute('aria-controls', dialog.id);
-    launch.setAttribute('aria-expanded', 'true');
+    if (launch.hasAttribute('data-toolbar-extension-trigger')) launch.setAttribute('aria-pressed', 'true');
+    else {
+      launch.setAttribute('aria-controls', dialog.id);
+      launch.setAttribute('aria-expanded', 'true');
+    }
     measure();
   }
   const calculator = {

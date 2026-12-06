@@ -1,15 +1,15 @@
-import {clipText as tx} from './clipper.js?v=b125238e8f0646d9';
-import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=b125238e8f0646d9';
-import {prepareMathContent} from './math-presentation.js?v=b125238e8f0646d9';
-import {createReadingToolWindow} from './clipper-workspace.js?v=b125238e8f0646d9';
-import {currentModal} from './question-tools.js?v=b125238e8f0646d9';
-import {selectionActions} from './selection-actions.js?v=b125238e8f0646d9';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=b125238e8f0646d9';
-import {prepareReadingAppearance} from './progressive-marking.js?v=b125238e8f0646d9';
-import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=b125238e8f0646d9';
-import {queueStatusLabel, readingQueues} from './reading-queue.js?v=b125238e8f0646d9';
-import {getLanguage} from './i18n.js?v=b125238e8f0646d9';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=b125238e8f0646d9';
+import {clipText as tx} from './clipper.js?v=94f3d56fd1d30dcf';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=94f3d56fd1d30dcf';
+import {prepareMathContent} from './math-presentation.js?v=94f3d56fd1d30dcf';
+import {createReadingToolWindow} from './clipper-workspace.js?v=94f3d56fd1d30dcf';
+import {currentModal, toolbarExtensionItem} from './question-tools.js?v=94f3d56fd1d30dcf';
+import {selectionActions} from './selection-actions.js?v=94f3d56fd1d30dcf';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=94f3d56fd1d30dcf';
+import {prepareReadingAppearance} from './progressive-marking.js?v=94f3d56fd1d30dcf';
+import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=94f3d56fd1d30dcf';
+import {queueStatusLabel, readingQueues} from './reading-queue.js?v=94f3d56fd1d30dcf';
+import {getLanguage} from './i18n.js?v=94f3d56fd1d30dcf';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=94f3d56fd1d30dcf';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -650,7 +650,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
   }
   function renderExtension(panel, hide) {
     panel.replaceChildren(...KINDS.map(kind => {
-      const control = button(labelFor(kind), () => {
+      const control = toolbarExtensionItem(labelFor(kind), () => {
         const current = selected({visibleOnly: true, allowDisabled: true});
         if (current) {
           if (!enabled) setEnabled(true);
@@ -658,15 +658,15 @@ export function installContentMarking({request, identity, scope, origin, openCar
           void apply(kind, current, {toggleCovered: true});
         } else setEnabled(true, kind);
         hide();
-      }, 'secondaryButton');
+      });
       control.setAttribute('aria-pressed', String(kind === preset));
       return control;
     }));
     const bookmark = currentPageBookmark();
-    const queue = button('', () => {
+    const queue = toolbarExtensionItem('', () => {
       if (bookmark?.isConnected) bookmark.click();
       hide();
-    }, 'secondaryButton');
+    });
     function syncQueue() {
       const included = bookmark?.getAttribute('aria-pressed') === 'true';
       queue.textContent = included ? tx('出列', 'Remove from queue') : tx('入列', 'Add to queue');
