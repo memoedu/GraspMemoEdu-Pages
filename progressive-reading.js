@@ -1,20 +1,20 @@
-import {annotationChange} from './mark-history.js?v=5cac1d1bc9730c88';
-import {bindReadingSelectionPage} from './content-lines.js?v=5cac1d1bc9730c88';
+import {annotationChange} from './mark-history.js?v=7fddd08e86a83e3c';
+import {bindReadingSelectionPage} from './content-lines.js?v=7fddd08e86a83e3c';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=5cac1d1bc9730c88';
-import {getLanguage, t, translateMessage} from './i18n.js?v=5cac1d1bc9730c88';
-import {enhanceTopicContent} from './topic-content.js?v=5cac1d1bc9730c88';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=5cac1d1bc9730c88';
-import {setOptionContent} from './math-presentation.js?v=5cac1d1bc9730c88';
-import {referenceAnswer} from './self-assessment.js?v=5cac1d1bc9730c88';
-import {sourceAttributions} from './memory-chunk.js?v=5cac1d1bc9730c88';
-import {markablePage} from './content-report.js?v=5cac1d1bc9730c88';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=5cac1d1bc9730c88';
-import {createVisibleContent} from './visible-content.js?v=5cac1d1bc9730c88';
-import {createToolSidebar} from './tool-sidebar.js?v=5cac1d1bc9730c88';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=5cac1d1bc9730c88';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=5cac1d1bc9730c88';
-import {toolbarExtension} from './question-tools.js?v=5cac1d1bc9730c88';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=7fddd08e86a83e3c';
+import {getLanguage, t, translateMessage} from './i18n.js?v=7fddd08e86a83e3c';
+import {enhanceTopicContent} from './topic-content.js?v=7fddd08e86a83e3c';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=7fddd08e86a83e3c';
+import {setOptionContent} from './math-presentation.js?v=7fddd08e86a83e3c';
+import {referenceAnswer} from './self-assessment.js?v=7fddd08e86a83e3c';
+import {sourceAttributions} from './memory-chunk.js?v=7fddd08e86a83e3c';
+import {markablePage} from './content-report.js?v=7fddd08e86a83e3c';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=7fddd08e86a83e3c';
+import {createVisibleContent} from './visible-content.js?v=7fddd08e86a83e3c';
+import {createToolSidebar} from './tool-sidebar.js?v=7fddd08e86a83e3c';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=7fddd08e86a83e3c';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=7fddd08e86a83e3c';
+import {toolbarExtension} from './question-tools.js?v=7fddd08e86a83e3c';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -26,18 +26,12 @@ export function bookmarkQueueExtension(control, bookmark, onSelect) {
   const {state, change} = bookmarks.get(bookmark);
   control.setAttribute('aria-keyshortcuts', 'ArrowDown');
   const extension = toolbarExtension(control, (panel, hide) => {
-    panel.replaceChildren(...readingQueues.map(queue => {
-      const choice = node('button', 'secondaryButton progressiveQueueOption', queueStatusLabel(queue));
-      choice.type = 'button';
-      choice.setAttribute('aria-pressed', String(state() === queue));
-      choice.addEventListener('click', () => {
-        if (choice === document.activeElement) control.focus();
-        hide();
-        onSelect?.();
-        if (bookmark.isConnected) void change(queue);
-      });
-      return choice;
-    }));
+    panel.replaceChildren(...readingQueueOptions((queue, event) => {
+      if (event.currentTarget === document.activeElement) control.focus();
+      hide();
+      onSelect?.();
+      if (bookmark.isConnected) void change(queue);
+    }, {current: state() ?? null}));
   }, {hoverDelay: 500, openOnFocus: false, clickToOpen: false, preferBelow: true,
     panelId: 'progressive-queue-options-' + ++bookmarkSequence});
   return extension;

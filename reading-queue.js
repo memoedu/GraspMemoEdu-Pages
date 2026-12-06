@@ -1,4 +1,4 @@
-import {getLanguage, translateMessage} from './i18n.js?v=5cac1d1bc9730c88';
+import {getLanguage, translateMessage} from './i18n.js?v=7fddd08e86a83e3c';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 const queueLabels = {
@@ -24,6 +24,15 @@ function button(text, action, type = 'button') {
   control.type = type;
   if (action) control.addEventListener('click', action);
   return control;
+}
+
+export function readingQueueOptions(onSelect, {queues = readingQueues, current} = {}) {
+  return queues.map(queue => {
+    const choice = button(queueStatusLabel(queue), event => onSelect(queue, event));
+    choice.classList.add('progressiveQueueOption');
+    if (current !== undefined) choice.setAttribute('aria-pressed', String(queue === current));
+    return choice;
+  });
 }
 
 function input(label, value, options) {
