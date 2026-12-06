@@ -1,5 +1,5 @@
-import {t} from './i18n.js?v=8d2ab6489a4b31d2';
-import {codeEditor} from './code-workspace.js?v=8d2ab6489a4b31d2';
+import {t} from './i18n.js?v=2511f4bac663e897';
+import {codeEditor} from './code-workspace.js?v=2511f4bac663e897';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;
@@ -29,6 +29,9 @@ const extensions = {
 };
 export const fileLanguage = path => Object.hasOwn(extensions, path.split('.').at(-1).toLowerCase())
   ? extensions[path.split('.').at(-1).toLowerCase()] : 'text';
+export function javaPublicType(source) {
+  return /\bpublic\s+(?:(?:abstract|final|sealed|non-sealed)\s+)*(?:class|interface|enum|record)\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(source)?.[1];
+}
 export function newCodeProject(path, source = '') {
   return {files: {[path]: source}, folders: [], tabs: [path], active: path, entry: path};
 }
@@ -296,6 +299,9 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
 export function codeDiagnostics(text, files, goTo, entry) {
   const results = new Map();
   const paths = Object.keys(files);
+  // The Java exercise runner names the source file before invoking javac.
+  const entryAliases = entry?.endsWith('.java')
+    ? ['Main.java', 'Solution.java', (javaPublicType(files[entry]) || 'Candidate') + '.java'] : [];
   const matches = text.matchAll(/(?:File "([^"]+)", line (\d+)|(?:^|\s)([\w./-]+):(\d+)(?::(\d+))?|\(([^():]+):(\d+)\))/gm);
   for (const [, python, pyLine, compiler, compileLine, column, java, javaLine] of matches) {
     const raw = python || compiler || java;
@@ -307,7 +313,7 @@ export function codeDiagnostics(text, files, goTo, entry) {
       const candidates = paths.filter(name => name.split('/').at(-1) === raw.split('/').at(-1));
       if (candidates.length === 1) path = candidates[0];
     }
-    if (!path && entry && /^(?:Main|Solution)\.java$/.test(raw)) path = entry;
+    if (!path && entryAliases.some(matchesPath)) path = entry;
     const line = Number(pyLine || compileLine || javaLine);
     if (path && line) results.set(path + ':' + line, {path, line, column: Number(column) || 1});
   }

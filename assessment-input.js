@@ -1,7 +1,7 @@
-import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField} from './composite-input.js?v=8d2ab6489a4b31d2';
-import {attachLiteralAnswer} from './formula-input.js?v=8d2ab6489a4b31d2';
-import {enhanceSourceContent} from './topic-content.js?v=8d2ab6489a4b31d2';
-import {codeEditor} from './code-workspace.js?v=8d2ab6489a4b31d2';
+import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField} from './composite-input.js?v=2511f4bac663e897';
+import {attachLiteralAnswer} from './formula-input.js?v=2511f4bac663e897';
+import {enhanceSourceContent} from './topic-content.js?v=2511f4bac663e897';
+import {codeEditor} from './code-workspace.js?v=2511f4bac663e897';
 
 const node=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const parsed=value=>{try{return JSON.parse(value);}catch{return null;}};
@@ -19,7 +19,8 @@ export function assessmentInput(spec,{value='',disabled=false}={}) {
     if(!Array.isArray(current)||current.length!==spec.fields.length)current=spec.fields.map(()=>'');
     const body=rich(spec.template);
     const fields = spec.fields.map((field, index) => ({
-      id: String(index), type: field.type, options: field.options?.map(option => ({id: option, text: option})),
+      id: String(index), type: field.type,
+      options: field.options?.map((option, position) => ({id: option, text: field.option_labels?.[position] ?? option})),
     }));
     const mounted = mountPassageBlanks(body, fields, (field, number) => {
       const control = field.type === 'select' ? passageSelect(field, number, {literal: true, disabled})
