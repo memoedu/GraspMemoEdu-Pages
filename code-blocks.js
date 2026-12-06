@@ -1,9 +1,9 @@
-import {t} from './i18n.js?v=e3450017cd9fd554';
-import {mountMermaid} from './vendor/mermaid/index.js?v=e3450017cd9fd554';
-import {codeLanguage, shellExample} from './shell-examples.js?v=e3450017cd9fd554';
-import {codeMarkup} from './code-syntax.js?v=e3450017cd9fd554';
-import {codeDate, codeEditor} from './code-workspace.js?v=e3450017cd9fd554';
-import {verifiedCodeRuns} from './code-run-verifications.js?v=e3450017cd9fd554';
+import {t} from './i18n.js?v=329db3fcae53bf95';
+import {mountMermaid} from './vendor/mermaid/index.js?v=329db3fcae53bf95';
+import {codeLanguage, shellExample} from './shell-examples.js?v=329db3fcae53bf95';
+import {codeMarkup} from './code-syntax.js?v=329db3fcae53bf95';
+import {codeDate, codeEditor} from './code-workspace.js?v=329db3fcae53bf95';
+import {verifiedCodeRuns} from './code-run-verifications.js?v=329db3fcae53bf95';
 
 const browserLanguages = new Map([
   ['javascript', 'javascript'], ['js', 'javascript'], ['mjs', 'javascript'],
@@ -254,7 +254,7 @@ function personalControls({block, header, pre, source, language, status, start, 
 let runnerModule;
 async function loadRunner() {
   try {
-    return await (runnerModule ??= import('./code-runner.js?v=e3450017cd9fd554'));
+    return await (runnerModule ??= import('./code-runner.js?v=329db3fcae53bf95'));
   } catch (error) {
     runnerModule = undefined;
     throw error;
@@ -336,12 +336,12 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     if (!staticReading && shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
       action(actions, 'code.terminal', () => runExample(block, example, async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=e3450017cd9fd554');
+          const terminal = await import('./code-terminal.js?v=329db3fcae53bf95');
           await terminal.sendToTerminal(block, shell, runSource, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
       })).classList.add('sourceCodeTerminal');
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=e3450017cd9fd554');
+        const terminal = await import('./code-terminal.js?v=329db3fcae53bf95');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));
