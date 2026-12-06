@@ -1,4 +1,4 @@
-import { getLanguage, t } from './i18n.js?v=2d55187722726246';
+import { getLanguage, t } from './i18n.js?v=558beb63337d78be';
 
 export const DEFAULT_DOMAINS = [
   {

@@ -1,7 +1,7 @@
-import {getLanguage, t} from './i18n.js?v=2d55187722726246';
-import {createToolSidebar} from './tool-sidebar.js?v=2d55187722726246';
-import {codeButton, codeDiagnostics, codeNode, codeTabs, fileLanguage, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=2d55187722726246';
+import {getLanguage, t} from './i18n.js?v=558beb63337d78be';
+import {createToolSidebar} from './tool-sidebar.js?v=558beb63337d78be';
+import {codeButton, codeDiagnostics, codeNode, codeTabs, fileLanguage, javaPublicType, maxProjectBytes,
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=558beb63337d78be';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -303,7 +303,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=2d55187722726246'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=558beb63337d78be'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');
@@ -386,7 +386,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       const runtime = /^java(?:17|25)$/.test(language) ? 'java' : fileLanguage('file.' + (extensions[language] || language));
       const extension = extensions[runtime] || 'txt';
       const start = currentProgram();
-      const className = runtime === 'java' ? /\bpublic\s+(?:(?:final|abstract)\s+)?(?:class|record|interface|enum)\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(source)?.[1] : null;
+      const className = runtime === 'java' ? javaPublicType(source) : null;
       const makeEntry = runLanguages.has(runtime) && !start.files[start.entry].trim();
       if (makeEntry && fileLanguage(start.entry) === runtime &&
           (!className || start.entry.split('/').at(-1) === className + '.java') && projectView?.fillEmptyEntry(source)) return;

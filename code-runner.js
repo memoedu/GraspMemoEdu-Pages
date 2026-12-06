@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=2d55187722726246';
+import {t} from './i18n.js?v=558beb63337d78be';
 
-const workerURL = new URL('./vendor/code-blocks/runner.js?v=2d55187722726246', import.meta.url);
+const workerURL = new URL('./vendor/code-blocks/runner.js?v=558beb63337d78be', import.meta.url);
 const maxOutput = 48_000;
 const panels = new WeakMap();
 let stopCurrent;
