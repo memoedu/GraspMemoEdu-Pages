@@ -1,24 +1,24 @@
-import {t, translateMessage} from './i18n.js?v=3d6373e21d9a4c47';
-import {setQuestionTools} from './question-tools.js?v=3d6373e21d9a4c47';
-import {voiceAnswerPending} from './voice-input.js?v=3d6373e21d9a4c47';
-import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=3d6373e21d9a4c47';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=3d6373e21d9a4c47';
-import {createLearningCache} from './learning-cache.js?v=3d6373e21d9a4c47';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=3d6373e21d9a4c47';
-import {prepareMathContent} from './math-presentation.js?v=3d6373e21d9a4c47';
+import {t, translateMessage} from './i18n.js?v=4251703421025459';
+import {setQuestionTools} from './question-tools.js?v=4251703421025459';
+import {voiceAnswerPending} from './voice-input.js?v=4251703421025459';
+import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=4251703421025459';
+import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=4251703421025459';
+import {createLearningCache} from './learning-cache.js?v=4251703421025459';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=4251703421025459';
+import {prepareMathContent} from './math-presentation.js?v=4251703421025459';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=3d6373e21d9a4c47';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=3d6373e21d9a4c47';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=3d6373e21d9a4c47';
-import {chunkPeek} from './memory-chunk.js?v=3d6373e21d9a4c47';
-import {pointAssessment} from './point-assessment.js?v=3d6373e21d9a4c47';
-import {trainingAudio} from './training-audio.js?v=3d6373e21d9a4c47';
-import {learningHint} from './beginner-hints.js?v=3d6373e21d9a4c47';
-import {trainingNotebook} from './training-notebook.js?v=3d6373e21d9a4c47';
-import {createClipMaterialRenderer} from './clipper-library.js?v=3d6373e21d9a4c47';
+import {createContentTimer} from './content-timer.js?v=4251703421025459';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=4251703421025459';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=4251703421025459';
+import {chunkPeek} from './memory-chunk.js?v=4251703421025459';
+import {pointAssessment} from './point-assessment.js?v=4251703421025459';
+import {trainingAudio} from './training-audio.js?v=4251703421025459';
+import {learningHint} from './beginner-hints.js?v=4251703421025459';
+import {trainingNotebook} from './training-notebook.js?v=4251703421025459';
+import {createClipMaterialRenderer} from './clipper-library.js?v=4251703421025459';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -31,7 +31,8 @@ export function createReviewTaskStarter({request, href, isCurrent}) {
       location.hash = href('/topic/' + encodeURIComponent(topic) + '/content?' + params);
     } else if (item.external) {
       location.hash = href('/banks/' + encodeURIComponent(item.bank_id) + '/' + encodeURIComponent(item.group_id)
-        + '?question=' + encodeURIComponent(item.question_id) + '&review=1');
+        + '?question=' + encodeURIComponent(item.question_id) + '&review=1'
+        + (item.attempt_id ? '&attempt=' + encodeURIComponent(item.attempt_id) : ''));
     } else if (item.can_resume) {
       location.hash = href('/review/' + encodeURIComponent(item.topic_id) + '/atomic');
     } else if (item.active) {

@@ -1,27 +1,27 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=3d6373e21d9a4c47';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=3d6373e21d9a4c47';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=3d6373e21d9a4c47';
-import {createLearningCache} from './learning-cache.js?v=3d6373e21d9a4c47';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=3d6373e21d9a4c47';
-import {helpableContent} from './content-report.js?v=3d6373e21d9a4c47';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=3d6373e21d9a4c47';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=3d6373e21d9a4c47';
-import {prerequisiteStudy} from './memory-chunk.js?v=3d6373e21d9a4c47';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=3d6373e21d9a4c47';
-import {learningHint} from './beginner-hints.js?v=3d6373e21d9a4c47';
-import {trainingNotebook} from './training-notebook.js?v=3d6373e21d9a4c47';
+import {t, translateMessage, getLanguage} from './i18n.js?v=4251703421025459';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=4251703421025459';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=4251703421025459';
+import {createLearningCache} from './learning-cache.js?v=4251703421025459';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=4251703421025459';
+import {helpableContent} from './content-report.js?v=4251703421025459';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=4251703421025459';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=4251703421025459';
+import {prerequisiteStudy} from './memory-chunk.js?v=4251703421025459';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=4251703421025459';
+import {learningHint} from './beginner-hints.js?v=4251703421025459';
+import {trainingNotebook} from './training-notebook.js?v=4251703421025459';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=3d6373e21d9a4c47';
-import {setQuestionTools} from './question-tools.js?v=3d6373e21d9a4c47';
-import {voiceAnswerPending} from './voice-input.js?v=3d6373e21d9a4c47';
-import {questionWhiteboard} from './whiteboard-answer.js?v=3d6373e21d9a4c47';
-import {checkpointWhiteboard} from './whiteboard.js?v=3d6373e21d9a4c47';
-import {rubberDuck} from './rubber-duck.js?v=3d6373e21d9a4c47';
+import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=4251703421025459';
+import {setQuestionTools} from './question-tools.js?v=4251703421025459';
+import {voiceAnswerPending} from './voice-input.js?v=4251703421025459';
+import {questionWhiteboard} from './whiteboard-answer.js?v=4251703421025459';
+import {checkpointWhiteboard} from './whiteboard.js?v=4251703421025459';
+import {rubberDuck} from './rubber-duck.js?v=4251703421025459';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -54,6 +54,7 @@ export function createTrainingView(bridge) {
   let selectedRoot = null;
   const expandedCatalog = new Map();
   let reviewCard = false, reviewQuestion = null;
+  let reviewCourse = null;
   let fieldFocus = null;
   let selectedIntroduction = null;
   const attempts = new Map(), histories = new Map(), opening = new Map();
@@ -166,7 +167,7 @@ export function createTrainingView(bridge) {
     const frame = keepFrame ? reader?.frame : null;
     if (frame) frame.inert = true;
     reader?.destroy(keepFrame); reader = null;
-    reviewCard = false; reviewQuestion = null;
+    reviewCard = false; reviewQuestion = null; reviewCourse = null;
     fieldFocus = null;
     mathStyle?.remove(); mathStyle = null; embedded = null;
     return frame ? () => frame.remove() : null;
@@ -187,6 +188,7 @@ export function createTrainingView(bridge) {
     }
     reviewCard = params.get('review') === '1' || params.get('card') === '1';
     reviewQuestion = reviewCard ? params.get('question') : null;
+    reviewCourse = reviewCard && params.get('course') ? {course: params.get('course'), root: params.get('root')} : null;
     selectedRoot = reviewCard ? null : params.get('root');
     const e = ++epoch; ++selection;
     if (!continuing) root.replaceChildren(node('p', '', t('training.loading')));
@@ -253,8 +255,10 @@ export function createTrainingView(bridge) {
       sidebar = refs.historyPanel; main = refs.stepCard;
       root.hidden = true; root.after(reader.frame); document.body.classList.add('topicPage');
       refs.loadingState.hidden = true; refs.courseShell.hidden = false;
-      refs.topicHomeLink.href = href(reviewCard ? '/reviews' : bankPath(group.bank_id));
-      refs.topicHomeLink.textContent = '← ' + t(reviewCard ? 'paper.back' : 'training.back');
+      const back = reviewCourse ? catalogPath('courses', reviewCourse.course, reviewCourse.root)
+        : reviewCard ? '/reviews' : bankPath(group.bank_id);
+      refs.topicHomeLink.href = href(back);
+      refs.topicHomeLink.textContent = reviewCourse ? t('nav.backHome') : '← ' + t(reviewCard ? 'paper.back' : 'training.back');
       refs.topicFeedbackButton.hidden = true;
       refs.lessonTitle.textContent = reviewCard ? group.questions[0].title : group.title;
       reader.frame.querySelector('.eyebrow').textContent = t(reviewCard ? 'paper.title' : group.questions.length ? 'lesson.topic' : 'reader.introductionTask');
@@ -271,7 +275,7 @@ export function createTrainingView(bridge) {
           ? group.introductions.find(i => i.id === group.content_order[0].id) : null);
       if (intro) selectIntroduction(intro.id);
       else if (selected) await select(selected.id, params.get('review') === '1'
-        && !(selected.latest_attempt_mode === 'review' && selected.latest_attempt_phase !== 'done'),
+        && (Boolean(reviewCourse) || !(selected.latest_attempt_mode === 'review' && selected.latest_attempt_phase !== 'done')),
         reviewCard ? params.get('attempt') : null);
       scheduleValidation();
       return true;
@@ -356,6 +360,11 @@ export function createTrainingView(bridge) {
       return {...value, kind: item.type};
     });
     const index = pages.findIndex(item => item.id === id);
+    if (reviewCourse && current?.phase === 'done' && !primary) {
+      const back = link(t('nav.backHome'), catalogPath('courses', reviewCourse.course, reviewCourse.root), 'primaryButton');
+      back.addEventListener('click', () => bridge.progressChanged());
+      primary = bridge.completionAction?.(back) ?? back;
+    }
     if (!reviewCard && !embedded && !primary && group.questions.length && group.questions.every(q => q.completed)
         && (!current || current.phase === 'done')) {
       const finish = button(t('training.finishLearning'), 'primaryButton trainingFinish', () => {
@@ -420,8 +429,15 @@ export function createTrainingView(bridge) {
           || fieldFocus.version !== state.version || !state.field_references?.[fieldFocus.field]?.anchors.includes(fieldFocus.anchor))) {
         throw new Error(t('reader.referenceUnavailable'));
       }
-      if (!embedded && !fieldFocus) history.replaceState(null, '', (bridge.readerHref || href)(groupPath(group.bank_id, group.id, questionId)
-        + (reviewCard ? '&card=1&attempt=' + encode(state.attempt_id) : '')));
+      if (!embedded && !fieldFocus) {
+        const card = new URLSearchParams({card: '1', attempt: state.attempt_id});
+        if (reviewCourse) {
+          card.set('course', reviewCourse.course);
+          if (reviewCourse.root) card.set('root', reviewCourse.root);
+        }
+        history.replaceState(null, '', (bridge.readerHref || href)(groupPath(group.bank_id, group.id, questionId)
+          + (reviewCard ? '&' + card : '')));
+      }
       current = remember(state); startClock(state); renderSidebar(); renderQuestion();
       if (fieldFocus) {
         const field = [...main.querySelectorAll('[data-reference-field]')].find(el => el.dataset.referenceField === fieldFocus.field);
