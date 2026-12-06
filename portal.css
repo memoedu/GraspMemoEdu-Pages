@@ -690,3 +690,13 @@ body.portalModalOpen { overflow: hidden; }
   .memoryChunkDialog .atomicChunkNote { min-height: 0; }
   .memoryChunkTabs { padding: 14px 16px 0; }
 }
+
+@media (min-width: 1081px) {
+  .atomicLayout.atomicTopicHistoryLayout { grid-template-columns: 200px minmax(0, 1fr); }
+  .atomicTopicHistoryLayout > .atomicHistory { grid-column: 1; }
+  .atomicTopicHistoryLayout > .atomicMain { grid-column: 2; }
+}
+@media (max-width: 1080px) {
+  .atomicTopicHistoryLayout.atomicAnswerLayout { display: flex; flex-direction: column; }
+  .atomicTopicHistoryLayout.atomicAnswerLayout > .atomicHistory { position: static; order: 1; max-height: 300px; }
+}
