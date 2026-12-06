@@ -1,11 +1,11 @@
-import {assessmentInput} from './assessment-input.js?v=412c9800ca9588d0';
-import {t} from './i18n.js?v=412c9800ca9588d0';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=412c9800ca9588d0';
-import {kanaInputOptions} from './kana-input.js?v=412c9800ca9588d0';
-import {setOptionContent} from './math-presentation.js?v=412c9800ca9588d0';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=412c9800ca9588d0';
-import {enhanceSourceContent} from './topic-content.js?v=412c9800ca9588d0';
-import {orderingInput} from './ordering-input.js?v=412c9800ca9588d0';
+import {assessmentInput} from './assessment-input.js?v=5cac1d1bc9730c88';
+import {t} from './i18n.js?v=5cac1d1bc9730c88';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=5cac1d1bc9730c88';
+import {kanaInputOptions} from './kana-input.js?v=5cac1d1bc9730c88';
+import {setOptionContent} from './math-presentation.js?v=5cac1d1bc9730c88';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=5cac1d1bc9730c88';
+import {enhanceSourceContent} from './topic-content.js?v=5cac1d1bc9730c88';
+import {orderingInput} from './ordering-input.js?v=5cac1d1bc9730c88';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;

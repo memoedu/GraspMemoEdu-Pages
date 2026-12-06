@@ -1,11 +1,11 @@
-import {createToolSidebar} from './tool-sidebar.js?v=412c9800ca9588d0';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=412c9800ca9588d0';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=412c9800ca9588d0';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=412c9800ca9588d0';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=412c9800ca9588d0';
-import {whiteboardDocument} from './whiteboard-editor.js?v=412c9800ca9588d0';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=412c9800ca9588d0';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=412c9800ca9588d0';
+import {createToolSidebar} from './tool-sidebar.js?v=5cac1d1bc9730c88';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=5cac1d1bc9730c88';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=5cac1d1bc9730c88';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=5cac1d1bc9730c88';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=5cac1d1bc9730c88';
+import {whiteboardDocument} from './whiteboard-editor.js?v=5cac1d1bc9730c88';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=5cac1d1bc9730c88';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=5cac1d1bc9730c88';
 
 const boards = new WeakMap();
 const work = new Map();
@@ -16,7 +16,7 @@ let presentedBoard;
 let pageAnnotation;
 const casPreference = 'graspmemoedu:whiteboard-cas';
 const releaseBase = 'https://raw.githubusercontent.com/Rowan-memoedu/AnnotationCapture/release-channel';
-const overlayCapability = '<meta name="annotation-whiteboard-overlay" content="1">';
+const overlayCapability = '<meta name="annotation-whiteboard-overlay" content="2">';
 let editorRequest, editorCheckedAt = 0, editorDigest, editorHtml = whiteboardDocument;
 
 async function releasedEditor(overlay = false) {
@@ -109,7 +109,7 @@ function node(tag, className, text) {
   return element;
 }
 
-function bridge(frame, {onSelection, onGeometry, onEscape} = {}) {
+function bridge(frame, {onSelection, onGeometry, onEscape, onReferenceWidth, referenceViewportWidth} = {}) {
   const channel = new MessageChannel();
   const pending = new Map();
   let sequence = 0;
@@ -119,12 +119,13 @@ function bridge(frame, {onSelection, onGeometry, onEscape} = {}) {
   const timeout = setTimeout(() => rejectReady(Error('load')), 12000);
   frame.addEventListener('load', () => {
     // This frame is an opaque-origin sandbox containing only the bundled editor.
-    frame.contentWindow.postMessage({type: 'annotation-whiteboard:v1', overlay: Boolean(onEscape)}, '*', [channel.port2]);
+    frame.contentWindow.postMessage({type: 'annotation-whiteboard:v1', overlay: Boolean(onEscape), referenceViewportWidth}, '*', [channel.port2]);
   }, {once: true});
   channel.port1.onmessage = ({data}) => {
     if (data?.ready === 1) { clearTimeout(timeout); resolveReady(); }
     if (data?.selection) onSelection?.(data.selection);
     if (data?.geometry) onGeometry?.(data.geometry);
+    if (data?.referenceViewportWidth > 0) onReferenceWidth?.(data.referenceViewportWidth);
     if (data?.escape === true) onEscape?.();
     const task = pending.get(data?.id);
     if (!task) return;
@@ -194,6 +195,16 @@ export function togglePageAnnotation({key, anchor, source = anchor, english, sta
   pageAnnotation.show({anchor, source, status});
 }
 
+function annotationReferenceWidth() {
+  const current = presentedBoard?.referenceViewportWidth();
+  if (current > 0) return current;
+  const width = document.documentElement.clientWidth;
+  // Match the default dock geometry when the whiteboard is closed.
+  const share = document.querySelector('.toolSidebarDock:not([hidden])') ? Math.min(40, whiteboardLayout.width) : whiteboardLayout.width;
+  const dock = matchMedia('(width < 1100px)').matches ? Math.min(510, width - 16) : width * share / 100;
+  return Math.floor(dock) - 2;
+}
+
 function createPageAnnotation(route, sceneKey, english) {
   const local = (zh, en) => english ? en : zh;
   const layer = node('div', 'pageAnnotationLayer');
@@ -201,7 +212,9 @@ function createPageAnnotation(route, sceneKey, english) {
   if (popover) layer.setAttribute('popover', 'manual');
   const frame = editorFrame(local('全界面批注画布', 'Page annotation canvas'));
   const signal = new AbortController();
-  const port = bridge(frame, {onEscape: () => hide()});
+  const saved = pageScenes.get(sceneKey);
+  const referenceViewportWidth = saved?.referenceViewportWidth ?? annotationReferenceWidth();
+  const port = bridge(frame, {onEscape: () => hide(), referenceViewportWidth});
   let ready = false;
   const state = {route, sceneKey, english, entrance: undefined, position, show, hide, dispose};
 
@@ -251,7 +264,7 @@ function createPageAnnotation(route, sceneKey, english) {
     const finish = () => { port.dispose(); layer.remove(); };
     if (ready) {
       pageScenes.delete(sceneKey);
-      pageScenes.set(sceneKey, port.send('scene').catch(() => null).finally(finish));
+      pageScenes.set(sceneKey, {referenceViewportWidth, scene: port.send('scene').catch(() => null).finally(finish)});
       if (pageScenes.size > 64) pageScenes.delete(pageScenes.keys().next().value);
     } else finish();
     if (pageAnnotation === state) pageAnnotation = undefined;
@@ -271,7 +284,7 @@ function createPageAnnotation(route, sceneKey, english) {
   }, {signal: signal.signal});
   document.body.append(layer);
   mountEditor(frame, layer, english, true);
-  void Promise.all([port.ready, pageScenes.get(sceneKey)]).then(async ([, scene]) => {
+  void Promise.all([port.ready, saved?.scene]).then(async ([, scene]) => {
     if (signal.signal.aborted) return;
     if (scene) await port.send('restore', scene);
     if (signal.signal.aborted) return;
@@ -316,11 +329,11 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   const header = node('header');
   header.append(node('strong', '', local('白板', 'Whiteboard')));
   const frame = editorFrame(local('批注画布', 'Annotation canvas'));
-  let geometry, tutorSelection, tutorRequest;
+  let geometry, tutorSelection, tutorRequest, referenceViewportWidth;
   const port = bridge(frame, {onSelection: selectionChanged, onGeometry: value => {
     geometry = value;
     tutorSelection?.repaint();
-  }});
+  }, onReferenceWidth: width => { referenceViewportWidth = width; }});
   const sidebar = createToolSidebar({panel, local, dockParent: workspace,
     preference: whiteboardLayout, onDismiss: () => show(false)});
   function fitDock() {
@@ -350,6 +363,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   let writeQueue = Promise.resolve(), pendingWrites = 0;
   const state = {options, dispose, toggle, refresh, stopTutorSelection, element: panel, checkpoint,
     route: location.hash, connected: () => workspace.isConnected,
+    referenceViewportWidth: () => frame.clientWidth && (referenceViewportWidth || frame.clientWidth),
     unopenedFailure: () => !shown && loadFailed};
   boards.set(workspace, state);
 
