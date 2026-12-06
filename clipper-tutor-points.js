@@ -1,8 +1,8 @@
-import {renderPlainMath} from './math-presentation.js?v=9f3422d8669e8880';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=738c7826bedb0fc4';
 
 const archiveKey = id => 'tutor-points:' + id;
 
-export function mountTutorPoints(layout, {archive, request, live, language, timeout, studyAuthoring, loadImages, pageContext}) {
+export function mountTutorPoints(layout, {archive, request, live, language, timeout, studyAuthoring, loadImages, pageContext, codeQuote}) {
   const controller = new AbortController();
   const {signal} = controller;
   const doc = layout.ownerDocument;
@@ -93,9 +93,14 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
       checks.push({parent: parent.input, points});
       group.append(parent.label, summary);
       if (state.source.markId) {
-        const quote = element('blockquote', state.source.text);
+        const quote = element('blockquote', codeQuote ? '' : state.source.text);
         quote.className = 'atomicSourceMark clipperMarkedQuote';
         quote.setAttribute('aria-label', labels('引用原文', 'Quoted source'));
+        if (codeQuote) {
+          quote.dataset.structuredQuote = '';
+          quote.append(...codeQuote.cloneNode(true).childNodes);
+          prepareMathContent(quote);
+        }
         group.append(quote);
       }
       group.append(children);

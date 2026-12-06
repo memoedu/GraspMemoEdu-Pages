@@ -1,15 +1,15 @@
-import {clipText as tx} from './clipper.js?v=9f3422d8669e8880';
-import {captureClipboard, displayFormulaRange, expandFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=9f3422d8669e8880';
-import {prepareMathContent} from './math-presentation.js?v=9f3422d8669e8880';
-import {createReadingToolWindow} from './clipper-workspace.js?v=9f3422d8669e8880';
-import {currentModal} from './question-tools.js?v=9f3422d8669e8880';
-import {selectionActions} from './selection-actions.js?v=9f3422d8669e8880';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedText, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=9f3422d8669e8880';
-import {prepareReadingAppearance} from './progressive-marking.js?v=9f3422d8669e8880';
-import {currentPageBookmark, pageQueueExtension} from './progressive-reading.js?v=9f3422d8669e8880';
-import {queueStatusLabel, readingQueues} from './reading-queue.js?v=9f3422d8669e8880';
-import {getLanguage} from './i18n.js?v=9f3422d8669e8880';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=9f3422d8669e8880';
+import {clipText as tx} from './clipper.js?v=738c7826bedb0fc4';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=738c7826bedb0fc4';
+import {prepareMathContent} from './math-presentation.js?v=738c7826bedb0fc4';
+import {createReadingToolWindow} from './clipper-workspace.js?v=738c7826bedb0fc4';
+import {currentModal} from './question-tools.js?v=738c7826bedb0fc4';
+import {selectionActions} from './selection-actions.js?v=738c7826bedb0fc4';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=738c7826bedb0fc4';
+import {prepareReadingAppearance} from './progressive-marking.js?v=738c7826bedb0fc4';
+import {currentPageBookmark, pageQueueExtension} from './progressive-reading.js?v=738c7826bedb0fc4';
+import {queueStatusLabel, readingQueues} from './reading-queue.js?v=738c7826bedb0fc4';
+import {getLanguage} from './i18n.js?v=738c7826bedb0fc4';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=738c7826bedb0fc4';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -47,15 +47,8 @@ function commentParagraph({block, quote}) {
   const last = end.childNodes[quote.endOffset - 1] ?? end;
   const node = last.nodeType === Node.ELEMENT_NODE ? last : last.parentElement;
   const paragraph = node.closest(COMMENT_PARAGRAPH);
-  return block.contains(paragraph) ? paragraph : block;
-}
-
-function markedClipboard(ranges, knownContent = true) {
-  const common = ranges[0]?.commonAncestorContainer;
-  const element = common?.nodeType === Node.ELEMENT_NODE ? common : common?.parentElement;
-  const root = element?.closest('#portalContent,#lessonContent');
-  return root && ranges.every(range => root.contains(range.commonAncestorContainer))
-    ? captureClipboard(ranges, root, {knownContent}) : null;
+  const host = paragraph?.matches('.sourceCodeBlock > pre') ? paragraph.parentElement : paragraph;
+  return block.contains(host) ? host : block.contains(paragraph) ? paragraph : block;
 }
 
 async function writeClipboard(material) {
@@ -696,12 +689,12 @@ export function installContentMarking({request, identity, scope, origin, openCar
     const selection = document.getSelection();
     if (!canSelect() || pointer != null || pickingWithKeys || !selection?.rangeCount || selection.isCollapsed) return;
     const range = selection.getRangeAt(0);
-    const expanded = expandFormulaRange(range);
-    if (expanded === range || !anchorRange(expanded)) return;
+    const adjusted = markingRange(range);
+    if (adjusted === range || !anchorRange(adjusted)) return;
     const backwards = selection.anchorNode === range.endContainer && selection.anchorOffset === range.endOffset;
     const start = backwards ? 'end' : 'start', end = backwards ? 'start' : 'end';
-    selection.setBaseAndExtent(expanded[start + 'Container'], expanded[start + 'Offset'],
-      expanded[end + 'Container'], expanded[end + 'Offset']);
+    selection.setBaseAndExtent(adjusted[start + 'Container'], adjusted[start + 'Offset'],
+      adjusted[end + 'Container'], adjusted[end + 'Offset']);
   }
   document.addEventListener('selectionchange', () => {
     snapNativeSelection();
