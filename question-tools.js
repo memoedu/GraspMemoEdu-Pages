@@ -1,12 +1,12 @@
-import {setVoiceContext} from './voice-context.js?v=b62f5e4c79505660';
-import {getLanguage} from './i18n.js?v=b62f5e4c79505660';
-import {holdCalculator} from './calculator-panel.js?v=b62f5e4c79505660';
-import {focusNextLink} from './focus-mode.js?v=b62f5e4c79505660';
-import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=b62f5e4c79505660';
-import {unrestrictedCalculator} from './calculator-policy.js?v=b62f5e4c79505660';
+import {setVoiceContext} from './voice-context.js?v=8c6ff7c5bf733754';
+import {getLanguage} from './i18n.js?v=8c6ff7c5bf733754';
+import {holdCalculator} from './calculator-panel.js?v=8c6ff7c5bf733754';
+import {focusNextLink} from './focus-mode.js?v=8c6ff7c5bf733754';
+import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=8c6ff7c5bf733754';
+import {unrestrictedCalculator} from './calculator-policy.js?v=8c6ff7c5bf733754';
 import {configureWhiteboard, holdWhiteboard, openWhiteboard, pageAnnotationActive, prepareWhiteboard, questionToolSession,
-  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=b62f5e4c79505660';
-import {questionWhiteboard} from './whiteboard-answer.js?v=b62f5e4c79505660';
+  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=8c6ff7c5bf733754';
+import {questionWhiteboard} from './whiteboard-answer.js?v=8c6ff7c5bf733754';
 
 const toolbars = new WeakMap();
 const toolActions = new WeakMap();
@@ -395,7 +395,7 @@ function calculatorControls(groups, message, english) {
   return controls;
 }
 
-export function installToolbars(host, voice, clipper, topicTools, marking, notes, selection, processing, annotationIdentity) {
+export function installToolbars(host, voice, clipper, topicTools, marking, notes, selection, processing, annotationIdentity, codeWorkbench) {
   const label = () => getLanguage() === 'en' ? 'Input tools' : '输入工具';
   const pageToolbar = createToolbar(label(), 'horizontal');
   const calculatorStatus = document.createElement('div');
@@ -426,7 +426,7 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
     }
     const hasGlobalTools = !voice.hidden || readingTools.some(tool => !tool.hidden);
     const hasTopicTools = Boolean(topicTools && !topicTools.hidden);
-    const hasNotes = Boolean(notes && !notes.hidden);
+    const hasNotes = [notes, codeWorkbench].some(tool => tool && !tool.hidden);
     const learningPage = suspendCalculatorRestrictions ?
       [...document.querySelectorAll(learningPageSelector)].find(page =>
         !page.closest('[hidden], [inert]') && page.getClientRects().length) : undefined;
@@ -455,9 +455,10 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
     }
     const notesToolbar = questionToolbar || pageToolbar;
     const notesShelf = notesToolbar.querySelector('.questionToolGroups') || notesToolbar;
-    if (notes && notes.parentElement !== notesShelf) {
-      const previous = notes.closest('.questionTools');
-      notesShelf.prepend(notes);
+    for (const tool of [notes, codeWorkbench]) {
+      if (!tool || tool.parentElement === notesShelf) continue;
+      const previous = tool.closest('.questionTools');
+      notesShelf.prepend(tool);
       setTabStop(previous);
     }
     const showPageWhiteboard = !questionToolbar?.querySelector('[data-question-tool=whiteboard]');

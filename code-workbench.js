@@ -1,0 +1,403 @@
+import {getLanguage, t} from './i18n.js?v=8c6ff7c5bf733754';
+import {createToolSidebar} from './tool-sidebar.js?v=8c6ff7c5bf733754';
+import {codeButton, codeDiagnostics, codeNode, codeTabs, fileLanguage, maxProjectBytes,
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=8c6ff7c5bf733754';
+
+const endpoint = 'personal-code/workspace';
+const storagePrefix = 'topic-code-workbench:';
+const defaultFile = 'Main.java';
+const runLanguages = new Set(['java', 'python', 'javascript', 'typescript', 'c', 'cpp', 'html', 'css', 'bash']);
+const extensions = {java: 'java', python: 'py', javascript: 'js', typescript: 'ts',
+  c: 'c', cpp: 'cpp', html: 'html', css: 'css', bash: 'sh'};
+const workspaceBytes = document => Object.values(document.projects).reduce(
+  (total, project) => total + sourceBytes(project.files), 0);
+
+let workbench;
+export function attachCodeExercise(binding) {
+  workbench?.attach(binding);
+}
+export function copyIntoCodeWorkbench(topic, source, language) {
+  workbench?.copy(topic, source, language);
+}
+
+export function installCodeWorkbench({button, context, owner, request, javaExecutor}) {
+  const panel = codeNode('section', 'codeWorkbench');
+  const heading = codeNode('h2', '', t('code.workbench'));
+  const header = codeNode('header', 'codeWorkbenchHeader');
+  const tabs = codeNode('div', 'codeProgramTabs');
+  tabs.setAttribute('role', 'tablist');
+  const body = codeNode('div', 'codeWorkbenchBody');
+  const floating = codeNode('div', 'codeWorkbenchFloat');
+  floating.hidden = true;
+  const status = codeNode('p', 'inputHint codeWorkbenchStatus');
+  status.setAttribute('role', 'status');
+  document.body.append(floating);
+  const sidebar = createToolSidebar({panel, local: (zh, en) => getLanguage() === 'en' ? en : zh,
+    preference: {width: 45}, compact: true, onDismiss: () => close(false)});
+  const closeButton = codeButton('code.close', () => close());
+  const mode = codeButton('code.float', () => setMode(!isFloating));
+  const add = codeButton('code.newProgram', () => addProgram());
+  const retry = codeButton('code.retry', () => {
+    if (!session) return;
+    if (session.conflict) void load(session, true);
+    else if (session.ready) void save(session);
+    else void load(session);
+  });
+  const download = codeButton('code.downloadDraft', () => {
+    if (!session?.document) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(session.document, null, 2)], {type: 'application/json'}));
+    const link = codeNode('a');
+    link.href = url; link.download = 'topic-code.json'; link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  const notice = codeNode('div', 'codeWorkbenchNotice');
+  notice.hidden = true;
+  notice.append(status, retry, download);
+  header.append(heading, mode, sidebar.swap, closeButton);
+  panel.setAttribute('role', 'region');
+  panel.setAttribute('aria-label', t('code.workbench'));
+  panel.append(header, tabs, notice, body);
+  let opened = false, isFloating = false, session, exercise, active, runnerPromise, cancelActiveRun;
+  const memory = new Map();
+
+  function label(element, key) {
+    const text = t(key);
+    if (element.textContent !== text) element.textContent = text;
+  }
+
+  function labels() {
+    label(heading, 'code.workbench'); label(closeButton, 'code.close');
+    label(mode, isFloating ? 'code.dock' : 'code.float');
+    label(add, 'code.newProgram'); label(retry, session?.conflict ? 'code.loadLatest' : 'code.retry');
+    label(download, 'code.downloadDraft');
+    const text = t('code.workbench');
+    if (button.title !== text) {
+      button.title = text; button.setAttribute('aria-label', text); panel.setAttribute('aria-label', text);
+      tabs.setAttribute('aria-label', t('code.programTabs')); sidebar.refreshLabels();
+    }
+    const expanded = String(opened);
+    if (button.getAttribute('aria-expanded') !== expanded) button.setAttribute('aria-expanded', expanded);
+  }
+
+  function setMode(value) {
+    isFloating = value;
+    if (value) {
+      sidebar.show(false);
+      floating.append(panel);
+      floating.hidden = !opened;
+    } else {
+      floating.hidden = true;
+      sidebar.divider.after(panel);
+      sidebar.show(opened);
+    }
+    sidebar.swap.hidden = value;
+    labels();
+  }
+
+  function show() {
+    if (!session && !exercise) return;
+    opened = true;
+    if (isFloating) floating.hidden = false;
+    else sidebar.show(true);
+    labels();
+    render();
+    if (session && !session.ready && active !== null) void load(session);
+  }
+
+  function close(returnFocus = true) {
+    if (!opened) return;
+    cancelActiveRun?.();
+    opened = false;
+    if (isFloating) floating.hidden = true;
+    else sidebar.show(false);
+    labels();
+    if (returnFocus) button.focus({preventScroll: true});
+    if (session?.dirty) void save(session);
+  }
+
+  function announce(current, key) {
+    if (current !== session) return;
+    status.textContent = key ? t(key) : '';
+    retry.hidden = !['code.workspaceLoadFailed', 'code.workspaceSaveFailed', 'code.workspaceConflict'].includes(key);
+    download.hidden = !current?.dirty;
+    notice.hidden = !key && download.hidden;
+    labels();
+  }
+
+  const storageKey = current => storagePrefix + current.key;
+  function checkpoint(current) {
+    const data = {revision: current.revision, document: current.document, dirty: current.dirty};
+    memory.set(current.key, structuredClone(data));
+    try { localStorage.setItem(storageKey(current), JSON.stringify(data)); return true; }
+    catch { return false; }
+  }
+
+  function cached(current) {
+    try { return memory.get(current.key) ?? JSON.parse(localStorage.getItem(storageKey(current))); }
+    catch { return memory.get(current.key); }
+  }
+
+  const stillOwned = current => owner()?.key === current.owner.key;
+  function schedule(current) {
+    current.dirty = true;
+    const local = checkpoint(current);
+    if (current.conflict) return announce(current, 'code.workspaceConflict');
+    announce(current, local ? (current.owner.account ? 'code.workspacePending' : 'code.workspaceLocal') : 'code.workspaceLocalFailed');
+    clearTimeout(current.timer);
+    if (current.owner.account) current.timer = setTimeout(() => void save(current), 400);
+  }
+
+  function load(current, useServer = false) {
+    current.loading ??= fetchWorkspace(current, useServer).finally(() => { current.loading = null; });
+    return current.loading;
+  }
+
+  async function fetchWorkspace(current, useServer) {
+    const local = cached(current);
+    try {
+      if (current.owner.account) {
+        const remote = await request(endpoint + '?' + new URLSearchParams({topic_id: current.id}), {fresh: true});
+        if (!stillOwned(current)) return;
+        current.revision = remote.revision;
+        if (local?.dirty && !useServer && remote.revision !== local.revision &&
+            JSON.stringify(remote.document) !== JSON.stringify(local.document)) {
+          current.conflict = true;
+          current.revision = local.revision;
+          current.document = local.document;
+          current.dirty = true;
+        } else {
+          current.conflict = false;
+          current.dirty = Boolean(!useServer && local?.dirty && remote.revision === local.revision);
+          current.document = current.dirty ? local.document : remote.document;
+        }
+      } else current.document = local?.document;
+      current.document ??= firstWorkspace();
+      current.ready = true;
+      checkpoint(current);
+      if (current === session) render();
+      if (current.conflict) announce(current, 'code.workspaceConflict');
+      else if (current.dirty && current.owner.account) void save(current);
+      else announce(current, current.owner.account ? '' : 'code.workspaceLocal');
+    } catch {
+      if (!stillOwned(current)) return;
+      if (local?.document) {
+        current.document = local.document;
+        current.revision = local.revision;
+        current.dirty = Boolean(local.dirty);
+        current.ready = true;
+        if (current === session) render();
+      }
+      announce(current, 'code.workspaceLoadFailed');
+    }
+  }
+
+  async function save(current) {
+    if (!current.ready || !current.dirty || !current.owner.account || !stillOwned(current) ||
+        current.saving || current.conflict) return;
+    current.saving = true;
+    let succeeded = false;
+    try {
+      const document = JSON.stringify(current.document);
+      const result = await request(endpoint, {method: 'POST', body: {topic_id: current.id,
+        expected_revision: current.revision, document: JSON.parse(document)}});
+      if (!stillOwned(current)) return;
+      current.revision = result.revision;
+      current.dirty = JSON.stringify(current.document) !== document;
+      checkpoint(current);
+      announce(current, current.dirty ? 'code.workspacePending' : 'code.workspaceSaved');
+      succeeded = true;
+    } catch (error) {
+      if (!stillOwned(current)) return;
+      current.conflict = error.status === 409;
+      announce(current, current.conflict ? 'code.workspaceConflict' : 'code.workspaceSaveFailed');
+    } finally {
+      current.saving = false;
+      if (succeeded && current.dirty) void save(current);
+    }
+  }
+
+  function firstWorkspace() {
+    const name = t('code.firstProgram');
+    return {projects: {[name]: newCodeProject(defaultFile)}, active: name};
+  }
+
+  function currentProgram() {
+    return session?.ready && session.document.projects[session.document.active];
+  }
+
+  function addProgram() {
+    if (!session?.ready || Object.keys(session.document.projects).length >= 12) return;
+    const name = window.prompt(t('code.programName'), t('code.firstProgram') + ' ' +
+      (Object.keys(session.document.projects).length + 1))?.trim();
+    if (!name) return;
+    if (name.length > 80 || Object.hasOwn(session.document.projects, name)) {
+      announce(session, 'code.invalidProgram');
+      return;
+    }
+    Object.defineProperty(session.document.projects, name, {value: newCodeProject(defaultFile),
+      configurable: true, enumerable: true, writable: true});
+    selectProgram(name);
+  }
+
+  function selectProgram(id, focus = false) {
+    if (id !== null && session?.ready && id !== session.document.active) {
+      session.document.active = id;
+      schedule(session);
+    }
+    active = id;
+    if (session && !session.ready && id !== null) void load(session);
+    render();
+    if (focus) tabs.querySelector('[aria-selected=true]')?.focus();
+  }
+
+  let previousContent, projectView;
+  function render() {
+    if (!opened) return;
+    const projects = session?.ready ? Object.keys(session.document.projects) : [];
+    if (active === null && !exercise || active !== null && !projects.includes(active))
+      active = exercise ? null : session?.document?.active;
+    const target = active === null ? exercise?.element : currentProgram() || undefined;
+    const programTabs = projects.map(name => [name, name]);
+    if (exercise) programTabs.push([null, exercise.title]);
+    tabs.replaceChildren(...codeTabs(programTabs, active, selectProgram));
+    if (session) {
+      add.disabled = !session.ready || projects.length >= 12;
+      tabs.append(add);
+    }
+    if (target === previousContent) return;
+    previousContent = target;
+    cancelActiveRun?.();
+    cancelActiveRun = undefined;
+    projectView = undefined;
+    if (active === null && exercise) {
+      body.replaceChildren(exercise.element);
+    } else if (target) {
+      const bound = session;
+      projectView = mountCodeProject({document: target, onChange: () => schedule(bound), getTotalLimit: () =>
+        maxProjectBytes - (workspaceBytes(bound.document) - sourceBytes(target.files))});
+      mountRunControls(projectView);
+    } else body.replaceChildren(codeNode('p', 'inputHint', t('code.loadingWorkspace')));
+  }
+
+  function mountRunControls(view) {
+    const input = codeNode('textarea', 'answerInput');
+    input.rows = 2;
+    input.maxLength = 8192;
+    const stdin = codeNode('label', 'formField', t('code.stdin')); stdin.append(input);
+    const result = codeNode('div', 'codeWorkspaceRun');
+    const feedback = codeNode('p', 'inputHint');
+    feedback.setAttribute('role', 'status');
+    const controls = codeNode('div', 'codeProjectControls');
+    const run = codeButton('code.run', () => void execute(false));
+    const debug = codeButton('code.debugProject', () => void execute(true));
+    controls.append(run, debug);
+    body.replaceChildren(view.element, stdin, controls, feedback, result);
+
+    async function execute(trace) {
+      const project = view.project();
+      const runtime = fileLanguage(project.entry);
+      if (!runLanguages.has(runtime)) { feedback.textContent = t('code.chooseRunnableEntry'); return; }
+      if (!project.files[project.entry].trim()) { feedback.textContent = t('code.emptySource'); return; }
+      if (trace && runtime !== 'python') { feedback.textContent = t('code.tracePython'); return; }
+      if (runtime === 'java') project.files = Object.fromEntries(Object.entries(project.files).filter(([path]) => path.endsWith('.java')));
+      feedback.textContent = '';
+      run.disabled = debug.disabled = true;
+      try {
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=8c6ff7c5bf733754'));
+        if (!result.isConnected || !opened) return;
+        cancelActiveRun?.();
+        const block = codeNode('div');
+        result.replaceChildren(block);
+        cancelActiveRun = () => runner.cancelRunner(block);
+        runner.openRunner(block, runtime, next => {
+          const latest = view.project();
+          if (fileLanguage(latest.entry) !== runtime || !latest.files[latest.entry].trim()) {
+            feedback.textContent = t('code.chooseRunnableEntry'); return;
+          }
+          if (runtime === 'java') latest.files = Object.fromEntries(Object.entries(latest.files).filter(([path]) => path.endsWith('.java')));
+          next({...latest, trace});
+        }, javaExecutor, {...project, trace}, () => {}, {stdin: () => input.value,
+          diagnostics: (text, snapshot) => codeDiagnostics(text, snapshot.files, view.goTo, snapshot.entry)});
+      } catch {
+        runnerPromise = undefined;
+        feedback.textContent = t('code.runnerUnavailable');
+      } finally { run.disabled = debug.disabled = false; }
+    }
+  }
+
+  function refresh() {
+    const actor = owner(), topic = context();
+    if (exercise && (!exercise.anchor.isConnected || exercise.owner !== actor?.key)) exercise = undefined;
+    const key = actor && topic ? JSON.stringify([actor.key, topic]) : undefined;
+    if (key !== session?.key) {
+      const previous = session;
+      session = key ? {key, owner: actor, id: topic} : undefined;
+      announce(session, '');
+      if (previous) {
+        clearTimeout(previous.timer);
+        if (previous.dirty) void save(previous);
+      }
+      if (!exercise) close(false);
+      previousContent = undefined;
+    }
+    const hidden = !session && !exercise;
+    if (button.hidden !== hidden) button.hidden = hidden;
+    if (hidden) {
+      close(false);
+      if (body.childNodes.length) body.replaceChildren();
+      previousContent = undefined;
+    } else if (opened && (active === null ? previousContent !== exercise?.element : previousContent !== (currentProgram() || undefined))) {
+      render();
+    }
+    labels();
+  }
+
+  button.addEventListener('click', () => { if (opened) close(); else show(); });
+  addEventListener('online', () => { if (session) void save(session); });
+  const observer = new MutationObserver(refresh);
+  observer.observe(document.body, {childList: true, subtree: true});
+  workbench = {
+    refresh,
+    attach(binding) {
+      exercise = binding;
+      active = null;
+      refresh();
+      show();
+      if (session && !session.ready) void load(session);
+    },
+    async copy(topic, source, language) {
+      refresh();
+      if (topic && session?.id !== topic) return;
+      if (exercise && active === null && exercise.insert) {
+        show();
+        exercise.insert(source, language);
+        return;
+      }
+      if (!session) return;
+      active = session.document?.active;
+      show();
+      if (!session.ready) {
+        const pending = session;
+        await load(pending);
+        if (pending !== session || !pending.ready) return;
+      }
+      active = session.document.active;
+      render();
+      const runtime = /^java(?:17|25)$/.test(language) ? 'java' : fileLanguage('file.' + (extensions[language] || language));
+      const extension = extensions[runtime] || 'txt';
+      const start = currentProgram();
+      const className = runtime === 'java' ? /\bpublic\s+(?:(?:final|abstract)\s+)?(?:class|record|interface|enum)\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(source)?.[1] : null;
+      const makeEntry = runLanguages.has(runtime) && !start.files[start.entry].trim();
+      if (makeEntry && fileLanguage(start.entry) === runtime &&
+          (!className || start.entry.split('/').at(-1) === className + '.java') && projectView?.fillEmptyEntry(source)) return;
+      for (let number = 1; number <= 24; number++) {
+        const name = (className || 'snippet') + (number === 1 ? '' : number) + '.' + extension;
+        if (Object.hasOwn(start.files, name)) continue;
+        if (!projectView?.insertFile(name, source, makeEntry)) announce(session, 'code.sourceLimit');
+        return;
+      }
+    },
+  };
+  refresh();
+  return workbench;
+}

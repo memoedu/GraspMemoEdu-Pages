@@ -1,0 +1,323 @@
+import {t} from './i18n.js?v=8c6ff7c5bf733754';
+import {codeEditor} from './code-workspace.js?v=8c6ff7c5bf733754';
+
+const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
+export const maxProjectFiles = 24;
+export const maxProjectBytes = 48_000;
+
+export const sourceBytes = files => Object.values(files).reduce(
+  (total, source) => total + new TextEncoder().encode(source).length, 0);
+
+export function codeNode(tag, className = '', text) {
+  const element = document.createElement(tag);
+  element.className = className;
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+export function codeButton(label, onclick, className = 'sourceCodeAction') {
+  const button = codeNode('button', className, t(label));
+  button.type = 'button';
+  button.addEventListener('click', onclick);
+  return button;
+}
+
+const extensions = {
+  java: 'java', py: 'python', js: 'javascript', mjs: 'javascript', ts: 'typescript',
+  c: 'c', h: 'c', cpp: 'cpp', cc: 'cpp', cxx: 'cpp', hpp: 'cpp',
+  sh: 'bash', bash: 'bash', html: 'html', css: 'css', txt: 'text',
+};
+export const fileLanguage = path => Object.hasOwn(extensions, path.split('.').at(-1).toLowerCase())
+  ? extensions[path.split('.').at(-1).toLowerCase()] : 'text';
+export function newCodeProject(path, source = '') {
+  return {files: {[path]: source}, folders: [], tabs: [path], active: path, entry: path};
+}
+
+// Directory projection adapted from Sandpack's MIT-licensed FileExplorer utils.ts.
+// The pinned source and notice are recorded in THIRD_PARTY.md.
+function directoryEntries(paths, prefix) {
+  const relative = paths.filter(path => path.startsWith(prefix)).map(path => path.slice(prefix.length));
+  const folders = new Set(relative.filter(path => path.includes('/')).map(path => path.split('/')[0]));
+  return {folders: [...folders].sort(), files: relative.filter(path => path && !path.includes('/')).sort()};
+}
+
+export function codeTabs(tabs, active, select) {
+  const buttons = tabs.map(([id, label], index) => {
+    const button = codeButton('code.editor', () => select(id));
+    button.textContent = label;
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-selected', String(id === active));
+    button.tabIndex = id === active ? 0 : -1;
+    button.addEventListener('keydown', event => {
+      const target = {ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1}[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      select(tabs[target][0], true);
+    });
+    return button;
+  });
+  return buttons;
+}
+
+let projectSequence = 0;
+
+export function mountCodeProject({document: project, onChange = () => {}, editable = true,
+  multiple = true, fixedEntry = false, language, fileLimit = maxProjectBytes, maxFiles = maxProjectFiles, totalLimit = maxProjectBytes, getTotalLimit = () => totalLimit}) {
+  const element = codeNode('section', 'codeProject');
+  const tabs = codeNode('div', 'codeFileTabs');
+  tabs.setAttribute('role', 'tablist');
+  tabs.setAttribute('aria-label', t('code.fileTabs'));
+  const controls = codeNode('div', 'codeProjectControls');
+  const tree = codeNode('nav', 'codeFileTree');
+  tree.setAttribute('aria-label', t('code.files'));
+  const canvas = codeNode('div', 'codeProjectCanvas');
+  const editorArea = codeNode('div', 'codeProjectEditors');
+  const feedback = codeNode('p', 'inputHint codeProjectFeedback');
+  feedback.setAttribute('role', 'status');
+  const id = 'code-project-' + ++projectSequence;
+  editorArea.id = id;
+  editorArea.setAttribute('role', 'tabpanel');
+  editorArea.setAttribute('aria-label', t('code.editor'));
+  canvas.append(tree, editorArea);
+  element.append(tabs, controls, canvas, feedback);
+  const editors = new Map();
+  const folded = new Set();
+  let disabled = !editable;
+  let inputForm;
+  const announce = key => { feedback.textContent = key ? t(key) : ''; };
+
+  function changed() {
+    onChange(project);
+  }
+
+  function show(path, focusTab = false, focusEditor = false) {
+    if (!Object.hasOwn(project.files, path)) return;
+    if (!project.tabs.includes(path)) project.tabs.push(path);
+    project.active = path;
+    render();
+    changed();
+    if (focusTab) tabs.querySelector('[aria-selected=true]')?.focus();
+    if (focusEditor) editors.get(path).focus();
+  }
+
+  function renderTree() {
+    tree.hidden = !multiple;
+    if (!multiple) return;
+    const paths = [...Object.keys(project.files), ...project.folders.map(path => path + '/')];
+    function list(prefix) {
+      const branch = codeNode('ul');
+      const entries = directoryEntries(paths, prefix);
+      for (const name of entries.folders) {
+        const row = codeNode('li');
+        const folder = prefix + name + '/';
+        const details = codeNode('details');
+        details.open = !folded.has(folder);
+        details.addEventListener('toggle', () => { if (details.open) folded.delete(folder); else folded.add(folder); });
+        details.append(codeNode('summary', '', name), list(folder));
+        row.append(details); branch.append(row);
+      }
+      for (const name of entries.files) {
+        const row = codeNode('li');
+        const path = prefix + name;
+        const button = codeButton('code.editor', () => show(path, false, true));
+        button.textContent = name;
+        if (path === project.active) button.setAttribute('aria-current', 'true');
+        if (path === project.entry) button.dataset.entry = '';
+        button.title = path;
+        row.append(button); branch.append(row);
+      }
+      return branch;
+    }
+    tree.replaceChildren(list(''));
+  }
+
+  const addFile = codeButton('code.newFile', () => editPath('file'));
+  const addFolder = codeButton('code.newFolder', () => editPath('folder'));
+  const rename = codeButton('code.renameFile', () => editPath('rename'));
+  const remove = codeButton('code.deleteFile', () => {
+    if (!window.confirm(t('code.confirmDelete', {path: project.active}))) return;
+    const path = project.active;
+    closeFile();
+    delete project.files[path];
+    editors.get(path)?.remove();
+    editors.delete(path);
+    render();
+    changed();
+  });
+  const entry = codeButton('code.setEntry', () => {
+    project.entry = project.active;
+    render();
+    changed();
+    entry.focus();
+  });
+  const closeTab = codeButton('code.closeFileTab', () => { closeFile(); render(); changed(); });
+
+  function closeFile() {
+    const index = project.tabs.indexOf(project.active);
+    project.tabs.splice(index, 1);
+    project.active = project.tabs[Math.min(index, project.tabs.length - 1)];
+  }
+
+  function validPath(path, operation) {
+    if (path === '__proto__' || !pathPattern.test(path) || path.length > 120 || path.split('/').some(part => part.endsWith('.'))) return false;
+    if (fixedEntry && operation !== 'folder' && !path.endsWith('.java')) return false;
+    const lower = path.toLowerCase();
+    const files = Object.keys(project.files).filter(name => operation !== 'rename' || name !== project.active)
+      .map(name => name.toLowerCase());
+    const folders = project.folders.map(name => name.toLowerCase());
+    if (operation === 'folder') return !files.includes(lower) && !folders.includes(lower) &&
+      !files.some(file => lower.startsWith(file + '/'));
+    return ![...files, ...folders].some(name => name === lower || name.startsWith(lower + '/')) &&
+      !files.some(file => lower.startsWith(file + '/'));
+  }
+
+  function editPath(operation) {
+    inputForm?.remove();
+    const form = inputForm = codeNode('form', 'codePathForm');
+    const label = codeNode('label', '', t(operation === 'folder' ? 'code.folderPath' : 'code.filePath'));
+    const input = codeNode('input', 'inlineBlank');
+    input.required = true;
+    input.maxLength = 120;
+    input.autocapitalize = 'off';
+    input.spellcheck = false;
+    input.placeholder = fixedEntry ? 'util/Helper.java' : 'src/main.py';
+    if (operation === 'rename') input.value = project.active;
+    label.append(input);
+    const confirm = codeButton('code.confirm', () => {});
+    confirm.type = 'submit';
+    form.append(label, confirm, codeButton('code.close', () => { form.remove(); addFile.focus(); }));
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const path = input.value.trim();
+      if (!validPath(path, operation)) { announce('code.invalidPath'); return; }
+      if (operation === 'folder') {
+        project.folders.push(path);
+        render(); changed(); addFolder.focus();
+      } else if (operation === 'rename') {
+        const previous = project.active;
+        if (previous !== path) {
+          project.files[path] = project.files[previous];
+          delete project.files[previous];
+          project.tabs[project.tabs.indexOf(previous)] = path;
+          if (project.entry === previous) project.entry = path;
+          editors.get(previous)?.remove();
+          editors.delete(previous);
+        }
+        show(path, false, true);
+      } else {
+        project.files[path] = '';
+        show(path, false, true);
+      }
+      announce('');
+      form.remove();
+    });
+    controls.after(form);
+    input.focus();
+    input.select();
+  }
+
+  function render() {
+    tabs.hidden = !multiple;
+    tabs.replaceChildren(...codeTabs(project.tabs.map(path => [path, path.split('/').at(-1)]), project.active, show));
+    [...tabs.children].forEach((button, index) => {
+      button.title = project.tabs[index];
+      button.setAttribute('aria-controls', id);
+    });
+    renderTree();
+    const protectedEntry = fixedEntry && project.active === project.entry;
+    addFile.disabled = disabled || Object.keys(project.files).length >= maxFiles;
+    addFolder.disabled = disabled || project.folders.length >= maxProjectFiles;
+    rename.disabled = disabled || protectedEntry;
+    remove.disabled = disabled || project.active === project.entry || project.tabs.length === 1;
+    entry.hidden = fixedEntry;
+    entry.disabled = disabled || project.entry === project.active;
+    closeTab.disabled = project.tabs.length === 1;
+
+    for (const [path, editor] of editors) editor.element.hidden = path !== project.active;
+    if (!editors.has(project.active)) {
+      const path = project.active;
+      const editor = codeEditor(project.files[path], {language: path === project.entry && language ? language : fileLanguage(path),
+        maxLength: fileLimit, disabled});
+      editor.input.addEventListener('input', () => {
+        if (disabled || !Object.hasOwn(project.files, path)) return;
+        const source = editor.value, previous = project.files[path];
+        project.files[path] = source;
+        if (source.includes('\0') || sourceBytes(project.files) > getTotalLimit()) {
+          project.files[path] = previous;
+          announce('code.sourceLimit');
+          // CM dispatches its input event inside a transaction.
+          queueMicrotask(() => { editor.value = project.files[path] ?? previous; });
+          return;
+        }
+        announce('');
+        changed();
+      });
+      editorArea.append(editor.element);
+      editors.set(path, editor);
+    }
+  }
+  if (multiple) controls.append(addFile, addFolder, rename, remove, entry, closeTab);
+  else controls.hidden = true;
+  render();
+  return {
+    element,
+    project: () => structuredClone(project),
+    setDisabled(value) {
+      if (disabled === value) return;
+      disabled = value;
+      if (disabled) inputForm?.remove();
+      for (const editor of editors.values()) editor.setDisabled(disabled);
+      render();
+    },
+    fillEmptyEntry(source) {
+      if (project.files[project.entry] || source.includes('\0') || sourceBytes(project.files) + sourceBytes({source}) > getTotalLimit())
+        return false;
+      project.files[project.entry] = source;
+      if (editors.has(project.entry)) editors.get(project.entry).value = source;
+      show(project.entry, false, true);
+      return true;
+    },
+    insertFile(path, source, makeEntry = false) {
+      if (source.includes('\0') || !validPath(path, 'file') || Object.keys(project.files).length >= maxFiles ||
+          sourceBytes(project.files) + sourceBytes({[path]: source}) > getTotalLimit()) return false;
+      project.files[path] = source;
+      if (makeEntry) project.entry = path;
+      show(path, false, true);
+      return true;
+    },
+    goTo(path, line, column) {
+      show(path);
+      editors.get(path)?.goTo(line, column);
+    },
+  };
+}
+
+export function codeDiagnostics(text, files, goTo, entry) {
+  const results = new Map();
+  const paths = Object.keys(files);
+  const matches = text.matchAll(/(?:File "([^"]+)", line (\d+)|(?:^|\s)([\w./-]+):(\d+)(?::(\d+))?|\(([^():]+):(\d+)\))/gm);
+  for (const [, python, pyLine, compiler, compileLine, column, java, javaLine] of matches) {
+    const raw = python || compiler || java;
+    const normalized = raw.replace(/^\.?\//, '');
+    const matchesPath = name => [name, 'project/' + name, 'src/' + name, 'work/' + name].includes(normalized);
+    let path = paths.find(matchesPath);
+    if (!path) path = paths.find(name => name.endsWith('.ts') && matchesPath(name + '.js'));
+    if (!path) {
+      const candidates = paths.filter(name => name.split('/').at(-1) === raw.split('/').at(-1));
+      if (candidates.length === 1) path = candidates[0];
+    }
+    if (!path && entry && /^(?:Main|Solution)\.java$/.test(raw)) path = entry;
+    const line = Number(pyLine || compileLine || javaLine);
+    if (path && line) results.set(path + ':' + line, {path, line, column: Number(column) || 1});
+  }
+  if (!results.size) return null;
+  const list = codeNode('div', 'codeDiagnosticLinks');
+  list.setAttribute('aria-label', t('code.diagnostics'));
+  for (const [label, location] of [...results].slice(0, 40)) {
+    const button = codeButton('code.diagnostics', () => goTo(location.path, location.line, location.column));
+    button.textContent = label;
+    list.append(button);
+  }
+  return list;
+}
