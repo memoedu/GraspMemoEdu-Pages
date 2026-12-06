@@ -1,28 +1,28 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=7d734b80ce226039';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=7d734b80ce226039';
-import {localHyperskill} from './hyperskill.js?v=7d734b80ce226039';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=7d734b80ce226039';
-import {createLearningCache} from './learning-cache.js?v=7d734b80ce226039';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=7d734b80ce226039';
-import {helpableContent} from './content-report.js?v=7d734b80ce226039';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=7d734b80ce226039';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=7d734b80ce226039';
-import {prerequisiteStudy} from './memory-chunk.js?v=7d734b80ce226039';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=7d734b80ce226039';
-import {learningHint} from './beginner-hints.js?v=7d734b80ce226039';
-import {trainingNotebook} from './training-notebook.js?v=7d734b80ce226039';
+import {t, translateMessage, getLanguage} from './i18n.js?v=6590b6c10c1f3cd0';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=6590b6c10c1f3cd0';
+import {localHyperskill} from './hyperskill.js?v=6590b6c10c1f3cd0';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=6590b6c10c1f3cd0';
+import {createLearningCache} from './learning-cache.js?v=6590b6c10c1f3cd0';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=6590b6c10c1f3cd0';
+import {helpableContent} from './content-report.js?v=6590b6c10c1f3cd0';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=6590b6c10c1f3cd0';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=6590b6c10c1f3cd0';
+import {prerequisiteStudy} from './memory-chunk.js?v=6590b6c10c1f3cd0';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=6590b6c10c1f3cd0';
+import {learningHint} from './beginner-hints.js?v=6590b6c10c1f3cd0';
+import {trainingNotebook} from './training-notebook.js?v=6590b6c10c1f3cd0';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=7d734b80ce226039';
-import {setQuestionTools} from './question-tools.js?v=7d734b80ce226039';
-import {voiceAnswerPending} from './voice-input.js?v=7d734b80ce226039';
-import {questionWhiteboard} from './whiteboard-answer.js?v=7d734b80ce226039';
-import {checkpointWhiteboard} from './whiteboard.js?v=7d734b80ce226039';
-import {rubberDuck} from './rubber-duck.js?v=7d734b80ce226039';
+import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=6590b6c10c1f3cd0';
+import {setQuestionTools} from './question-tools.js?v=6590b6c10c1f3cd0';
+import {voiceAnswerPending} from './voice-input.js?v=6590b6c10c1f3cd0';
+import {questionWhiteboard} from './whiteboard-answer.js?v=6590b6c10c1f3cd0';
+import {checkpointWhiteboard} from './whiteboard.js?v=6590b6c10c1f3cd0';
+import {rubberDuck} from './rubber-duck.js?v=6590b6c10c1f3cd0';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -296,21 +296,36 @@ export function createTrainingView(bridge) {
   }
   function renderSidebar() {
     if (embedded) {
-      if (!embedded.selector) return;
-      const required = new Set(embedded.reference.required_ids);
-      const completed = new Set(embedded.reference.completed_ids);
-      const order = group.content_order || group.questions.map(q => ({type: 'question', id: q.id}));
-      embedded.selector.replaceChildren(...order.map(item => {
-        const rows = item.type === 'question' ? group.questions : group.introductions;
-        const row = rows.find(row => row.id === item.id);
-        const title = item.type === 'introduction' ? introductionTitle(row) : row.title;
-        const status = required.has(item.id) ? completed.has(item.id) ? t('已完成') : t('training.requiredPractice') : t('training.optionalPractice');
-        const option = node('option', '', title + ' · ' + status);
-        option.value = item.type + ':' + item.id;
-        return option;
-      }));
-      const selected = selectedIntroduction ? 'introduction:' + selectedIntroduction : current ? 'question:' + current.question_id : null;
-      if (selected) embedded.selector.value = selected;
+      if (!embedded.practicePickers) return;
+      const {reference, practicePickers, guidance, progress} = embedded;
+      const completed = new Set(reference.completed_ids);
+      const codeIds = new Set(reference.code_ids);
+      const questions = new Map(group.questions.map(question => [question.id, question]));
+      const order = group.content_order || group.questions.map(question => ({type: 'question', id: question.id}));
+      const exerciseIds = order.filter(item => item.type === 'question').map(item => item.id);
+      for (const [kind, selector] of Object.entries(practicePickers)) {
+        const ids = exerciseIds.filter(id => codeIds.has(id) === (kind === 'code'));
+        const placeholder = node('option', '', t(ids.length ? 'training.selectPractice' : 'training.emptyPracticeCategory'));
+        placeholder.disabled = true;
+        placeholder.value = '';
+        selector.replaceChildren(placeholder, ...ids.map(id => {
+          const title = questions.get(id).title;
+          const option = node('option', '', completed.has(id) ? title + ' · ' + t('已完成') : title);
+          option.value = id;
+          return option;
+        }));
+        selector.disabled = !ids.length;
+        selector.value = !selectedIntroduction && ids.includes(current?.question_id) ? current.question_id : '';
+      }
+      for (const control of guidance.children) {
+        control.setAttribute('aria-pressed', String(control.dataset.introductionId === selectedIntroduction));
+      }
+      progress.hidden = !reference.required_ids.length;
+      const status = t(reference.ready && completed.size < reference.required_ids.length
+        ? 'training.practiceRecordPreserved' : 'training.practiceProgress', {
+        done: completed.size, total: reference.required_ids.length,
+      });
+      if (progress.textContent !== status) progress.textContent = status;
       return;
     }
     if (reviewCard) {
@@ -1128,15 +1143,30 @@ export function createTrainingView(bridge) {
       const saveStatus = node('p', 'inputHint');
       host.replaceChildren(main, saveStatus);
       if (!reviewCard) {
-        const label = node('label', 'inputHint embeddedPracticeSelector', t('training.selectPractice'));
-        const selector = node('select', 'inlineBlank');
-        embedded.selector = selector;
-        label.append(selector); host.prepend(label);
-        selector.addEventListener('change', () => {
-          const [type, id] = selector.value.split(':');
-          if (type === 'introduction') selectIntroduction(id);
-          else void select(id);
-        });
+        const panel = node('div', 'embeddedPracticePanel');
+        const categories = node('div', 'embeddedPracticeCategories');
+        const progress = node('p', 'embeddedPracticeProgress');
+        progress.setAttribute('role', 'status');
+        const guidance = node('div', 'embeddedPracticeGuidance');
+        const practicePickers = {};
+        for (const [kind, title] of Object.entries({nonCode: 'training.nonCodePractice', code: 'training.codePractice'})) {
+          const label = node('label', 'embeddedPracticeSelector');
+          const selector = node('select', 'embeddedPracticeSelect');
+          label.append(node('span', '', t(title)), selector);
+          categories.append(label);
+          practicePickers[kind] = selector;
+          selector.addEventListener('change', () => void select(selector.value));
+        }
+        for (const intro of group.introductions || []) {
+          const control = button(introductionTitle(intro), 'secondaryButton', () => selectIntroduction(intro.id));
+          control.dataset.introductionId = intro.id;
+          guidance.append(control);
+        }
+        guidance.hidden = !guidance.childElementCount;
+        panel.append(categories, progress, guidance);
+        host.prepend(panel);
+        Object.assign(embedded, {practicePickers, guidance, progress});
+        renderSidebar();
       }
       reader = {refs: {footerPosition: node('span'), saveStatus}, closeOnMobile() {}, destroy() {host.replaceChildren();}};
       mathStyle = node('style'); mathStyle.textContent = group.math_css; document.head.append(mathStyle);
@@ -1147,21 +1177,22 @@ export function createTrainingView(bridge) {
       document.addEventListener('visibilitychange', visibilityHandler);
       if (reviewCard) await select(reference.question_id);
       else {
-        const completed = new Set(reference.completed_ids);
-        const pending = reference.required_ids.find(id => !completed.has(id));
+        const practice = embedded.reference;
+        const completed = new Set(practice.completed_ids);
+        const pending = group.questions.find(question => !question.read_only && !completed.has(question.id));
         const first = group.content_order?.[0];
-        if (pending) await select(pending);
+        if (pending) await select(pending.id);
         else if (first?.type === 'introduction') selectIntroduction(first.id);
         else if (group.questions.length) await select(group.questions[0].id);
         else if (group.introductions?.length) selectIntroduction(group.introductions[0].id);
       }
       if (e === epoch) scheduleValidation();
-    } catch (failure) { if (e === epoch) error(host, failure, () => mount(reference, host, onChange, toolAnchor)); }
+    } catch (failure) { if (e === epoch) error(host, failure, () => mount(embedded.reference, host, onChange, toolAnchor, topicId)); }
   }
   function updatePractice(reference) {
-    if (!embedded?.selector || JSON.stringify(embedded.reference) === JSON.stringify(reference)) return;
+    if (!embedded || JSON.stringify(embedded.reference) === JSON.stringify(reference)) return;
     embedded.reference = reference;
-    renderSidebar();
+    if (embedded.practicePickers) renderSidebar();
   }
   return {open, mount, stop, renderReviews, updatePractice, renderPending};
 }
