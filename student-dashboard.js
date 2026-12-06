@@ -1,8 +1,8 @@
-import {t, locale, learningTitle, translateMessage} from './i18n.js?v=4251703421025459';
-import {renderTaskTree, createOutlineGroup} from './task-tree.js?v=4251703421025459';
-import {questionInput, choiceTypeField} from './question-input.js?v=4251703421025459';
-import {submittedAnswer, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=4251703421025459';
-import {enhanceTopicContent} from './topic-content.js?v=4251703421025459';
+import {t, locale, learningTitle, translateMessage} from './i18n.js?v=c70fcf1a8382134a';
+import {renderTaskTree, createOutlineGroup} from './task-tree.js?v=c70fcf1a8382134a';
+import {questionInput, choiceTypeField} from './question-input.js?v=c70fcf1a8382134a';
+import {submittedAnswer, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=c70fcf1a8382134a';
+import {enhanceTopicContent} from './topic-content.js?v=c70fcf1a8382134a';
 
 const el = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text != null) n.textContent = text; return n; };
 const button = (text, action, cls = 'secondaryButton') => { const n = el('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };

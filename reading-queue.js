@@ -1,4 +1,4 @@
-import {getLanguage, translateMessage} from './i18n.js?v=4251703421025459';
+import {getLanguage, translateMessage} from './i18n.js?v=c70fcf1a8382134a';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 export const readingQueues = ['reading', 'shelved', 'archived'];
