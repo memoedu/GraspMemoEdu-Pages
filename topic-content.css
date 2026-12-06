@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=558beb63337d78be');
+@import url('./vendor/book-font/font.css?v=2511f4bac663e897');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -260,8 +260,24 @@
 .readingFootnotes .courseContent [data-source-role="footnote"] { font-size: inherit; line-height: inherit; }
 .readingExample { margin-block: 1.2em; }
 .topicBankQuestion, .embeddedBankQuestion { width: 100%; min-width: 0; }
-.embeddedPracticeSelector { display: block; }
-.embeddedPracticeSelector .inlineBlank { display: block; width: 100%; margin-inline: 0; }
+.embeddedPracticePanel {
+  display: grid; gap: .8rem; margin-block-end: 1.5rem; padding: clamp(.85rem, 3vw, 1.2rem);
+  border: 1px solid var(--subtle-accent-border); border-radius: .9rem;
+  background: var(--subtle-accent-background);
+}
+.embeddedPracticeCategories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .85rem; }
+.embeddedPracticeSelector { display: grid; gap: .35rem; min-width: 0; font-size: .9rem; font-weight: 600; color: var(--ma-navy); }
+.embeddedPracticeSelect {
+  width: 100%; min-width: 0; min-height: 44px; padding: .5rem .65rem;
+  border: 1px solid var(--control-border); border-radius: .55rem;
+  background: #fff; color: var(--ma-ink); font-weight: 400; text-overflow: ellipsis;
+}
+.embeddedPracticeSelect:hover:not(:disabled) { border-color: var(--control-hover-border); cursor: pointer; }
+.embeddedPracticeSelect:focus-visible { outline: 2px solid var(--link-color); outline-offset: 2px; }
+.embeddedPracticeSelect:disabled { background: var(--answer-background); color: var(--muted); }
+.embeddedPracticeProgress { margin: 0; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.embeddedPracticeGuidance { display: flex; flex-wrap: wrap; gap: .5rem; }
+.embeddedPracticeGuidance [aria-pressed="true"] { border-color: var(--link-color); color: var(--link-color); }
 .courseContent.sourceBook .sourceFigure { margin-block: 1.6em; }
 .courseContent.sourceBook .sourceFigure :is(p,figcaption) { text-align: center; text-align-last: center; text-indent: 0; }
 .courseContent.sourceBook .sourceFigure img { max-height: 70vh; width: auto; object-fit: contain; }
