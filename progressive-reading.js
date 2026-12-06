@@ -1,19 +1,19 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=738c7826bedb0fc4';
+import {bindReadingSelectionPage} from './content-lines.js?v=2f9b5336690ce220';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=738c7826bedb0fc4';
-import {getLanguage, t, translateMessage} from './i18n.js?v=738c7826bedb0fc4';
-import {enhanceTopicContent} from './topic-content.js?v=738c7826bedb0fc4';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=738c7826bedb0fc4';
-import {setOptionContent} from './math-presentation.js?v=738c7826bedb0fc4';
-import {referenceAnswer} from './self-assessment.js?v=738c7826bedb0fc4';
-import {sourceAttributions} from './memory-chunk.js?v=738c7826bedb0fc4';
-import {markablePage} from './content-report.js?v=738c7826bedb0fc4';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=738c7826bedb0fc4';
-import {createVisibleContent} from './visible-content.js?v=738c7826bedb0fc4';
-import {createToolSidebar} from './tool-sidebar.js?v=738c7826bedb0fc4';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=738c7826bedb0fc4';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=738c7826bedb0fc4';
-import {toolbarExtension} from './question-tools.js?v=738c7826bedb0fc4';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=2f9b5336690ce220';
+import {getLanguage, t, translateMessage} from './i18n.js?v=2f9b5336690ce220';
+import {enhanceTopicContent} from './topic-content.js?v=2f9b5336690ce220';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=2f9b5336690ce220';
+import {setOptionContent} from './math-presentation.js?v=2f9b5336690ce220';
+import {referenceAnswer} from './self-assessment.js?v=2f9b5336690ce220';
+import {sourceAttributions} from './memory-chunk.js?v=2f9b5336690ce220';
+import {markablePage} from './content-report.js?v=2f9b5336690ce220';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=2f9b5336690ce220';
+import {createVisibleContent} from './visible-content.js?v=2f9b5336690ce220';
+import {createToolSidebar} from './tool-sidebar.js?v=2f9b5336690ce220';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=2f9b5336690ce220';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=2f9b5336690ce220';
+import {toolbarExtension} from './question-tools.js?v=2f9b5336690ce220';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -37,7 +37,7 @@ export function pageQueueExtension(control, bookmark, onSelect) {
       });
       return choice;
     }));
-  }, {hoverDelay: 2000, openOnFocus: false, clickToOpen: false, preferBelow: true,
+  }, {hoverDelay: 500, openOnFocus: false, clickToOpen: false, preferBelow: true,
     panelId: 'progressive-queue-options-' + ++bookmarkSequence});
   return extension;
 }
