@@ -1,4 +1,4 @@
-import {clipText as tx} from './clipper.js?v=77efc033f660ece5';
+import {clipText as tx} from './clipper.js?v=b62f5e4c79505660';
 
 const privateReadingPath = '#/free-study/reading';
 function bookLink(readingPath, id, page, section) {
