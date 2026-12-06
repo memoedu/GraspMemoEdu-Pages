@@ -1,3 +1,17 @@
+export const topicCutColorPreference = 'graspmemoedu:topic-notes:color-cut';
+let cutColorEnabled = true;
+
+export function topicCutColorEnabled() {
+  try { return localStorage.getItem(topicCutColorPreference) !== 'off'; }
+  catch { return cutColorEnabled; }
+}
+
+export function setTopicCutColorEnabled(enabled) {
+  cutColorEnabled = enabled;
+  try { localStorage.setItem(topicCutColorPreference, enabled ? 'on' : 'off'); }
+  catch { /* Keep the preference for this page session. */ }
+}
+
 export function outlineFrame({origin, title, document, editable, mode, language, onMessage}) {
   const frame = window.document.createElement('iframe');
   frame.title = title;
@@ -10,7 +24,8 @@ export function outlineFrame({origin, title, document, editable, mode, language,
   const connect = () => {
     if (!loaded || document === undefined || connected) return;
     connected = true;
-    frame.contentWindow.postMessage({channel: 'graspmemoedu-tine-v1', document, editable, mode, language},
+    frame.contentWindow.postMessage({channel: 'graspmemoedu-tine-v1', document, editable, mode, language,
+      ...(mode === 'notes' ? {colorTopicCuts: topicCutColorEnabled()} : {})},
       url.origin, [port2]);
   };
   const open = outline => { document = outline; connect(); };

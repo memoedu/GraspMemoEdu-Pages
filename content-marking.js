@@ -1,15 +1,15 @@
-import {clipText as tx} from './clipper.js?v=23b263bf1d248427';
-import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=23b263bf1d248427';
-import {prepareMathContent} from './math-presentation.js?v=23b263bf1d248427';
-import {createReadingToolWindow} from './clipper-workspace.js?v=23b263bf1d248427';
-import {currentModal} from './question-tools.js?v=23b263bf1d248427';
-import {selectionActions} from './selection-actions.js?v=23b263bf1d248427';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=23b263bf1d248427';
-import {prepareReadingAppearance} from './progressive-marking.js?v=23b263bf1d248427';
-import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=23b263bf1d248427';
-import {queueStatusLabel, readingQueues} from './reading-queue.js?v=23b263bf1d248427';
-import {getLanguage} from './i18n.js?v=23b263bf1d248427';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=23b263bf1d248427';
+import {clipText as tx} from './clipper.js?v=b125238e8f0646d9';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=b125238e8f0646d9';
+import {prepareMathContent} from './math-presentation.js?v=b125238e8f0646d9';
+import {createReadingToolWindow} from './clipper-workspace.js?v=b125238e8f0646d9';
+import {currentModal} from './question-tools.js?v=b125238e8f0646d9';
+import {selectionActions} from './selection-actions.js?v=b125238e8f0646d9';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=b125238e8f0646d9';
+import {prepareReadingAppearance} from './progressive-marking.js?v=b125238e8f0646d9';
+import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=b125238e8f0646d9';
+import {queueStatusLabel, readingQueues} from './reading-queue.js?v=b125238e8f0646d9';
+import {getLanguage} from './i18n.js?v=b125238e8f0646d9';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=b125238e8f0646d9';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -51,18 +51,19 @@ function commentParagraph({block, quote}) {
   return block.contains(host) ? host : block.contains(paragraph) ? paragraph : block;
 }
 
-async function writeClipboard(material) {
+async function writeClipboard(material, topicCut) {
   if (!material.content || !globalThis.ClipboardItem || !navigator.clipboard.write) {
     await navigator.clipboard.writeText(material.text);
     return;
   }
   await navigator.clipboard.write([new ClipboardItem({
     'text/plain': new Blob([material.text], {type: 'text/plain'}),
-    'text/html': new Blob([material.content.innerHTML], {type: 'text/html'}),
+    'text/html': new Blob([topicCut ? '<span class="graspmemoedu-topic-cut"></span>' : '',
+      material.content.innerHTML], {type: 'text/html'}),
   })]);
 }
 
-export function installContentMarking({request, identity, scope, origin, openCards, toggle, extension, appearance, readingSelection}) {
+export function installContentMarking({request, identity, scope, origin, openCards, toggle, extension, appearance, readingSelection, topicCut}) {
   const supported = Boolean(globalThis.CSS?.highlights && globalThis.Highlight && globalThis.crypto?.subtle);
   const {element: actions, place} = selectionActions('marking', 0, 'contentMarkActions');
   const menu = element('div', 'contentMarkActions contentMarkMenu');
@@ -319,7 +320,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
 
   const mutate = command => queueMutation(send => send(command));
 
-  async function apply(kind, current, {copy = false, toggleCovered = false} = {}) {
+  async function apply(kind, current, {copy = false, noteCut = false, toggleCovered = false} = {}) {
     if (!current) return;
     if (current.picks.length > 16) {
       showStatus(tx('一次最多标记 16 段，请分批选择。', 'Select up to 16 passages at a time.'));
@@ -331,7 +332,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
       // Start the clipboard operation during the trusted event. Serialize its result with the page writes.
       const ranges = current.picks.map(({pick}) => pick.range);
       const clipboard = copy ? writeClipboard(markedClipboard(ranges) ||
-        {text: current.picks.map(({pick}) => pick.anchor.exact).join('\n\n')})
+        {text: current.picks.map(({pick}) => pick.anchor.exact).join('\n\n')}, noteCut)
         .then(() => null, error => error) : null;
       current.held = true;
       current.control = null;
@@ -777,16 +778,17 @@ export function installContentMarking({request, identity, scope, origin, openCar
     const kind = controlled ? {h: 'highlight', u: 'card', x: 'delete'}[key] :
       ['delete', 'backspace'].includes(key) ? 'delete' : null;
     const cut = controlled && key === 'x';
-    const selection = kind && selected();
+    const noteCut = cut && topicCut();
+    const selection = kind && selected({allowDisabled: noteCut});
     if (!selection) {
       const native = document.getSelection();
-      if (!cut || !canSelect() || !native?.rangeCount || native.isCollapsed) return;
+      if (!cut || !canSelect(noteCut) || !native?.rangeCount || native.isCollapsed) return;
       const material = markedClipboard([native.getRangeAt(0)], false);
       if (!material) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       const current = generation;
-      void writeClipboard(material).then(() => {
+      void writeClipboard(material, noteCut).then(() => {
         if (generation === current && active()) showStatus(tx('已复制选区。灰显需在同一内容块内选择。',
           'Selection copied. Select within one content block to dim it.'));
       }, error => {
@@ -796,7 +798,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
     }
     event.preventDefault();
     event.stopImmediatePropagation();
-    void apply(kind, selection, {copy: cut});
+    void apply(kind, selection, {copy: cut, noteCut});
   }
   document.addEventListener('keydown', handleShortcut, true);
   document.addEventListener('keyup', event => {
