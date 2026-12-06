@@ -1,6 +1,7 @@
-import {attachLiteralAnswer} from './formula-input.js?v=d56fd766f2e16b3b';
-import {enhanceSourceContent} from './topic-content.js?v=d56fd766f2e16b3b';
-import {codeEditor} from './code-workspace.js?v=d56fd766f2e16b3b';
+import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField} from './composite-input.js?v=77efc033f660ece5';
+import {attachLiteralAnswer} from './formula-input.js?v=77efc033f660ece5';
+import {enhanceSourceContent} from './topic-content.js?v=77efc033f660ece5';
+import {codeEditor} from './code-workspace.js?v=77efc033f660ece5';
 
 const node=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const parsed=value=>{try{return JSON.parse(value);}catch{return null;}};
@@ -16,32 +17,29 @@ export function assessmentInput(spec,{value='',disabled=false}={}) {
   let setCodeDisabled;
   if(spec.type==='template_fields') {
     if(!Array.isArray(current)||current.length!==spec.fields.length)current=spec.fields.map(()=>'');
-    const body=rich(spec.template),walker=document.createTreeWalker(body,NodeFilter.SHOW_TEXT),targets=[];
-    while(walker.nextNode())if(walker.currentNode.textContent.includes('▭'))targets.push(walker.currentNode);
-    let index=0;
-    const controls=[];
-    for(const target of targets) {
-      const parts=target.textContent.split('▭'),fragment=document.createDocumentFragment();
-      parts.forEach((part,i)=>{
-        fragment.append(document.createTextNode(part));if(i===parts.length-1)return;
-        const number=index++,field=spec.fields[number],control=node(field.type==='select'?'select':'input','inlineBlank');
-        control.setAttribute('aria-label',`第 ${number+1} 空`);control.disabled=disabled;
-        control.dataset.calculatorField=String(number);
-        if(field.type==='select') {
-          const empty=node('option','',`第 ${number+1} 空`);empty.value='';control.append(empty);
-          for(const option of field.options) {
-            const o=node('option','',option);o.value=option;control.append(o);
-          }
-        } else {control.type='text';control.autocomplete='off';control.spellcheck=false;attachLiteralAnswer(control);}
-        control.value=current[number]||'';controls.push(control);
-        control.addEventListener('input',()=>{current[number]=control.value;emit();});
-        fragment.append(control);
+    const body=rich(spec.template);
+    const fields = spec.fields.map((field, index) => ({
+      id: String(index), type: field.type, options: field.options?.map(option => ({id: option, text: option})),
+    }));
+    const mounted = mountPassageBlanks(body, fields, (field, number) => {
+      const control = field.type === 'select' ? passageSelect(field, number, {literal: true, disabled})
+        : passageTextField();
+      if (field.type !== 'select') {
+        control.setAttribute('aria-label', `第 ${number} 空`);
+        control.autocomplete = 'off'; control.spellcheck = false; control.disabled = disabled;
+        attachLiteralAnswer(control);
+      }
+      control.addEventListener(field.type === 'select' ? 'change' : 'input', () => {
+        if (control.disabled) return;
+        current[field.id] = control.value; syncPassageField(control); emit();
       });
-      target.replaceWith(fragment);
-    }
-    complete=()=>index===spec.fields.length&&current.every(v=>typeof v==='string'&&v.trim());
-    sync=()=>controls.forEach((control,index)=>{control.value=current[index];});
-    element.append(body);
+      return control;
+    }, {positional: true, numbered: false});
+    complete=()=>mounted.length===fields.length&&current.every(v=>typeof v==='string'&&v.trim());
+    sync = () => mounted.forEach(({id, field}) => {
+      field.value = current[id] || ''; syncPassageField(field);
+    });
+    element.append(body); sync();
   } else if(spec.type==='table_choice') {
     if(!Array.isArray(current)||current.length!==spec.rows.length)current=spec.rows.map(()=>spec.columns.map(()=>false));
     if(spec.description)element.append(rich(spec.description));

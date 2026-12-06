@@ -1,5 +1,5 @@
-import {excluded, resolveMarks} from './content-mark-anchors.js?v=d56fd766f2e16b3b';
-import {formulaSelector} from './clipper-selection.js?v=d56fd766f2e16b3b';
+import {excluded, resolveMarks} from './content-mark-anchors.js?v=77efc033f660ece5';
+import {formulaSelector} from './clipper-selection.js?v=77efc033f660ece5';
 
 function groupRanges(entries) {
   const ranges = new Map(), media = new Set();

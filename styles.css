@@ -702,13 +702,17 @@ body[data-subject="english"] .passageBlank { line-height: inherit; padding-inlin
 body[data-subject="english"] .passageBlank[data-filled="true"] > .passageBlankNumber { display: none; }
 body[data-subject="english"] .passageBlank.passageSelectWrap { display: inline; position: relative; white-space: normal; padding-block: .12em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 body[data-subject="english"] .passageBlank.passageSelectWrap[data-filled="false"] { display: inline-flex; white-space: nowrap; padding-block: 0; }
-body[data-subject="english"] .passageSelectWrap .passageBlankSelect { position: absolute; inset: 0 auto auto 0; opacity: 0; width: 1px; height: 1px; min-height: 0; padding: 0; }
-.passageBlankDisplay { cursor: pointer; white-space: pre-wrap; overflow-wrap: anywhere; }
+body[data-subject="english"] .passageBlank.passageSelectWrap .passageBlankSelect { inset: 0 auto auto 0; width: 1px; height: 1px; }
+.passageBlank.passageSelectWrap { position: relative; }
+.passageBlank.passageSelectWrap .passageBlankSelect {
+  position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; min-height: 0; padding: 0;
+}
+.passageBlankDisplay { min-width: 0; cursor: pointer; white-space: pre-wrap; overflow-wrap: anywhere; }
 .passageBlankDisplay:empty { display: inline-block; width: 2.4em; min-height: 1em; }
 .passageMathSelect { display: inline-flex; align-items: center; position: relative; max-width: 100%; }
-.passageMathSelect .passageBlankSelect { position: absolute; inset: 0 auto auto 0; opacity: 0; width: 1px; height: 1px; min-height: 0; padding: 0; }
+.passageBlank.passageMathSelect .passageBlankSelect { inset: 0 auto auto 0; width: 1px; height: 1px; }
 .passageMathSelect .passageBlankDisplay { display: inline-block; overflow: auto; max-width: 100%; }
-.passageMathSelect .passageBlankDisplay::after { content: '▾'; padding-inline-start: .3em; }
+.passageBlankDisplay::after { content: '▾'; padding-inline-start: .3em; }
 .passageMathSelect .passageBlankDisplay p { margin: 0; display: inline; }
 .passageSelectWrap:focus-within { outline: 2px solid var(--link-color); outline-offset: 2px; }
 .passageSelectWrap:has(select:disabled) .passageBlankDisplay { cursor: default; }
@@ -837,13 +841,17 @@ body[data-subject="english"] .passageBlankField:disabled { opacity: 1; }
   font-size: .8em; font-weight: 600; line-height: 1;
 }
 .passageBlank .passageBlankField {
-  flex: 1 1 auto; width: 8.5em; min-width: 0; max-width: 100%; min-height: 44px;
+  flex: 0 1 auto; width: auto; max-width: 100%; min-height: 44px;
   margin: 0; padding: .35em .2em; border: 0; border-radius: 2px;
   outline: 2px solid transparent; outline-offset: 1px;
   background: transparent; color: inherit; font: inherit; line-height: 1.25;
 }
-.passageBlank .passageBlankSelect { width: 11em; cursor: pointer; }
-.passageBlankField::placeholder { color: var(--ma-ink); opacity: 1; }
+.passageBlank .passageBlankSelect { cursor: pointer; }
+input.passageBlankText { field-sizing: content; min-width: 4ch; max-width: 100%; }
+.courseContent :is(pre,code) .passageBlank { margin-inline: 0; vertical-align: baseline; }
+.courseContent :is(pre,code) .passageBlankNumber { display: none; }
+.courseContent pre .passageBlank { max-width: none; }
+.courseContent pre .passageBlankDisplay { white-space: pre; overflow-wrap: normal; }
 .passageBlankField:focus-visible, .passageBlank.is-focus .passageBlankField {
   outline-color: var(--link-color);
 }
@@ -887,7 +895,6 @@ body[data-subject="english"] .passageBlankField:disabled { opacity: 1; }
 .passageWorkspace:has(> .passageQuestionPane) > :is(form, .questionInteraction) { grid-column: 2; }
 .passageWorkspace:has(> .passageQuestionPane) > form > .questionInteraction { margin-top: 0; }
 .passageWorkspace .passageBlank { max-width: calc(100% - .5em); }
-.passageWorkspace .passageBlankSelect { width: 8em; }
 .passageNumberLink {
   min-width: 44px; min-height: 44px; padding: 4px; border: 0; border-radius: 3px;
   background: transparent; color: var(--link-color); font: inherit; font-size: .85em;
@@ -911,7 +918,6 @@ body[data-subject="english"] .passageBlankField:disabled { opacity: 1; }
   .passageWorkspace .choiceOption { padding: 8px 4px; gap: 4px; flex-wrap: wrap; }
   .passageWorkspace .choiceBody { flex-basis: 100%; }
   .passageWorkspace .passageBlank { padding-inline: 0; margin-inline: 0; gap: 0; }
-  .passageWorkspace .passageBlankSelect { width: 5em; }
 }
 @media print {
   .passageWorkspace:has(> .passageQuestionPane) { display: block; }
