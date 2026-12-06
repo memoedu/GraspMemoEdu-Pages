@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=8c6ff7c5bf733754');
+@import url('./vendor/book-font/font.css?v=da575ebc54585bbf');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -365,8 +365,15 @@
   background: var(--source-code-background); color: var(--muted);
   border-color: var(--source-code-border); padding-inline-end: .25rem;
 }
+/* The active line is painted above the selection layer. Keep its fill translucent. */
 .programmingEditor :is(.cm-activeLine, .cm-activeLineGutter) {
-  background: color-mix(in srgb, var(--ma-blue) 8%, var(--source-code-background));
+  background: color-mix(in srgb, var(--ma-blue) 8%, transparent);
+}
+.programmingEditor .cm-editor .cm-selectionLayer .cm-selectionBackground {
+  background: color-mix(in srgb, var(--ma-blue) 20%, var(--source-code-background));
+}
+.programmingEditor .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+  background: color-mix(in srgb, var(--ma-blue) 34%, var(--source-code-background));
 }
 .programmingEditor .cm-tooltip {
   color: var(--source-code-ink); background: var(--source-code-background);
