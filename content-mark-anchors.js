@@ -1,4 +1,5 @@
-import {expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=35557faa730a8fd8';
+import {captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=e12602c53988f7db';
+import {wholeContentRange} from './content-lines.js?v=e12602c53988f7db';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
@@ -282,6 +283,51 @@ export function coversSelection(entries, selection) {
     if (end >= selection.anchor.end) return true;
   }
   return false;
+}
+
+// The page is the active reading or lesson surface containing the verified mark.
+export function markedPageContext(entry) {
+  if (!entry?.complete) return '';
+  const selected = entry.parts.map(part => part.block);
+  const root = selected[0].closest(ROOTS);
+  if (!root || !selected.every(block => root.contains(block))) return '';
+
+  const blocks = new Set([...root.querySelectorAll(BLOCK + ',[data-reading-source],h1,.portalPageTitle'), ...selected]
+    .filter(block => !block.closest(excluded + ',details:not([open])') && block.getClientRects().length));
+  const options = {includeContext: false, pageContext: true};
+  let page = '', focus;
+  for (const block of [...blocks].sort((a, b) =>
+    a === b ? 0 : a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)) {
+    let parent = block.parentElement;
+    while (parent !== root && !blocks.has(parent)) parent = parent.parentElement;
+    if (parent !== root) continue;
+    const text = captureSelection(wholeContentRange(block), block, options)?.text;
+    if (!text) continue;
+    if (page) page += '\n\n';
+    const part = !focus && entry.parts.find(part => block.contains(part.block));
+    if (part) focus = {offset: page.length, block, quote: part.quote};
+    page += text;
+  }
+
+  const limit = 48000;
+  if (page.length <= limit) return page;
+  const chars = Array.from(page);
+  if (chars.length <= limit) return page;
+  const omission = '\n\n[…]\n\n';
+  const edge = 4000;
+  const middle = limit - 2 * (edge + omission.length);
+  let offset = 0;
+  if (focus) {
+    const prefix = wholeContentRange(focus.block);
+    prefix.setEnd(focus.quote.startContainer, focus.quote.startOffset);
+    offset = focus.offset + (captureSelection(prefix, focus.block, options)?.text.length ?? 0);
+  }
+  const position = Array.from(page.slice(0, offset)).length;
+  const start = Math.min(Math.max(position - Math.floor(middle / 2), edge), chars.length - edge - middle);
+  const end = start + middle, tail = chars.length - edge;
+  const slice = (from, to) => chars.slice(from, to).join('');
+  return slice(0, edge) + (start > edge ? omission : '') + slice(start, end) +
+    (end < tail ? omission : '') + slice(tail, chars.length);
 }
 
 export function markedBlocks(entries) {
