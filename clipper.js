@@ -1,11 +1,11 @@
-import {pendingFocusNext} from './focus-mode.js?v=132b6514a5d3ef6f';
-import {getLanguage} from './i18n.js?v=132b6514a5d3ef6f';
-import {learningSelectionBlock} from './content-report.js?v=132b6514a5d3ef6f';
-import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=132b6514a5d3ef6f';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=132b6514a5d3ef6f';
-import {clipperAcquisition} from './clipper-acquisition.js?v=132b6514a5d3ef6f';
-import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=132b6514a5d3ef6f';
-import {selectionActions} from './selection-actions.js?v=132b6514a5d3ef6f';
+import {pendingFocusNext} from './focus-mode.js?v=412c9800ca9588d0';
+import {getLanguage} from './i18n.js?v=412c9800ca9588d0';
+import {learningSelectionBlock} from './content-report.js?v=412c9800ca9588d0';
+import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=412c9800ca9588d0';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=412c9800ca9588d0';
+import {clipperAcquisition} from './clipper-acquisition.js?v=412c9800ca9588d0';
+import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=412c9800ca9588d0';
+import {selectionActions} from './selection-actions.js?v=412c9800ca9588d0';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -125,8 +125,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   const extension = toolbarExtension(toggle, (panel, hide) => acquisition.render(panel, hide, toggle));
   let prefs, pending, imageSelection;
   let owner, enabled = false, selection, app, hover, loading = false, frame = 0;
-  const surface = selectionActions('clipper', 1, 'clipperActions', () =>
-    !document.body.hasAttribute('data-marking-preset') || (imageSelection && selection === imageSelection));
+  const surface = selectionActions('clipper', 1, 'clipperActions');
   const {element: actions} = surface;
   const feedback = createClipperFeedback();
   let feedbackRevision = 0, workspaceModule;
@@ -192,7 +191,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   }
 
   function preload() {
-    workspaceModule ??= import('./clipper-workspace.js?v=132b6514a5d3ef6f').catch(error => { workspaceModule = null; throw error; });
+    workspaceModule ??= import('./clipper-workspace.js?v=412c9800ca9588d0').catch(error => { workspaceModule = null; throw error; });
     return workspaceModule.then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;

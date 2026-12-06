@@ -1,19 +1,20 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=132b6514a5d3ef6f';
+import {annotationChange} from './mark-history.js?v=412c9800ca9588d0';
+import {bindReadingSelectionPage} from './content-lines.js?v=412c9800ca9588d0';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=132b6514a5d3ef6f';
-import {getLanguage, t, translateMessage} from './i18n.js?v=132b6514a5d3ef6f';
-import {enhanceTopicContent} from './topic-content.js?v=132b6514a5d3ef6f';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=132b6514a5d3ef6f';
-import {setOptionContent} from './math-presentation.js?v=132b6514a5d3ef6f';
-import {referenceAnswer} from './self-assessment.js?v=132b6514a5d3ef6f';
-import {sourceAttributions} from './memory-chunk.js?v=132b6514a5d3ef6f';
-import {markablePage} from './content-report.js?v=132b6514a5d3ef6f';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=132b6514a5d3ef6f';
-import {createVisibleContent} from './visible-content.js?v=132b6514a5d3ef6f';
-import {createToolSidebar} from './tool-sidebar.js?v=132b6514a5d3ef6f';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=132b6514a5d3ef6f';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=132b6514a5d3ef6f';
-import {toolbarExtension} from './question-tools.js?v=132b6514a5d3ef6f';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=412c9800ca9588d0';
+import {getLanguage, t, translateMessage} from './i18n.js?v=412c9800ca9588d0';
+import {enhanceTopicContent} from './topic-content.js?v=412c9800ca9588d0';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=412c9800ca9588d0';
+import {setOptionContent} from './math-presentation.js?v=412c9800ca9588d0';
+import {referenceAnswer} from './self-assessment.js?v=412c9800ca9588d0';
+import {sourceAttributions} from './memory-chunk.js?v=412c9800ca9588d0';
+import {markablePage} from './content-report.js?v=412c9800ca9588d0';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=412c9800ca9588d0';
+import {createVisibleContent} from './visible-content.js?v=412c9800ca9588d0';
+import {createToolSidebar} from './tool-sidebar.js?v=412c9800ca9588d0';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=412c9800ca9588d0';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=412c9800ca9588d0';
+import {toolbarExtension} from './question-tools.js?v=412c9800ca9588d0';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -957,7 +958,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
 }
 
 export function createProgressiveReading({getAccess, subject, request, href, mathStyle, setReadingAppearance, readerHref}) {
-  let state = null;
+  let state = null, displayedQueue;
   const notice = node('div', 'progressiveQueueStatus');
   notice.setAttribute('role', 'status');
   document.body.append(notice);
@@ -1002,6 +1003,11 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     }).finally(() => { current.promise = null; });
     return current.promise;
   }
+  document.addEventListener('mark-history-change', event => {
+    if (!enabled()) return;
+    const request = displayedQueue?.view.isConnected ? displayedQueue.refresh() : event.detail.bookmarks && load(currentState());
+    if (request) void request.catch(error => notify(translateMessage(error.message)));
+  });
   function toggle(topic, page = '', title = '') {
     if (!enabled() || !topic) return null;
     const current = currentState();
@@ -1032,8 +1038,11 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
       current.busy.add(topic); updateButtons(current);
       let failure;
       try {
-        const data = await request(endpoint, {method: 'POST', body: {topic_id: topic, page: page || null,
-          included: Boolean(queue) || !selected, ...(queue ? {queue} : {})}});
+        const data = await annotationChange(browser => {
+          if (enabled() && currentState() === current) return request(endpoint, {method: 'POST', body: {
+            topic_id: topic, page: page || null, included: Boolean(queue) || !selected, ...(queue ? {queue} : {}), browser}});
+        });
+        if (!data) return;
         current.topics[topic] = data.topics[topic];
         current.pages[topic] = data.pages[topic];
         current.page_queues[topic] = data.page_queues?.[topic];
@@ -1103,6 +1112,7 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
       view.append(siteQueueTabs(queue, state => destination({}, selected, {queue: state})));
       renderQueue(view, data, selected, (entry, kind) => destination(entry, kind, queueContext), current.expanded);
       root.replaceChildren(view);
+      displayedQueue = {view, refresh: () => show(root, params, live)};
       return;
     }
     const current = currentState();
