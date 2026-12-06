@@ -1,18 +1,18 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=fd2c1b7b93275f4c';
-import {t, learningTitle} from './i18n.js?v=fd2c1b7b93275f4c';
-import {attachFormulaEditing} from './formula-input.js?v=fd2c1b7b93275f4c';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=fd2c1b7b93275f4c';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=fd2c1b7b93275f4c';
-import {enhanceTopicContent} from './topic-content.js?v=fd2c1b7b93275f4c';
-import {prepareMathContent} from './math-presentation.js?v=fd2c1b7b93275f4c';
-import {sourceAttributions} from './memory-chunk.js?v=fd2c1b7b93275f4c';
-import {mountPassageBlanks} from './composite-input.js?v=fd2c1b7b93275f4c';
-import {placeContentActions} from './content-report.js?v=fd2c1b7b93275f4c';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=fd2c1b7b93275f4c';
-import {setQuestionTools} from './question-tools.js?v=fd2c1b7b93275f4c';
-import {enableVoiceAnswer} from './voice-input.js?v=fd2c1b7b93275f4c';
-import {mountAnswerConversion} from './answer-conversion.js?v=fd2c1b7b93275f4c';
-import {fromWhiteboard} from './whiteboard-answer.js?v=fd2c1b7b93275f4c';
+import {bindReadingSelectionPage} from './content-lines.js?v=23b263bf1d248427';
+import {t, learningTitle} from './i18n.js?v=23b263bf1d248427';
+import {attachFormulaEditing} from './formula-input.js?v=23b263bf1d248427';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=23b263bf1d248427';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=23b263bf1d248427';
+import {enhanceTopicContent} from './topic-content.js?v=23b263bf1d248427';
+import {prepareMathContent} from './math-presentation.js?v=23b263bf1d248427';
+import {sourceAttributions} from './memory-chunk.js?v=23b263bf1d248427';
+import {mountPassageBlanks} from './composite-input.js?v=23b263bf1d248427';
+import {placeContentActions} from './content-report.js?v=23b263bf1d248427';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=23b263bf1d248427';
+import {setQuestionTools} from './question-tools.js?v=23b263bf1d248427';
+import {enableVoiceAnswer} from './voice-input.js?v=23b263bf1d248427';
+import {mountAnswerConversion} from './answer-conversion.js?v=23b263bf1d248427';
+import {fromWhiteboard} from './whiteboard-answer.js?v=23b263bf1d248427';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -32,19 +32,19 @@ export function lessonTaskLabel(task, fallback) {
   return fallback || t('portal.lesson') + (task.retake ? t('portal.retake') : '');
 }
 
-export function readerStepTitle(step, {formatVersion = 2} = {}) {
-  if (step?.kind === 'introduction') return formatVersion === 2
-    ? (step.title || 'Introduction').replace(/^(?:Introduction|引论)(?=\s*[:：]|$)/i, t('Introduction')) : t('Introduction');
-  if (step?.kind === 'completion') return t('学习结果');
-  return learningTitle(step?.title || '');
+export function readingBlockTitle(block, {formatVersion = 2, readingOnly = false} = {}) {
+  if (formatVersion !== 2) return t('Introduction');
+  // Bare Introduction nodes carry prose in sectioned imports and in reading-only material.
+  if ((block.section?.id || readingOnly) && /^(?:Introduction|引论)?$/i.test(block.title?.trim() || '')) {
+    return t('reader.body');
+  }
+  return (block.title || 'Introduction').replace(/^(?:Introduction|引论)(?=\s*[:：]|$)/i, t('Introduction'));
 }
 
-function readerContentTitle(step, formatVersion = 2) {
-  // Sectioned imports store the authored heading separately and use a bare
-  // Introduction node to hold the text beneath it.
-  if (formatVersion === 2 && step.kind === 'introduction' && step.section?.id
-    && /^(?:Introduction|引论)?$/i.test(step.title?.trim() || '')) return t('reader.body');
-  return readerStepTitle(step, {formatVersion});
+export function readerStepTitle(step, options) {
+  if (step?.kind === 'introduction') return readingBlockTitle(step, options);
+  if (step?.kind === 'completion') return t('学习结果');
+  return learningTitle(step?.title || '');
 }
 
 // Recall follows authored sections; saved steps still record actual learning order.
@@ -131,9 +131,13 @@ export function readingFields(target, step, {references, decorate = body => body
   }
 }
 
+export function readingSectionTitle(section) {
+  return /^Introduction$/i.test(section.title?.trim()) ? t('Introduction') : section.title;
+}
+
 export function readingSectionHeading(section) {
   if (!section?.title) return null;
-  const title = /^Introduction$/i.test(section.title.trim()) ? t('Introduction') : section.title;
+  const title = readingSectionTitle(section);
   const heading = node('h' + Math.min(6, section.level + 1), 'readingSectionHeading', title);
   if (section.title_html) {
     heading.innerHTML = section.title_html;
@@ -188,7 +192,7 @@ export function renderSourceReader(target, state, index = 0, onNavigate = () => 
 
 // One presentation path for prose, stems, submitted answers and explanations.
 // Controllers supply state and callbacks; this module never submits or schedules.
-export function renderReaderStep(target, step, {titleId = 'stepTitle', formatVersion, title = readerContentTitle(step, formatVersion), counter,
+export function renderReaderStep(target, step, {titleId = 'stepTitle', title = readerStepTitle(step), counter,
   references, decorate = body => body, submittedId = 'submittedInteraction',
   showSubmittedInteraction = !step.actions?.includes('submit'), submittedValue = step.answer || '',
   showAnswer = step.answer !== null && step.answer !== undefined && step.answer !== '',
