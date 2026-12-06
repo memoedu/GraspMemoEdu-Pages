@@ -1,27 +1,27 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=c70fcf1a8382134a';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=c70fcf1a8382134a';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=c70fcf1a8382134a';
-import {createLearningCache} from './learning-cache.js?v=c70fcf1a8382134a';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=c70fcf1a8382134a';
-import {helpableContent} from './content-report.js?v=c70fcf1a8382134a';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=c70fcf1a8382134a';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=c70fcf1a8382134a';
-import {prerequisiteStudy} from './memory-chunk.js?v=c70fcf1a8382134a';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=c70fcf1a8382134a';
-import {learningHint} from './beginner-hints.js?v=c70fcf1a8382134a';
-import {trainingNotebook} from './training-notebook.js?v=c70fcf1a8382134a';
+import {t, translateMessage, getLanguage} from './i18n.js?v=35557faa730a8fd8';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=35557faa730a8fd8';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=35557faa730a8fd8';
+import {createLearningCache} from './learning-cache.js?v=35557faa730a8fd8';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=35557faa730a8fd8';
+import {helpableContent} from './content-report.js?v=35557faa730a8fd8';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=35557faa730a8fd8';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=35557faa730a8fd8';
+import {prerequisiteStudy} from './memory-chunk.js?v=35557faa730a8fd8';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=35557faa730a8fd8';
+import {learningHint} from './beginner-hints.js?v=35557faa730a8fd8';
+import {trainingNotebook} from './training-notebook.js?v=35557faa730a8fd8';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=c70fcf1a8382134a';
-import {setQuestionTools} from './question-tools.js?v=c70fcf1a8382134a';
-import {voiceAnswerPending} from './voice-input.js?v=c70fcf1a8382134a';
-import {questionWhiteboard} from './whiteboard-answer.js?v=c70fcf1a8382134a';
-import {checkpointWhiteboard} from './whiteboard.js?v=c70fcf1a8382134a';
-import {rubberDuck} from './rubber-duck.js?v=c70fcf1a8382134a';
+import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=35557faa730a8fd8';
+import {setQuestionTools} from './question-tools.js?v=35557faa730a8fd8';
+import {voiceAnswerPending} from './voice-input.js?v=35557faa730a8fd8';
+import {questionWhiteboard} from './whiteboard-answer.js?v=35557faa730a8fd8';
+import {checkpointWhiteboard} from './whiteboard.js?v=35557faa730a8fd8';
+import {rubberDuck} from './rubber-duck.js?v=35557faa730a8fd8';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -449,7 +449,7 @@ export function createTrainingView(bridge) {
       }
     } catch (failure) { if (alive(e, s)) error(main, failure, () => select(questionId, fresh, attemptId)); }
   }
-  function renderQuestion() {
+  function renderQuestion({expandAnswer = false} = {}) {
     clearTimeout(timer);
     outlineControl?.dispose(); outlineControl = null;
     const state = current, e = epoch, s = selection;
@@ -742,9 +742,11 @@ export function createTrainingView(bridge) {
       redo.disabled = ['pending', 'running'].includes(state.submission_status); extra.push(redo);
     }
     navigationFor(state.question_id, primary, extra);
+    if (expandAnswer) checkAnswer?.click();
   }
   async function chooseRetry(state, e, s, choice) {
-    const next = choice === 'show' && !state.has_reference_answer
+    const showAnswer = choice === 'show' && state.has_reference_answer;
+    const next = choice === 'show' && !showAnswer
       ? await request('academy/training/finish', {method: 'POST', body: {attempt_id: state.attempt_id}})
       : await post('retry', {attempt_id: state.attempt_id, choice, revision: state.retry.revision});
     if (!alive(e, s)) return;
@@ -756,7 +758,7 @@ export function createTrainingView(bridge) {
       save('draft', state.attempt_id, null);
       startClock(next);
     }
-    if (alive(e, s)) renderQuestion();
+    if (alive(e, s)) renderQuestion({expandAnswer: showAnswer});
   }
   function retryControls(state, e, s, retry) {
     const invoke = action => async () => {
