@@ -1,8 +1,9 @@
-import {t} from './i18n.js?v=7fddd08e86a83e3c';
-import {mountMermaid} from './vendor/mermaid/index.js?v=7fddd08e86a83e3c';
-import {codeLanguage, shellExample} from './shell-examples.js?v=7fddd08e86a83e3c';
-import {codeDate, codeEditor} from './code-workspace.js?v=7fddd08e86a83e3c';
-import {verifiedCodeRuns} from './code-run-verifications.js?v=7fddd08e86a83e3c';
+import {t} from './i18n.js?v=e3450017cd9fd554';
+import {mountMermaid} from './vendor/mermaid/index.js?v=e3450017cd9fd554';
+import {codeLanguage, shellExample} from './shell-examples.js?v=e3450017cd9fd554';
+import {codeMarkup} from './code-syntax.js?v=e3450017cd9fd554';
+import {codeDate, codeEditor} from './code-workspace.js?v=e3450017cd9fd554';
+import {verifiedCodeRuns} from './code-run-verifications.js?v=e3450017cd9fd554';
 
 const browserLanguages = new Map([
   ['javascript', 'javascript'], ['js', 'javascript'], ['mjs', 'javascript'],
@@ -47,7 +48,7 @@ function copyAction(parent, current, status) {
       await navigator.clipboard.writeText(source);
       status.textContent = t('code.copied');
     } catch {
-      if (node instanceof HTMLTextAreaElement) {
+      if (node instanceof HTMLTextAreaElement || typeof node.select === 'function') {
         node.focus();
         node.select();
         status.textContent = t('code.copyManually');
@@ -95,49 +96,12 @@ function runExample(block, example, execute) {
   cancel.focus();
 }
 
-let highlightRuntime;
-let syntaxWorker;
-let syntaxSequence = 0;
-const syntaxRequests = new Map();
 let javaExecutor;
 let personalCode;
 const codeBlocks = new WeakMap();
 
-function syntaxMarkup(source, language, example) {
-  if (syntaxWorker === null) return Promise.resolve(null);
-  if (!syntaxWorker) {
-    syntaxWorker = new Worker(new URL('./vendor/code-blocks/syntax.js?v=7fddd08e86a83e3c', import.meta.url),
-      {type: 'module'});
-    syntaxWorker.addEventListener('message', ({data}) => syntaxRequests.get(data.id)?.(data.markup));
-    syntaxWorker.addEventListener('error', () => {
-      syntaxWorker.terminate();
-      syntaxWorker = null;
-      for (const complete of syntaxRequests.values()) complete(null);
-    });
-  }
-  const id = ++syntaxSequence;
-  return new Promise(resolve => {
-    const timer = setTimeout(() => syntaxRequests.get(id)?.(null), 5000);
-    syntaxRequests.set(id, markup => {
-      clearTimeout(timer);
-      syntaxRequests.delete(id);
-      resolve(markup);
-    });
-    syntaxWorker.postMessage({id, source, language, example});
-  });
-}
-
 async function highlightCode(code, language, source, example) {
-  if (example?.kind === 'output' || example?.kind === 'ambiguous' ||
-      /^(?:text|plain-?text|no-highlight|(?:input|output)\d*)$/.test(language)) return;
-  let markup;
-  try {
-    markup = await syntaxMarkup(source, language, example);
-  } catch { /* The fallback also works on browsers without the richer syntax engine. */ }
-  if (markup == null && example?.kind !== 'transcript') {
-    highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=7fddd08e86a83e3c');
-    markup = (await highlightRuntime).highlight(source, language);
-  }
+  const markup = await codeMarkup(source, language, example);
   if (markup != null && code.textContent === source) code.innerHTML = markup;
 }
 
@@ -206,11 +170,11 @@ function personalControls({block, header, pre, source, language, status, start, 
     status.textContent = error?.code === 'invalid_code_source' ? error.message : t(fallback);
   }
   const edit = action(controls, 'code.edit', () => {
-    editor = codeEditor(getCurrent().source, {rows: 8, maxLength: 48000});
-    editor.classList.add('sourceCodeEditor');
-    editor.dataset.contentActions = '';
-    privateView.after(editor);
-    editor.addEventListener('input', update);
+    editor = codeEditor(getCurrent().source, {language, rows: 8, maxLength: 48000});
+    editor.element.classList.add('sourceCodeEditor');
+    editor.element.dataset.contentActions = '';
+    privateView.after(editor.element);
+    editor.input.addEventListener('input', update);
     update();
     editor.focus();
   });
@@ -290,7 +254,7 @@ function personalControls({block, header, pre, source, language, status, start, 
 let runnerModule;
 async function loadRunner() {
   try {
-    return await (runnerModule ??= import('./code-runner.js?v=7fddd08e86a83e3c'));
+    return await (runnerModule ??= import('./code-runner.js?v=e3450017cd9fd554'));
   } catch (error) {
     runnerModule = undefined;
     throw error;
@@ -372,12 +336,12 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     if (!staticReading && shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
       action(actions, 'code.terminal', () => runExample(block, example, async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=7fddd08e86a83e3c');
+          const terminal = await import('./code-terminal.js?v=e3450017cd9fd554');
           await terminal.sendToTerminal(block, shell, runSource, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
       })).classList.add('sourceCodeTerminal');
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=7fddd08e86a83e3c');
+        const terminal = await import('./code-terminal.js?v=e3450017cd9fd554');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));

@@ -1,6 +1,6 @@
-import {attachLiteralAnswer} from './formula-input.js?v=7fddd08e86a83e3c';
-import {enhanceSourceContent} from './topic-content.js?v=7fddd08e86a83e3c';
-import {codeEditor} from './code-workspace.js?v=7fddd08e86a83e3c';
+import {attachLiteralAnswer} from './formula-input.js?v=e3450017cd9fd554';
+import {enhanceSourceContent} from './topic-content.js?v=e3450017cd9fd554';
+import {codeEditor} from './code-workspace.js?v=e3450017cd9fd554';
 
 const node=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const parsed=value=>{try{return JSON.parse(value);}catch{return null;}};
@@ -13,6 +13,7 @@ export function assessmentInput(spec,{value='',disabled=false}={}) {
     input.value=JSON.stringify(current);emitting=true;
     input.dispatchEvent(new Event('input',{bubbles:true}));emitting=false;
   };
+  let setCodeDisabled;
   if(spec.type==='template_fields') {
     if(!Array.isArray(current)||current.length!==spec.fields.length)current=spec.fields.map(()=>'');
     const body=rich(spec.template),walker=document.createTreeWalker(body,NodeFilter.SHOW_TEXT),targets=[];
@@ -70,24 +71,26 @@ export function assessmentInput(spec,{value='',disabled=false}={}) {
     const label=node('label','','编程语言'),select=node('select','inlineBlank');select.disabled=disabled;
     for(const language of languages){const o=node('option','',language);o.value=language;select.append(o);}
     select.value=current.language;label.append(select);
-    const editor=codeEditor(current.code,{disabled});
+    const editor=codeEditor(current.code,{language:current.language,disabled});
+    setCodeDisabled=editor.setDisabled;
     const limits=node('p','inputHint');
     const showLimits=()=>{
       const limit=spec.limits?.[current.language];
       limits.textContent=limit?`时间限制：${limit.time} 秒 · 内存限制：${limit.memory} MiB`:'';
       limits.hidden=!limit;
     };
-    editor.addEventListener('input',()=>{current.code=editor.value;emit();});
+    editor.input.addEventListener('input',()=>{current.code=editor.value;emit();});
     select.addEventListener('change',()=>{
       // Language changes keep the learner's code; they never replace an edited draft.
-      current.language=select.value;showLimits();emit();
+      current.language=select.value;editor.setLanguage(current.language);showLimits();emit();
     });
-    showLimits();element.append(label,limits,editor);
+    showLimits();element.append(label,limits,editor.element);
     complete=()=>!!current.code.trim();
-    sync=()=>{select.value=current.language;editor.value=current.code;showLimits();};
+    sync=()=>{select.value=current.language;editor.setLanguage(current.language);editor.value=current.code;showLimits();};
   } else throw Error('练习控件尚未加载。');
   input.questionControl={complete,empty:()=>false,setDisabled(value) {
     for (const control of element.querySelectorAll('input, textarea, select, button')) control.disabled=value;
+    setCodeDisabled?.(value);
   }};emit();
   input.addEventListener('input',()=>{
     if(!emitting){current=JSON.parse(input.value);sync();}
