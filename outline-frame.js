@@ -19,13 +19,25 @@ export function outlineFrame({origin, title, document, editable, mode, language,
   frame.referrerPolicy = 'no-referrer';
   const url = new URL('/topic-editor/', origin);
   const {port1, port2} = new MessageChannel();
-  port1.onmessage = ({data}) => onMessage(data);
+  port1.onmessage = ({data}) => {
+    if (mode === 'notes' && data?.type === 'open-note-link') {
+      if (!frame.isConnected || !navigator.userActivation?.isActive || typeof data.href !== 'string') return;
+      let link;
+      try { link = new URL(data.href); }
+      catch { return; }
+      if (['http:', 'https:', 'mailto:', 'tel:'].includes(link.protocol) && !link.username && !link.password) {
+        window.open(link.href, '_blank', 'noopener,noreferrer');
+      }
+      return;
+    }
+    onMessage(data);
+  };
   let loaded = false, connected = false;
   const connect = () => {
     if (!loaded || document === undefined || connected) return;
     connected = true;
     frame.contentWindow.postMessage({channel: 'graspmemoedu-tine-v1', document, editable, mode, language,
-      ...(mode === 'notes' ? {colorTopicCuts: topicCutColorEnabled()} : {})},
+      ...(mode === 'notes' ? {colorTopicCuts: topicCutColorEnabled(), openNoteLinks: true} : {})},
       url.origin, [port2]);
   };
   const open = outline => { document = outline; connect(); };
