@@ -1,4 +1,7 @@
 export const trainingMessages = {
+  'training.connectHyperskill': ['连接 Hyperskill', 'Connect to Hyperskill'],
+  'training.openHyperskill': ['打开 Hyperskill 原题', 'Open exercise on Hyperskill'],
+  'training.hyperskillSync': ['在新标签页完成原题后，这里会同步判题结果。', 'Complete the exercise in the new tab to sync its result here.'],
   'training.checkReceived': ['已收到判题结果', 'Check result received'],
   'training.questionReadOnly': ['这道题目前只供阅读。', 'This question is currently read-only.'],
   'duck.title': ['小黄鸭讲解', 'Rubber duck explanation'],
