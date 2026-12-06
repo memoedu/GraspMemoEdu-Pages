@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=50a4649a6edb325f');
+@import url('./vendor/book-font/font.css?v=1554fba7c8b48719');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -70,7 +70,7 @@
 .introductionUpdateNotice { padding: .75rem 1rem; border-left: 3px solid #806449; background: #faf7f1; }
 
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 */
-.sourceReading, .sourceCodeBlock {
+.sourceReading, .sourceCodeBlock, .clipperWorkspace [data-structured-quote] {
   --source-code-font: Consolas, "Cascadia Mono", "Courier New", monospace;
   --source-code-background: var(--answer-background);
   --source-code-border: var(--ma-border);
@@ -114,6 +114,7 @@
   display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .75rem;
   padding: .4rem .85rem 0; min-width: 0;
 }
+.sourceCodeBlock > :is(.sourceCodeHeader, .sourceCodeStatus) { user-select: none; }
 .sourceCodeActions { margin-inline-start: auto; display: flex; flex-wrap: wrap; gap: .2rem .35rem; }
 .sourceCodeEditingActions {
   flex-basis: 100%; order: -1; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .2rem .35rem;

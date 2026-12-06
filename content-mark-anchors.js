@@ -1,5 +1,5 @@
-import {captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=50a4649a6edb325f';
-import {wholeContentRange} from './content-lines.js?v=50a4649a6edb325f';
+import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=1554fba7c8b48719';
+import {wholeContentRange} from './content-lines.js?v=1554fba7c8b48719';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
@@ -11,6 +11,31 @@ export const editing = 'input,textarea,select,[contenteditable]:not([contentedit
 export const excluded = 'button:not(.readingWord),[role="button"],' + editing + ',[hidden],[inert],' +
   'nav,[role="navigation"],[role="toolbar"],[data-content-actions],[aria-hidden="true"],script,style,template,.sourceCodeLanguage';
 const elementOf = node => node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
+
+export function markingRange(range) {
+  const {startContainer, startOffset, endContainer, endOffset} = range;
+  const start = elementOf(startContainer)?.closest('.sourceCodeBlock');
+  const end = elementOf(endContainer)?.closest('.sourceCodeBlock');
+  const child = startContainer === endContainer && endOffset === startOffset + 1
+    ? startContainer.childNodes[startOffset] : null;
+  const frame = start && start === end ? start : child instanceof Element && child.matches('.sourceCodeBlock') ? child : null;
+  const pre = frame?.querySelector(':scope > pre');
+  if (!pre) return expandFormulaRange(range);
+  if (pre.contains(startContainer) && pre.contains(endContainer)) return range;
+  const source = document.createRange();
+  source.selectNodeContents(pre);
+  if (source.comparePoint(startContainer, startOffset) > 0 || source.comparePoint(endContainer, endOffset) < 0) return range;
+  const clipped = range.cloneRange();
+  if (source.comparePoint(startContainer, startOffset) < 0) clipped.setStart(pre, 0);
+  if (source.comparePoint(endContainer, endOffset) > 0) clipped.setEnd(pre, pre.childNodes.length);
+  return clipped;
+}
+
+export function markedClipboard(ranges, knownContent = true) {
+  const root = elementOf(ranges[0]?.commonAncestorContainer)?.closest(ROOTS);
+  return root && ranges.every(range => root.contains(range.commonAncestorContainer))
+    ? captureClipboard(ranges, root, {knownContent}) : null;
+}
 
 function blockFor(node) {
   const element = elementOf(node), root = element?.closest(ROOTS);
@@ -95,7 +120,8 @@ function offsetAt(pieces, node, offset, end) {
 
 export function selectionAnchor(selection = document.getSelection(), projection) {
   if (!selection?.rangeCount || selection.isCollapsed) return null;
-  const range = expandFormulaRange(selection.getRangeAt(0));
+  const range = markingRange(selection.getRangeAt(0));
+  if (range.collapsed) return null;
   const block = blockFor(range.startContainer);
   if (!block || block !== blockFor(range.endContainer)) return null;
   const legacyKey = blockKey(block);

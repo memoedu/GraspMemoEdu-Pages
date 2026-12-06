@@ -115,8 +115,16 @@
   border-inline-start: 3px solid var(--clipper-accent); background: var(--clipper-tint); line-height: 1.75;
 }
 .contentMarkDialog blockquote, .clipperMarkedQuote { white-space: pre-wrap; overflow-wrap: anywhere; }
-.contentMarkDialog [data-structured-quote] { white-space: normal; }
-.contentMarkDialog [data-structured-quote] :is(ul,ol) { margin-block: 0; padding-inline-start: 1.5em; }
+.clipperWorkspace [data-structured-quote] { white-space: normal; }
+.clipperWorkspace [data-structured-quote] :is(ul,ol) { margin-block: 0; padding-inline-start: 1.5em; }
+.clipperWorkspace [data-structured-quote] pre {
+  max-width: 100%; overflow-x: auto; white-space: pre; overflow-wrap: normal; tab-size: 4;
+  margin: .35rem 0; padding: .6rem .75rem; border-radius: 5px;
+  background: var(--source-code-background); color: var(--source-code-ink);
+  font: .9em/1.65 var(--source-code-font);
+}
+.clipperWorkspace [data-structured-quote] pre code { font: inherit; }
+.sourceCodeBlock > .contentMarkCommentRow { padding-inline: .85rem; }
 .contentMarkCommentLabel { margin-bottom: .4rem; font-weight: 600; }
 .contentMarkCommentEditor { margin-bottom: .85rem; }
 .contentMarkCommentEditor iframe {

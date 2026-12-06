@@ -1,13 +1,13 @@
-import {getLanguage} from './i18n.js?v=50a4649a6edb325f';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=50a4649a6edb325f';
-import {markedPageContext, markedText, resolveMarks} from './content-mark-anchors.js?v=50a4649a6edb325f';
+import {getLanguage} from './i18n.js?v=1554fba7c8b48719';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=1554fba7c8b48719';
+import {markedClipboard, markedPageContext, markedText, resolveMarks} from './content-mark-anchors.js?v=1554fba7c8b48719';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
 const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
-const readingStyle = new URL('./clipper.css?v=50a4649a6edb325f', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=1554fba7c8b48719', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -79,6 +79,7 @@ export async function mountMarkedMemoryPoints(layout, {item, request, identity, 
   };
   const resolved = resolveMarks([item])[0];
   const pageContext = markedPageContext(resolved);
+  const quote = resolved?.complete && markedClipboard(resolved.parts.map(part => part.quote))?.content;
   const prefs = await guardedRequest('clipper/settings');
   const loadImages = async () => {
     if (!(item.fragments ?? [item]).some(part => part.block.startsWith('images/'))) return [];
@@ -87,7 +88,8 @@ export async function mountMarkedMemoryPoints(layout, {item, request, identity, 
     return images.map(image => image.data);
   };
   const flow = mountTutorPoints(layout, {archive: () => archive(owner), request: guardedRequest, live: current, language,
-    timeout: prefs.values.contentTimeoutSeconds * 1000 + 5000, studyAuthoring: prefs.studyAuthoring, loadImages, pageContext});
+    timeout: prefs.values.contentTimeoutSeconds * 1000 + 5000, studyAuthoring: prefs.studyAuthoring, loadImages, pageContext,
+    codeQuote: quote && quote.querySelector('pre') ? quote : null});
   const {anchor, id, route, snapshot} = item;
   const draft = item.fragments ? [id, item.revision].join(':') : [id, snapshot, anchor.start, anchor.end].join(':');
   const source = {text: markedText(item), title: document.title, route, markId: id, tutor: true};
