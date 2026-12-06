@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=99cbc630efedbf3c';
+import {t} from './i18n.js?v=8d2ab6489a4b31d2';
 
-import {codeMarkup} from './code-syntax.js?v=99cbc630efedbf3c';
+import {codeMarkup} from './code-syntax.js?v=8d2ab6489a4b31d2';
 
 let editorRuntime;
 let observer;
@@ -89,7 +89,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   queueMicrotask(() => {
     if (!element.isConnected) return;
-    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=99cbc630efedbf3c');
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=8d2ab6489a4b31d2');
     void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 
@@ -107,6 +107,14 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
     setDisabled(value) {
       input.disabled = value;
       surface?.setDisabled(value);
+    },
+    goTo(line, column = 1) {
+      if (surface) { surface.goTo(line, column); return; }
+      const lines = input.value.split('\n');
+      const rows = lines.slice(0, Math.min(line - 1, lines.length - 1));
+      const offset = rows.reduce((sum, row) => sum + row.length + 1, 0);
+      input.setSelectionRange(offset + column - 1, offset + column - 1);
+      input.focus();
     },
     focus() { (surface ?? input).focus(); },
     select() { (surface ?? input).select(); },
@@ -149,6 +157,9 @@ export async function mountCodeLibrary({root, request, node, control, link, isCu
         const details = node('details', 'personalCodeEntry');
         details.append(node('summary', '', [item.question_title, codeDate(item)].filter(Boolean).join(' · ')),
           node('pre', 'codeOutput', item.source));
+        for (const [path, source] of Object.entries(item.files || {})) {
+          details.append(node('h4', '', path), node('pre', 'codeOutput', source));
+        }
         const subject = '#/subjects/' + encodeURIComponent(item.subject_id);
         const href = item.kind === 'topic' ? subject + '/topic/' + encodeURIComponent(item.topic_id)
           : subject + '/banks/' + [item.bank_id, item.group_id].map(encodeURIComponent).join('/')

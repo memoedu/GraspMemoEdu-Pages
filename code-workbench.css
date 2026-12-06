@@ -1,0 +1,78 @@
+.codeWorkbench {
+  --tool-sidebar-mobile-width: 660px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--panel, #fff);
+  border: 1px solid var(--line, #d3daea);
+  border-radius: 12px;
+  color: var(--text, #202938);
+  box-shadow: 0 10px 26px #18294b26;
+  overflow: hidden;
+}
+.codeWorkbenchHeader, .codeProgramTabs, .codeFileTabs, .codeProjectControls, .codePathForm,
+.codeWorkbenchNotice, .codeDiagnosticLinks {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.codeWorkbenchHeader { padding: 10px 12px; border-bottom: 1px solid var(--line, #d3daea); }
+.codeWorkbenchHeader h2 { margin: 0 auto 0 0; font-size: 1rem; }
+.codeProgramTabs, .codeFileTabs {
+  flex-wrap: nowrap;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding-block: 4px;
+}
+.codeProgramTabs { padding-inline: 10px; border-bottom: 1px solid var(--line, #d3daea); }
+.codeProgramTabs button, .codeFileTabs button { white-space: nowrap; flex: 0 0 auto; }
+.codeProgramTabs [aria-selected="true"], .codeFileTabs [aria-selected="true"], .codeFileTree [aria-current="true"] {
+  border-color: var(--accent, #4167a5);
+  background: var(--surface-soft, #e8eef7);
+  color: var(--accent, #30598d);
+}
+.codeWorkbenchNotice { padding-inline: 12px; }
+.codeWorkbenchNotice p, .codeProjectFeedback:empty { margin: 0; }
+.codeWorkbenchBody { overflow: auto; min-height: 0; flex: 1; padding: 8px 12px 12px; }
+.codeWorkbenchBody .formField { display: block; margin-top: 10px; }
+.codeWorkbenchBody .formField textarea { display: block; width: 100%; margin: 4px 0; }
+.codeProjectControls { margin: 4px 0; }
+.codeProjectCanvas { display: flex; gap: 8px; min-width: 0; align-items: start; }
+.codeFileTree { flex: 0 1 27%; min-width: 76px; max-width: 170px; overflow: auto; }
+.codeFileTree ul { list-style: none; padding: 0; margin: 0; }
+.codeFileTree details > ul { padding-inline-start: 12px; }
+.codeFileTree summary { cursor: pointer; overflow-wrap: anywhere; }
+.codeFileTree button { width: 100%; text-align: start; padding-inline: 6px; overflow-wrap: anywhere; }
+.codeFileTree [data-entry]::before { content: '▶ '; font-size: .7em; }
+.codeProjectEditors { flex: 1; min-width: 0; }
+.codeProjectEditors .programmingEditor { margin: 0; }
+.codeProjectEditors .cm-editor { max-height: min(54dvh, 530px); }
+.codePathForm { margin-block: 6px; align-items: end; }
+.codePathForm label { display: grid; min-width: 0; }
+.codeWorkspaceRun .sourceCodeResult { margin: 6px 0; }
+.codeExercise .webCodeActions { flex-wrap: wrap; }
+.codeWorkbenchFloat {
+  position: fixed;
+  z-index: 28;
+  inset: calc(var(--site-header-height, 50px) + 18px) 12px auto auto;
+  width: min(620px, calc(100% - 24px));
+  height: min(680px, calc(100dvh - var(--site-header-height, 50px) - 34px));
+  min-width: min(290px, calc(100% - 24px));
+  min-height: min(240px, calc(100dvh - 80px));
+  max-width: calc(100% - 24px);
+  max-height: calc(100dvh - var(--site-header-height, 50px) - 30px);
+  resize: both;
+  overflow: hidden;
+  border-radius: 12px;
+  box-shadow: 0 10px 26px #18294b26;
+}
+.codeWorkbenchFloat > .codeWorkbench { width: 100%; height: 100%; }
+.toolSidebarDock:has(> .codeWorkbench) { --tool-sidebar-mobile-width: 660px; }
+.codeWorkbench[hidden], .codeWorkbench [hidden], .codeWorkbenchFloat[hidden] { display: none; }
+@media (width < 540px) {
+  .codeWorkbenchHeader, .codeWorkbenchBody { padding-inline: 8px; }
+  .codeFileTree { flex-basis: 23%; }
+}
+@media print { .codeWorkbenchFloat { display: none; } }
