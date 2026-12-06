@@ -1,13 +1,13 @@
-import {getLanguage} from './i18n.js?v=a6afddbcfc79d418';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=a6afddbcfc79d418';
-import {markedText, resolveMarks} from './content-mark-anchors.js?v=a6afddbcfc79d418';
+import {getLanguage} from './i18n.js?v=de86766610c4ff9f';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=de86766610c4ff9f';
+import {markedPageContext, markedText, resolveMarks} from './content-mark-anchors.js?v=de86766610c4ff9f';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
 const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
-const readingStyle = new URL('./clipper.css?v=a6afddbcfc79d418', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=de86766610c4ff9f', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -77,16 +77,17 @@ export async function mountMarkedMemoryPoints(layout, {item, request, identity, 
     if (!current()) throw new Error(tx('账号已切换。', 'Your account changed.'));
     return result;
   };
+  const resolved = resolveMarks([item])[0];
+  const pageContext = markedPageContext(resolved);
   const prefs = await guardedRequest('clipper/settings');
   const loadImages = async () => {
     if (!(item.fragments ?? [item]).some(part => part.block.startsWith('images/'))) return [];
-    const resolved = resolveMarks([item])[0];
     if (!resolved?.complete) throw new Error(tx('引用的图片未找到，请回到原文重选。', 'A quoted image is unavailable. Select it again.'));
     const {images} = await collect({assets: resolved.images});
     return images.map(image => image.data);
   };
   const flow = mountTutorPoints(layout, {archive: () => archive(owner), request: guardedRequest, live: current, language,
-    timeout: prefs.values.contentTimeoutSeconds * 1000 + 5000, studyAuthoring: prefs.studyAuthoring, loadImages});
+    timeout: prefs.values.contentTimeoutSeconds * 1000 + 5000, studyAuthoring: prefs.studyAuthoring, loadImages, pageContext});
   const {anchor, id, route, snapshot} = item;
   const draft = item.fragments ? [id, item.revision].join(':') : [id, snapshot, anchor.start, anchor.end].join(':');
   const source = {text: markedText(item), title: document.title, route, markId: id, tutor: true};

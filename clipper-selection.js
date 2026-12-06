@@ -1,5 +1,5 @@
-import {sourceMathLatex} from './math-presentation.js?v=a6afddbcfc79d418';
-import {learningSelectionBlock} from './content-report.js?v=a6afddbcfc79d418';
+import {sourceMathLatex} from './math-presentation.js?v=de86766610c4ff9f';
+import {learningSelectionBlock} from './content-report.js?v=de86766610c4ff9f';
 
 export const formulaSelector='[data-math-source],[data-tex],.katex-display,.katex,math,mjx-container,.mjpage';
 export const readingSourceSelector = '[data-reading-source]';
@@ -282,7 +282,7 @@ export function captureClipboard(ranges, root, {knownContent = false} = {}) {
 }
 
 // Assign each emitted character to its original DOM range. Occurrences with identical text retain distinct offsets.
-export function captureSelection(range,root,{includeContext=true,clipboard=false}={}){
+export function captureSelection(range,root,{includeContext=true,clipboard=false,pageContext=false}={}){
   const a=asElement(range.startContainer), b=asElement(range.endContainer), common=asElement(range.commonAncestorContainer);
   if(!a||!b||!common||!root.contains(common))return null;
   let container=a.closest(paragraph);
@@ -311,6 +311,7 @@ export function captureSelection(range,root,{includeContext=true,clipboard=false
       part(text.slice(0,start),-1);part(text.slice(start,end),0);part(text.slice(end),1);return;
     }
     if(n.nodeType!==Node.ELEMENT_NODE||n.matches(ignored))return;
+    if(pageContext&&n.matches('nav,[role="navigation"],[role="button"]'))return;
     const style=getComputedStyle(n);
     if(style.display==='none'||style.visibility==='hidden')return;
     const zone=location(n);
@@ -332,7 +333,7 @@ export function captureSelection(range,root,{includeContext=true,clipboard=false
       // Only the selected image is material; images outside the selection keep their visible label in context.
       const alt=imageLabel(n);
       if(clipboard)emit(alt,zone,'literal',false,{...meta,image:n});
-      else if(zone===0){emit(imageReference(n,assets.length),zone);assets.push(n);}
+      else if(zone===0&&!pageContext){emit(imageReference(n,assets.length),zone);assets.push(n);}
       else emit(alt,zone);
       return;
     }

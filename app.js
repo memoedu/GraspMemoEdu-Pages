@@ -1,33 +1,33 @@
-import { t, getLanguage, translateMessage, applyStaticTranslations, learningTitle } from "./i18n.js?v=a6afddbcfc79d418";
-import {answerReady} from './question-input.js?v=a6afddbcfc79d418';
-import {reportableContent, visibleContentTopics} from './content-report.js?v=a6afddbcfc79d418';
-import {startPresence} from './presence.js?v=a6afddbcfc79d418';
-import {createLearningCache} from './learning-cache.js?v=a6afddbcfc79d418';
-import {createReadCache, createContentCache, createValidationCache, readLifetime, contentPath, contentKey} from './response-cache.js?v=a6afddbcfc79d418';
+import { t, getLanguage, translateMessage, applyStaticTranslations, learningTitle } from "./i18n.js?v=de86766610c4ff9f";
+import {answerReady} from './question-input.js?v=de86766610c4ff9f';
+import {reportableContent, visibleContentTopics} from './content-report.js?v=de86766610c4ff9f';
+import {startPresence} from './presence.js?v=de86766610c4ff9f';
+import {createLearningCache} from './learning-cache.js?v=de86766610c4ff9f';
+import {createReadCache, createContentCache, createValidationCache, readLifetime, contentPath, contentKey} from './response-cache.js?v=de86766610c4ff9f';
 
-import {installContentProcessing} from './reading-workbench.js?v=a6afddbcfc79d418';
-import {answerEditor, readerContent, readerStepTitle as sharedReaderStepTitle, readerHistorySteps, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, readerDrawerState, topicProgress, topicHistory} from './learning-ui.js?v=a6afddbcfc79d418';
-import {canCheckAnswer, isCourseSelfRating, selfAssessment, showAnswerButton} from './self-assessment.js?v=a6afddbcfc79d418';
-import {mountTopicBacklinks, focusContentNode} from './topic-content.js?v=a6afddbcfc79d418';
-import {configureJavaExamples, configurePersonalCode} from './code-blocks.js?v=a6afddbcfc79d418';
-import {renderSourceReader} from './learning-ui.js?v=a6afddbcfc79d418';
-import {lessonTaskLabel, readingSectionHeading} from './learning-ui.js?v=a6afddbcfc79d418';
-import {createTrainingView} from './training.js?v=a6afddbcfc79d418';
-import {clearLearningHint, learningHint, practiceHint} from './beginner-hints.js?v=a6afddbcfc79d418';
-import {pendingFocusNext} from './focus-mode.js?v=a6afddbcfc79d418';
-import {installToolbars, setQuestionTools, toolbarAction, toolbarExtension} from './question-tools.js?v=a6afddbcfc79d418';
-import {installClipper} from './clipper.js?v=a6afddbcfc79d418';
-import {installReadingSelection} from './clipper-lines.js?v=a6afddbcfc79d418';
-import {configureWhiteboardTutor} from './whiteboard-tutor.js?v=a6afddbcfc79d418';
-import {installTopicNavigation} from './topic-sync-navigation.js?v=a6afddbcfc79d418';
-import {installSelectableMath} from './math-presentation.js?v=a6afddbcfc79d418';
-import {installAutocomplete} from './autocomplete.js?v=a6afddbcfc79d418';
-import {expressionCompletions} from './calculator-policy.js?v=a6afddbcfc79d418';
-import {installVoiceInput, refreshVoiceInput, voiceAnswerPending} from './voice-input.js?v=a6afddbcfc79d418';
-import {installAnswerConversion, setAnswerCommandInputEnabled} from './answer-conversion.js?v=a6afddbcfc79d418';
-import {questionWhiteboard} from './whiteboard-answer.js?v=a6afddbcfc79d418';
-import {parsePlatformRoute} from './subjects.js?v=a6afddbcfc79d418';
-import {progressiveReadingEnabled} from './progressive-reading.js?v=a6afddbcfc79d418';
+import {installContentProcessing} from './reading-workbench.js?v=de86766610c4ff9f';
+import {answerEditor, readerContent, readerStepTitle as sharedReaderStepTitle, readerHistorySteps, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, readerDrawerState, topicProgress, topicHistory} from './learning-ui.js?v=de86766610c4ff9f';
+import {canCheckAnswer, isCourseSelfRating, selfAssessment, showAnswerButton} from './self-assessment.js?v=de86766610c4ff9f';
+import {mountTopicBacklinks, focusContentNode} from './topic-content.js?v=de86766610c4ff9f';
+import {configureJavaExamples, configurePersonalCode} from './code-blocks.js?v=de86766610c4ff9f';
+import {renderSourceReader} from './learning-ui.js?v=de86766610c4ff9f';
+import {lessonTaskLabel, readingSectionHeading} from './learning-ui.js?v=de86766610c4ff9f';
+import {createTrainingView} from './training.js?v=de86766610c4ff9f';
+import {clearLearningHint, learningHint, practiceHint} from './beginner-hints.js?v=de86766610c4ff9f';
+import {pendingFocusNext} from './focus-mode.js?v=de86766610c4ff9f';
+import {installToolbars, setQuestionTools, toolbarAction, toolbarExtension} from './question-tools.js?v=de86766610c4ff9f';
+import {installClipper} from './clipper.js?v=de86766610c4ff9f';
+import {installReadingSelection} from './clipper-lines.js?v=de86766610c4ff9f';
+import {configureWhiteboardTutor} from './whiteboard-tutor.js?v=de86766610c4ff9f';
+import {installTopicNavigation} from './topic-sync-navigation.js?v=de86766610c4ff9f';
+import {installSelectableMath} from './math-presentation.js?v=de86766610c4ff9f';
+import {installAutocomplete} from './autocomplete.js?v=de86766610c4ff9f';
+import {expressionCompletions} from './calculator-policy.js?v=de86766610c4ff9f';
+import {installVoiceInput, refreshVoiceInput, voiceAnswerPending} from './voice-input.js?v=de86766610c4ff9f';
+import {installAnswerConversion, setAnswerCommandInputEnabled} from './answer-conversion.js?v=de86766610c4ff9f';
+import {questionWhiteboard} from './whiteboard-answer.js?v=de86766610c4ff9f';
+import {parsePlatformRoute} from './subjects.js?v=de86766610c4ff9f';
+import {progressiveReadingEnabled} from './progressive-reading.js?v=de86766610c4ff9f';
 
 let topicTraining = null, topicTrainingKey = null;
 function stopTopicTraining() { topicTraining?.stop(); topicTraining = null; topicTrainingKey = null; }
@@ -690,12 +690,12 @@ async function recoverIdentity(error) {
 function refreshMarking() {
   if (marking) { marking.refresh(); return; }
   if (!markingToggle || markingLoad || !markingIdentity()) return;
-  markingLoad = import('./content-marking.js?v=a6afddbcfc79d418').then(({installContentMarking}) => {
+  markingLoad = import('./content-marking.js?v=de86766610c4ff9f').then(({installContentMarking}) => {
     marking = installContentMarking({request, toggle: markingToggle, extension: markingExtension,
       identity: markingIdentity, scope: () => `${apiBase}:${identityGeneration}`, origin: () => apiBase || location.origin,
       appearance: () => readingAppearance, readingSelection,
       async openCards(layout, item, live) {
-        const {mountMarkedMemoryPoints} = await import('./clipper-host.js?v=a6afddbcfc79d418');
+        const {mountMarkedMemoryPoints} = await import('./clipper-host.js?v=de86766610c4ff9f');
         if (live()) return mountMarkedMemoryPoints(layout, {item, request, identity: clipperIdentity, live, language: getLanguage});
       },
     });
@@ -2073,7 +2073,7 @@ const refreshNotes = () => {
   }
 };
 function readyNotes() {
-  return notesLauncher ??= import('./topic-notes.js?v=a6afddbcfc79d418').then(({installTopicNotes}) => {
+  return notesLauncher ??= import('./topic-notes.js?v=de86766610c4ff9f').then(({installTopicNotes}) => {
     // A note belongs to the signed-in account and Topic even when the lesson view restarts.
     topicNotes = installTopicNotes({button: notesButton,
       request: (path, options) => request(path, {...options, identityOperation: true}),
@@ -2112,7 +2112,7 @@ installToolbars($('pageTools'), installVoiceInput({canUse: () => !identityProble
   clipper.extension, topicNavigation.tools, markingExtension.item, notesButton, readingSelection.toggle, processingTool,
   () => identityGeneration);
 installAnswerConversion(request);
-const { initPortal } = await import("./portal.js?v=a6afddbcfc79d418");
+const { initPortal } = await import("./portal.js?v=de86766610c4ff9f");
 startPresence({getAccess: () => identityProblem ? null : access, request, getTopics: visibleContentTopics});
 portal = initPortal({
   fetchGuideAsset: async (url, subjectId) => {

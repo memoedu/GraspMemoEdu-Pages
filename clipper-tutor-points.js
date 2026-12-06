@@ -1,8 +1,8 @@
-import {renderPlainMath} from './math-presentation.js?v=a6afddbcfc79d418';
+import {renderPlainMath} from './math-presentation.js?v=de86766610c4ff9f';
 
 const archiveKey = id => 'tutor-points:' + id;
 
-export function mountTutorPoints(layout, {archive, request, live, language, timeout, studyAuthoring, loadImages}) {
+export function mountTutorPoints(layout, {archive, request, live, language, timeout, studyAuthoring, loadImages, pageContext}) {
   const controller = new AbortController();
   const {signal} = controller;
   const doc = layout.ownerDocument;
@@ -139,7 +139,8 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
 
   function workflow(operation, input) {
     const limit = operation.startsWith('study-') ? 2 * timeout + 10000 : timeout;
-    return request('clipper/workflow', {method: 'POST', body: {operation, input}, signal, timeout: limit});
+    const body = {operation, input, ...(pageContext ? {page_context: pageContext} : {})};
+    return request('clipper/workflow', {method: 'POST', body, signal, timeout: limit});
   }
 
   function groupCandidates(candidates) {
