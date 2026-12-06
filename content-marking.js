@@ -1,15 +1,15 @@
-import {clipText as tx} from './clipper.js?v=1554fba7c8b48719';
-import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=1554fba7c8b48719';
-import {prepareMathContent} from './math-presentation.js?v=1554fba7c8b48719';
-import {createReadingToolWindow} from './clipper-workspace.js?v=1554fba7c8b48719';
-import {currentModal} from './question-tools.js?v=1554fba7c8b48719';
-import {selectionActions} from './selection-actions.js?v=1554fba7c8b48719';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=1554fba7c8b48719';
-import {prepareReadingAppearance} from './progressive-marking.js?v=1554fba7c8b48719';
-import {currentPageBookmark, pageQueueExtension} from './progressive-reading.js?v=1554fba7c8b48719';
-import {queueStatusLabel, readingQueues} from './reading-queue.js?v=1554fba7c8b48719';
-import {getLanguage} from './i18n.js?v=1554fba7c8b48719';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=1554fba7c8b48719';
+import {clipText as tx} from './clipper.js?v=738c7826bedb0fc4';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=738c7826bedb0fc4';
+import {prepareMathContent} from './math-presentation.js?v=738c7826bedb0fc4';
+import {createReadingToolWindow} from './clipper-workspace.js?v=738c7826bedb0fc4';
+import {currentModal} from './question-tools.js?v=738c7826bedb0fc4';
+import {selectionActions} from './selection-actions.js?v=738c7826bedb0fc4';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=738c7826bedb0fc4';
+import {prepareReadingAppearance} from './progressive-marking.js?v=738c7826bedb0fc4';
+import {currentPageBookmark, pageQueueExtension} from './progressive-reading.js?v=738c7826bedb0fc4';
+import {queueStatusLabel, readingQueues} from './reading-queue.js?v=738c7826bedb0fc4';
+import {getLanguage} from './i18n.js?v=738c7826bedb0fc4';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=738c7826bedb0fc4';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
