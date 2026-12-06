@@ -1,27 +1,28 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=7fddd08e86a83e3c';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=7fddd08e86a83e3c';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=7fddd08e86a83e3c';
-import {createLearningCache} from './learning-cache.js?v=7fddd08e86a83e3c';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=7fddd08e86a83e3c';
-import {helpableContent} from './content-report.js?v=7fddd08e86a83e3c';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=7fddd08e86a83e3c';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=7fddd08e86a83e3c';
-import {prerequisiteStudy} from './memory-chunk.js?v=7fddd08e86a83e3c';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=7fddd08e86a83e3c';
-import {learningHint} from './beginner-hints.js?v=7fddd08e86a83e3c';
-import {trainingNotebook} from './training-notebook.js?v=7fddd08e86a83e3c';
+import {t, translateMessage, getLanguage} from './i18n.js?v=329db3fcae53bf95';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=329db3fcae53bf95';
+import {localHyperskill} from './hyperskill.js?v=329db3fcae53bf95';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=329db3fcae53bf95';
+import {createLearningCache} from './learning-cache.js?v=329db3fcae53bf95';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=329db3fcae53bf95';
+import {helpableContent} from './content-report.js?v=329db3fcae53bf95';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=329db3fcae53bf95';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=329db3fcae53bf95';
+import {prerequisiteStudy} from './memory-chunk.js?v=329db3fcae53bf95';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=329db3fcae53bf95';
+import {learningHint} from './beginner-hints.js?v=329db3fcae53bf95';
+import {trainingNotebook} from './training-notebook.js?v=329db3fcae53bf95';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=7fddd08e86a83e3c';
-import {setQuestionTools} from './question-tools.js?v=7fddd08e86a83e3c';
-import {voiceAnswerPending} from './voice-input.js?v=7fddd08e86a83e3c';
-import {questionWhiteboard} from './whiteboard-answer.js?v=7fddd08e86a83e3c';
-import {checkpointWhiteboard} from './whiteboard.js?v=7fddd08e86a83e3c';
-import {rubberDuck} from './rubber-duck.js?v=7fddd08e86a83e3c';
+import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=329db3fcae53bf95';
+import {setQuestionTools} from './question-tools.js?v=329db3fcae53bf95';
+import {voiceAnswerPending} from './voice-input.js?v=329db3fcae53bf95';
+import {questionWhiteboard} from './whiteboard-answer.js?v=329db3fcae53bf95';
+import {checkpointWhiteboard} from './whiteboard.js?v=329db3fcae53bf95';
+import {rubberDuck} from './rubber-duck.js?v=329db3fcae53bf95';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -588,6 +589,13 @@ export function createTrainingView(bridge) {
           return next;
         }});
     } else if (state.phase === 'answer' && state.assessment?.code) {
+      if (state.assessment.ide) {
+        const box = node('div', 'webCodeActions');
+        box.append(academyAnswer({...state, academy: state.assessment.ide}, e, s, box));
+        main.append(box);
+      } else if (state.assessment.official_idea) {
+        officialIdeaAnswer(state, e, s);
+      }
       if (state.retry) {
         const feedback = state.assessment.code.feedback;
         if (feedback) main.append(node('p', 'inputHint', feedback));
@@ -598,6 +606,8 @@ export function createTrainingView(bridge) {
       timer = setTimeout(() => pollAcademy(e, s, state), 1500);
     } else if (state.phase === 'answer' && state.assessment?.ide) {
       primary = academyAnswer({...state, academy:state.assessment.ide}, e, s);
+    } else if (state.phase === 'answer' && state.assessment?.official_idea) {
+      officialIdeaAnswer(state, e, s);
     } else if (state.phase === 'answer' && state.assessment?.verified && state.retry) {
       if (state.assessment.feedback) main.append(node('p', 'inputHint', state.assessment.feedback));
       main.append(...retryControls(state, e, s, () => chooseRetry(state, e, s, 'retry')));
@@ -799,6 +809,7 @@ export function createTrainingView(bridge) {
     const editor = questionInput(spec, {value: draft || '', disabled});
     const box = node('div', 'assessmentTraining');
     const stdin = node('textarea', 'answerInput'); stdin.rows = 2; stdin.maxLength = 4096;
+    stdin.dataset.autocomplete = 'off';
     stdin.value = read('draft', stdinKey) ?? (state.assessment.code.language === 'java25' ? spec.samples?.[0]?.[0] ?? '' : '');
     const label = node('label', 'formField', t('code.stdin')); label.append(stdin);
     const actions = node('div', 'webCodeActions'), output = node('section', 'webCodeOutput');
@@ -810,10 +821,10 @@ export function createTrainingView(bridge) {
     saveStatus.setAttribute('role', 'status');
     actions.append(saveVersion, run, submit); box.append(editor.element, label, actions, saveStatus, output); main.append(box);
     if (getAccess()?.role === 'guest') box.append(node('p', 'inputHint', t('training.codeAccount')));
-    const controls = [...editor.element.querySelectorAll('select, textarea'), stdin];
     let busy = false;
     function refresh() {
-      for (const control of controls) control.disabled = disabled || busy;
+      editor.input.questionControl.setDisabled(disabled || busy);
+      stdin.disabled = disabled || busy;
       run.disabled = submit.disabled = disabled || busy || !editor.input.questionControl.complete();
       saveVersion.disabled = disabled || busy;
     }
@@ -874,12 +885,93 @@ export function createTrainingView(bridge) {
       finally { busy = false; refresh(); }
     }
   }
-  function academyAnswer(state, e, s) {
+  function officialIdeaAnswer(state, e, s) {
+    const id = state.attempt_id, key = 'hyperskill';
+    const box = node('div', 'assessmentTraining');
+    let session, retryDelay = 2500;
+    try { session = JSON.parse(read(key, id)); } catch {}
+    const open = button(t(session?.ide?.opened ? 'academy.resume' : 'academy.open'),
+      (state.assessment.code ? 'secondaryButton' : 'primaryButton') + ' academyTrainingOpen',
+      () => connect(true));
+    open.disabled = !state.can_submit;
+    const status = node('p', 'inputHint academyTrainingStatus');
+    status.setAttribute('role', 'status');
+    if (state.retry && !state.assessment.code) {
+      const feedback = state.assessment.checks.at(-1)?.feedback;
+      if (feedback) box.append(node('p', 'inputHint', feedback));
+      box.append(...retryControls(state, e, s, () => chooseRetry(state, e, s, 'retry')));
+    } else box.append(open);
+    box.append(status); main.append(box);
+    if (session?.ide?.opened) status.textContent = t('academy.connected');
+    if (state.assessment.official_idea.round_id && session?.ide?.watching)
+      timer = setTimeout(() => connect(false), 2500);
+
+    async function connect(launch) {
+      clearTimeout(timer);
+      open.disabled = true;
+      if (launch) status.textContent = t('academy.launching');
+      const visible = () => alive(e, s) && box.isConnected;
+      const keep = result => {
+        session = {session: result.session, ide: result.ide};
+        save(key, id, JSON.stringify(session));
+      };
+      let granted;
+      try {
+        if (launch) {
+          const health = await localHyperskill('health', {}, {timeout: 2000});
+          if (!health.ready) throw Error(t('academy.bridgeUnavailable'));
+          if (!visible()) return;
+          await ensureAttempt(id);
+          if (!visible()) return;
+          granted = await request('academy/training/launch', {method: 'POST', body: {attempt_id: id}});
+          if (!visible()) return;
+          const local = await localHyperskill('open', {ticket: granted.ticket});
+          if (!visible()) return;
+          keep(local);
+          const opened = await localHyperskill('ide', {session: local.session});
+          if (!visible()) return;
+          keep(opened);
+        } else {
+          const updated = await localHyperskill('status', {session: session.session});
+          if (!visible()) return;
+          keep(updated);
+        }
+        const next = await request('training/state?' + query({attempt_id: id}), {fresh: true});
+        if (!visible()) return;
+        retryDelay = 2500;
+        if (!launch && next.phase === state.phase && next.retry?.revision === state.retry?.revision) {
+          open.disabled = !state.can_submit;
+          status.textContent = session.ide?.watching ? t('academy.connected') : '';
+          if (session.ide?.watching) timer = setTimeout(() => connect(false), 2500);
+          return;
+        }
+        settled(state, next); current = next;
+        if (next.phase === 'done') { flushClock(); await refreshGroup(e, s); }
+        if (visible()) renderQuestion();
+      } catch (failure) {
+        if (!visible()) return;
+        if (granted && state.assessment.code) {
+          current = granted.state;
+          renderQuestion();
+          error(main, failure);
+          return;
+        }
+        open.disabled = !state.can_submit;
+        status.textContent = translateMessage(failure.message);
+        if (!launch && session?.ide?.watching) {
+          retryDelay = Math.min(retryDelay * 2, 30000);
+          timer = setTimeout(() => connect(false), retryDelay);
+        }
+      }
+    }
+  }
+  function academyAnswer(state, e, s, options = null) {
     const adapter = async (name, body) => {
       await ensureAttempt(body.attempt_id);
       return request('academy/training/' + name, {method: 'POST', body});
     };
-    const open = button(t(state.academy.opened ? 'academy.resume' : 'academy.open'), 'primaryButton academyTrainingOpen', async () => {
+    const open = button(t(state.academy.opened ? 'academy.resume' : 'academy.open'),
+      (options ? 'secondaryButton' : 'primaryButton') + ' academyTrainingOpen', async () => {
       open.disabled = true;
       try {
         const result = await adapter('launch?guide=1', {attempt_id: state.attempt_id});
@@ -891,6 +983,10 @@ export function createTrainingView(bridge) {
       } catch (failure) { if (alive(e, s)) { error(main, failure); open.disabled = !state.can_submit; } }
     });
     open.disabled = !state.can_submit;
+    if (options) {
+      options.append(ideaSetupLink());
+      return open;
+    }
     main.append(ideaSetupLink(), node('p', 'inputHint beginnerOnly', t('academy.reset')));
     const status = node('p', 'inputHint academyTrainingStatus', t(state.academy.checks ? 'academy.checks'
       : state.academy.opened ? 'academy.connected' : 'academy.waiting', {count: state.academy.checks}));

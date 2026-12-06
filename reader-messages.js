@@ -9,6 +9,8 @@ export const readerMessages = {
   'code.copied': ['已复制代码。', 'Code copied.'],
   'code.copyManually': ['已选中源码，可使用复制快捷键。', 'Source selected. Use your copy shortcut.'],
   'code.edit': ['编辑', 'Edit'],
+  'code.completions': ['代码补全', 'Code completions'],
+  'code.controlCharacter': ['控制字符', 'Control character'],
   'code.editor': ['程序代码', 'Source code'],
   'code.saveVersion': ['保存版本', 'Save version'],
   'code.cancelEdit': ['取消编辑', 'Cancel editing'],

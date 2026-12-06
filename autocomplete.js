@@ -1,6 +1,6 @@
-import {Editor, Textcomplete, caretCoordinates} from './vendor/calculator/completion.mjs?v=7fddd08e86a83e3c';
-import {formulaToken, matchesCompletion, nativeFormulaSample} from './formula-catalog.js?v=7fddd08e86a83e3c';
-import previews from './vendor/formula/previews.mjs?v=7fddd08e86a83e3c';
+import {Editor, Textcomplete, caretCoordinates} from './vendor/calculator/completion.mjs?v=329db3fcae53bf95';
+import {formulaToken, matchesCompletion, nativeFormulaSample} from './formula-catalog.js?v=329db3fcae53bf95';
+import previews from './vendor/formula/previews.mjs?v=329db3fcae53bf95';
 
 export const autocompleteGroups = ['calculator', 'answer', 'other'];
 const preferenceKey = 'graspmemoedu:autocomplete';
@@ -191,7 +191,7 @@ export function installAutocomplete(defaultCandidates) {
     const scope = target.closest('[data-autocomplete]')?.dataset.autocomplete;
     const nextGroup = scope || (target.closest('.questionCalculator') ? 'calculator'
       : target.form?.matches('.answerForm, .atomicAnswerForm') ||
-        target.closest('.questionInteraction, .passageBlankText, .hyperskillCodeEditor') ? 'answer' : 'other');
+        target.closest('.questionInteraction, .passageBlankText') ? 'answer' : 'other');
     if (!autocompleteEnabled(nextGroup)) return dismiss();
     useField(target, nextGroup);
     navigated = false;
