@@ -1,18 +1,18 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=cb6104d1ee6d7106';
-import {t, learningTitle} from './i18n.js?v=cb6104d1ee6d7106';
-import {attachFormulaEditing} from './formula-input.js?v=cb6104d1ee6d7106';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=cb6104d1ee6d7106';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=cb6104d1ee6d7106';
-import {enhanceTopicContent} from './topic-content.js?v=cb6104d1ee6d7106';
-import {prepareMathContent} from './math-presentation.js?v=cb6104d1ee6d7106';
-import {sourceAttributions} from './memory-chunk.js?v=cb6104d1ee6d7106';
-import {mountPassageBlanks} from './composite-input.js?v=cb6104d1ee6d7106';
-import {placeContentActions} from './content-report.js?v=cb6104d1ee6d7106';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=cb6104d1ee6d7106';
-import {setQuestionTools} from './question-tools.js?v=cb6104d1ee6d7106';
-import {enableVoiceAnswer} from './voice-input.js?v=cb6104d1ee6d7106';
-import {mountAnswerConversion} from './answer-conversion.js?v=cb6104d1ee6d7106';
-import {fromWhiteboard} from './whiteboard-answer.js?v=cb6104d1ee6d7106';
+import {bindReadingSelectionPage} from './content-lines.js?v=8c6ff7c5bf733754';
+import {t, learningTitle} from './i18n.js?v=8c6ff7c5bf733754';
+import {attachFormulaEditing} from './formula-input.js?v=8c6ff7c5bf733754';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=8c6ff7c5bf733754';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=8c6ff7c5bf733754';
+import {enhanceTopicContent} from './topic-content.js?v=8c6ff7c5bf733754';
+import {prepareMathContent} from './math-presentation.js?v=8c6ff7c5bf733754';
+import {sourceAttributions} from './memory-chunk.js?v=8c6ff7c5bf733754';
+import {mountPassageBlanks} from './composite-input.js?v=8c6ff7c5bf733754';
+import {placeContentActions} from './content-report.js?v=8c6ff7c5bf733754';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=8c6ff7c5bf733754';
+import {setQuestionTools} from './question-tools.js?v=8c6ff7c5bf733754';
+import {enableVoiceAnswer} from './voice-input.js?v=8c6ff7c5bf733754';
+import {mountAnswerConversion} from './answer-conversion.js?v=8c6ff7c5bf733754';
+import {fromWhiteboard} from './whiteboard-answer.js?v=8c6ff7c5bf733754';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -48,17 +48,22 @@ export function readerStepTitle(step, options) {
 }
 
 // Recall follows authored sections; saved steps still record actual learning order.
+export function historyContentKey(step) {
+  if (step.kind === 'introduction') return `introduction:${step.introduction_id || ''}`;
+  if (step.kind === 'practice') return `example:${step.module_id}`;
+  return `${step.kind}:${step.module_id || ''}`;
+}
+
 export function readerHistorySteps(state) {
-  const visited = [...(state?.steps || []), ...(state?.guidance_history || [])]
-    .filter(step => step.visited && step.unlocked);
+  const visited = [...(state?.steps || []).filter(step => step.visited && step.unlocked),
+    ...(state?.guidance_history || []).filter(step => step.visited && step.unlocked),
+    ...(state?.reading_previews || [])];
   if (state?.topic_format_version === 2) {
     if (!state.content_order?.length) return visited;
     const positions = new Map(state.content_order.map((section, index) => [`${section.kind}:${section.id}`, index]));
     const position = step => step.kind === 'completion' ? state.content_order.length + 1
       : step.kind === 'atomic_card' ? (positions.get(`introduction:${step.introduction_id}`) ?? 0) + .5
-      : positions.get(step.kind === 'introduction' ? `introduction:${step.introduction_id || step.module_id}`
-        : ['bank_question', 'bank_practice'].includes(step.kind) ? `${step.kind}:${step.module_id}`
-        : `example:${step.module_id}`) ?? state.content_order.length;
+      : positions.get(historyContentKey(step)) ?? state.content_order.length;
     return visited.slice().sort((a, b) => position(a) - position(b));
   }
   const introductions = visited.filter(step => step.kind === 'introduction');
@@ -263,6 +268,15 @@ export function renderReaderStep(target, step, {titleId = 'stepTitle', title = r
   return {heading, title: titleNode, stem, checkAnswer};
 }
 
+export function markHistoryLocked(control) {
+  const label = t('history.locked');
+  const icon = node('span', 'historyLock');
+  icon.setAttribute('aria-hidden', 'true');
+  control.title = label;
+  control.setAttribute('aria-label', `${control.textContent} · ${label}`);
+  control.append(icon);
+}
+
 export function readerHistoryGroup({title, status = '', className = '', items = [], contentId} = {}) {
   const group = node('section', 'historyGroup'), heading = node('div', 'historyGroupHeader');
   if (contentId) group.dataset.contentId = contentId;
@@ -273,6 +287,7 @@ export function readerHistoryGroup({title, status = '', className = '', items = 
     Object.assign(control.dataset, item.dataset || {});
     if (item.selected) control.setAttribute('aria-current', 'step');
     for (const mark of item.marks || []) control.append(node('span', 'historyMark', mark));
+    if (item.locked) markHistoryLocked(control);
     box.append(control);
   }
   if (items.length) group.append(box);
@@ -340,9 +355,13 @@ export function atomicRoundProgress(question) {
 // Compact section metadata supplies hierarchy; callers retain navigation and
 // permission checks. One record may belong to multiple chunks (bundled cards).
 export function topicHistory(sections, {records = [], currentIntroduction, currentChunk, introduction,
-  card, modules = () => []} = {}) {
+  card, modules = () => [], showPlan = false} = {}) {
   const cardRow = record => {
     const row = card(record);
+    if (record.active) {
+      row.append(' ', node('span', 'historyMark', t('当前')));
+      return row;
+    }
     const status = record.memory_status || (record.mastered ? 'mastered' : 'unmastered');
     const className = {familiar: 'atomicFamiliar', mastered: 'atomicMastered', unmastered: 'atomicUnmastered'}[status];
     row.append(' ', node('span', className, t(`atomic.${status}`)));
@@ -351,7 +370,7 @@ export function topicHistory(sections, {records = [], currentIntroduction, curre
   return (sections || []).flatMap(section => {
     const related = records.filter(record => record.point_ids?.some(id => section.point_ids.includes(id)));
     const moduleNodes = modules(section);
-    if (!section.read && section.id !== currentIntroduction && !related.length && !moduleNodes.length) return [];
+    if (!showPlan && !section.read && section.id !== currentIntroduction && !related.length && !moduleNodes.length) return [];
     const group = node('section', 'topicHistorySection'); group.dataset.introductionId = section.id;
     group.append(introduction(section));
     const grouped = new Set();

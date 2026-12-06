@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=cb6104d1ee6d7106';
+import {t} from './i18n.js?v=8c6ff7c5bf733754';
 
-const workerURL = new URL('./vendor/code-blocks/runner.js?v=cb6104d1ee6d7106', import.meta.url);
+const workerURL = new URL('./vendor/code-blocks/runner.js?v=8c6ff7c5bf733754', import.meta.url);
 const maxOutput = 48_000;
 const panels = new WeakMap();
 let stopCurrent;
@@ -85,7 +85,7 @@ function preview(language, source) {
   return frame;
 }
 
-export function openRunner(block, runtime, withSource, javaExecutor, initialSource, unavailable = () => {}) {
+export function openRunner(block, runtime, withSource, javaExecutor, initialSource, unavailable = () => {}, {stdin: getInput, diagnostics} = {}) {
   const existing = panels.get(block);
   if (existing) {
     existing.execute(initialSource);
@@ -103,7 +103,7 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
   input.setAttribute('aria-label', t('code.stdin'));
   input.rows = 2;
   input.maxLength = 8192;
-  if (!visual) panel.append(input);
+  if (!visual && !getInput) panel.append(input);
   const outputs = element('div', 'sourceCodeOutputs');
   const stdout = outputSection(outputs, 'stdout', 'code.stdout');
   const stderr = outputSection(outputs, 'stderr', 'code.stderr');
@@ -111,7 +111,9 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
   const response = outputSection(outputs, 'http-body', 'code.httpBody');
   const status = element('div', 'sourceCodeStatus');
   status.setAttribute('role', 'status');
-  let stop;
+  let stop, errorText = '';
+  const links = element('div', 'codeRunDiagnostics');
+  const inputValue = () => getInput ? getInput() : input.value;
 
   function run() {
     if (!stop) withSource(execute);
@@ -119,19 +121,23 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
 
   function execute(source) {
     if (stop) return;
-    if (source.length > 48_000) {
+    const project = typeof source === 'string' ? null : source;
+    const text = project ? project.files[project.entry] : source;
+    if (text.length > 48_000) {
       status.textContent = t('code.sourceLimit');
       return;
     }
     if (visual) {
       panel.querySelector('iframe')?.remove();
-      panel.append(preview(runtime, source));
+      panel.append(preview(runtime, text));
       status.textContent = t('code.previewReady');
       return;
     }
     stopCurrent?.('code.cancelled');
     status.textContent = t('code.starting');
     for (const section of [stdout, stderr, request, response]) section.set('');
+    links.replaceChildren();
+    errorText = '';
     runButton.disabled = true;
     stopButton.disabled = false;
     let worker;
@@ -147,6 +153,8 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
       runButton.disabled = false;
       stopButton.disabled = true;
       status.textContent = t(key, params);
+      const locations = diagnostics?.(errorText, project);
+      if (locations) links.replaceChildren(locations);
     };
     const infrastructureFailure = key => {
       finish(key);
@@ -159,7 +167,8 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
       if (!javaExecutor) return infrastructureFailure('code.javaUnavailable');
       remote = new AbortController();
       status.textContent = t('code.running');
-      void javaExecutor({source, stdin: input.value, structured_output: true}, remote.signal).then(result => {
+      void javaExecutor({...(project ? {files: project.files, entry: project.entry} : {source}),
+        stdin: inputValue(), structured_output: true}, remote.signal).then(result => {
         if (stop !== finish) return;
         if (!block.isConnected) return finish('code.cancelled');
         const http = result.http_response;
@@ -169,6 +178,7 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
         }
         stdout.set(result.stdout);
         stderr.set(result.stderr);
+        errorText = result.stderr || '';
         if (result.timed_out) return finish('code.timeout');
         if (result.output_truncated) return finish('code.outputTruncated');
         finish(result.exit_code === 0 ? 'code.complete' : 'code.exit', {code: result.exit_code});
@@ -186,7 +196,7 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
       worker = new Worker(workerURL, {type: 'module'});
       timeout = setTimeout(() => finish('code.timeout'), 75_000);
       worker.addEventListener('error', event => {
-        if (event.message) stderr.set(event.message);
+        if (event.message) stderr.set(errorText = event.message);
         infrastructureFailure('code.runnerUnavailable');
       });
       worker.addEventListener('message', ({data}) => {
@@ -201,6 +211,7 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
           timeout = setTimeout(() => finish('code.timeout'), 15_000);
         } else if (data?.type === 'output' && typeof data.text === 'string') {
           const text = data.text.slice(0, maxOutput - outputLength);
+          if (data.channel === 'stderr') errorText += text;
           (data.channel === 'stderr' ? stderr : stdout).append(text);
           outputLength += text.length;
           if (outputLength >= maxOutput) finish('code.outputLimit');
@@ -212,7 +223,7 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
           infrastructureFailure('code.assetsUnavailable');
         }
       });
-      worker.postMessage({runtime, source, stdin: input.value});
+      worker.postMessage({runtime, source: text, stdin: inputValue(), project});
     } catch { infrastructureFailure('code.runnerUnavailable'); }
   }
 
@@ -227,8 +238,10 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
     block.querySelector('.sourceCodeRun')?.focus();
   });
   panel.append(controls, status);
-  if (!visual) panel.append(outputs);
+  if (!visual) panel.append(outputs, links);
   block.append(panel);
-  panels.set(block, {execute});
+  panels.set(block, {execute, cancel: () => stop?.('code.cancelled')});
   execute(initialSource);
 }
+
+export function cancelRunner(block) { panels.get(block)?.cancel(); }

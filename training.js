@@ -1,28 +1,31 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=cb6104d1ee6d7106';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=cb6104d1ee6d7106';
-import {localHyperskill} from './hyperskill.js?v=cb6104d1ee6d7106';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=cb6104d1ee6d7106';
-import {createLearningCache} from './learning-cache.js?v=cb6104d1ee6d7106';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=cb6104d1ee6d7106';
-import {helpableContent} from './content-report.js?v=cb6104d1ee6d7106';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=cb6104d1ee6d7106';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=cb6104d1ee6d7106';
-import {prerequisiteStudy} from './memory-chunk.js?v=cb6104d1ee6d7106';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=cb6104d1ee6d7106';
-import {learningHint} from './beginner-hints.js?v=cb6104d1ee6d7106';
-import {trainingNotebook} from './training-notebook.js?v=cb6104d1ee6d7106';
+import {t, translateMessage, getLanguage} from './i18n.js?v=8c6ff7c5bf733754';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=8c6ff7c5bf733754';
+import {localHyperskill} from './hyperskill.js?v=8c6ff7c5bf733754';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=8c6ff7c5bf733754';
+import {createLearningCache} from './learning-cache.js?v=8c6ff7c5bf733754';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=8c6ff7c5bf733754';
+import {helpableContent} from './content-report.js?v=8c6ff7c5bf733754';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=8c6ff7c5bf733754';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=8c6ff7c5bf733754';
+import {prerequisiteStudy} from './memory-chunk.js?v=8c6ff7c5bf733754';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=8c6ff7c5bf733754';
+import {learningHint} from './beginner-hints.js?v=8c6ff7c5bf733754';
+import {trainingNotebook} from './training-notebook.js?v=8c6ff7c5bf733754';
+
+import {attachCodeExercise} from './code-workbench.js?v=8c6ff7c5bf733754';
+import {codeDiagnostics, mountCodeProject, newCodeProject} from './code-project.js?v=8c6ff7c5bf733754';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=cb6104d1ee6d7106';
-import {setQuestionTools} from './question-tools.js?v=cb6104d1ee6d7106';
-import {voiceAnswerPending} from './voice-input.js?v=cb6104d1ee6d7106';
-import {questionWhiteboard} from './whiteboard-answer.js?v=cb6104d1ee6d7106';
-import {checkpointWhiteboard} from './whiteboard.js?v=cb6104d1ee6d7106';
-import {rubberDuck} from './rubber-duck.js?v=cb6104d1ee6d7106';
+import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=8c6ff7c5bf733754';
+import {setQuestionTools} from './question-tools.js?v=8c6ff7c5bf733754';
+import {voiceAnswerPending} from './voice-input.js?v=8c6ff7c5bf733754';
+import {questionWhiteboard} from './whiteboard-answer.js?v=8c6ff7c5bf733754';
+import {checkpointWhiteboard} from './whiteboard.js?v=8c6ff7c5bf733754';
+import {rubberDuck} from './rubber-duck.js?v=8c6ff7c5bf733754';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -310,7 +313,10 @@ export function createTrainingView(bridge) {
         return option;
       }));
       const selected = selectedIntroduction ? 'introduction:' + selectedIntroduction : current ? 'question:' + current.question_id : null;
-      if (selected) embedded.selector.value = selected;
+      if (selected) {
+        embedded.selector.value = selected;
+        embedded.onSelect?.(selected);
+      }
       return;
     }
     if (reviewCard) {
@@ -500,7 +506,7 @@ export function createTrainingView(bridge) {
       explanation_html: outline ? null : state.explanation_html, multi_step: state.multi_step}, {titleId: 'trainingStepTitle', title: t('training.exercise', {number: index + 1}),
       whiteboard, topicBody,
       counter: t('reader.modulePosition', {current: index + 1, total: group.questions.length}), toolAnchor: embedded?.toolAnchor ?? main,
-      showSubmittedInteraction: !outline && state.phase !== 'answer', submittedId: 'trainingSubmittedInteraction',
+      showSubmittedInteraction: !outline && !state.assessment?.code && state.phase !== 'answer', submittedId: 'trainingSubmittedInteraction',
       showExplanation: !outline,
       collapseAnswer: Boolean(result && !result.self_rating && !result.stop_requested) &&
         canCheckAnswer(state.question.interaction),
@@ -557,7 +563,7 @@ export function createTrainingView(bridge) {
       navigationFor(state.question_id);
       return;
     }
-    if (state.read_only && state.phase !== 'done') {
+    if (state.read_only && state.phase !== 'done' && !state.assessment?.code) {
       const spec = state.question.interaction;
       if (spec && spec.type !== 'text') main.append(questionInput(spec, {
         id: 'readOnlyAnswer', stem, disabled: true,
@@ -591,19 +597,20 @@ export function createTrainingView(bridge) {
           }
           return next;
         }});
-    } else if (state.phase === 'answer' && state.assessment?.code) {
-      if (state.assessment.ide) {
+    } else if (state.assessment?.code) {
+      const target = webCodeAnswer(state, e, s);
+      if (state.phase === 'answer' && !state.read_only && state.assessment.ide) {
         const box = node('div', 'webCodeActions');
         box.append(academyAnswer({...state, academy: state.assessment.ide}, e, s, box));
-        main.append(box);
-      } else if (state.assessment.official_idea) {
-        officialIdeaAnswer(state, e, s);
+        target.append(box);
+      } else if (state.phase === 'answer' && !state.read_only && state.assessment.official_idea) {
+        officialIdeaAnswer(state, e, s, target);
       }
       if (state.retry) {
         const feedback = state.assessment.code.feedback;
-        if (feedback) main.append(node('p', 'inputHint', feedback));
-        main.append(...retryControls(state, e, s, () => chooseRetry(state, e, s, 'retry')));
-      } else webCodeAnswer(state, e, s);
+        if (feedback) target.append(node('p', 'inputHint', feedback));
+        target.append(...retryControls(state, e, s, () => chooseRetry(state, e, s, 'retry')));
+      }
     } else if (state.phase === 'answer' && state.retry && state.assessment?.ide) {
       main.append(...retryControls(state, e, s, () => chooseRetry(state, e, s, 'retry')));
       timer = setTimeout(() => pollAcademy(e, s, state), 1500);
@@ -806,15 +813,23 @@ export function createTrainingView(bridge) {
   }
   function webCodeAnswer(state, e, s) {
     const id = state.attempt_id, spec = state.assessment.interaction;
-    const disabled = !state.can_submit || getAccess()?.role === 'guest';
-    const codeKey = 'code:' + id, stdinKey = 'stdin:' + id;
-    const draft = read('draft', codeKey);
-    const editor = questionInput(spec, {value: draft || '', disabled});
-    const box = node('div', 'assessmentTraining');
+    const {bank_id, group_id, question_id} = state;
+    const language = state.assessment.code.language;
+    const java = /^java(?:17|25)?$/.test(language);
+    const signedIn = getAccess()?.role === 'account';
+    const disabled = !state.can_submit || !signedIn || state.read_only || state.phase !== 'answer' || Boolean(state.retry);
+    const codeKey = 'code:' + JSON.stringify([bank_id, group_id, question_id, language]);
+    const legacyKey = 'code:' + id, stdinKey = 'stdin:' + id;
+    const draft = read('draft', codeKey) ?? read('draft', legacyKey);
+    const box = node('div', 'assessmentTraining codeExercise');
+    const anchor = node('span');
+    anchor.hidden = true;
+    main.append(anchor);
     const stdin = node('textarea', 'answerInput'); stdin.rows = 2; stdin.maxLength = 4096;
     stdin.dataset.autocomplete = 'off';
-    stdin.value = read('draft', stdinKey) ?? (state.assessment.code.language === 'java25' ? spec.samples?.[0]?.[0] ?? '' : '');
+    stdin.value = read('draft', stdinKey) ?? (language === 'java25' ? spec?.samples?.[0]?.[0] ?? '' : '');
     const label = node('label', 'formField', t('code.stdin')); label.append(stdin);
+    const editorHost = node('div', 'codeExerciseEditor');
     const actions = node('div', 'webCodeActions'), output = node('section', 'webCodeOutput');
     output.setAttribute('aria-live', 'polite');
     const run = button(t('training.codeRun'), 'secondaryButton', () => perform('run'));
@@ -822,38 +837,68 @@ export function createTrainingView(bridge) {
     const saveVersion = button(t('code.saveVersion'), 'secondaryButton', () => void saveDraft());
     const saveStatus = node('p', 'inputHint');
     saveStatus.setAttribute('role', 'status');
-    actions.append(saveVersion, run, submit); box.append(editor.element, label, actions, saveStatus, output); main.append(box);
-    if (getAccess()?.role === 'guest') box.append(node('p', 'inputHint', t('training.codeAccount')));
-    let busy = false;
+    actions.append(saveVersion, run, submit);
+    box.append(editorHost, label, actions, saveStatus, output);
+    if (!signedIn) box.append(node('p', 'inputHint', t('training.codeAccount')));
+    if (state.read_only) box.append(node('p', 'inputHint', t('training.questionReadOnly')));
+    let busy = false, editor;
+    const entry = java ? 'Main.java' : language === 'git' ? 'git.txt' : 'main.sh';
+    const template = spec?.templates?.[language] ?? '';
+    const limit = spec?.limits?.[language];
+    if (limit) editorHost.before(node('p', 'inputHint', t('code.exerciseLimits', {time: limit.time, memory: limit.memory})));
+    function mount(saved = {}) {
+      const project = newCodeProject(entry, saved.code ?? template);
+      for (const [path, source] of Object.entries(saved.files || {})) {
+        if (path !== entry) project.files[path] = source;
+      }
+      if (saved.tabs?.every(path => Object.hasOwn(project.files, path)) && saved.tabs.includes(saved.active)) {
+        project.tabs = saved.tabs;
+        project.active = saved.active;
+      }
+      project.folders = saved.folders || [];
+      editor = mountCodeProject({document: project, language, multiple: java, fixedEntry: true,
+        maxFiles: 24, fileLimit: 16_000, totalLimit: 16_000, editable: !disabled,
+        onChange(value) {
+          const {source, files} = payloadFor(value);
+          if (!disabled) save('draft', codeKey, JSON.stringify({language, code: source, files,
+            tabs: value.tabs, active: value.active, folders: value.folders}));
+          refresh();
+        }});
+      editorHost.replaceChildren(editor.element);
+      refresh();
+    }
+    function payloadFor(value = editor.project()) {
+      const {files: {[value.entry]: source, ...files}} = value;
+      return {source, ...(Object.keys(files).length ? {files} : {})};
+    }
     function refresh() {
-      editor.input.questionControl.setDisabled(disabled || busy);
+      editor.setDisabled(disabled || busy);
       stdin.disabled = disabled || busy;
-      run.disabled = submit.disabled = disabled || busy || !editor.input.questionControl.complete();
+      run.disabled = submit.disabled = disabled || busy || !payloadFor().source.trim();
       saveVersion.disabled = disabled || busy;
     }
-    editor.input.addEventListener('input', () => { save('draft', codeKey, editor.input.value); refresh(); });
+    let savedDraft;
+    try { savedDraft = JSON.parse(draft); } catch {}
+    mount(savedDraft?.language === language ? savedDraft : undefined);
+    attachCodeExercise({anchor, element: box, title: state.question.title || t('code.exerciseProgram'),
+      owner: JSON.stringify([bridge.getApiOrigin?.() || location.origin, getAccess()?.learner_id])});
     stdin.addEventListener('input', () => save('draft', stdinKey, stdin.value));
-    refresh();
-    if (!disabled && draft == null) {
-      const initial = editor.input.value;
-      const {bank_id, group_id, question_id} = state;
+    if (signedIn && draft == null) {
       void request('training/code-versions?' + query({bank_id, group_id, question_id}), {fresh: true})
         .then(({items}) => {
-          if (!box.isConnected || !alive(e, s) || busy || read('draft', codeKey) != null || editor.input.value !== initial
-              || !items.length) return;
-          const latest = items[0];
-          editor.input.value = JSON.stringify({language: latest.language, code: latest.source});
-          editor.input.dispatchEvent(new Event('input'));
+          if (!anchor.isConnected || !alive(e, s) || busy || read('draft', codeKey) != null) return;
+          const latest = items.find(item => item.language === language);
+          if (latest) mount({code: latest.source, files: latest.files});
         }).catch(() => {});
     }
     async function saveDraft() {
       if (busy || disabled) return;
-      const {code, language} = JSON.parse(editor.input.value);
+      const {source, files} = payloadFor();
       busy = true; refresh();
       try {
         await ensureAttempt(id);
         if (!alive(e, s) || cacheAccess?.learner_id !== getAccess()?.learner_id) return;
-        await request('training/code-versions', {method: 'POST', body: {attempt_id: id, language, source: code}});
+        await request('training/code-versions', {method: 'POST', body: {attempt_id: id, language, source, files}});
         if (alive(e, s)) saveStatus.textContent = t('code.versionSaved');
       } catch (failure) {
         if (alive(e, s)) saveStatus.textContent = translateMessage(failure.message);
@@ -861,14 +906,16 @@ export function createTrainingView(bridge) {
     }
     async function perform(action) {
       if (busy || disabled) return;
-      const source = JSON.parse(editor.input.value).code;
+      const {source, files} = payloadFor();
+      const project = JSON.stringify([source, files || {}]);
       let saved;
-      try { saved = JSON.parse(read('submission', codeKey)); } catch {}
-      const request_id = action === 'submit' && saved?.source === source ? saved.request_id : crypto.randomUUID();
-      if (action === 'submit') save('submission', codeKey, JSON.stringify({source, request_id}));
+      try { saved = JSON.parse(read('submission', legacyKey)); } catch {}
+      const hasMatchingSubmission = saved?.project === project || (!files && saved?.source === source);
+      const request_id = action === 'submit' && hasMatchingSubmission ? saved.request_id : crypto.randomUUID();
+      if (action === 'submit') save('submission', legacyKey, JSON.stringify({project, request_id}));
       busy = true; refresh(); output.replaceChildren(node('p', 'inputHint', t(action === 'run' ? 'code.running' : 'training.checking')));
       try {
-        const payload = {attempt_id: id, action, request_id, source, stdin: action === 'run' ? stdin.value : ''};
+        const payload = {attempt_id: id, action, request_id, source, files, stdin: action === 'run' ? stdin.value : ''};
         if (action === 'run') {
           await ensureAttempt(id);
           const result = await request('training/code', {method: 'POST', body: payload, timeout: 65000});
@@ -877,9 +924,11 @@ export function createTrainingView(bridge) {
           for (const field of ['stdout', 'stderr']) {
             if (result[field]) output.append(node('strong', '', t('code.' + field)), node('pre', 'codeOutput', result[field]));
           }
+          const location = codeDiagnostics(result.stderr, editor.project().files, editor.goTo, entry);
+          if (location) output.append(location);
         } else {
           const next = await post('code', payload, {timeout: 65000});
-          save('submission', codeKey, null);
+          save('submission', legacyKey, null);
           if (!alive(e, s)) return;
           current = next; settled(state, next); renderQuestion();
           if (next.phase === 'done') { flushClock(); await refreshGroup(e, s); }
@@ -887,8 +936,9 @@ export function createTrainingView(bridge) {
       } catch (failure) { if (alive(e, s)) { output.replaceChildren(); error(output, failure); } }
       finally { busy = false; refresh(); }
     }
+    return box;
   }
-  function officialIdeaAnswer(state, e, s) {
+  function officialIdeaAnswer(state, e, s, target = main) {
     const id = state.attempt_id, key = 'hyperskill';
     const box = node('div', 'assessmentTraining');
     let session, retryDelay = 2500;
@@ -904,7 +954,7 @@ export function createTrainingView(bridge) {
       if (feedback) box.append(node('p', 'inputHint', feedback));
       box.append(...retryControls(state, e, s, () => chooseRetry(state, e, s, 'retry')));
     } else box.append(open);
-    box.append(status); main.append(box);
+    box.append(status); target.append(box);
     if (session?.ide?.opened) status.textContent = t('academy.connected');
     if (state.assessment.official_idea.round_id && session?.ide?.watching)
       timer = setTimeout(() => connect(false), 2500);
@@ -1117,9 +1167,19 @@ export function createTrainingView(bridge) {
     if (data.next_due_at) section.append(node('p', '', t('training.nextDue', {time: formatDate(data.next_due_at)})));
     return section;
   }
-  async function mount(reference, host, onChange = () => {}, toolAnchor = host, topicId = null) {
+  function selectPractice(key) {
+    if (!embedded || reviewCard) return;
+    embedded.page = key;
+    if (!embedded.selector) return;
+    const [type, id] = key.split(':');
+    if (type === 'introduction' && group.introductions?.some(item => item.id === id)) selectIntroduction(id);
+    else if (type === 'question' && group.questions.some(item => item.id === id)) return select(id);
+  }
+
+  async function mount(reference, host, onChange = () => {}, toolAnchor = host, topicId = null, navigation = null) {
     stop(); cacheAccess = getAccess();
-    embedded = {reference, onChange, toolAnchor, topicId}; reviewCard = Boolean(reference.question_id); reviewQuestion = reference.question_id;
+    embedded = {reference, onChange, toolAnchor, topicId, page: navigation?.initialPage, onSelect: navigation?.onSelect};
+    reviewCard = Boolean(reference.question_id); reviewQuestion = reference.question_id;
     const e = epoch;
     host.replaceChildren(node('p', '', t('training.loading')));
     try {
@@ -1135,11 +1195,7 @@ export function createTrainingView(bridge) {
         const selector = node('select', 'inlineBlank');
         embedded.selector = selector;
         label.append(selector); host.prepend(label);
-        selector.addEventListener('change', () => {
-          const [type, id] = selector.value.split(':');
-          if (type === 'introduction') selectIntroduction(id);
-          else void select(id);
-        });
+        selector.addEventListener('change', () => void selectPractice(selector.value));
       }
       reader = {refs: {footerPosition: node('span'), saveStatus}, closeOnMobile() {}, destroy() {host.replaceChildren();}};
       mathStyle = node('style'); mathStyle.textContent = group.math_css; document.head.append(mathStyle);
@@ -1153,18 +1209,21 @@ export function createTrainingView(bridge) {
         const completed = new Set(reference.completed_ids);
         const pending = reference.required_ids.find(id => !completed.has(id));
         const first = group.content_order?.[0];
-        if (pending) await select(pending);
+        if (embedded.page && [...(group.questions || []).map(item => 'question:' + item.id),
+          ...(group.introductions || []).map(item => 'introduction:' + item.id)].includes(embedded.page)) {
+          await selectPractice(embedded.page);
+        } else if (pending) await select(pending);
         else if (first?.type === 'introduction') selectIntroduction(first.id);
         else if (group.questions.length) await select(group.questions[0].id);
         else if (group.introductions?.length) selectIntroduction(group.introductions[0].id);
       }
       if (e === epoch) scheduleValidation();
-    } catch (failure) { if (e === epoch) error(host, failure, () => mount(reference, host, onChange, toolAnchor)); }
+    } catch (failure) { if (e === epoch) error(host, failure, () => mount(reference, host, onChange, toolAnchor, topicId, navigation)); }
   }
   function updatePractice(reference) {
     if (!embedded?.selector || JSON.stringify(embedded.reference) === JSON.stringify(reference)) return;
     embedded.reference = reference;
     renderSidebar();
   }
-  return {open, mount, stop, renderReviews, updatePractice, renderPending};
+  return {open, mount, stop, renderReviews, updatePractice, selectPractice, renderPending};
 }
