@@ -49,6 +49,16 @@ body { --tool-sidebar-gutter: 14px; }
     grid-template-columns: minmax(115px, 12vw) minmax(0, 1fr);
     column-gap: 18px;
   }
+  .toolSidebarDockOpen .questionWorkspace:has(> .questionToolRail) {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 8px;
+  }
+  .toolSidebarDockOpen .questionWorkspace > .questionToolRail {
+    grid-row: 1;
+    justify-self: end;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+  }
   .learningFocus.toolSidebarDockOpen .focusToolbar {
     margin-left: calc(-1 * var(--tool-sidebar-left-space, 0px));
     margin-right: calc(-1 * var(--tool-sidebar-right-space, 0px));

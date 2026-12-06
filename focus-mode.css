@@ -137,20 +137,6 @@ body.learningFocus.historyDrawerOpen:not(.portalModalOpen) { overflow: visible; 
     max-inline-size: 100%;
     margin-block-end: 8px;
   }
-  .learningFocus .questionWorkspace > .questionToolRail .questionToolRow:not([data-calculator-open]) .questionTools {
-    flex-direction: row;
-    align-items: center;
-  }
-  .learningFocus .questionWorkspace > .questionToolRail .questionToolRow:not([data-calculator-open]) .questionToolGroups {
-    flex-flow: row wrap;
-    min-inline-size: 0;
-    scrollbar-gutter: auto;
-  }
-  .learningFocus .questionWorkspace > .questionToolRail .questionToolRow:not([data-calculator-open]) .questionToolGroup {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-  .learningFocus .questionWorkspace > .questionToolRail .questionToolRow:not([data-calculator-open]) .toolbarMarker { margin: 4px; }
 }
 
 @media print { .focusToolbar { display: none; } }
