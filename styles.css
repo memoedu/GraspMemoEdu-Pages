@@ -574,9 +574,9 @@ mjx-container[jax="SVG"] text { font-family: "Microsoft YaHei", sans-serif; }
 .progressiveToggle:is(:hover, :focus-visible) { border-color: var(--control-border); background: var(--soft-blue); }
 .progressiveToggle:disabled { cursor: default; opacity: .55; }
 .progressiveQueueOption[aria-pressed="true"] { border-color: var(--ma-blue); background: var(--soft-blue); }
-.portalTask:has(.progressiveTopicToggle) { position: relative; }
-.portalTask:has(.progressiveTopicToggle) .taskToggle { padding-inline-end: 46px; }
-.progressiveTopicToggle { position: absolute; inset-block-start: 7px; inset-inline-end: 8px; }
+.portalTask:has(.progressiveTopicBookmark) { position: relative; }
+.portalTask:has(.progressiveTopicBookmark) .taskToggle { padding-inline-end: 46px; }
+.portalTask > .progressiveTopicBookmark { position: absolute; inset-block-start: 7px; inset-inline-end: 8px; }
 .progressivePageActions { display: flex; justify-content: flex-end; }
 .courseContent > .progressivePageActions, .readingArticle > .progressivePageActions { float: inline-end; }
 .progressiveEntry { margin-block: 0 12px; }
