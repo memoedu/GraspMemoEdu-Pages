@@ -76,6 +76,23 @@
 .contentMarkDialog blockquote img { max-inline-size: 100%; block-size: auto; }
 .contentMarkMenu { flex-direction: column; align-items: stretch; }
 .contentMarkMenu button { text-align: start; }
+.contentMarkContextMenu {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-inline-size: calc(100vw - 16px);
+  max-block-size: calc(100dvh - 16px);
+  overflow: auto;
+}
+.contentMarkContextMenu[hidden] { display: none; }
+.contentMarkContextMenu > :is(.contentMarkMenu, .toolbarExtensionPanel) {
+  position: static;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+}
 .contentMarkCommentRow {
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .25rem;
   margin-block-start: .1rem; line-height: 1; text-indent: 0; user-select: none;

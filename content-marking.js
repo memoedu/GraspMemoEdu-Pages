@@ -1,22 +1,29 @@
-import {clipText as tx} from './clipper.js?v=5cac1d1bc9730c88';
-import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=5cac1d1bc9730c88';
-import {prepareMathContent} from './math-presentation.js?v=5cac1d1bc9730c88';
-import {createReadingToolWindow} from './clipper-workspace.js?v=5cac1d1bc9730c88';
-import {currentModal, toolbarExtensionItem} from './question-tools.js?v=5cac1d1bc9730c88';
-import {selectionActions} from './selection-actions.js?v=5cac1d1bc9730c88';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=5cac1d1bc9730c88';
-import {annotationChange} from './mark-history.js?v=5cac1d1bc9730c88';
-import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=5cac1d1bc9730c88';
-import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=5cac1d1bc9730c88';
-import {queueStatusLabel, readingQueues} from './reading-queue.js?v=5cac1d1bc9730c88';
-import {getLanguage} from './i18n.js?v=5cac1d1bc9730c88';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=5cac1d1bc9730c88';
+import {clipText as tx} from './clipper.js?v=7fddd08e86a83e3c';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=7fddd08e86a83e3c';
+import {prepareMathContent} from './math-presentation.js?v=7fddd08e86a83e3c';
+import {createReadingToolWindow} from './clipper-workspace.js?v=7fddd08e86a83e3c';
+import {currentModal, toolbarExtensionItem} from './question-tools.js?v=7fddd08e86a83e3c';
+import {selectionActions} from './selection-actions.js?v=7fddd08e86a83e3c';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=7fddd08e86a83e3c';
+import {annotationChange} from './mark-history.js?v=7fddd08e86a83e3c';
+import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=7fddd08e86a83e3c';
+import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=7fddd08e86a83e3c';
+import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=7fddd08e86a83e3c';
+import {getLanguage} from './i18n.js?v=7fddd08e86a83e3c';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=7fddd08e86a83e3c';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
 const COMMENT_PARAGRAPH = 'p,li,td,th,pre,blockquote,figure,figcaption,h1,h2,h3,h4,h5,h6,summary,[data-paragraph]';
 const labels = kind => ({highlight: tx('高亮', 'Highlight'), card: tx('制卡', 'Make cards'),
   delete: tx('删除', 'Delete')})[kind];
+const queueActionLabel = () => tx('调整分类', 'Change reading status');
+const markQueue = item => item.queue || 'reading';
+const moveCommand = ({id, revision}, queue) => ({action: 'move', id, revision, queue});
+const movedLabel = queue => tx(`已移至「${queueStatusLabel(queue)}」`, `Moved to ${queueStatusLabel(queue)}`);
+function markQueueOptions(marks, move) {
+  return readingQueueOptions(move, {queues: readingQueues.filter(queue => marks.some(item => markQueue(item) !== queue))});
+}
 const routeOf = () => {
   const [path, search] = location.hash.split('?');
   const params = new URLSearchParams(search), kept = new URLSearchParams();
@@ -67,15 +74,19 @@ async function writeClipboard(material, topicCut) {
 export function installContentMarking({request, identity, scope, origin, openCards, toggle, extension, appearance, readingSelection, topicCut}) {
   const supported = Boolean(globalThis.CSS?.highlights && globalThis.Highlight && globalThis.crypto?.subtle);
   const {element: actions, place} = selectionActions('marking', 0, 'contentMarkActions');
+  const contextMenu = element('div', 'contentMarkContextMenu');
   const menu = element('div', 'contentMarkActions contentMarkMenu');
+  const contextQueues = element('div', 'toolbarExtensionPanel');
+  contextQueues.setAttribute('role', 'group');
+  contextMenu.append(menu, contextQueues);
   const notice = element('div', 'contentMarkStatus');
   notice.setAttribute('role', 'status');
-  menu.hidden = true;
-  document.body.append(menu, notice);
+  contextMenu.hidden = true;
+  document.body.append(contextMenu, notice);
   let owner, route, connection, generation = 0, enabled = false, loading;
   let reading, sources = [], prepared = false, concealed = new Set();
   let items = new Map(), painted = [], mediaStyles = new Map(), frame = 0, notifyTimer, dialog;
-  let gesture, pointer, pointerTarget, pickingWithKeys = false, writingPage = false;
+  let gesture, queueGesture, pointer, pointerTarget, pickingWithKeys = false, writingPage = false;
   const mergeIds = new Set();
   const commentRows = new Map();
   let merging = false;
@@ -215,10 +226,20 @@ export function installContentMarking({request, identity, scope, origin, openCar
     frame = requestAnimationFrame(() => { frame = 0; refresh(); });
   }
 
+  function resetQueueOptions() {
+    if (!queueGesture) return;
+    queueGesture = null;
+    actions.className = 'contentMarkActions';
+    actions.setAttribute('aria-label', tx('标记', 'Mark text'));
+    actions.replaceChildren(...markButtons);
+  }
+
   function position() {
     const current = selected();
-    place(current && (current.control?.getBoundingClientRect() || current.picks.at(-1).pick.range.getBoundingClientRect()),
-      Boolean(current?.control));
+    if (queueGesture !== current) resetQueueOptions();
+    const anchor = contextMenu.hidden && current &&
+      (current.control?.getBoundingClientRect() || current.picks.at(-1).pick.range.getBoundingClientRect());
+    place(anchor, Boolean(current?.control));
   }
 
   function load() {
@@ -261,7 +282,8 @@ export function installContentMarking({request, identity, scope, origin, openCar
       extension.hide();
       loading = null;
       items.clear();
-      menu.hidden = true;
+      contextMenu.hidden = true;
+      contextQueues.replaceChildren();
       dialog?.close();
       showStatus('');
       if (ownerChanged) {
@@ -278,9 +300,8 @@ export function installContentMarking({request, identity, scope, origin, openCar
     toggle.title = label;
     toggle.setAttribute('aria-label', label);
     toggle.setAttribute('aria-pressed', String(enabled));
-    actions.setAttribute('aria-label', label);
-    const controls = actions.querySelectorAll('button');
-    KINDS.forEach((kind, index) => { controls[index].textContent = labelFor(kind); });
+    actions.setAttribute('aria-label', queueGesture ? queueActionLabel() : label);
+    KINDS.forEach((kind, index) => { markButtons[index].textContent = labelFor(kind); });
     redraw();
   }
 
@@ -317,6 +338,24 @@ export function installContentMarking({request, identity, scope, origin, openCar
 
   const mutate = command => queueMutation(async send => (await send([command]))[0]);
 
+  function showQueueOptions(panel, ids, close) {
+    const marks = () => ids.map(id => items.get(id)).filter(item => item?.kind === 'highlight');
+    const choices = markQueueOptions(marks(), async queue => {
+      choices.forEach(choice => { choice.disabled = true; });
+      try {
+        const results = await queueMutation(send =>
+          send(marks().filter(item => markQueue(item) !== queue).map(item => moveCommand(item, queue))));
+        if (results?.length) showStatus(movedLabel(queue));
+        if (panel.firstElementChild === choices[0]) close();
+      } catch (error) {
+        if (panel.firstElementChild === choices[0]) showQueueOptions(panel, ids, close);
+        if (active()) showStatus(error.message);
+      }
+    });
+    panel.setAttribute('aria-label', queueActionLabel());
+    panel.replaceChildren(...choices);
+  }
+
   function replay(action) {
     const learner = owner, source = connection;
     const live = () => learner === owner && source === connection && active();
@@ -334,7 +373,8 @@ export function installContentMarking({request, identity, scope, origin, openCar
         }
         gesture = null;
         mergeIds.clear();
-        menu.hidden = true;
+        contextMenu.hidden = true;
+        contextQueues.replaceChildren();
         dialog?.close();
         if (!result.bookmarks) {
           const removed = result.removed.filter(id => concealed.has(id));
@@ -359,7 +399,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
     });
   }
 
-  async function apply(kind, current, {copy = false, noteCut = false, toggleCovered = false} = {}) {
+  async function apply(kind, current, {copy = false, noteCut = false, toggleCovered = false, focusQueues = false} = {}) {
     if (!current) return;
     if (current.picks.length > 16) {
       showStatus(tx('一次最多标记 16 段，请分批选择。', 'Select up to 16 passages at a time.'));
@@ -368,6 +408,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
     const generationAtSelection = generation;
     const intent = ++current.intent;
     try {
+      resetQueueOptions();
       // Start the clipboard operation during the trusted event. Serialize its result with the page writes.
       const ranges = current.picks.map(({pick}) => pick.range);
       const clipboard = copy ? writeClipboard(markedClipboard(ranges) ||
@@ -404,7 +445,19 @@ export function installContentMarking({request, identity, scope, origin, openCar
       const marked = [...new Set(results ?? [])].map(id => items.get(id)).filter(Boolean);
       if (!marked.length) return;
       if (kind === 'card' && !reading) openCardDialog(marked, current);
-      else if (dialog?.gesture === current) dialog.close();
+      else {
+        if (dialog?.gesture === current) dialog.close();
+        if (kind !== 'highlight' || !toggleCovered) return;
+        queueGesture = current;
+        actions.className = 'toolbarExtensionPanel';
+        showQueueOptions(actions, marked.map(item => item.id), () => {
+          gesture = null;
+          position();
+          if (focusQueues) toggle.focus();
+        });
+        position();
+        if (focusQueues) actions.querySelector('button')?.focus({preventScroll: true});
+      }
     } catch (error) {
       if (generation === generationAtSelection && active()) showStatus(error.message);
     }
@@ -496,7 +549,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
     status.setAttribute('role', 'status');
     const classification = element('div', 'contentMarkQueueActions');
     classification.setAttribute('role', 'group');
-    classification.setAttribute('aria-label', tx('调整分类', 'Change reading status'));
+    classification.setAttribute('aria-label', queueActionLabel());
     const queueStatus = element('p', 'inputHint');
     queueStatus.setAttribute('role', 'status');
     const row = element('div', 'contentMarkDialogActions');
@@ -508,8 +561,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
     const editor = element('div', 'contentMarkCommentEditor');
     form.append(classification, queueStatus, element('div', 'contentMarkCommentLabel', label), editor, status, retry, row);
     function showClassification() {
-      classification.replaceChildren(...readingQueues.filter(queue => queue !== (item.queue || 'reading')).map(queue =>
-        button(queueStatusLabel(queue), () => void move(queue), 'secondaryButton')));
+      classification.replaceChildren(...markQueueOptions([item], move));
     }
     async function move(queue) {
       if (saving) return;
@@ -518,11 +570,11 @@ export function installContentMarking({request, identity, scope, origin, openCar
       classification.inert = true;
       queueStatus.textContent = '';
       try {
-        const result = await mutate({action: 'move', id: item.id, revision: item.revision, queue});
+        const result = await mutate(moveCommand(item, queue));
         if (result && view.host) {
           item = result.item;
           showClassification();
-          queueStatus.textContent = tx(`已移至「${queueStatusLabel(queue)}」`, `Moved to ${queueStatusLabel(queue)}`);
+          queueStatus.textContent = movedLabel(queue);
           classification.inert = false;
           classification.querySelector('button')?.focus({preventScroll: true});
         }
@@ -590,11 +642,22 @@ export function installContentMarking({request, identity, scope, origin, openCar
     mount();
   }
 
-  function showMenu(x, y, controls) {
+  function hideMenu() {
+    if (contextMenu.hidden) return;
+    contextMenu.hidden = true;
+    contextQueues.replaceChildren();
+    position();
+  }
+
+  function showMenu(x, y, controls, highlight) {
     menu.replaceChildren(...controls);
-    menu.hidden = false;
-    menu.style.left = Math.max(8, Math.min(x, innerWidth - menu.offsetWidth - 8)) + 'px';
-    menu.style.top = Math.max(8, Math.min(y, innerHeight - menu.offsetHeight - 8)) + 'px';
+    contextQueues.hidden = !highlight;
+    if (highlight) showQueueOptions(contextQueues, [highlight.id], hideMenu);
+    else contextQueues.replaceChildren();
+    contextMenu.hidden = false;
+    position();
+    contextMenu.style.left = Math.max(8, Math.min(x, document.documentElement.clientWidth - contextMenu.offsetWidth - 8)) + 'px';
+    contextMenu.style.top = Math.max(8, Math.min(y, innerHeight - contextMenu.offsetHeight - 8)) + 'px';
     menu.firstElementChild.focus({preventScroll: true});
   }
 
@@ -639,7 +702,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
     const marks = entries.map(({item}) => ({id:item.id, revision:item.revision}));
     const blocks = markedBlocks(entries);
     merging = true;
-    menu.hidden = true;
+    hideMenu();
     try {
       const result = await mutate({action:'merge', marks, blocks});
       if (result) {
@@ -657,11 +720,13 @@ export function installContentMarking({request, identity, scope, origin, openCar
   }
 
   const shortcuts = {highlight: 'Control+H', card: 'Control+U', delete: 'Delete Backspace'};
-  for (const kind of KINDS) {
-    const control = button(labels(kind), () => void apply(kind, selected(), {toggleCovered: true}));
+  const markButtons = KINDS.map(kind => {
+    const control = button(labels(kind), event =>
+      void apply(kind, selected(), {toggleCovered: true, focusQueues: event.detail === 0}));
     control.setAttribute('aria-keyshortcuts', shortcuts[kind]);
-    actions.append(control);
-  }
+    return control;
+  });
+  actions.append(...markButtons);
   actions.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       gesture = null;
@@ -748,6 +813,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
     position();
   });
   document.addEventListener('pointerdown', event => {
+    if (!contextMenu.contains(event.target)) hideMenu();
     if (event.button !== 0 || event.target.closest?.('.contentMarkActions,.clipperWorkspace,.clipperActions,.questionTools,.toolbarExtensionPanel')) return;
     gesture = null;
     pointer = event.pointerId;
@@ -781,7 +847,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
   }, true);
   function handleShortcut(event) {
     if (event.key === 'Escape') {
-      menu.hidden = true;
+      hideMenu();
       if (mergeIds.size) {
         mergeIds.clear();
         paint();
@@ -790,6 +856,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
       }
       if (!dialog && !currentModal() && !event.isComposing && !event.target.closest?.('.toolbarExtension,.clipperWorkspace,' + editing)) {
         gesture = null;
+        resetQueueOptions();
         place(null);
       }
     }
@@ -846,7 +913,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
   }, true);
   window.addEventListener('blur', () => { pointer = null; pickingWithKeys = false; });
   document.addEventListener('click', event => {
-    if (!menu.contains(event.target)) menu.hidden = true;
+    if (!contextMenu.contains(event.target)) hideMenu();
     if (event.altKey && document.getSelection()?.isCollapsed) {
       const match = at(event).find(({item}) => !mergeIds.size ||
         item.kind === items.get(mergeIds.values().next().value)?.kind);
@@ -868,6 +935,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
     comment(mark);
   }, true);
   document.addEventListener('contextmenu', event => {
+    if (contextMenu.contains(event.target)) { event.preventDefault(); return; }
     const target = formulaAt(event.target) || event.target;
     if (!active() || currentModal() || !target.closest('#portalContent,#lessonContent') || target.closest(excluded)) return;
     const inside = pick => [...pick.range.getClientRects()].some(rect => event.clientX >= rect.left &&
@@ -886,9 +954,9 @@ export function installContentMarking({request, identity, scope, origin, openCar
       const {item, complete} = entry;
       const cuts = inSelection ? cutsFor(entry, selection) : [];
       const clear = button((cuts.length ? tx('清除选区内的 ', 'Clear selected ') : tx('清除 ', 'Clear ')) + labels(item.kind), () => {
-        menu.hidden = true;
         gesture = null;
         document.getSelection()?.removeAllRanges();
+        hideMenu();
         void mutate(clearCommand(item, cuts)).catch(error => {
           if (active()) showStatus(error.message);
         });
@@ -896,7 +964,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
       if (!complete) return [clear];
       const chosen = mergeIds.has(item.id);
       const select = button((chosen ? tx('移出合并 ', 'Remove from merge ') : tx('加入合并 ', 'Select to merge ')) + labels(item.kind), () => {
-        menu.hidden = true;
+        hideMenu();
         chooseForMerge(entry);
       });
       select.setAttribute('aria-pressed', String(chosen));
@@ -907,13 +975,14 @@ export function installContentMarking({request, identity, scope, origin, openCar
       const commit = button(tx(`合并所选标记（${mergeIds.size}）`, `Merge selected marks (${mergeIds.size})`), () => void mergeSelected());
       commit.disabled = merging || mergeIds.size < 2;
       controls.push(commit, button(tx('取消合并', 'Cancel merge'), () => {
-        menu.hidden = true;
+        hideMenu();
         mergeIds.clear();
         paint();
         showStatus('');
       }));
     }
-    showMenu(event.clientX, event.clientY, controls);
+    if (queueGesture) gesture = null;
+    showMenu(event.clientX, event.clientY, controls, hits.find(({item}) => item.kind === 'highlight')?.item);
   });
   const observer = new MutationObserver(records => {
     if (active() && records.some(({target}) =>
