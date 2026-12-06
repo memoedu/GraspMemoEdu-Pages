@@ -1,11 +1,11 @@
-import {pendingFocusNext} from './focus-mode.js?v=854e8f415e99e70b';
-import {getLanguage} from './i18n.js?v=854e8f415e99e70b';
-import {learningSelectionBlock} from './content-report.js?v=854e8f415e99e70b';
-import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=854e8f415e99e70b';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=854e8f415e99e70b';
-import {clipperAcquisition} from './clipper-acquisition.js?v=854e8f415e99e70b';
-import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=854e8f415e99e70b';
-import {selectionActions} from './selection-actions.js?v=854e8f415e99e70b';
+import {pendingFocusNext} from './focus-mode.js?v=50a4649a6edb325f';
+import {getLanguage} from './i18n.js?v=50a4649a6edb325f';
+import {learningSelectionBlock} from './content-report.js?v=50a4649a6edb325f';
+import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange} from './clipper-selection.js?v=50a4649a6edb325f';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=50a4649a6edb325f';
+import {clipperAcquisition} from './clipper-acquisition.js?v=50a4649a6edb325f';
+import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=50a4649a6edb325f';
+import {selectionActions} from './selection-actions.js?v=50a4649a6edb325f';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -192,7 +192,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   }
 
   function preload() {
-    workspaceModule ??= import('./clipper-workspace.js?v=854e8f415e99e70b').catch(error => { workspaceModule = null; throw error; });
+    workspaceModule ??= import('./clipper-workspace.js?v=50a4649a6edb325f').catch(error => { workspaceModule = null; throw error; });
     return workspaceModule.then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;

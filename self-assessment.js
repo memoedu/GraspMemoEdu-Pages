@@ -1,8 +1,8 @@
-import {t} from './i18n.js?v=854e8f415e99e70b';
-import {answerEmpty, choiceLetter} from './question-input.js?v=854e8f415e99e70b';
-import {prepareMathContent, renderPlainMath, setOptionContent} from './math-presentation.js?v=854e8f415e99e70b';
-import {answerAssessment} from './point-assessment.js?v=854e8f415e99e70b';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=854e8f415e99e70b';
+import {t} from './i18n.js?v=50a4649a6edb325f';
+import {answerEmpty, choiceLetter} from './question-input.js?v=50a4649a6edb325f';
+import {prepareMathContent, renderPlainMath, setOptionContent} from './math-presentation.js?v=50a4649a6edb325f';
+import {answerAssessment} from './point-assessment.js?v=50a4649a6edb325f';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=50a4649a6edb325f';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;
@@ -195,7 +195,7 @@ export function canCheckAnswer(interaction) {
     ['exact', 'semantic'].includes(interaction?.grading ?? 'semantic');
 }
 
-export function appendAnswerSide(target, answer, {collapsed = false} = {}) {
+export function appendAnswerSide(target, answer, {collapsed = false, expanded = false, onToggle} = {}) {
   if (!answer.childElementCount) return null;
   if (!collapsed) {
     target.append(answer);
@@ -203,18 +203,19 @@ export function appendAnswerSide(target, answer, {collapsed = false} = {}) {
   }
   const panel = element('div', 'answerSide');
   panel.id = 'answer-side-' + crypto.randomUUID();
-  panel.hidden = true;
+  panel.hidden = !expanded;
   panel.append(answer);
   target.append(panel);
   const check = showAnswerButton(() => {
-    const expanded = panel.hidden;
-    panel.hidden = !expanded;
-    check.setAttribute('aria-expanded', String(expanded));
-    check.textContent = t(expanded ? 'reader.hideAnswer' : 'reader.checkAnswer');
-    if (expanded) panel.scrollIntoView({block: 'nearest'});
-  }, {label: t('reader.checkAnswer')});
+    const open = panel.hidden;
+    panel.hidden = !open;
+    check.setAttribute('aria-expanded', String(open));
+    check.textContent = t(open ? 'reader.hideAnswer' : 'reader.checkAnswer');
+    if (open) panel.scrollIntoView({block: 'nearest'});
+    onToggle?.(open);
+  }, {label: t(expanded ? 'reader.hideAnswer' : 'reader.checkAnswer')});
   check.setAttribute('aria-controls', panel.id);
-  check.setAttribute('aria-expanded', 'false');
+  check.setAttribute('aria-expanded', String(expanded));
   return check;
 }
 
