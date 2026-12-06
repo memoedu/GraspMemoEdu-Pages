@@ -209,7 +209,7 @@ export const readerMessages = {
   "question.blank": ["第 {number} 空", "Blank {number}"],
   "question.slot": ["位置 {number}", "Slot {number}"],
   "question.slotLabel": ["{side}，位置 {number}", "{side}, slot {number}"],
-  "question.matchHint": ["拖动选项到对应框内，也可先点选项再点框。点击已填框可移回候选区。", "Drag an option to a slot, or select an option then a slot. Click a filled slot to return it to the bank."],
+  "question.matchHint": ["拖动选项到对应框内，或点选底部选项后点击同侧空位。再次点击选项可取消选中，取消选中后可点击已填框移回选项。", "Drag an option to a slot, or select an option below and click an empty slot on the same side. Click the option again to deselect it. With no option selected, click a filled slot to return the option."],
   "question.exactHint": ["复刻：请填写准确答案，仅忽略空白和允许的格式差异。", "Exact recall: enter the exact answer. Only whitespace and permitted formatting differences are ignored."],
   "question.semanticHint": [`复现：按含义判断，可用自己的话表述。${roundingHint[0]} Ctrl + Enter 提交。`, `Semantic recall: express the meaning in your own words. ${roundingHint[1]} Ctrl + Enter to submit.`],
   "question.completeHint": ["完成所有小项后提交；整题全部正确才计为正确。", "Complete every item before submitting. The question is correct only when every item is correct."],
