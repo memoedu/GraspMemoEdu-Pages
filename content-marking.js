@@ -1,16 +1,16 @@
-import {clipText as tx} from './clipper.js?v=7fddd08e86a83e3c';
-import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=7fddd08e86a83e3c';
-import {prepareMathContent} from './math-presentation.js?v=7fddd08e86a83e3c';
-import {createReadingToolWindow} from './clipper-workspace.js?v=7fddd08e86a83e3c';
-import {currentModal, toolbarExtensionItem} from './question-tools.js?v=7fddd08e86a83e3c';
-import {selectionActions} from './selection-actions.js?v=7fddd08e86a83e3c';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=7fddd08e86a83e3c';
-import {annotationChange} from './mark-history.js?v=7fddd08e86a83e3c';
-import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=7fddd08e86a83e3c';
-import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=7fddd08e86a83e3c';
-import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=7fddd08e86a83e3c';
-import {getLanguage} from './i18n.js?v=7fddd08e86a83e3c';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=7fddd08e86a83e3c';
+import {clipText as tx} from './clipper.js?v=5750099d3af5596e';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=5750099d3af5596e';
+import {prepareMathContent} from './math-presentation.js?v=5750099d3af5596e';
+import {createReadingToolWindow} from './clipper-workspace.js?v=5750099d3af5596e';
+import {currentModal, toolbarExtensionItem} from './question-tools.js?v=5750099d3af5596e';
+import {selectionActions} from './selection-actions.js?v=5750099d3af5596e';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=5750099d3af5596e';
+import {annotationChange} from './mark-history.js?v=5750099d3af5596e';
+import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=5750099d3af5596e';
+import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=5750099d3af5596e';
+import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=5750099d3af5596e';
+import {getLanguage} from './i18n.js?v=5750099d3af5596e';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=5750099d3af5596e';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -253,8 +253,10 @@ export function installContentMarking({request, identity, scope, origin, openCar
         .filter(item => item.route !== reading?.legacyRoute || hasLegacyReadingLocation(item, reading.legacyLocations))
         .map(item => [item.id, item])));
       redraw();
+      return {pageState: Object.fromEntries(targets.map((target, index) => [target, results[index].page_state]))};
     }).catch(error => {
       if (current === generation && enabled) showStatus(error.message);
+      return {error};
     }).finally(() => { if (loading === task) loading = null; });
     loading = task;
     return task;
@@ -319,11 +321,11 @@ export function installContentMarking({request, identity, scope, origin, openCar
       if (!live()) return;
       await loading;
       if (!live()) return;
-      return run(async commands => {
+      return run(async (commands, pageState) => {
         if (!live() || !commands.length) return [];
         let result;
         try {
-          result = await request(ENDPOINT, {method: 'POST', body: {action: 'batch', browser, commands}});
+          result = await request(ENDPOINT, {method: 'POST', body: {action: 'batch', browser, commands, page_state: pageState}});
         } catch (error) {
           if (live() && error.status === 409) await load();
           throw error;
@@ -755,9 +757,16 @@ export function installContentMarking({request, identity, scope, origin, openCar
     try {
       const results = await queueMutation(async send => {
         if (!root.isConnected || (firstBlock && !root.contains(firstBlock))) return [];
-        const commands = await pageMarkCommands(root, kind, route);
-        if (!commands.length) showStatus(tx('当前页面没有可标记的内容。', 'There is no markable content on this page.'));
-        return send(commands);
+        const state = await load();
+        if (started !== generation || !active() || (firstBlock && !root.contains(firstBlock))) return [];
+        if (state?.error) throw state.error;
+        const pageState = state?.pageState;
+        if (!pageState || Object.values(pageState).some(version => !version)) {
+          throw new Error(tx('无法核对页面已有标记，请刷新后重试。', 'Could not verify existing marks. Reload and try again.'));
+        }
+        const commands = await pageMarkCommands(root, kind, route, painted);
+        if (!commands.length) showStatus(tx('当前页面没有未标记的内容。', 'There is no unmarked content on this page.'));
+        return send(commands, pageState);
       });
       if (started !== generation || !firstBlock?.isConnected || !results?.length) return;
       const marked = results.map(({item}) => items.get(item.id)).filter(Boolean);
