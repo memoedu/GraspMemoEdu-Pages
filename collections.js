@@ -1,5 +1,5 @@
-import { t, translateMessage } from './i18n.js?v=da575ebc54585bbf';
-import { collectionHref, subjectAccent, subjectLabel } from './subjects.js?v=da575ebc54585bbf';
+import { t, translateMessage } from './i18n.js?v=2a25a63e65f2dfac';
+import { collectionHref, subjectAccent, subjectLabel } from './subjects.js?v=2a25a63e65f2dfac';
 import {
   DEFAULT_COLLECTIONS,
   collectionSubjectSummary,
@@ -10,7 +10,7 @@ import {
   normalizeCollectionsData,
   referencedCollectionSubjects,
   resolveCollectionSections,
-} from './taxonomy.js?v=da575ebc54585bbf';
+} from './taxonomy.js?v=2a25a63e65f2dfac';
 
 const node = (tag, className = '', text) => {
   const el = document.createElement(tag);

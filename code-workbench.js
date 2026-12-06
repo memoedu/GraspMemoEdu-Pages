@@ -1,7 +1,7 @@
-import {getLanguage, t} from './i18n.js?v=da575ebc54585bbf';
-import {createToolSidebar} from './tool-sidebar.js?v=da575ebc54585bbf';
+import {getLanguage, t} from './i18n.js?v=2a25a63e65f2dfac';
+import {createToolSidebar} from './tool-sidebar.js?v=2a25a63e65f2dfac';
 import {codeButton, codeDiagnostics, codeNode, codeTabs, fileLanguage, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=da575ebc54585bbf';
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=2a25a63e65f2dfac';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -303,7 +303,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=da575ebc54585bbf'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=2a25a63e65f2dfac'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');
