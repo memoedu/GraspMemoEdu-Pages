@@ -1,35 +1,36 @@
-import { t, getLanguage, translateMessage, applyStaticTranslations, learningTitle } from "./i18n.js?v=7d734b80ce226039";
-import {answerReady} from './question-input.js?v=7d734b80ce226039';
-import {reportableContent, visibleContentTopics} from './content-report.js?v=7d734b80ce226039';
-import {startPresence} from './presence.js?v=7d734b80ce226039';
-import {createLearningCache} from './learning-cache.js?v=7d734b80ce226039';
-import {createReadCache, createContentCache, createValidationCache, readLifetime, contentPath, contentKey} from './response-cache.js?v=7d734b80ce226039';
+import { t, getLanguage, translateMessage, applyStaticTranslations, learningTitle } from "./i18n.js?v=d56fd766f2e16b3b";
+import {answerReady} from './question-input.js?v=d56fd766f2e16b3b';
+import {reportableContent, visibleContentTopics} from './content-report.js?v=d56fd766f2e16b3b';
+import {startPresence} from './presence.js?v=d56fd766f2e16b3b';
+import {createLearningCache} from './learning-cache.js?v=d56fd766f2e16b3b';
+import {createReadCache, createContentCache, createValidationCache, readLifetime, contentPath, contentKey} from './response-cache.js?v=d56fd766f2e16b3b';
 
-import {installContentProcessing} from './reading-workbench.js?v=7d734b80ce226039';
-import {answerEditor, readerContent, readerStepTitle as sharedReaderStepTitle, readingBlockTitle, readingSectionTitle, readerHistorySteps, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, readerDrawerState, topicProgress, topicHistory} from './learning-ui.js?v=7d734b80ce226039';
-import {canCheckAnswer, isCourseSelfRating, selfAssessment, showAnswerButton} from './self-assessment.js?v=7d734b80ce226039';
-import {mountTopicBacklinks, focusContentNode} from './topic-content.js?v=7d734b80ce226039';
-import {configureJavaExamples, configurePersonalCode} from './code-blocks.js?v=7d734b80ce226039';
-import {renderSourceReader} from './learning-ui.js?v=7d734b80ce226039';
-import {lessonTaskLabel, readingSectionHeading} from './learning-ui.js?v=7d734b80ce226039';
-import {createTrainingView} from './training.js?v=7d734b80ce226039';
-import {clearLearningHint, learningHint, practiceHint} from './beginner-hints.js?v=7d734b80ce226039';
-import {pendingFocusNext} from './focus-mode.js?v=7d734b80ce226039';
-import {installToolbars, setQuestionTools, toolbarAction, toolbarExtension} from './question-tools.js?v=7d734b80ce226039';
-import {installClipper} from './clipper.js?v=7d734b80ce226039';
-import {installReadingSelection} from './clipper-lines.js?v=7d734b80ce226039';
-import {configureWhiteboardTutor} from './whiteboard-tutor.js?v=7d734b80ce226039';
-import {installTopicNavigation} from './topic-sync-navigation.js?v=7d734b80ce226039';
-import {installSelectableMath} from './math-presentation.js?v=7d734b80ce226039';
-import {installAutocomplete} from './autocomplete.js?v=7d734b80ce226039';
-import {expressionCompletions} from './calculator-policy.js?v=7d734b80ce226039';
-import {installVoiceInput, refreshVoiceInput, voiceAnswerPending} from './voice-input.js?v=7d734b80ce226039';
-import {installAnswerConversion, setAnswerCommandInputEnabled} from './answer-conversion.js?v=7d734b80ce226039';
-import {questionWhiteboard} from './whiteboard-answer.js?v=7d734b80ce226039';
-import {parsePlatformRoute} from './subjects.js?v=7d734b80ce226039';
-import {progressiveReadingEnabled} from './progressive-reading.js?v=7d734b80ce226039';
+import {installContentProcessing} from './reading-workbench.js?v=d56fd766f2e16b3b';
+import {answerEditor, readerContent, readerStepTitle as sharedReaderStepTitle, readingBlockTitle, readingSectionTitle, historyContentKey, markHistoryLocked, readerHistorySteps, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, readerDrawerState, topicProgress, topicHistory} from './learning-ui.js?v=d56fd766f2e16b3b';
+import {canCheckAnswer, isCourseSelfRating, selfAssessment, showAnswerButton} from './self-assessment.js?v=d56fd766f2e16b3b';
+import {mountTopicBacklinks, focusContentNode} from './topic-content.js?v=d56fd766f2e16b3b';
+import {configureJavaExamples, configurePersonalCode} from './code-blocks.js?v=d56fd766f2e16b3b';
+import {renderSourceReader} from './learning-ui.js?v=d56fd766f2e16b3b';
+import {lessonTaskLabel, readingSectionHeading} from './learning-ui.js?v=d56fd766f2e16b3b';
+import {createTrainingView} from './training.js?v=d56fd766f2e16b3b';
+import {clearLearningHint, learningHint, practiceHint} from './beginner-hints.js?v=d56fd766f2e16b3b';
+import {pendingFocusNext} from './focus-mode.js?v=d56fd766f2e16b3b';
+import {installToolbars, setQuestionTools, toolbarAction, toolbarExtension} from './question-tools.js?v=d56fd766f2e16b3b';
+import {installClipper} from './clipper.js?v=d56fd766f2e16b3b';
+import {installReadingSelection} from './clipper-lines.js?v=d56fd766f2e16b3b';
+import {configureWhiteboardTutor} from './whiteboard-tutor.js?v=d56fd766f2e16b3b';
+import {installTopicNavigation} from './topic-sync-navigation.js?v=d56fd766f2e16b3b';
+import {installSelectableMath} from './math-presentation.js?v=d56fd766f2e16b3b';
+import {installAutocomplete} from './autocomplete.js?v=d56fd766f2e16b3b';
+import {expressionCompletions} from './calculator-policy.js?v=d56fd766f2e16b3b';
+import {installVoiceInput, refreshVoiceInput, voiceAnswerPending} from './voice-input.js?v=d56fd766f2e16b3b';
+import {installAnswerConversion, setAnswerCommandInputEnabled} from './answer-conversion.js?v=d56fd766f2e16b3b';
+import {questionWhiteboard} from './whiteboard-answer.js?v=d56fd766f2e16b3b';
+import {parsePlatformRoute} from './subjects.js?v=d56fd766f2e16b3b';
+import {progressiveReadingEnabled} from './progressive-reading.js?v=d56fd766f2e16b3b';
 
 let topicTraining = null, topicTrainingKey = null;
+let topicPracticePage = null;
 function stopTopicTraining() { topicTraining?.stop(); topicTraining = null; topicTrainingKey = null; }
 
 applyStaticTranslations();
@@ -163,7 +164,8 @@ const can = (feature) => Boolean(access?.features?.includes(feature));
 const identityFailure = (error) => error.status === 401 && ["identity_required", "invalid_identity", "identity_expired"].includes(error.code);
 const permissionFailure = (error) => error.status === 403 && ["feature_forbidden", "topic_forbidden", "course_forbidden"].includes(error.code);
 const stepById = (snapshot, id) => snapshot?.steps?.find(step => step.id === id)
-  || snapshot?.guidance_history?.find(step => step.id === id);
+  || snapshot?.guidance_history?.find(step => step.id === id)
+  || snapshot?.reading_previews?.find(step => step.id === id);
 const selectedStep = () => stepById(state, state?.current_step_id)
   || state?.steps?.find((step) => step.current)
   || state?.steps?.find((step) => step.id === state.active_step_id);
@@ -624,6 +626,7 @@ async function syncExternalIdentity() {
 
 function clearLearningView(keepView = false) {
   stopTopicTraining();
+  topicPracticePage = null;
   localStep = null;
   stopPolling();
   state = null;
@@ -690,13 +693,13 @@ async function recoverIdentity(error) {
 function refreshMarking() {
   if (marking) { marking.refresh(); return; }
   if (!markingToggle || markingLoad || !markingIdentity()) return;
-  markingLoad = import('./content-marking.js?v=7d734b80ce226039').then(({installContentMarking}) => {
+  markingLoad = import('./content-marking.js?v=d56fd766f2e16b3b').then(({installContentMarking}) => {
     marking = installContentMarking({request, toggle: markingToggle, extension: markingExtension,
       identity: markingIdentity, scope: () => `${apiBase}:${identityGeneration}`, origin: () => apiBase || location.origin,
       appearance: () => readingAppearance, readingSelection,
       topicCut: () => Boolean(noteTopic() && document.querySelector('#topicNotesPanel:not([hidden])')),
       async openCards(layout, item, live) {
-        const {mountMarkedMemoryPoints} = await import('./clipper-host.js?v=7d734b80ce226039');
+        const {mountMarkedMemoryPoints} = await import('./clipper-host.js?v=d56fd766f2e16b3b');
         if (live()) return mountMarkedMemoryPoints(layout, {item, request, identity: clipperIdentity, live, language: getLanguage});
       },
     });
@@ -855,6 +858,11 @@ function syncAnswerClock(forcePause = false) {
   return Math.min(86400000, Math.round(answerClock.total));
 }
 
+function bankProgress(snapshot) {
+  return [...snapshot.steps, ...(snapshot.reading_previews || [])]
+    .map(step => [step.bank_completed, step.practice?.ready, step.practice?.completed_ids]);
+}
+
 function applyState(next, { force = false, followProgress = false, announceChange = false, deferRender = false } = {}) {
   if (state && next?.course_version === state.course_version && next.revision < state.revision) return;
   if (next?.unified_topic && next.training_mode === 'atomic_retrieval') {
@@ -869,12 +877,17 @@ function applyState(next, { force = false, followProgress = false, announceChang
   const accessChanged = next.access && JSON.stringify(next.access) !== JSON.stringify(access);
   if (next.access) setLearnerAccess(next.access);
   if (localStep) {
-    const page = stepById(next, localStep);
+    const previous = stepById(state, localStep);
+    const page = stepById(next, localStep) || (localStep.startsWith('reading-preview:') &&
+      previous && readerHistorySteps(next).find(step => historyContentKey(step) === historyContentKey(previous)));
     if (followProgress || next.course_version !== state?.course_version || !can('review_history')
-        || !page?.visited || !page.unlocked || localStep === next.active_step_id) localStep = null;
-    else next = {...next, current_step_id: localStep};
+        || !page?.unlocked || page.id === next.active_step_id) localStep = null;
+    else {
+      localStep = page.id;
+      next = {...next, current_step_id: localStep};
+    }
   }
-  const changed = accessChanged || !state || next.course_version !== state.course_version || next.publication_version !== state.publication_version || next.revision !== state.revision || next.current_step_id !== state.current_step_id || next.dependency_ready !== state.dependency_ready || next.guidance_history?.length !== state.guidance_history?.length || JSON.stringify(next.content_references) !== JSON.stringify(state.content_references) || JSON.stringify(next.steps.map(s => s.bank_completed)) !== JSON.stringify(state.steps.map(s => s.bank_completed));
+  const changed = accessChanged || !state || next.course_version !== state.course_version || next.publication_version !== state.publication_version || next.revision !== state.revision || next.current_step_id !== state.current_step_id || next.dependency_ready !== state.dependency_ready || next.guidance_history?.length !== state.guidance_history?.length || JSON.stringify(next.content_references) !== JSON.stringify(state.content_references) || JSON.stringify(bankProgress(next)) !== JSON.stringify(bankProgress(state));
   const previousStep = state?.current_step_id;
   const submission = readJSON(recordKey());
   const feedbackStep = stepById(next, next.active_step_id);
@@ -1213,7 +1226,7 @@ function render() {
   document.title = t("reader.pageTitle", { title: state.title });
   renderProgress();
   renderPause();
-  renderHistory();
+  if (!state.read_only) renderHistory();
   renderSelectedStep();
   $("saveStatus").textContent = state.read_only ? '阅读原材料' : connectionIssue ? t("等待重新连接") : state.pending_submission_id ? t("答案已提交，正在判题") : t("学习进度已保存");
 }
@@ -1307,82 +1320,126 @@ function renderHistory() {
     target.replaceChildren(el("p", "historyHint", featureMessage("review_history")));
     return;
   }
-  const nodes = [];
-  const visited = readingSteps();
-  if (state.sections && !state.learning_sections) {
-    for (const section of state.sections) {
-      const steps = visited.filter(step => step.section?.id === section.id);
-      if (!steps.length) continue;
-      const group = historyGroup(readingSectionTitle(steps[0].section) || t('Introduction'), '', steps);
-      group.dataset.sectionId = section.id; group.dataset.level = String(section.level); nodes.push(group);
-    }
-    const completion = visited.filter(step => step.kind === 'completion');
-    if (completion.length) nodes.push(completionHistoryGroup(completion));
-    target.replaceChildren(...nodes); return;
-  }
-  if (state.learning_sections) {
-    const recordRow = record => {
-      const step = visited.find(item => item.id === record.id);
-      const row = button(record.title || t('atomic.cardNumber', {number: state.atomic_history.indexOf(record) + 1}),
-        'historyItem', () => selectStep(record.id), !step || actionBusy);
-      row.dataset.historyId = record.id;
-      row.dataset.historyAvailable = String(Boolean(step));
-      if (record.id === state.current_step_id) row.setAttribute('aria-current', 'step');
-      return row;
-    };
-    nodes.push(...topicHistory(state.learning_sections, {
-      records: state.atomic_history, currentIntroduction: state.introduction_id, card: recordRow,
-      introduction: section => {
-        const step = visited.find(item => item.kind === 'introduction' && item.introduction_id === section.id);
-        const row = button(step ? readerStepTitle(step) : readingBlockTitle(section),
-          'historyItem topicHistoryIntroduction', () => selectStep(step?.id), !step || actionBusy);
-        if (step) row.dataset.historyId = step.id;
-        if (step?.id === state.current_step_id) row.setAttribute('aria-current', 'step');
-        row.dataset.historyAvailable = String(Boolean(step));
-        return row;
+  if (state.read_only) {
+    const pages = state.blocks || [];
+    const index = sourceReadingIndex();
+    const group = readerHistoryGroup({items: pages.map((page, i) => ({
+      label: sharedReaderStepTitle(page), selected: i === index, onSelect: () => {
+        if (narrowLayout.matches) setHistoryOpen(false);
+        showSourcePage(i);
+        $('sourceReadingTitle')?.focus();
       },
-      modules: section => [...state.modules.filter(module => section.module_ids.includes(module.id)).flatMap(module => {
-        const steps = visited.filter(step => step.module_id === module.id && !['introduction', 'completion'].includes(step.kind));
-        return steps.length ? [historyGroup(learningTitle(module.title), module.status === 'completed' ? t('已完成') : t('学习中'),
-          steps, module.status, module.attempt_id)] : [];
-      }), ...visited.filter(step => step.kind === 'bank_question' && section.bank_question_ids?.includes(step.module_id))
-        .map(step => historyGroup(readerStepTitle(step), step.bank_completed ? t('已完成') : t('学习中'), [step]))]
-    }));
-    const completion = visited.filter(step => step.kind === 'completion');
-    if (completion.length) nodes.push(completionHistoryGroup(completion));
-    target.replaceChildren(...nodes); return;
-  }
-  if (state.topic_format_version === 2) {
-    for (const step of visited) {
-      if (step.kind === 'introduction') nodes.push(historyGroup(readerStepTitle(step),
-        step.phase === 'completed' ? t('已读') : step.phase === 'available' ? '' : t('阅读中'), [step]));
-      else if (step.kind === 'bank_question') nodes.push(historyGroup(readerStepTitle(step), step.bank_completed ? t('已完成') : t('学习中'), [step]));
-      else if (step.kind === 'bank_practice') nodes.push(historyGroup(readerStepTitle(step), step.phase === 'completed' ? t('已完成') : t('学习中'), [step]));
-      else if (step.kind === 'atomic_card') nodes.push(historyGroup(t('atomic.title'), t('atomic.mastered'), [step]));
-      else if (step.kind === 'completion') nodes.push(completionHistoryGroup([step]));
-      else if (!visited.slice(0, visited.indexOf(step)).some(item => item.module_id === step.module_id && item.kind !== 'introduction')) {
-        const module = state.modules.find(item => item.id === step.module_id);
-        const steps = visited.filter(item => item.module_id === step.module_id && !['introduction', 'completion'].includes(item.kind));
-        nodes.push(historyGroup(learningTitle(module.title), module.status === 'skipped' ? t('reader.skipped') : module.status === 'completed' ? t('reader.completedMastery', {score: module.mastery}) : t('学习中'), steps, module.status, module.attempt_id));
-      }
-    }
-    target.replaceChildren(...nodes);
+    }))});
+    target.replaceChildren(group.items);
     return;
   }
-  const introductions = visited.filter((step) => step.kind === "introduction");
-  if (introductions.length) nodes.push(historyGroup(t("Introduction"),
-    state.introduction_read ? t("已读") : introductions.some(step => step.phase !== 'available') ? t("阅读中") : '', introductions));
-  for (const module of state.modules) {
-    const steps = visited.filter((step) => step.module_id === module.id && !["introduction", "completion"].includes(step.kind));
-    const status = module.status === "completed" ? t("reader.completedMastery", { score: module.mastery })
-      : module.status === 'skipped' ? t('reader.skipped') : module.status === "paused" ? t("已暂停") : steps.length ? t("学习中") : t("尚未学习");
-    nodes.push(historyGroup(learningTitle(module.title), status, steps, module.status, module.attempt_id));
+  const available = readingSteps();
+  const byContent = new Map();
+  for (const step of available) {
+    const key = historyContentKey(step);
+    if (!byContent.has(key)) byContent.set(key, []);
+    byContent.get(key).push(step);
   }
-  const completion = visited.filter((step) => step.kind === "completion");
+  const getPages = item => byContent.get(`${item.kind}:${item.id || ''}`) || [
+    {...item, module_id: item.id, id: null, unlocked: false},
+  ];
+  const modulePages = (module, pages) => [...pages, ...Array.from({length: module.pending_practice || 0},
+    () => ({kind: 'practice', module_id: module.id, id: null, unlocked: false}))];
+  const modules = new Map(state.modules.map(module => [module.id, module]));
+  const moduleStatus = module => module.status === 'completed' ? t('reader.completedMastery', {score: module.mastery})
+    : module.status === 'skipped' ? t('reader.skipped') : module.status === 'paused' ? t('已暂停')
+    : module.status === 'locked' ? t('尚未学习') : t('学习中');
+  const moduleGroup = (module, pages) => historyGroup(learningTitle(module.title), moduleStatus(module),
+    modulePages(module, pages), module.status, module.attempt_id);
+  const pageGroup = (item, pages) => {
+    if (item.kind === 'example') return moduleGroup(modules.get(item.id), pages);
+    const page = pages[0];
+    if (page.kind === 'bank_practice' && (page.practice?.pages?.length || item.pages?.length)) {
+      return practiceHistoryGroup(page, page.practice?.pages || item.pages);
+    }
+    const status = !page.unlocked || page.phase === 'available' ? ''
+      : page.kind === 'introduction' ? t(page.phase === 'completed' ? '已读' : '阅读中')
+      : t(page.bank_completed || page.phase === 'completed' ? '已完成' : '学习中');
+    return historyGroup(readerStepTitle(page), status, pages);
+  };
+  const plan = (state.history_plan || state.content_order || []).filter(item => item.kind !== 'example' || modules.has(item.id));
+  const introductions = new Map(plan.filter(item => item.kind === 'introduction').map(item => [item.id, item]));
+  const nodes = [];
+  if (state.learning_sections) {
+    const availableById = new Map(available.map(step => [step.id, step]));
+    nodes.push(...topicHistory(state.learning_sections, {
+      showPlan: true, records: state.atomic_history, currentIntroduction: state.introduction_id,
+      card: record => {
+        const step = availableById.get(record.id);
+        const row = historyButton(record.title || t('atomic.cardNumber', {number: state.atomic_history.indexOf(record) + 1}), step);
+        row.dataset.historyId = record.id;
+        return row;
+      },
+      introduction: section => {
+        const page = getPages(introductions.get(section.id) || {...section, kind: 'introduction'})[0];
+        return historyButton(readerStepTitle(page), page, 'topicHistoryIntroduction');
+      },
+      modules: section => plan.filter(item => section.module_ids.includes(item.id)
+        || section.bank_question_ids?.includes(item.id)).map(item => pageGroup(item, getPages(item))),
+    }));
+  } else if (state.sections) {
+    const bySection = new Map();
+    for (const item of plan) {
+      const pages = getPages(item);
+      const section = pages[0].section || item.section;
+      if (!section) {
+        nodes.push(pageGroup(item, pages));
+        continue;
+      }
+      if (!bySection.has(section.id)) bySection.set(section.id, []);
+      bySection.get(section.id).push(...(item.kind === 'example' ? modulePages(modules.get(item.id), pages) : pages));
+    }
+    nodes.unshift(...state.sections.flatMap(section => {
+      const pages = bySection.get(section.id);
+      if (!pages) return [];
+      const group = historyGroup(readingSectionTitle(section) || t('Introduction'), '', pages);
+      group.dataset.sectionId = section.id;
+      group.dataset.level = String(section.level);
+      return [group];
+    }));
+  } else if (state.topic_format_version === 2) {
+    nodes.push(...plan.map(item => pageGroup(item, getPages(item))));
+  } else {
+    const guidance = byContent.get('introduction:') || (plan.length ? getPages(plan[0]) : []);
+    if (guidance.length) nodes.push(historyGroup(t('Introduction'),
+      state.introduction_read ? t('已读') : guidance.some(step => step.unlocked && step.phase !== 'available') ? t('阅读中') : '', guidance));
+    for (const module of modules.values()) nodes.push(moduleGroup(module, getPages({kind: 'example', id: module.id})));
+  }
+  const completion = available.filter(step => step.kind === 'completion');
   if (completion.length) nodes.push(completionHistoryGroup(completion));
-  nodes.push(el("p", "historyHint beginnerOnly", t("已学内容可以随时回看。后续内容随学习进度开放。")));
   target.replaceChildren(...nodes);
 }
+
+function historyButton(label, page, className = '') {
+  const unlocked = Boolean(page?.unlocked);
+  const row = button(label, `historyItem ${className}`, () => selectStep(page?.id), !unlocked || actionBusy);
+  row.dataset.historyAvailable = String(unlocked);
+  if (page?.id) row.dataset.historyId = page.id;
+  if (unlocked && page.id === state.current_step_id) row.setAttribute('aria-current', 'step');
+  if (!unlocked) markHistoryLocked(row);
+  return row;
+}
+
+function practiceHistoryGroup(step, pages) {
+  const completed = new Set(step.practice?.completed_ids);
+  const group = readerHistoryGroup({title: readerStepTitle(step),
+    status: step.phase === 'completed' ? t('已完成') : step.active ? t('学习中') : '',
+    items: pages.map(page => {
+      const key = page.kind + ':' + page.id;
+      return {label: page.kind === 'introduction' ? readingBlockTitle(page) : learningTitle(page.title),
+        onSelect: () => selectStep(step.id, key), disabled: actionBusy || !step.unlocked, locked: !step.unlocked,
+        selected: step.unlocked && state.current_step_id === step.id && topicPracticePage === key,
+        dataset: {historyAvailable: String(step.unlocked), ...(step.id ? {historyId: step.id} : {}), practicePage: key},
+        marks: completed.has(page.id) ? [t('已完成')] : []};
+    })});
+  return group.group;
+}
+
 function completionHistoryGroup(steps) {
   const completed = state.status === 'completed';
   return historyGroup(t('Topic 完成'), t(completed ? '已完成' : 'reader.completionConfirmation'),
@@ -1416,19 +1473,24 @@ function historyGroup(title, status, steps, className = "", currentAttempt = nul
         label = t('reader.practiceNumber', {number: getLanguage() === 'en' ? practiceNumber : ordinal});
       }
       const marks = [];
-      if (step.id === state.active_step_id && readingStatus() !== 'completed') marks.push(t('当前'));
-      else if (currentAttempt && step.attempt_id !== currentAttempt && step.kind !== 'introduction') marks.push(t('reader.historyAttempt', {attempt: attempts.indexOf(step.attempt_id) + 1}));
-      return {label, onSelect: () => selectStep(step.id), disabled: actionBusy, selected: step.id === state.current_step_id,
-        dataset: {historyId: step.id}, marks};
+      if (step.unlocked && step.id === state.active_step_id && readingStatus() !== 'completed') marks.push(t('当前'));
+      else if (step.unlocked && currentAttempt && step.attempt_id !== currentAttempt && step.kind !== 'introduction') marks.push(t('reader.historyAttempt', {attempt: attempts.indexOf(step.attempt_id) + 1}));
+      return {label, onSelect: () => selectStep(step.id), disabled: actionBusy || !step.unlocked,
+        selected: step.unlocked && step.id === state.current_step_id, locked: !step.unlocked,
+        dataset: {historyAvailable: String(step.unlocked), ...(step.id ? {historyId: step.id} : {})}, marks};
     })}).group;
 }
-function selectStep(id) {
+function selectStep(id, practicePage = null) {
   if (actionBusy || pauseBusy) return;
   const page = readingSteps().find(step => step.id === id);
   if (!page) return;
   if (!allowFeature("review_history")) return;
   if (narrowLayout.matches) setHistoryOpen(false);
-  if (id === state.current_step_id) return;
+  if (practicePage) topicPracticePage = practicePage;
+  if (id === state.current_step_id) {
+    if (practicePage) void topicTraining?.selectPractice(practicePage);
+    return;
+  }
   // Older sessions saved history selection on the server, which withholds
   // the active step's learning actions until that step is selected again.
   if (id === state.active_step_id && page.current === false) {
@@ -1438,11 +1500,20 @@ function selectStep(id) {
   syncAnswerClock(true);
   localStep = id === state.active_step_id ? null : id;
   state = {...state, current_step_id: id};
-  const history = $("historyPanel");
-  history.querySelector('.historyItem[aria-current="step"]')?.removeAttribute('aria-current');
-  history.querySelector(`.historyItem[data-history-id="${CSS.escape(id)}"]`)?.setAttribute('aria-current', 'step');
+  syncHistorySelection();
   renderSelectedStep({history: false});
   focusStep();
+}
+
+function syncHistorySelection() {
+  for (const row of $('historyPanel').querySelectorAll('[data-history-id]')) {
+    if (row.dataset.historyId === state.current_step_id &&
+        (!row.dataset.practicePage || row.dataset.practicePage === topicPracticePage)) {
+      row.setAttribute('aria-current', 'step');
+    } else {
+      row.removeAttribute('aria-current');
+    }
+  }
 }
 
 function setHistoryOpen(open, { focus = false } = {}) {
@@ -1455,29 +1526,40 @@ function renderReview(step) {
   const target = $("reviewNotice");
   target.hidden = !step || step.id === state.active_step_id;
   target.replaceChildren();
-  if (!target.hidden) target.append(el("span", "", t("正在回看已学内容")), button(t("返回当前步骤"), "textButton", () => selectStep(state.active_step_id), actionBusy));
+  if (!target.hidden) target.append(el("span", "", t(step.id.startsWith('reading-preview:') ? 'reader.browsing' : '正在回看已学内容')),
+    button(t("返回当前步骤"), "textButton", () => selectStep(state.active_step_id), actionBusy));
+}
+
+function sourceReadingKey() {
+  return `source-reader:${state.topic_id}:${state.course_version}`;
+}
+
+function sourceReadingIndex(index = Number(storageRead(sessionStorage, sourceReadingKey(), '0')) || 0) {
+  return Math.max(0, Math.min((state.blocks?.length || 1) - 1, index));
+}
+
+function showSourcePage(index) {
+  index = sourceReadingIndex(index);
+  const key = sourceReadingKey();
+  storageWrite(sessionStorage, key, String(index));
+  const draftKey = `${key}:answer:${state.learner_id}:${state.blocks?.[index]?.id || ''}`;
+  renderSourceReader($('stepCard'), state, index, showSourcePage, {
+    value: storageRead(sessionStorage, draftKey, ''),
+    save: value => storageWrite(sessionStorage, draftKey, value),
+    topicBody: topicBodyTools(),
+    decorate: (body, block, kind, id) => {
+      const page = (kind === 'explanation' ? 'explanation' : block.kind) + ':' + block.id;
+      return reportableContent(body, {topic_id: state.topic_id, reading_page: page,
+        reading_part: kind === 'footnotes' ? 'footnote:' + id : kind === 'example' ? 'example' : 'body'},
+      page, state.course_version);
+    },
+  });
+  renderHistory();
 }
 
 function renderStep(step) {
   if (state.read_only) {
-    const key = `source-reader:${state.topic_id}:${state.course_version}`;
-    const show = index => {
-      index = Math.max(0, Math.min((state.blocks?.length || 1) - 1, index));
-      storageWrite(sessionStorage, key, String(index));
-      const draftKey = `${key}:answer:${state.learner_id}:${state.blocks?.[index]?.id || ''}`;
-      renderSourceReader($('stepCard'), state, index, show, {
-        value: storageRead(sessionStorage, draftKey, ''),
-        save: value => storageWrite(sessionStorage, draftKey, value),
-        topicBody: topicBodyTools(),
-        decorate: (body, block, kind, id) => {
-          const page = (kind === 'explanation' ? 'explanation' : block.kind) + ':' + block.id;
-          return reportableContent(body, {topic_id: state.topic_id, reading_page: page,
-            reading_part: kind === 'footnotes' ? 'footnote:' + id : kind === 'example' ? 'example' : 'body'},
-          page, state.course_version);
-        },
-      });
-    };
-    show(Number(storageRead(sessionStorage, key, '0')) || 0);
+    showSourcePage(sourceReadingIndex());
     return;
   }
   const key = JSON.stringify([state.publication_version, state.course_version, state.revision, state.current_step_id, state.pending_submission_id, state.dependency_ready, state.content_references, step?.bank_completed, step?.practice, submissionError?.request_id, submissionError?.reason, access?.features]);
@@ -1498,7 +1580,10 @@ function renderStep(step) {
         (path.includes('?') ? '&' : '?') + new URLSearchParams({subject_id: topicSubjectId}), options),
         getAccess: () => access, topicBody: topicBodyTools(), href: path => '#/subjects/' + topicSubjectId + path,
         formatDate: value => new Date(value).toLocaleString(), progressChanged: () => portal?.progressChanged()});
-      void topicTraining.mount(reference, host, () => refreshState({force: true}), target, state.topic_id);
+      void topicTraining.mount(reference, host, () => refreshState({force: true}), target, state.topic_id, practice && {
+        initialPage: topicPracticePage,
+        onSelect: key => { topicPracticePage = key; syncHistorySelection(); },
+      });
     }
     for (const nav of [...target.children].filter(n => n.classList.contains('stepNavigation'))) nav.remove();
     target.querySelector(':scope > .bankRequiredNotice')?.remove();
@@ -2074,7 +2159,7 @@ const refreshNotes = () => {
   }
 };
 function readyNotes() {
-  return notesLauncher ??= import('./topic-notes.js?v=7d734b80ce226039').then(({installTopicNotes}) => {
+  return notesLauncher ??= import('./topic-notes.js?v=d56fd766f2e16b3b').then(({installTopicNotes}) => {
     // A note belongs to the signed-in account and Topic even when the lesson view restarts.
     topicNotes = installTopicNotes({button: notesButton,
       request: (path, options) => request(path, {...options, identityOperation: true}),
@@ -2113,7 +2198,7 @@ installToolbars($('pageTools'), installVoiceInput({canUse: () => !identityProble
   clipper.extension, topicNavigation.tools, markingExtension.item, notesButton, readingSelection.toggle, processingTool,
   () => identityGeneration);
 installAnswerConversion(request);
-const { initPortal } = await import("./portal.js?v=7d734b80ce226039");
+const { initPortal } = await import("./portal.js?v=d56fd766f2e16b3b");
 startPresence({getAccess: () => identityProblem ? null : access, request, getTopics: visibleContentTopics});
 portal = initPortal({
   fetchGuideAsset: async (url, subjectId) => {
