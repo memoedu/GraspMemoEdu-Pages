@@ -1,5 +1,5 @@
-import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=329db3fcae53bf95';
-import {wholeContentRange} from './content-lines.js?v=329db3fcae53bf95';
+import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=61bd3f31a95bd0d1';
+import {wholeContentRange} from './content-lines.js?v=61bd3f31a95bd0d1';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
@@ -143,7 +143,7 @@ export function selectionAnchor(selection = document.getSelection(), projection)
   }};
 }
 
-export async function pageMarkCommands(root, kind, fallbackRoute) {
+export async function pageMarkCommands(root, kind, fallbackRoute, marks) {
   const blocks = [...root.querySelectorAll('[data-marking-block]')].filter(block =>
     !block.closest(excluded + ',details:not([open]),[data-progressive-hidden]') && block.getClientRects().length);
   const commands = [];
@@ -161,14 +161,27 @@ export async function pageMarkCommands(root, kind, fallbackRoute) {
   for (const surface of blocks) {
     const images = [...surface.querySelectorAll('img')].some(image => !image.closest(excluded));
     const block = (images ? IMAGE_KEY : '') + blockKey(surface);
-    const {pieces, text} = project(surface, images);
+    const projection = project(surface, images);
+    const {pieces, text} = projection;
+    const covered = coveredIntervals(marks, surface, block, () => projection);
     const chars = [...text];
     const digest = await snapshot(text);
     const route = surface.dataset.markingRoute || fallbackRoute;
-    function add(start, end) {
+    function addFragment(start, end) {
       const exact = chars.slice(start, end).join('');
       if (exact.trim()) append(route, {block, snapshot: digest, anchor: {start, end, exact,
         prefix: chars.slice(Math.max(0, start - 48), start).join(''), suffix: chars.slice(end, end + 48).join('')}});
+    }
+    let nextCovered = 0;
+    function add(start, end) {
+      while (start < end && covered[nextCovered]?.[0] < end) {
+        const [from, to] = covered[nextCovered];
+        if (from > start) addFragment(start, from);
+        start = Math.max(start, to);
+        if (to > end) break;
+        nextCovered++;
+      }
+      if (start < end) addFragment(start, end);
     }
     let start = 0, end = 0;
     for (const piece of pieces) {
@@ -331,19 +344,16 @@ export function cutsFor(entry, selection) {
   });
 }
 
-export function coversSelection(entries, selection) {
-  const block = blockFor(selection.range.startContainer);
-  if (!block) return false;
-  const rich = selection.block.startsWith(IMAGE_KEY);
+function coveredIntervals(entries, block, key, getProjection) {
   const intervals = [];
   let projection;
   for (const entry of entries) for (const part of entry.parts) {
     if (!block.contains(part.block) && !part.block.contains(block)) continue;
-    if (part.key === selection.block) {
+    if (part.block === block && part.key === key) {
       intervals.push([part.start, part.end]);
       continue;
     }
-    projection ??= project(block, rich);
+    projection ??= getProjection();
     const {pieces, text} = projection;
     const {quote} = part;
     let from = offsetAt(pieces, quote.startContainer, quote.startOffset, false);
@@ -357,8 +367,16 @@ export function coversSelection(entries, selection) {
     }
     add(from, to);
   }
+  return intervals.sort(([left], [right]) => left - right);
+}
+
+export function coversSelection(entries, selection) {
+  const block = blockFor(selection.range.startContainer);
+  if (!block) return false;
+  const intervals = coveredIntervals(entries, block, selection.block, () =>
+    project(block, selection.block.startsWith(IMAGE_KEY)));
   let end = selection.anchor.start;
-  for (const [start, stop] of intervals.sort(([left], [right]) => left - right)) {
+  for (const [start, stop] of intervals) {
     if (start > end) return false;
     end = Math.max(end, stop);
     if (end >= selection.anchor.end) return true;
