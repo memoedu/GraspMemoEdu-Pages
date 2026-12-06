@@ -1,8 +1,10 @@
-import {calculatorWorksheets} from './calculator-policy.js?v=b125238e8f0646d9';
-import {openCalculator} from './calculator-panel.js?v=b125238e8f0646d9';
+import {calculatorWorksheets} from './calculator-policy.js?v=94f3d56fd1d30dcf';
+import {openCalculator} from './calculator-panel.js?v=94f3d56fd1d30dcf';
+
+export const calculatorIcon = 'M5 3h14v18H5zM8 7h8M8 11h1m3 0h1m3 0h1m-9 4h1m3 0h1m3 0h1m-9 3h1m3 0h1m3 0h1';
 
 const icons = {
-  expression: 'M5 3h14v18H5zM8 7h8M8 11h1m3 0h1m3 0h1m-9 4h1m3 0h1m3 0h1m-9 3h1m3 0h1m3 0h1',
+  expression: calculatorIcon,
   graph: 'M4 3v17h17M7 15c4 0 3-8 7-8s3 6 7 6',
   integral: 'M17 4c-3-3-5 1-5 6v4c0 5-2 9-5 6M5 15h4m6-6h4',
   matrix: 'M8 4H4v16h4m8-16h4v16h-4M8 8h2m4 0h2M8 12h2m4 0h2M8 16h2m4 0h2',

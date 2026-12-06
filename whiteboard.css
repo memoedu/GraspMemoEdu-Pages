@@ -16,13 +16,6 @@
 .whiteboardPanel .whiteboardSubmit:disabled { background: var(--ma-border); border-color: var(--ma-border); color: var(--muted); opacity: 1; }
 .whiteboardPanel .whiteboardTutor:not(:disabled) { background: var(--green); border-color: var(--green); }
 .whiteboardPanel > header strong { margin-inline-end: auto; }
-.whiteboardSplitLauncher { display: flex; align-items: stretch; gap: 2px; }
-.whiteboardSplitLauncher > [data-whiteboard-extension] {
-  flex-basis: 26px;
-  inline-size: 26px;
-}
-.whiteboardSplitLauncher > [data-whiteboard-extension] svg { inline-size: 14px; }
-.whiteboardOpen .whiteboardSplitLauncher > [data-whiteboard-extension] { display: none; }
 .whiteboardPageAnnotation[aria-pressed="true"],
 .whiteboardExtension[data-page-annotation-active] > button { background: var(--intro-background); }
 .pageAnnotationLayer {

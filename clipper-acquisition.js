@@ -1,3 +1,5 @@
+import {toolbarExtensionItem} from './question-tools.js?v=94f3d56fd1d30dcf';
+
 const imageType = types => [...types].find(type => type.startsWith('image/'));
 const textTypes = {
   read: ['读', 'Read'], card: ['卡', 'Card'], excerpt: ['摘', 'Excerpt'], ask: ['问', 'Ask'],
@@ -155,12 +157,8 @@ export function clipperAcquisition({label, text, onOpen, pageSource, externalSou
     get selecting() { return Boolean(attempt); },
     render(panel, hide, origin) {
       panel.replaceChildren(...Object.entries(actions).map(([id, names]) => {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'secondaryButton';
+        const button = toolbarExtensionItem(text(...names), () => { hide(); void start(id, origin); });
         button.dataset.action = id;
-        button.textContent = text(...names);
-        button.addEventListener('click', () => { hide(); void start(id, origin); });
         return button;
       }));
     },
