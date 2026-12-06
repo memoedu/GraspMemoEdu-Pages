@@ -1,11 +1,12 @@
-import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=132b6514a5d3ef6f';
-import {wholeContentRange} from './content-lines.js?v=132b6514a5d3ef6f';
+import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=412c9800ca9588d0';
+import {wholeContentRange} from './content-lines.js?v=412c9800ca9588d0';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
 const PARAGRAPH = 'p, li, td, th, pre, blockquote, h1, h2, h3, h4, h5, h6, [data-paragraph]';
 const IMAGE_BLOCK = 'figure,picture';
 const IMAGE_KEY = 'images/';
+const MAX_QUOTE = 8000;
 const SEPARATOR = 'p,li,tr,pre,blockquote,h1,h2,h3,h4,h5,h6,br,[data-paragraph]';
 export const editing = 'input,textarea,select,[contenteditable]:not([contenteditable="false"])';
 export const excluded = 'button:not(.readingWord),[role="button"],' + editing + ',[hidden],[inert],' +
@@ -134,12 +135,66 @@ export function selectionAnchor(selection = document.getSelection(), projection)
   const to = offsetAt(pieces, range.endContainer, range.endOffset, true);
   const exact = text.slice(from, to);
   const size = [...exact].length;
-  if (!exact.trim() || size > 8000) return null;
+  if (!exact.trim() || size > MAX_QUOTE) return null;
   const before = [...text.slice(0, from)];
   return {range: range.cloneRange(), block: key, text, sourceRoute: block.dataset.markingRoute, anchor: {
     start: before.length, end: before.length + size, exact,
     prefix: before.slice(-48).join(''), suffix: [...text.slice(to)].slice(0, 48).join(''),
   }};
+}
+
+export async function pageMarkCommands(root, kind, fallbackRoute) {
+  const blocks = [...root.querySelectorAll('[data-marking-block]')].filter(block =>
+    !block.closest(excluded + ',details:not([open]),[data-progressive-hidden]') && block.getClientRects().length);
+  const commands = [];
+  let command, length = 0;
+  function append(route, fragment) {
+    const size = fragment.anchor.end - fragment.anchor.start;
+    if (command?.route !== route || command.fragments.length >= 128 || length + 2 + size > MAX_QUOTE) {
+      command = {action: 'mark_page', route, kind, fragments: []};
+      commands.push(command);
+      length = 0;
+    }
+    length += size + (command.fragments.length ? 2 : 0);
+    command.fragments.push(fragment);
+  }
+  for (const surface of blocks) {
+    const images = [...surface.querySelectorAll('img')].some(image => !image.closest(excluded));
+    const block = (images ? IMAGE_KEY : '') + blockKey(surface);
+    const {pieces, text} = project(surface, images);
+    const chars = [...text];
+    const digest = await snapshot(text);
+    const route = surface.dataset.markingRoute || fallbackRoute;
+    function add(start, end) {
+      const exact = chars.slice(start, end).join('');
+      if (exact.trim()) append(route, {block, snapshot: digest, anchor: {start, end, exact,
+        prefix: chars.slice(Math.max(0, start - 48), start).join(''), suffix: chars.slice(end, end + 48).join('')}});
+    }
+    let start = 0, end = 0;
+    for (const piece of pieces) {
+      const from = end;
+      end += [...text.slice(piece.start, piece.end)].length;
+      const element = elementOf(piece.node);
+      const closed = element.closest('details:not([open])');
+      if (element.closest('[data-progressive-hidden]') || (closed && !closed.querySelector(':scope > summary')?.contains(element))) {
+        add(start, from);
+        start = end;
+        continue;
+      }
+      if (end - start <= MAX_QUOTE) continue;
+      if (piece.type !== 'text') {
+        add(start, from);
+        start = from;
+      }
+      while (end - start > MAX_QUOTE) {
+        if (piece.type !== 'text') throw new Error('A formula or image reference exceeds the mark size limit.');
+        add(start, start + MAX_QUOTE);
+        start += MAX_QUOTE;
+      }
+    }
+    add(start, end);
+  }
+  return commands;
 }
 
 export async function snapshot(text) {

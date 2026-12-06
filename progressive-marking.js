@@ -1,5 +1,5 @@
-import {excluded, resolveMarks} from './content-mark-anchors.js?v=132b6514a5d3ef6f';
-import {formulaSelector} from './clipper-selection.js?v=132b6514a5d3ef6f';
+import {excluded, resolveMarks} from './content-mark-anchors.js?v=412c9800ca9588d0';
+import {formulaSelector} from './clipper-selection.js?v=412c9800ca9588d0';
 
 function groupRanges(entries) {
   const ranges = new Map(), media = new Set();
@@ -24,6 +24,7 @@ function concealText(node, cuts, clip) {
         clip && !clip.some(([left, right]) => left <= start && end <= right)) {
       const wrapper = document.createElement('span');
       wrapper.dataset.progressiveHidden = '';
+      wrapper.dataset.progressiveTextHidden = '';
       wrapper.append(text); container.append(wrapper);
     } else container.append(text);
   }
@@ -127,6 +128,15 @@ function appendQuotedFragments(root, highlight, marks, matched) {
     if (cuts.length) concealText(text, cuts);
   }
   if (quote.childElementCount) root.append(quote);
+}
+
+export function resetReadingAppearance(root) {
+  for (const quote of root.querySelectorAll('.progressiveQuote')) quote.remove();
+  for (const element of root.querySelectorAll('[data-progressive-text-hidden]')) element.replaceWith(...element.childNodes);
+  for (const element of root.querySelectorAll('[data-progressive-hidden],[data-progressive-children-only]')) {
+    delete element.dataset.progressiveHidden;
+    delete element.dataset.progressiveChildrenOnly;
+  }
 }
 
 export function prepareReadingAppearance({root, marks, highlight, excerpts = highlight ? [highlight] : null, legacyLocations}) {

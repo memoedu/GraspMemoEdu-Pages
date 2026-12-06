@@ -1,15 +1,16 @@
-import {clipText as tx} from './clipper.js?v=132b6514a5d3ef6f';
-import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=132b6514a5d3ef6f';
-import {prepareMathContent} from './math-presentation.js?v=132b6514a5d3ef6f';
-import {createReadingToolWindow} from './clipper-workspace.js?v=132b6514a5d3ef6f';
-import {currentModal, toolbarExtensionItem} from './question-tools.js?v=132b6514a5d3ef6f';
-import {selectionActions} from './selection-actions.js?v=132b6514a5d3ef6f';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=132b6514a5d3ef6f';
-import {prepareReadingAppearance} from './progressive-marking.js?v=132b6514a5d3ef6f';
-import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=132b6514a5d3ef6f';
-import {queueStatusLabel, readingQueues} from './reading-queue.js?v=132b6514a5d3ef6f';
-import {getLanguage} from './i18n.js?v=132b6514a5d3ef6f';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=132b6514a5d3ef6f';
+import {clipText as tx} from './clipper.js?v=412c9800ca9588d0';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=412c9800ca9588d0';
+import {prepareMathContent} from './math-presentation.js?v=412c9800ca9588d0';
+import {createReadingToolWindow} from './clipper-workspace.js?v=412c9800ca9588d0';
+import {currentModal, toolbarExtensionItem} from './question-tools.js?v=412c9800ca9588d0';
+import {selectionActions} from './selection-actions.js?v=412c9800ca9588d0';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=412c9800ca9588d0';
+import {annotationChange} from './mark-history.js?v=412c9800ca9588d0';
+import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=412c9800ca9588d0';
+import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=412c9800ca9588d0';
+import {queueStatusLabel, readingQueues} from './reading-queue.js?v=412c9800ca9588d0';
+import {getLanguage} from './i18n.js?v=412c9800ca9588d0';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=412c9800ca9588d0';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -71,17 +72,13 @@ export function installContentMarking({request, identity, scope, origin, openCar
   notice.setAttribute('role', 'status');
   menu.hidden = true;
   document.body.append(menu, notice);
-  let owner, route, connection, generation = 0, enabled = false, loading, queue = Promise.resolve();
-  let reading, sources = [], prepared = false;
+  let owner, route, connection, generation = 0, enabled = false, loading;
+  let reading, sources = [], prepared = false, concealed = new Set();
   let items = new Map(), painted = [], mediaStyles = new Map(), frame = 0, notifyTimer, dialog;
-  let gesture, preset, pointer, pointerTarget, pickingWithKeys = false, skipPreset = false;
+  let gesture, pointer, pointerTarget, pickingWithKeys = false, writingPage = false;
   const mergeIds = new Set();
   const commentRows = new Map();
   let merging = false;
-  function setPreset(kind) {
-    preset = kind;
-    document.body.toggleAttribute('data-marking-preset', Boolean(kind));
-  }
   const active = () => supported && Boolean(owner) && owner === identity() && connection === scope() && route === routeOf();
   const canSelect = (allowDisabled = false) => active() && (enabled || allowDisabled) &&
     !currentModal() && !document.body.hasAttribute('data-tutor-selecting');
@@ -99,10 +96,10 @@ export function installContentMarking({request, identity, scope, origin, openCar
     const lines = readingSelection.capture();
     return lines ? {picks: lines.ranges.map(anchorRange), control: lines.anchor} : null;
   }
-  function selected({visibleOnly = false, allowDisabled = false} = {}) {
+  function selected({allowDisabled = false} = {}) {
     if (!canSelect(allowDisabled) || readingSelection.dragging) return null;
     const visible = visibleSelection();
-    if (!visible) return !visibleOnly && heldRanges() ? gesture : null;
+    if (!visible) return heldRanges() ? gesture : null;
     if (visible.picks.some(pick => !pick)) return null;
     const prior = gesture?.picks;
     if (!prior || gesture.held || prior.length !== visible.picks.length || visible.picks.some((pick, index) => {
@@ -206,7 +203,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
   function redraw() {
     if (reading && !prepared && reading.root.isConnected && !reading.root.closest('[inert]')) {
       prepared = true;
-      prepareReadingAppearance(reading);
+      prepareReadingAppearance({...reading, marks: [...items.values()].filter(item => concealed.has(item.id))});
       reading.root.removeAttribute('data-reading-pending');
     }
     paint();
@@ -219,7 +216,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
   }
 
   function position() {
-    const current = !preset && selected();
+    const current = selected();
     place(current && (current.control?.getBoundingClientRect() || current.picks.at(-1).pick.range.getBoundingClientRect()),
       Boolean(current?.control));
   }
@@ -249,20 +246,19 @@ export function installContentMarking({request, identity, scope, origin, openCar
     const changed = owner !== nextOwner || route !== nextRoute || connection !== nextConnection || reading !== nextReading ||
       sources.join('\n') !== nextSources.join('\n');
     if (changed) {
-      const ownerChanged = owner !== nextOwner;
+      const ownerChanged = owner !== nextOwner || connection !== nextConnection;
       owner = nextOwner;
       route = nextRoute;
       connection = nextConnection;
       reading = nextReading;
       sources = nextSources;
       prepared = false;
+      concealed = new Set(reading?.marks.filter(item => item.kind === 'delete').map(item => item.id));
       generation++;
       gesture = pointer = null;
       pickingWithKeys = false;
-      skipPreset = false;
       mergeIds.clear();
       extension.hide();
-      queue = Promise.resolve();
       loading = null;
       items.clear();
       menu.hidden = true;
@@ -271,10 +267,8 @@ export function installContentMarking({request, identity, scope, origin, openCar
       if (ownerChanged) {
         let saved;
         try { saved = owner && localStorage.getItem(key()); } catch {}
-        setPreset(KINDS.includes(saved) ? saved : null);
-        enabled = saved === 'yes' || Boolean(preset);
+        enabled = saved === 'yes' || KINDS.includes(saved);
       }
-      if (preset) document.getSelection()?.removeAllRanges();
       if (owner && reading) items = new Map(reading.marks.map(item => [item.id, item]));
       else if (owner) void load();
     }
@@ -290,35 +284,80 @@ export function installContentMarking({request, identity, scope, origin, openCar
     redraw();
   }
 
+  function receive(result) {
+    for (const id of [...(result.merged || []), ...(result.removed || [])]) items.delete(id);
+    for (const restored of result.restored || []) items.set(restored.id, restored);
+    if (result.cleared) items.delete(result.cleared);
+    if (result.item) items.set(result.item.id, result.item);
+  }
+
   function queueMutation(run) {
     const current = generation;
     const live = () => current === generation && active();
-    const task = queue.then(async () => {
+    return annotationChange(async browser => {
       if (!live()) return;
       await loading;
       if (!live()) return;
-      return run(async body => {
-        if (!live()) return;
+      return run(async commands => {
+        if (!live() || !commands.length) return [];
         let result;
-        try { result = await request(ENDPOINT, {method: 'POST', body}); }
-        catch (error) {
+        try {
+          result = await request(ENDPOINT, {method: 'POST', body: {action: 'batch', browser, commands}});
+        } catch (error) {
           if (live() && error.status === 409) await load();
           throw error;
         }
-        if (!live()) return;
-        for (const id of [...(result.merged || []), ...(result.removed || [])]) items.delete(id);
-        for (const restored of result.restored || []) items.set(restored.id, restored);
-        if (result.cleared) items.delete(result.cleared);
-        if (result.item) items.set(result.item.id, result.item);
+        if (!live()) return [];
+        result.results.forEach(receive);
         redraw();
-        return result;
+        return result.results;
       });
     });
-    queue = task.catch(() => {});
-    return task;
   }
 
-  const mutate = command => queueMutation(send => send(command));
+  const mutate = command => queueMutation(async send => (await send([command]))[0]);
+
+  function replay(action) {
+    const learner = owner, source = connection;
+    const live = () => learner === owner && source === connection && active();
+    return annotationChange(async browser => {
+      if (!live()) return;
+      try {
+        await loading;
+        if (!live()) return;
+        const result = await request(ENDPOINT, {method: 'POST', body: {action, browser}});
+        if (!live()) return;
+        if (!result.changed) {
+          showStatus(action === 'undo' ? tx('没有可撤销的标记操作。', 'No mark changes to undo.') :
+            tx('没有可重做的标记操作。', 'No mark changes to redo.'));
+          return;
+        }
+        gesture = null;
+        mergeIds.clear();
+        menu.hidden = true;
+        dialog?.close();
+        if (!result.bookmarks) {
+          const removed = result.removed.filter(id => concealed.has(id));
+          const restored = result.restored.filter(item => concealed.has(item.id));
+          if (reading && (removed.length || restored.length)) {
+            receive({removed, restored});
+            resetReadingAppearance(reading.root);
+            prepared = false;
+            redraw();
+          }
+          await load();
+        }
+        document.dispatchEvent(new CustomEvent('mark-history-change', {detail: {bookmarks: result.bookmarks}}));
+        if (live()) showStatus(action === 'undo' ? tx('已撤销标记操作。', 'Mark change undone.') :
+          tx('已重做标记操作。', 'Mark change redone.'));
+      } catch (error) {
+        if (live()) {
+          if (error.status === 409) await load();
+          showStatus(error.message);
+        }
+      }
+    });
+  }
 
   async function apply(kind, current, {copy = false, noteCut = false, toggleCovered = false} = {}) {
     if (!current) return;
@@ -345,28 +384,21 @@ export function installContentMarking({request, identity, scope, origin, openCar
         const existing = toggleCovered && entries();
         if (existing && current.picks.every(({pick}) => coversSelection(existing, pick))) {
           if (current === gesture && intent === current.intent) gesture = null;
-          for (const {pick} of current.picks) {
-            for (const entry of entries()) {
-              const cuts = cutsFor(entry, pick);
-              if (cuts.length) await send(clearCommand(entry.item, cuts));
-            }
-          }
+          await send(existing.flatMap(entry => {
+            const cuts = current.picks.flatMap(({pick}) => cutsFor(entry, pick));
+            return cuts.length ? [clearCommand(entry.item, cuts)] : [];
+          }));
           return [];
         }
-        const ids = [];
-        let failure;
-        for (const record of current.picks) {
+        const commands = await Promise.all(current.picks.map(async record => {
           const {pick} = record;
           record.digest ||= snapshot(pick.text);
-          try {
-            const result = await send({action: 'mark', route: pick.sourceRoute || route, block: pick.block,
-              snapshot: await record.digest, kind, anchor: pick.anchor, selection: record.id, step: record.step + 1});
-            if (result) record.step++;
-            if (result?.item) ids.push(result.item.id);
-          } catch (error) { failure ??= error; }
-        }
-        if (failure) throw failure;
-        return ids;
+          return {action: 'mark', route: pick.sourceRoute || route, block: pick.block,
+            snapshot: await record.digest, kind, anchor: pick.anchor, selection: record.id, step: record.step + 1};
+        }));
+        const results = await send(commands);
+        results.forEach((_, index) => current.picks[index].step++);
+        return results.map(({item}) => item?.id).filter(Boolean);
       });
       if (current !== gesture || intent !== current.intent) return;
       const marked = [...new Set(results ?? [])].map(id => items.get(id)).filter(Boolean);
@@ -638,30 +670,46 @@ export function installContentMarking({request, identity, scope, origin, openCar
       position();
     }
   });
-  function setEnabled(value, kind = null) {
+  function setEnabled(value) {
     if (!active()) return;
     enabled = value;
     gesture = null;
-    skipPreset = false;
-    setPreset(kind);
-    try { localStorage.setItem(key(), kind || (enabled ? 'yes' : 'no')); } catch {}
+    try { localStorage.setItem(key(), enabled ? 'yes' : 'no'); } catch {}
     refresh();
     if (enabled) void load();
   }
-  function renderExtension(panel, hide) {
-    panel.replaceChildren(...KINDS.map(kind => {
-      const control = toolbarExtensionItem(labelFor(kind), () => {
-        const current = selected({visibleOnly: true, allowDisabled: true});
-        if (current) {
-          if (!enabled) setEnabled(true);
-          gesture = current;
-          void apply(kind, current, {toggleCovered: true});
-        } else setEnabled(true, kind);
-        hide();
+
+  async function applyPage(kind) {
+    if (!canSelect(true) || writingPage) return;
+    const root = reading?.root || [...document.querySelectorAll('#lessonContent #stepCard, #portalContent')]
+      .find(container => !container.closest('[hidden],[inert]') && container.getClientRects().length);
+    if (!root) return;
+    const started = generation;
+    const firstBlock = root.querySelector('[data-marking-block]');
+    writingPage = true;
+    try {
+      const results = await queueMutation(async send => {
+        if (!root.isConnected || (firstBlock && !root.contains(firstBlock))) return [];
+        const commands = await pageMarkCommands(root, kind, route);
+        if (!commands.length) showStatus(tx('当前页面没有可标记的内容。', 'There is no markable content on this page.'));
+        return send(commands);
       });
-      control.setAttribute('aria-pressed', String(kind === preset));
-      return control;
-    }));
+      if (started !== generation || !firstBlock?.isConnected || !results?.length) return;
+      const marked = results.map(({item}) => items.get(item.id)).filter(Boolean);
+      if (kind === 'card' && (!reading || reading.sourceRoute.startsWith('#/topic/')) && marked.length) openCardDialog(marked, null);
+    } catch (error) {
+      if (started === generation && active()) showStatus(error.message);
+    } finally {
+      writingPage = false;
+    }
+  }
+
+  function renderExtension(panel, hide) {
+    const topicPage = !reading || reading.sourceRoute.startsWith('#/topic/');
+    panel.replaceChildren(...KINDS.map(kind => toolbarExtensionItem(topicPage ? labels(kind) : labelFor(kind), () => {
+      void applyPage(kind);
+      hide();
+    })));
     const bookmark = currentPageBookmark();
     const queue = toolbarExtensionItem('', () => {
       if (bookmark?.isConnected) bookmark.click();
@@ -681,11 +729,6 @@ export function installContentMarking({request, identity, scope, origin, openCar
     return () => { options.hide(); observer.disconnect(); };
   }
   toggle.addEventListener('click', () => setEnabled(!enabled));
-  function finishSelection() {
-    if (!preset || skipPreset || pointer != null || pickingWithKeys) return;
-    const current = selected({visibleOnly: true});
-    if (current) void apply(preset, current);
-  }
   function snapNativeSelection() {
     const selection = document.getSelection();
     if (!canSelect() || pointer != null || pickingWithKeys || !selection?.rangeCount || selection.isCollapsed) return;
@@ -700,18 +743,15 @@ export function installContentMarking({request, identity, scope, origin, openCar
   document.addEventListener('selectionchange', () => {
     snapNativeSelection();
     position();
-    if (preset) requestAnimationFrame(finishSelection);
   });
   document.addEventListener('reading-selection-change', () => {
     position();
-    if (preset) requestAnimationFrame(finishSelection);
   });
   document.addEventListener('pointerdown', event => {
     if (event.button !== 0 || event.target.closest?.('.contentMarkActions,.clipperWorkspace,.clipperActions,.questionTools,.toolbarExtensionPanel')) return;
     gesture = null;
     pointer = event.pointerId;
     pointerTarget = event.target;
-    skipPreset = event.altKey;
   }, true);
   // Give the clipper the same complete object before its document listener processes the click.
   window.addEventListener('pointerup', event => {
@@ -722,12 +762,6 @@ export function installContentMarking({request, identity, scope, origin, openCar
     const range = image || displayFormulaRange(event.target, accepts);
     const pick = range && anchorRange(range);
     if (!pick) return;
-    if (image && preset && document.querySelector('[data-question-tool="clipper"][aria-pressed="true"]')) {
-      // Keep the clipper's explicit image action while applying the marking preset.
-      gesture = newGesture([pick]);
-      void apply(preset, gesture);
-      return;
-    }
     document.getSelection().removeAllRanges();
     document.getSelection().addRange(range);
   }, true);
@@ -735,7 +769,6 @@ export function installContentMarking({request, identity, scope, origin, openCar
     if (pointer !== event.pointerId) return;
     pointer = null;
     snapNativeSelection();
-    if (preset) requestAnimationFrame(finishSelection);
   }, true);
   document.addEventListener('pointercancel', event => {
     if (pointer === event.pointerId) pointer = null;
@@ -757,24 +790,23 @@ export function installContentMarking({request, identity, scope, origin, openCar
       }
       if (!dialog && !currentModal() && !event.isComposing && !event.target.closest?.('.toolbarExtension,.clipperWorkspace,' + editing)) {
         gesture = null;
-        if (preset) {
-          document.getSelection()?.removeAllRanges();
-          setEnabled(true);
-        }
         place(null);
       }
     }
     if (!event.target.closest?.(editing) && /^(Arrow|Home$|End$|Page)/.test(event.key)) {
-      if (event.shiftKey) {
-        pickingWithKeys = true;
-        skipPreset = event.altKey;
-      }
+      if (event.shiftKey) pickingWithKeys = true;
       else gesture = null;
     }
     if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.shiftKey ||
         event.target.closest?.(editing) ||
         (event.target.closest?.('.clipperWorkspace') && !event.target.closest('.contentMarkDialog'))) return;
     const controlled = event.ctrlKey || event.metaKey, key = event.key.toLowerCase();
+    if (controlled && (key === 'z' || key === 'y') && active() && !currentModal()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      void replay(key === 'z' ? 'undo' : 'redo');
+      return;
+    }
     const kind = controlled ? {h: 'highlight', u: 'card', x: 'delete'}[key] :
       ['delete', 'backspace'].includes(key) ? 'delete' : null;
     const cut = controlled && key === 'x';
@@ -810,9 +842,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
         showStatus('');
       }
     }
-    if (!pickingWithKeys || event.shiftKey) return;
-    pickingWithKeys = false;
-    finishSelection();
+    if (!event.shiftKey) pickingWithKeys = false;
   }, true);
   window.addEventListener('blur', () => { pointer = null; pickingWithKeys = false; });
   document.addEventListener('click', event => {
@@ -846,7 +876,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
     const native = selectionAnchor() || (imageRange && selectionAnchor({
       rangeCount: 1, isCollapsed: false, getRangeAt: () => imageRange,
     }));
-    const selection = native || (preset && gesture?.held ? gesture.picks.map(({pick}) => pick).find(inside) : null);
+    const selection = native;
     const inSelection = selection && inside(selection);
     const hits = at(event);
     const entries = inSelection ? (hits.length ? hits : painted).filter(entry => cutsFor(entry, selection).length) : hits;
