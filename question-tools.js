@@ -1,16 +1,18 @@
-import {setVoiceContext} from './voice-context.js?v=9c2272bdbffa1860';
-import {getLanguage} from './i18n.js?v=9c2272bdbffa1860';
-import {holdCalculator} from './calculator-panel.js?v=9c2272bdbffa1860';
-import {focusNextLink} from './focus-mode.js?v=9c2272bdbffa1860';
-import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=9c2272bdbffa1860';
-import {unrestrictedCalculator} from './calculator-policy.js?v=9c2272bdbffa1860';
+import {setVoiceContext} from './voice-context.js?v=b2bc865163109772';
+import {getLanguage} from './i18n.js?v=b2bc865163109772';
+import {holdCalculator} from './calculator-panel.js?v=b2bc865163109772';
+import {focusNextLink} from './focus-mode.js?v=b2bc865163109772';
+import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=b2bc865163109772';
+import {unrestrictedCalculator} from './calculator-policy.js?v=b2bc865163109772';
 import {configureWhiteboard, holdWhiteboard, openWhiteboard, pageAnnotationActive, prepareWhiteboard, questionToolSession,
-  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=9c2272bdbffa1860';
-import {questionWhiteboard} from './whiteboard-answer.js?v=9c2272bdbffa1860';
+  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=b2bc865163109772';
+import {questionWhiteboard} from './whiteboard-answer.js?v=b2bc865163109772';
 
 const toolbars = new WeakMap();
 const toolActions = new WeakMap();
 const toolExtensions = new WeakMap();
+const sideBySideViewport = matchMedia('(min-width: 1100px)');
+const compactFocusViewport = matchMedia('(width < 1000px)');
 let transition, syncToolbars, calculatorExtensionSequence = 0;
 
 export function beginQuestionToolTransition() {
@@ -245,6 +247,14 @@ export function toolbarExtension(button, render, {pen = false, preserveSelection
   return {item, panel, show, hide};
 }
 
+function syncQuestionToolbarOrientation(toolbar) {
+  const sideBySide = sideBySideViewport.matches && document.body.classList.contains('toolSidebarDockOpen');
+  const compactFocus = compactFocusViewport.matches && document.body.classList.contains('learningFocus') &&
+    !toolbar.parentElement.hasAttribute('data-calculator-open');
+  const orientation = sideBySide || compactFocus ? 'horizontal' : 'vertical';
+  if (toolbar.getAttribute('aria-orientation') !== orientation) toolbar.setAttribute('aria-orientation', orientation);
+}
+
 function createToolbar(label, orientation) {
   const toolbar = document.createElement('div');
   toolbar.className = 'questionTools';
@@ -410,7 +420,11 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
   globalTools.append(voice, ...readingTools);
   let modalToolbar, calculatorPage, calculatorLanguage;
   let pageCalculators;
+  const syncOrientations = () => {
+    document.querySelectorAll('.questionToolRail .questionTools').forEach(syncQuestionToolbarOrientation);
+  };
   const sync = (preserveTools = false) => {
+    syncOrientations();
     if (transition) return;
     processing?.refresh();
     const activeDialog = currentModal();
@@ -493,9 +507,13 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
   // Always transfer the one voice control to the currently usable toolbar.
   const observer = new MutationObserver(sync);
   observer.observe(document.body, {
-    childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden', 'disabled', 'inert'],
+    childList: true, subtree: true, attributes: true,
+    attributeFilter: ['open', 'hidden', 'disabled', 'inert', 'data-calculator-open'],
   });
   observer.observe(document.documentElement, {attributes: true, attributeFilter: ['lang']});
+  new MutationObserver(syncOrientations).observe(document.body, {attributes: true, attributeFilter: ['class']});
+  sideBySideViewport.addEventListener('change', syncOrientations);
+  compactFocusViewport.addEventListener('change', syncOrientations);
   addEventListener('hashchange', sync);
 }
 
@@ -574,6 +592,7 @@ export function setQuestionTools(anchor, question, whiteboard, topicBody) {
     anchor.after(rail);
   }
   const workspace = anchor.parentElement;
+  syncQuestionToolbarOrientation(toolbar);
   const context = {rail, workspace, question, whiteboard, session, english};
   toolbars.set(anchor, {...context, key: whiteboard?.key, questionKey, signature});
   setTabStop(toolbar);

@@ -218,6 +218,14 @@ button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke
   padding: 4px 4px 4px 9px;
   z-index: 2;
 }
+.questionToolRail .questionTools[aria-orientation="horizontal"] { max-inline-size: 100%; }
+.questionToolRail .questionTools[aria-orientation="horizontal"] .questionToolGroups {
+  flex-flow: row wrap;
+  min-inline-size: 0;
+  scrollbar-gutter: auto;
+}
+.questionToolRail .questionTools[aria-orientation="horizontal"] .questionToolGroup { flex-flow: row wrap; }
+.questionToolRail .questionTools[aria-orientation="horizontal"] .toolbarMarker { margin: 4px; }
 .dialogTools { margin-inline-start: auto; margin-block-end: 8px; }
 .pageTools > .questionTools { flex-wrap: wrap; max-inline-size: 100%; }
 .voiceTool { position: relative; display: flex; justify-content: flex-end; }
