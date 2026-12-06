@@ -1,12 +1,14 @@
-import {getLanguage, translateMessage} from './i18n.js?v=de86766610c4ff9f';
+import {getLanguage, translateMessage} from './i18n.js?v=854e8f415e99e70b';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
-export const readingQueues = ['reading', 'shelved', 'archived'];
 const queueLabels = {
   reading: ['阅读', 'Reading'],
+  close_reading: ['精读', 'Close reading'],
+  pending_conversion: ['待转化', 'To convert'],
   shelved: ['搁置', 'Shelved'],
   archived: ['归档', 'Archived'],
 };
+export const readingQueues = Object.keys(queueLabels);
 export const queueLabel = queue => local(...queueLabels[queue]);
 export const queueStatusLabel = queue => queue === 'reading' ? local('阅读中', 'Reading') : queueLabel(queue);
 
@@ -143,9 +145,10 @@ export function readingQueueControls({item, request, live, onChange, showMembers
     meta.append(node('span', 'readingQueuePriority', local('优先级 ', 'Priority ') + item.priority));
     if (item.priority_manual) meta.append(node('span', 'inputHint', local('使用手动总分', 'Using manual total')));
     if (item.resume_on) meta.append(node('span', 'inputHint', local('恢复日期 ', 'Returns ') + item.resume_on));
-    if (item.queue !== 'reading') actions.append(button(local('恢复阅读', 'Resume reading'), () => move('reading')));
-    if (item.queue !== 'shelved') actions.append(button(local('搁置', 'Shelve'), () => move('shelved')));
-    if (item.queue !== 'archived') actions.append(button(local('归档', 'Archive'), () => move('archived')));
+    const moveLabels = {reading: ['恢复阅读', 'Resume reading'], shelved: ['搁置', 'Shelve'], archived: ['归档', 'Archive']};
+    for (const queue of readingQueues) {
+      if (queue !== item.queue) actions.append(button(local(...(moveLabels[queue] || queueLabels[queue])), () => move(queue)));
+    }
 
     const settings = node('details', 'readingQueueSettings');
     settings.open = settingsOpen;
