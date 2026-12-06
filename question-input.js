@@ -1,11 +1,11 @@
-import {assessmentInput} from './assessment-input.js?v=7d734b80ce226039';
-import {t} from './i18n.js?v=7d734b80ce226039';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=7d734b80ce226039';
-import {kanaInputOptions} from './kana-input.js?v=7d734b80ce226039';
-import {setOptionContent} from './math-presentation.js?v=7d734b80ce226039';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=7d734b80ce226039';
-import {enhanceSourceContent} from './topic-content.js?v=7d734b80ce226039';
-import {orderingInput} from './ordering-input.js?v=7d734b80ce226039';
+import {assessmentInput} from './assessment-input.js?v=3b9f7d87805bf48e';
+import {t} from './i18n.js?v=3b9f7d87805bf48e';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=3b9f7d87805bf48e';
+import {kanaInputOptions} from './kana-input.js?v=3b9f7d87805bf48e';
+import {setOptionContent} from './math-presentation.js?v=3b9f7d87805bf48e';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=3b9f7d87805bf48e';
+import {enhanceSourceContent} from './topic-content.js?v=3b9f7d87805bf48e';
+import {orderingInput} from './ordering-input.js?v=3b9f7d87805bf48e';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -248,7 +248,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
     const kana = !disabled && spec.blanks.some(blank => blank.input_method === 'kana_romaji')
       ? kanaInputOptions(root, t) : null;
     passageFields = mountPassageBlanks(stem, spec.blanks, (blank, number) => {
-      const field = passageTextField('inlineBlank passageBlankField passageBlankText');
+      const field = passageTextField();
       field.dataset.blankId = blank.id; field.dataset.controlId = blank.id;
       if (blank.input_method === 'kana_romaji') {
         field.lang = 'ja';
