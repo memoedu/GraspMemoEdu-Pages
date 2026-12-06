@@ -1,27 +1,27 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=fd2c1b7b93275f4c';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=fd2c1b7b93275f4c';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=fd2c1b7b93275f4c';
-import {createLearningCache} from './learning-cache.js?v=fd2c1b7b93275f4c';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=fd2c1b7b93275f4c';
-import {helpableContent} from './content-report.js?v=fd2c1b7b93275f4c';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=fd2c1b7b93275f4c';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=fd2c1b7b93275f4c';
-import {prerequisiteStudy} from './memory-chunk.js?v=fd2c1b7b93275f4c';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=fd2c1b7b93275f4c';
-import {learningHint} from './beginner-hints.js?v=fd2c1b7b93275f4c';
-import {trainingNotebook} from './training-notebook.js?v=fd2c1b7b93275f4c';
+import {t, translateMessage, getLanguage} from './i18n.js?v=23b263bf1d248427';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=23b263bf1d248427';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=23b263bf1d248427';
+import {createLearningCache} from './learning-cache.js?v=23b263bf1d248427';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=23b263bf1d248427';
+import {helpableContent} from './content-report.js?v=23b263bf1d248427';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=23b263bf1d248427';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=23b263bf1d248427';
+import {prerequisiteStudy} from './memory-chunk.js?v=23b263bf1d248427';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=23b263bf1d248427';
+import {learningHint} from './beginner-hints.js?v=23b263bf1d248427';
+import {trainingNotebook} from './training-notebook.js?v=23b263bf1d248427';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=fd2c1b7b93275f4c';
-import {setQuestionTools} from './question-tools.js?v=fd2c1b7b93275f4c';
-import {voiceAnswerPending} from './voice-input.js?v=fd2c1b7b93275f4c';
-import {questionWhiteboard} from './whiteboard-answer.js?v=fd2c1b7b93275f4c';
-import {checkpointWhiteboard} from './whiteboard.js?v=fd2c1b7b93275f4c';
-import {rubberDuck} from './rubber-duck.js?v=fd2c1b7b93275f4c';
+import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=23b263bf1d248427';
+import {setQuestionTools} from './question-tools.js?v=23b263bf1d248427';
+import {voiceAnswerPending} from './voice-input.js?v=23b263bf1d248427';
+import {questionWhiteboard} from './whiteboard-answer.js?v=23b263bf1d248427';
+import {checkpointWhiteboard} from './whiteboard.js?v=23b263bf1d248427';
+import {rubberDuck} from './rubber-duck.js?v=23b263bf1d248427';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -290,6 +290,9 @@ export function createTrainingView(bridge) {
     return {...source, questions: [selected], introductions: [],
       content_order: [{type: 'question', id: selected.id}]};
   }
+  function introductionTitle(intro) {
+    return readingBlockTitle(intro, {readingOnly: !group.questions.length});
+  }
   function renderSidebar() {
     if (embedded) {
       if (!embedded.selector) return;
@@ -298,7 +301,8 @@ export function createTrainingView(bridge) {
       const order = group.content_order || group.questions.map(q => ({type: 'question', id: q.id}));
       embedded.selector.replaceChildren(...order.map(item => {
         const rows = item.type === 'question' ? group.questions : group.introductions;
-        const title = rows.find(row => row.id === item.id).title;
+        const row = rows.find(row => row.id === item.id);
+        const title = item.type === 'introduction' ? introductionTitle(row) : row.title;
         const status = required.has(item.id) ? completed.has(item.id) ? t('已完成') : t('training.requiredPractice') : t('training.optionalPractice');
         const option = node('option', '', title + ' · ' + status);
         option.value = item.type + ':' + item.id;
@@ -327,7 +331,7 @@ export function createTrainingView(bridge) {
       if (current?.question_id === q.id && getAccess()?.features?.includes('review_history')) void loadHistory(items, epoch, selection, q.id);
     });
     for (const intro of group.introductions || []) {
-      const label = readerStepTitle({...intro, kind: 'introduction'});
+      const label = introductionTitle(intro);
       const {group: section} = readerHistoryGroup({contentId: intro.id, title: label,
         status: selectedIntroduction === intro.id ? t('阅读中') : '', items: [{
           label, className: 'trainingIntroductionLink', onSelect: () => selectIntroduction(intro.id),
@@ -382,6 +386,7 @@ export function createTrainingView(bridge) {
     }
     readerNavigation(main, {previous: index > 0 ? pages[index - 1] : null, next: index >= 0 ? pages[index + 1] : null,
       idPrefix: 'training', primary, nextAsPrimary: pages[index]?.kind === 'introduction', extra,
+      titleOf: page => page.kind === 'introduction' ? introductionTitle(page) : readerStepTitle(page),
       ...(embedded ? {previousLabel: 'training.previousPractice', nextLabel: 'training.nextPractice'} : {}),
       onSelect: page => page.kind === 'introduction' ? selectIntroduction(page.id) : select(page.id)});
   }
@@ -396,9 +401,10 @@ export function createTrainingView(bridge) {
       key: JSON.stringify(['bank-body', bridge.getApiOrigin?.() || location.origin, learner, group.bank_id, group.id]),
       request, current: () => group === currentGroup && getAccess()?.learner_id === learner,
     };
-    renderReaderStep(main, step, {titleId: 'trainingStepTitle', counter: t('阅读'),
+    const title = introductionTitle(intro);
+    renderReaderStep(main, step, {titleId: 'trainingStepTitle', title, counter: t('阅读'),
       toolAnchor: embedded?.toolAnchor ?? main, topicBody: readingTools});
-    reader.refs.footerPosition.textContent = readerStepTitle(step); reader.refs.saveStatus.textContent = '';
+    reader.refs.footerPosition.textContent = title; reader.refs.saveStatus.textContent = '';
     if (!embedded) history.replaceState(null, '', (bridge.readerHref || href)(
       groupPath(group.bank_id, group.id) + (selectedRoot ? '&' : '?') + 'introduction=' + encode(id)));
     navigationFor(id);

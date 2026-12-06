@@ -1,23 +1,23 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=fd2c1b7b93275f4c';
-import {t, translateMessage, getLanguage} from './i18n.js?v=fd2c1b7b93275f4c';
-import {attachFormulaEditing} from './formula-input.js?v=fd2c1b7b93275f4c';
-import {setQuestionTools} from './question-tools.js?v=fd2c1b7b93275f4c';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=fd2c1b7b93275f4c';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=fd2c1b7b93275f4c';
-import {mountAnswerConversion} from './answer-conversion.js?v=fd2c1b7b93275f4c';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=fd2c1b7b93275f4c';
-import {reportableContent} from './content-report.js?v=fd2c1b7b93275f4c';
-import {createLearningCache} from './learning-cache.js?v=fd2c1b7b93275f4c';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=fd2c1b7b93275f4c';
-import {enhanceSourceContent} from './topic-content.js?v=fd2c1b7b93275f4c';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=fd2c1b7b93275f4c';
-import {topicProgress, topicHistory, atomicRoundProgress, readerStepTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=fd2c1b7b93275f4c';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=fd2c1b7b93275f4c';
-import {trainingAudio} from './training-audio.js?v=fd2c1b7b93275f4c';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=fd2c1b7b93275f4c';
-import {learningHint} from './beginner-hints.js?v=fd2c1b7b93275f4c';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=fd2c1b7b93275f4c';
-import {checkpointWhiteboard} from './whiteboard.js?v=fd2c1b7b93275f4c';
+import {bindReadingSelectionPage} from './content-lines.js?v=23b263bf1d248427';
+import {t, translateMessage, getLanguage} from './i18n.js?v=23b263bf1d248427';
+import {attachFormulaEditing} from './formula-input.js?v=23b263bf1d248427';
+import {setQuestionTools} from './question-tools.js?v=23b263bf1d248427';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=23b263bf1d248427';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=23b263bf1d248427';
+import {mountAnswerConversion} from './answer-conversion.js?v=23b263bf1d248427';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=23b263bf1d248427';
+import {reportableContent} from './content-report.js?v=23b263bf1d248427';
+import {createLearningCache} from './learning-cache.js?v=23b263bf1d248427';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=23b263bf1d248427';
+import {enhanceSourceContent} from './topic-content.js?v=23b263bf1d248427';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=23b263bf1d248427';
+import {topicProgress, topicHistory, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=23b263bf1d248427';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=23b263bf1d248427';
+import {trainingAudio} from './training-audio.js?v=23b263bf1d248427';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=23b263bf1d248427';
+import {learningHint} from './beginner-hints.js?v=23b263bf1d248427';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=23b263bf1d248427';
+import {checkpointWhiteboard} from './whiteboard.js?v=23b263bf1d248427';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -372,7 +372,8 @@ export function createAtomicView(bridge) {
       introduction: section => {
         const previous = state.unified_history?.find(item => item.introduction_id === section.id);
         const current = section.id === (state.introduction_id || state.learning_sections?.[0]?.id);
-        const row = button(readerStepTitle({...section, kind: 'introduction'}),
+        const block = current ? state.introduction : previous;
+        const row = button(readingBlockTitle(block || section),
           () => { selected = current ? 'introduction' : previous.id; render(); });
         row.classList.add('topicHistoryIntroduction');
         row.disabled = current ? !state.introduction : !previous;
@@ -412,7 +413,7 @@ export function createAtomicView(bridge) {
       const section = state.unified_history?.find(item => item.id === selected);
       if (selected === 'introduction' && state.introduction) reading.append(...introductionContent(state.introduction));
       else if (previous) appendQuestion(previous, true);
-      else if (section) reading.append(node('h2', '', section.title), ...introductionContent(section, false));
+      else if (section) reading.append(node('h2', '', readingBlockTitle(section)), ...introductionContent(section, false));
       else selected = null;
       if (selected) {
         const back = button(t('atomic.backCurrent'), () => { selected = null; render(); });
