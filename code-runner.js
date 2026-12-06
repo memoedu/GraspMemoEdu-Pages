@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=5750099d3af5596e';
+import {t} from './i18n.js?v=61bd3f31a95bd0d1';
 
-const workerURL = new URL('./vendor/code-blocks/runner.js?v=5750099d3af5596e', import.meta.url);
+const workerURL = new URL('./vendor/code-blocks/runner.js?v=61bd3f31a95bd0d1', import.meta.url);
 const maxOutput = 48_000;
 const panels = new WeakMap();
 let stopCurrent;
@@ -98,6 +98,7 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
   panel.setAttribute('aria-label', t('code.result'));
   const controls = element('div', 'sourceCodeActions');
   const input = element('textarea', 'sourceCodeStdin');
+  input.dataset.autocomplete = 'off';
   input.placeholder = t('code.stdin');
   input.setAttribute('aria-label', t('code.stdin'));
   input.rows = 2;

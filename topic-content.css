@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=5750099d3af5596e');
+@import url('./vendor/book-font/font.css?v=61bd3f31a95bd0d1');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -70,7 +70,7 @@
 .introductionUpdateNotice { padding: .75rem 1rem; border-left: 3px solid #806449; background: #faf7f1; }
 
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 */
-.sourceReading, .sourceCodeBlock, .clipperWorkspace [data-structured-quote] {
+.sourceReading, .sourceCodeBlock, .programmingEditor, .clipperWorkspace [data-structured-quote] {
   --source-code-font: Consolas, "Cascadia Mono", "Courier New", monospace;
   --source-code-background: var(--answer-background);
   --source-code-border: var(--ma-border);
@@ -122,7 +122,7 @@
 .sourceCodeEditingActions[hidden] { display: none; }
 .sourceCodeVersions { max-width: 100%; color: inherit; background: var(--answer-background); font: inherit; font-size: .8rem; }
 .sourceCodeBlock .sourceCodeEditor {
-  width: calc(100% - 1.7rem); margin: .5rem .85rem; resize: vertical; font-family: var(--source-code-font);
+  width: calc(100% - 1.7rem); margin: .5rem .85rem;
 }
 .sourceCodeBlock > .sourceCodeOriginalHidden { display: none; }
 .personalCodeLibrary { display: grid; gap: 1rem; }
@@ -178,21 +178,21 @@
   color: var(--muted); overflow-wrap: anywhere;
   font-size: .75rem; font-family: var(--source-code-font);
 }
-.sourceCodeBlock code {
+:is(.sourceCodeBlock code, .programmingEditor) {
   --syntax-keyword: #a32944; --syntax-string: #145a32; --syntax-number: #125496;
   --syntax-symbol: #6342a1; --syntax-comment: #59636d; --syntax-argument: #75501f;
   --syntax-operator: #6c455e;
 }
-.sourceCodeBlock :is(.hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-meta,.hljs-deletion) { color: var(--syntax-keyword); }
-.sourceCodeBlock :is(.hljs-string,.hljs-regexp,.hljs-addition,.hljs-template-variable) { color: var(--syntax-string); }
-.sourceCodeBlock :is(.hljs-number,.hljs-attribute,.hljs-attr,.hljs-variable,.hljs-property,.hljs-char) { color: var(--syntax-number); }
-.sourceCodeBlock :is(.hljs-title,.hljs-type,.hljs-built_in,.hljs-selector-class,.hljs-selector-id,.hljs-symbol,.hljs-section,.hljs-name) { color: var(--syntax-symbol); }
-.sourceCodeBlock .hljs-params { color: var(--syntax-argument); }
-.sourceCodeBlock :is(.hljs-comment,.hljs-quote) { color: var(--syntax-comment); }
-.sourceCodeBlock :is(.hljs-punctuation,.hljs-meta.prompt_) { color: var(--syntax-comment); }
-.sourceCodeBlock .hljs-operator { color: var(--syntax-operator); }
-.sourceCodeBlock .hljs-emphasis { font-style: italic; }
-.sourceCodeBlock .hljs-strong { font-weight: 600; }
+:is(.sourceCodeBlock, .programmingEditor) :is(.hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-meta,.hljs-deletion) { color: var(--syntax-keyword); }
+:is(.sourceCodeBlock, .programmingEditor) :is(.hljs-string,.hljs-regexp,.hljs-addition,.hljs-template-variable) { color: var(--syntax-string); }
+:is(.sourceCodeBlock, .programmingEditor) :is(.hljs-number,.hljs-attribute,.hljs-attr,.hljs-variable,.hljs-property,.hljs-char) { color: var(--syntax-number); }
+:is(.sourceCodeBlock, .programmingEditor) :is(.hljs-title,.hljs-type,.hljs-built_in,.hljs-selector-class,.hljs-selector-id,.hljs-symbol,.hljs-section,.hljs-name) { color: var(--syntax-symbol); }
+:is(.sourceCodeBlock, .programmingEditor) .hljs-params { color: var(--syntax-argument); }
+:is(.sourceCodeBlock, .programmingEditor) :is(.hljs-comment,.hljs-quote) { color: var(--syntax-comment); }
+:is(.sourceCodeBlock, .programmingEditor) :is(.hljs-punctuation,.hljs-meta.prompt_) { color: var(--syntax-comment); }
+:is(.sourceCodeBlock, .programmingEditor) .hljs-operator { color: var(--syntax-operator); }
+:is(.sourceCodeBlock, .programmingEditor) .hljs-emphasis { font-style: italic; }
+:is(.sourceCodeBlock, .programmingEditor) .hljs-strong { font-weight: 600; }
 .sourceCodeBlock > pre {
   margin: 0; padding: .75rem .85rem; max-width: 100%; overflow-x: auto;
   white-space: pre; overflow-wrap: normal; tab-size: 4;
@@ -343,7 +343,44 @@
 .structuredAssessmentTable input { width: 1.1rem; height: 1.1rem; accent-color: var(--ma-blue); }
 .structuredAssessmentTable .courseContent { font-size: .9rem; font-weight: normal; }
 .structuredAssessment > .sourceTable { overflow-x: auto; }
-.hyperskillCodeEditor { font-family: Consolas, monospace; white-space: pre; tab-size: 4; font-size: .9rem; }
+.programmingEditor { min-width: 0; max-width: 100%; }
+.programmingEditor > textarea[hidden] { display: none; }
+.hyperskillCodeEditor {
+  box-sizing: border-box; font-family: var(--source-code-font);
+  white-space: pre; tab-size: 4; font-size: .9rem;
+}
+.programmingEditor > .cm-editor {
+  min-width: 0; background: var(--source-code-background); color: var(--source-code-ink);
+  border: 1px solid var(--source-code-border); border-radius: 4px;
+  font-size: .9rem; line-height: 1.6;
+}
+.programmingEditor > .cm-editor.cm-focused { outline: 2px solid var(--ma-blue); outline-offset: 0; }
+.programmingEditor .cm-scroller {
+  font: inherit; font-family: var(--source-code-font);
+  min-height: min(calc(var(--code-editor-rows) * 1.45em + .5rem), 45dvh);
+  max-height: max(12rem, 55dvh); overflow: auto;
+}
+.programmingEditor .cm-content { font-family: inherit; }
+.programmingEditor .cm-gutters {
+  background: var(--source-code-background); color: var(--muted);
+  border-color: var(--source-code-border); padding-inline-end: .25rem;
+}
+.programmingEditor :is(.cm-activeLine, .cm-activeLineGutter) {
+  background: color-mix(in srgb, var(--ma-blue) 8%, var(--source-code-background));
+}
+.programmingEditor .cm-tooltip {
+  color: var(--source-code-ink); background: var(--source-code-background);
+  border-color: var(--source-code-border);
+}
+.programmingEditor .cm-tooltip-autocomplete li[aria-selected="true"] {
+  color: var(--source-code-ink);
+  background: color-mix(in srgb, var(--ma-blue) 18%, var(--source-code-background));
+}
+.programmingEditor .codeFunction { color: #6742a5; }
+.programmingEditor .codeProperty { color: #00616a; }
+.programmingEditor .codeDefinition { color: #254883; }
+.programmingEditor .codeAnnotation { color: #8a3c18; }
+.programmingEditor .codeEscape { color: #8e275d; }
 .webCodeActions { display: flex; flex-wrap: wrap; gap: .6rem; margin-block: .75rem; }
 .webCodeOutput pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20rem; overflow: auto; }
 .hyperskillEditorActions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: .75rem; }

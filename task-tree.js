@@ -1,4 +1,4 @@
-import {bindProcessingTarget} from './reading-workbench.js?v=5750099d3af5596e';
+import {bindProcessingTarget} from './reading-workbench.js?v=61bd3f31a95bd0d1';
 // Native details/summary groups are shared by task trees and Markdown outlines.
 export function createOutlineGroup(title, {expanded, key, open = false, className = ''} = {}) {
   const group = document.createElement('details'); group.className = `courseUnitGroup ${className}`.trim();

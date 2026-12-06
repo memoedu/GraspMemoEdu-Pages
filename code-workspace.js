@@ -1,17 +1,117 @@
-import {t} from './i18n.js?v=5750099d3af5596e';
+import {t} from './i18n.js?v=61bd3f31a95bd0d1';
 
-export function codeEditor(source, {rows = 16, maxLength, disabled = false} = {}) {
-  const editor = document.createElement('textarea');
-  editor.className = 'answerInput hyperskillCodeEditor';
-  editor.rows = rows;
-  editor.spellcheck = false;
-  editor.autocomplete = 'off';
-  editor.autocapitalize = 'off';
-  editor.setAttribute('aria-label', t('code.editor'));
-  editor.value = source;
-  editor.disabled = disabled;
-  if (maxLength) editor.maxLength = maxLength;
-  return editor;
+import {codeMarkup} from './code-syntax.js?v=61bd3f31a95bd0d1';
+
+let editorRuntime;
+let observer;
+const mountedEditors = new Set();
+
+function editorLanguage(language) {
+  const name = language?.trim().toLowerCase().replace(/^language-/, '') || '';
+  if (/^java(?:17|25)$/.test(name)) return 'java';
+  return name;
+}
+
+async function highlight(source, language) {
+  try {
+    const markup = await codeMarkup(source, language === 'git' ? 'bash' : language);
+    if (!markup) return [];
+    const template = document.createElement('template');
+    template.innerHTML = markup;
+    if (template.content.textContent !== source) return [];
+    const walker = document.createTreeWalker(template.content, NodeFilter.SHOW_TEXT);
+    let from = 0;
+    const spans = [];
+    while (walker.nextNode()) {
+      const to = from + walker.currentNode.length;
+      const classes = walker.currentNode.parentElement?.className;
+      if (classes && to > from) spans.push({from, to, classes});
+      from = to;
+    }
+    return spans;
+  } catch {
+    return [];
+  }
+}
+
+export function codeEditor(source, {language, rows = 16, maxLength, disabled = false} = {}) {
+  const element = document.createElement('div');
+  element.className = 'programmingEditor';
+  element.dataset.autocomplete = 'off';
+  element.style.setProperty('--code-editor-rows', rows);
+  const input = document.createElement('textarea');
+  input.className = 'answerInput hyperskillCodeEditor';
+  input.rows = rows;
+  input.spellcheck = false;
+  input.autocomplete = 'off';
+  input.autocapitalize = 'off';
+  input.setAttribute('aria-label', t('code.editor'));
+  input.value = source;
+  input.disabled = disabled;
+  if (maxLength) input.maxLength = maxLength;
+  element.append(input);
+  let surface, composing = false;
+  const destroy = () => {
+    surface?.destroy();
+    surface = undefined;
+    mountedEditors.delete(disposeIfDetached);
+    if (!mountedEditors.size) observer?.disconnect();
+  };
+  const disposeIfDetached = () => { if (!element.isConnected) destroy(); };
+  input.addEventListener('compositionstart', () => { composing = true; });
+  input.addEventListener('compositionend', () => { composing = false; });
+
+  function enhance({mountEditor}) {
+    if (!element.isConnected) return;
+    if (composing) {
+      input.addEventListener('compositionend', () => setTimeout(() => enhance({mountEditor}), 0), {once: true});
+      return;
+    }
+    const focused = document.activeElement === input;
+    surface = mountEditor(element, {
+      source: input.value, language: editorLanguage(language), label: input.getAttribute('aria-label'),
+      phrases: {Completions: t('code.completions'), 'Control character': t('code.controlCharacter')},
+      disabled: input.disabled, maxLength, highlight,
+      onChange(value) {
+        if (value === input.value) return;
+        input.value = value;
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+      },
+    });
+    if (focused) {
+      surface.select(input.selectionStart, input.selectionEnd, input.selectionDirection);
+      surface.focus();
+    }
+    input.hidden = true;
+    mountedEditors.add(disposeIfDetached);
+    observer ??= new MutationObserver(() => { for (const dispose of mountedEditors) dispose(); });
+    observer.observe(document.body, {childList: true, subtree: true});
+  }
+  queueMicrotask(() => {
+    if (!element.isConnected) return;
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=61bd3f31a95bd0d1');
+    void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
+  });
+
+  return {
+    element, input,
+    get value() { return input.value; },
+    set value(value) {
+      input.value = value;
+      surface?.setValue(input.value);
+    },
+    setLanguage(value) {
+      language = value;
+      surface?.setLanguage(editorLanguage(language));
+    },
+    setDisabled(value) {
+      input.disabled = value;
+      surface?.setDisabled(value);
+    },
+    focus() { (surface ?? input).focus(); },
+    select() { (surface ?? input).select(); },
+    remove() { destroy(); element.remove(); },
+  };
 }
 
 export function codeDate(item) {

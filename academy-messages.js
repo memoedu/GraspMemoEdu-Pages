@@ -17,6 +17,7 @@ export const academyMessages = {
   'academy.open': ['在 IDEA 中打开', 'Open in IDEA'],
   'academy.resume': ['继续在 IDEA 中作答', 'Continue in IDEA'],
   'academy.launching': ['正在连接 IDEA…', 'Connecting to IDEA…'],
+  'academy.bridgeUnavailable': ['本机 Hyperskill 服务尚未就绪。请启动服务后重试。', 'The local Hyperskill bridge is not ready. Start it and try again.'],
   'academy.retry': ['再次打开 IDEA', 'Open IDEA again'],
   'academy.waiting': ['等待 IDEA 回传检查结果。完成后本页会自动更新。', 'Waiting for the IDEA check result. This page will update automatically.'],
   'academy.checks': ['已收到 {count} 次检查。首次通过后自动安排复习。', '{count} checks received. The first pass schedules your review.'],
