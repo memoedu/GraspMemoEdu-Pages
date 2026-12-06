@@ -1,28 +1,28 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=3b9f7d87805bf48e';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=3b9f7d87805bf48e';
-import {localHyperskill} from './hyperskill.js?v=3b9f7d87805bf48e';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=3b9f7d87805bf48e';
-import {createLearningCache} from './learning-cache.js?v=3b9f7d87805bf48e';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=3b9f7d87805bf48e';
-import {helpableContent} from './content-report.js?v=3b9f7d87805bf48e';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=3b9f7d87805bf48e';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=3b9f7d87805bf48e';
-import {prerequisiteStudy} from './memory-chunk.js?v=3b9f7d87805bf48e';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=3b9f7d87805bf48e';
-import {learningHint} from './beginner-hints.js?v=3b9f7d87805bf48e';
-import {trainingNotebook} from './training-notebook.js?v=3b9f7d87805bf48e';
+import {t, translateMessage, getLanguage} from './i18n.js?v=cb6104d1ee6d7106';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=cb6104d1ee6d7106';
+import {localHyperskill} from './hyperskill.js?v=cb6104d1ee6d7106';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=cb6104d1ee6d7106';
+import {createLearningCache} from './learning-cache.js?v=cb6104d1ee6d7106';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=cb6104d1ee6d7106';
+import {helpableContent} from './content-report.js?v=cb6104d1ee6d7106';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=cb6104d1ee6d7106';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=cb6104d1ee6d7106';
+import {prerequisiteStudy} from './memory-chunk.js?v=cb6104d1ee6d7106';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=cb6104d1ee6d7106';
+import {learningHint} from './beginner-hints.js?v=cb6104d1ee6d7106';
+import {trainingNotebook} from './training-notebook.js?v=cb6104d1ee6d7106';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=3b9f7d87805bf48e';
-import {setQuestionTools} from './question-tools.js?v=3b9f7d87805bf48e';
-import {voiceAnswerPending} from './voice-input.js?v=3b9f7d87805bf48e';
-import {questionWhiteboard} from './whiteboard-answer.js?v=3b9f7d87805bf48e';
-import {checkpointWhiteboard} from './whiteboard.js?v=3b9f7d87805bf48e';
-import {rubberDuck} from './rubber-duck.js?v=3b9f7d87805bf48e';
+import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=cb6104d1ee6d7106';
+import {setQuestionTools} from './question-tools.js?v=cb6104d1ee6d7106';
+import {voiceAnswerPending} from './voice-input.js?v=cb6104d1ee6d7106';
+import {questionWhiteboard} from './whiteboard-answer.js?v=cb6104d1ee6d7106';
+import {checkpointWhiteboard} from './whiteboard.js?v=cb6104d1ee6d7106';
+import {rubberDuck} from './rubber-duck.js?v=cb6104d1ee6d7106';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -526,7 +526,10 @@ export function createTrainingView(bridge) {
               current[key] = next[key];
             }
             remember(current);
-            if (current.phase === 'done') renderQuestion();
+            if (current.phase === 'done') {
+              current.result = next.result;
+              renderQuestion();
+            }
             return next;
           }}));
         }
