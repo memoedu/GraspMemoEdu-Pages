@@ -1,5 +1,5 @@
-import {excluded, resolveMarks} from './content-mark-anchors.js?v=e12602c53988f7db';
-import {formulaSelector} from './clipper-selection.js?v=e12602c53988f7db';
+import {excluded, resolveMarks} from './content-mark-anchors.js?v=de86766610c4ff9f';
+import {formulaSelector} from './clipper-selection.js?v=de86766610c4ff9f';
 
 function groupRanges(entries) {
   const ranges = new Map(), media = new Set();
@@ -142,7 +142,7 @@ export function prepareReadingAppearance({root, marks, highlight, excerpts = hig
     return;
   }
 
-  const selected = resolved.filter(entry => entry.item.kind === 'highlight');
+  const selected = resolved.filter(entry => entry.item.kind !== 'delete');
   const blocks = new Set(selected.flatMap(entry => entry.parts.map(part => part.block)));
   const clipped = groupRanges(selected);
   for (const article of root.querySelectorAll('.progressivePage')) {

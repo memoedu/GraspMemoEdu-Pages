@@ -1,22 +1,46 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=e12602c53988f7db';
+import {bindReadingSelectionPage} from './content-lines.js?v=de86766610c4ff9f';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=e12602c53988f7db';
-import {getLanguage, t, translateMessage} from './i18n.js?v=e12602c53988f7db';
-import {enhanceTopicContent} from './topic-content.js?v=e12602c53988f7db';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=e12602c53988f7db';
-import {setOptionContent} from './math-presentation.js?v=e12602c53988f7db';
-import {referenceAnswer} from './self-assessment.js?v=e12602c53988f7db';
-import {sourceAttributions} from './memory-chunk.js?v=e12602c53988f7db';
-import {markablePage} from './content-report.js?v=e12602c53988f7db';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=e12602c53988f7db';
-import {createVisibleContent} from './visible-content.js?v=e12602c53988f7db';
-import {createToolSidebar} from './tool-sidebar.js?v=e12602c53988f7db';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=e12602c53988f7db';
-import {queueLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=e12602c53988f7db';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=de86766610c4ff9f';
+import {getLanguage, t, translateMessage} from './i18n.js?v=de86766610c4ff9f';
+import {enhanceTopicContent} from './topic-content.js?v=de86766610c4ff9f';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=de86766610c4ff9f';
+import {setOptionContent} from './math-presentation.js?v=de86766610c4ff9f';
+import {referenceAnswer} from './self-assessment.js?v=de86766610c4ff9f';
+import {sourceAttributions} from './memory-chunk.js?v=de86766610c4ff9f';
+import {markablePage} from './content-report.js?v=de86766610c4ff9f';
+import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=de86766610c4ff9f';
+import {createVisibleContent} from './visible-content.js?v=de86766610c4ff9f';
+import {createToolSidebar} from './tool-sidebar.js?v=de86766610c4ff9f';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=de86766610c4ff9f';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueues} from './reading-queue.js?v=de86766610c4ff9f';
+import {toolbarExtension} from './question-tools.js?v=de86766610c4ff9f';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
+const pageBookmarks = new WeakMap();
+let bookmarkSequence = 0;
 export const progressiveReadingEnabled = access => access?.role === 'account' && access.progressive_reading_enabled === true;
+
+export function pageQueueExtension(control, bookmark, onSelect) {
+  const {state, change} = pageBookmarks.get(bookmark);
+  control.setAttribute('aria-keyshortcuts', 'ArrowDown');
+  const extension = toolbarExtension(control, (panel, hide) => {
+    panel.replaceChildren(...readingQueues.map(queue => {
+      const choice = node('button', 'secondaryButton progressiveQueueOption', queueStatusLabel(queue));
+      choice.type = 'button';
+      choice.setAttribute('aria-pressed', String(state() === queue));
+      choice.addEventListener('click', () => {
+        if (choice === document.activeElement) control.focus();
+        hide();
+        onSelect?.();
+        if (bookmark.isConnected) void change(queue);
+      });
+      return choice;
+    }));
+  }, {hoverDelay: 2000, openOnFocus: false, clickToOpen: false, preferBelow: true,
+    panelId: 'progressive-queue-options-' + ++bookmarkSequence});
+  return extension;
+}
 
 export function currentPageBookmark() {
   const buttons = [...document.querySelectorAll(':is(#lessonContent,#portalContent) .progressiveToggle[data-progressive-page]:not([data-progressive-page=""])')]
@@ -246,6 +270,17 @@ const queueSources = {
   all: ['全部来源', 'All sources'], site: ['站内内容', 'Site content'], library: ['阅读库文章', 'Library articles'],
 };
 const queueTitle = () => tx('渐进阅读队列', 'Progressive reading queue');
+function siteQueueTabs(selected, destination) {
+  const tabs = node('nav', 'readingQueueTabs');
+  tabs.setAttribute('aria-label', tx('站内内容状态', 'Site content status'));
+  for (const queue of readingQueues) {
+    const tab = link(queueStatusLabel(queue), destination(queue), 'secondaryButton');
+    if (queue === selected) tab.setAttribute('aria-current', 'page');
+    tabs.append(tab);
+  }
+  return tabs;
+}
+
 const queueParams = params => ({
   queue: readingQueues.includes(params.get('queue')) ? params.get('queue') : 'reading',
   source: Object.hasOwn(queueSources, params.get('source')) ? params.get('source') : 'all',
@@ -690,9 +725,9 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       return refresh();
     };
     if (source !== 'library') void showSource('site', async (section, heading) => {
-      const data = await request(endpoint + '?directory=true', {fresh: true, signal: controller.signal});
+      const data = await request(endpoint + '?directory=true&queue=' + queue, {fresh: true, signal: controller.signal});
       if (!active()) return;
-      section.replaceChildren(heading);
+      section.replaceChildren(heading, siteQueueTabs(queue, state => queueUrl({queue: state})));
       renderQueue(section, data, directoryView, (entry, kind, subject) => entry.topic_id
         ? topicHref(subject, progressivePath(entry, kind, context)) : queueUrl({view: kind}), expanded);
     });
@@ -939,7 +974,7 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     if (state?.key !== key) {
       clearTimeout(noticeTimer);
       notice.textContent = '';
-      state = {key, topics: {}, pages: {}, resolved: false, busy: new Set(), expanded: new Map()};
+      state = {key, topics: {}, pages: {}, page_queues: {}, resolved: false, busy: new Set(), expanded: new Map()};
     }
     return state;
   }
@@ -980,13 +1015,14 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     if (!current.resolved) void load(current).then(() => updateButton(button, current)).catch(error => {
       button.disabled = false; button.title = translateMessage(error.message);
     });
-    async function change() {
+    async function change(queue) {
       if (!enabled() || currentState() !== current || current.busy.has(topic)) return;
       if (!current.resolved) {
         try { await load(current); } catch (error) { if (currentState() === current) notify(translateMessage(error.message)); return; }
       }
       if (!enabled() || currentState() !== current || current.busy.has(topic)) return;
       const selected = currentSelection(current, topic, page);
+      const previous = current.page_queues[topic]?.[page];
       const label = title || button.closest('.stepHeader,.progressivePageHeader,.portalTask')?.querySelector(
         '.stepTitle,.taskTitle,h1,h2,h3')?.textContent.trim() ||
         button.closest('#lessonContent,#portalContent')?.querySelector('#lessonTitle,.portalPageTitle,h1')?.textContent.trim();
@@ -994,9 +1030,10 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
       let failure;
       try {
         const data = await request(endpoint, {method: 'POST', body: {topic_id: topic, page: page || null,
-          included: !selected}});
+          included: Boolean(queue) || !selected, ...(queue ? {queue} : {})}});
         current.topics[topic] = data.topics[topic];
         current.pages[topic] = data.pages[topic];
+        current.page_queues[topic] = data.page_queues?.[topic];
       } catch (error) { failure = translateMessage(error.message); }
       finally {
         current.busy.delete(topic);
@@ -1006,6 +1043,10 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
       if (failure) {
         button.title = failure;
         notify(failure);
+      } else if (queue && previous !== queue) {
+        const name = queueStatusLabel(queue);
+        notify(label ? tx(`【${label}】已加入「${name}」`, `Added “${label}” to ${name}`) :
+          tx(`已加入「${name}」`, `Added to ${name}`));
       } else if (selected !== currentSelection(current, topic, page)) {
         if (selected) notify(label ? tx(`【${label}】已移出渐进学习队列`, `Removed “${label}” from progressive reading`) :
           tx('已移出渐进学习队列', 'Removed from progressive reading'));
@@ -1017,7 +1058,11 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
       event.stopPropagation();
       void change();
     });
-    return button;
+    if (!page) return button;
+    pageBookmarks.set(button, {state: () => current.page_queues[topic]?.[page], change});
+    const {item, hide} = pageQueueExtension(button, button);
+    button.addEventListener('click', hide);
+    return item;
   }
 
   const entry = () => link(tx('渐进学习队列', 'Progressive reading queue'), destination(), 'secondaryButton progressiveEntry');
@@ -1026,8 +1071,10 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     const topic = params.get('topic'), page = params.get('page'), mark = params.get('mark');
     const view = node('section', 'contextLibrary progressiveReading');
     const selected = params.get('view') || (mark ? 'highlight' : page ? 'page' : 'topic');
+    const {queue} = queueParams(params);
     const context = params.get('workspace') === 'reading' && params.has('queue') ? queueParams(params) : null;
-    const back = topic ? (context ? libraryUrl(context) : destination({}, selected)) : href('/reading');
+    const queueContext = context || (queue !== 'reading' ? {queue} : undefined);
+    const back = topic ? (context ? libraryUrl(context) : destination({}, selected, queueContext)) : href('/reading');
     const backLink = link(topic ? tx('返回队列', 'Back to queue') : tx('返回阅读', 'Back to reading'), back);
     view.append(backLink);
     if (!enabled()) {
@@ -1036,7 +1083,7 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
       root.replaceChildren(view);
       return;
     }
-    const query = new URLSearchParams();
+    const query = new URLSearchParams({queue});
     if (topic) { query.set('topic_id', topic); query.set('reader', 'true'); }
     else query.set('directory', 'true');
     if (page) query.set('page', page);
@@ -1045,16 +1092,18 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     if (!live()) return;
     if (!topic) {
       const current = currentState();
-      Object.assign(current, {topics: data.topics, pages: data.pages, resolved: true});
+      Object.assign(current, {topics: data.topics, pages: data.pages, page_queues: data.page_queues || {}, resolved: true});
       view.append(node('h1', 'portalPageTitle', tx('渐进学习队列', 'Progressive reading queue')));
       view.append(readingQueueEntry());
-      renderQueue(view, data, selected, destination, current.expanded);
+      view.append(siteQueueTabs(queue, state => destination({}, selected, {queue: state})));
+      renderQueue(view, data, selected, (entry, kind) => destination(entry, kind, queueContext), current.expanded);
       root.replaceChildren(view);
       return;
     }
     const current = currentState();
     current.topics[topic] = data.topics[topic];
     current.pages[topic] = data.selection[topic];
+    current.page_queues[topic] = data.page_queues?.[topic];
     const pages = readerPages(data, topic);
     const chosen = pages.find(item => item.id === page && (!mark || item.excerpts.some(excerpt => excerpt.id === mark))) ||
       (mark ? pages.find(item => item.excerpts.some(excerpt => excerpt.id === mark)) : null) || pages[0];
@@ -1074,7 +1123,7 @@ export function createProgressiveReading({getAccess, subject, request, href, mat
     view.append(article);
     if (chosen) {
       readerNavigation(view, {previous: index > 0 && pages[index - 1], next: pages[index + 1],
-        onSelect: target => { location.hash = readerHref(destination({topic_id: topic, page: target.id}, selected, context)); },
+        onSelect: target => { location.hash = readerHref(destination({topic_id: topic, page: target.id}, selected, queueContext)); },
         titleOf: target => target.kind ? pageTitle(target, data.title) : target.title,
         idPrefix: 'progressive', nextAsPrimary: true,
         extra: [node('span', 'stepCounter', `${index + 1} / ${pages.length}`)]});

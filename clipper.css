@@ -125,6 +125,8 @@
 }
 .contentMarkDialog .fieldError:empty { display: none; }
 .contentMarkDialogActions { display: flex; justify-content: flex-end; gap: .5rem; }
+.contentMarkQueueActions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.contentMarkQueueActions + .inputHint:empty { display: none; }
 .contentMarkCardLayout.clipperTutorLayout { display: block; }
 .contentMarkCardLayout > .clipperTutorPoints { width: auto; max-height: none; border: 0; padding: 0; }
 

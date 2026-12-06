@@ -573,6 +573,7 @@ mjx-container[jax="SVG"] text { font-family: "Microsoft YaHei", sans-serif; }
 .progressiveToggle[aria-pressed="true"] svg { fill: currentColor; }
 .progressiveToggle:is(:hover, :focus-visible) { border-color: var(--control-border); background: var(--soft-blue); }
 .progressiveToggle:disabled { cursor: default; opacity: .55; }
+.progressiveQueueOption[aria-pressed="true"] { border-color: var(--ma-blue); background: var(--soft-blue); }
 .portalTask:has(.progressiveTopicToggle) { position: relative; }
 .portalTask:has(.progressiveTopicToggle) .taskToggle { padding-inline-end: 46px; }
 .progressiveTopicToggle { position: absolute; inset-block-start: 7px; inset-inline-end: 8px; }
@@ -661,7 +662,6 @@ mjx-container[jax="SVG"] text { font-family: "Microsoft YaHei", sans-serif; }
 [data-progressive-children-only] { list-style: none; }
 .progressivePage { margin-block: 12px; overflow-wrap: anywhere; }
 .progressivePageHeader { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
-.progressivePageHeader .progressiveToggle { flex: 0 0 auto; }
 .progressivePage :is(h2,h3) { margin-block-start: 0; }
 .progressivePage .sourceOutlineSection > div:first-child { font-weight: 600; }
 .progressivePage .sourceCodeActions { display: none; }

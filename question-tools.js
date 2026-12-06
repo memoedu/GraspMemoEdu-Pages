@@ -1,12 +1,12 @@
-import {setVoiceContext} from './voice-context.js?v=e12602c53988f7db';
-import {getLanguage} from './i18n.js?v=e12602c53988f7db';
-import {holdCalculator} from './calculator-panel.js?v=e12602c53988f7db';
-import {focusNextLink} from './focus-mode.js?v=e12602c53988f7db';
-import {calculatorToolGroups} from './calculator.js?v=e12602c53988f7db';
-import {unrestrictedCalculator} from './calculator-policy.js?v=e12602c53988f7db';
+import {setVoiceContext} from './voice-context.js?v=de86766610c4ff9f';
+import {getLanguage} from './i18n.js?v=de86766610c4ff9f';
+import {holdCalculator} from './calculator-panel.js?v=de86766610c4ff9f';
+import {focusNextLink} from './focus-mode.js?v=de86766610c4ff9f';
+import {calculatorToolGroups} from './calculator.js?v=de86766610c4ff9f';
+import {unrestrictedCalculator} from './calculator-policy.js?v=de86766610c4ff9f';
 import {configureWhiteboard, holdWhiteboard, openWhiteboard, pageAnnotationActive, prepareWhiteboard, questionToolSession,
-  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=e12602c53988f7db';
-import {questionWhiteboard} from './whiteboard-answer.js?v=e12602c53988f7db';
+  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=de86766610c4ff9f';
+import {questionWhiteboard} from './whiteboard-answer.js?v=de86766610c4ff9f';
 
 const toolbars = new WeakMap();
 const toolActions = new WeakMap();
@@ -94,7 +94,8 @@ export function toolbarAction(id, path) {
 }
 
 export function toolbarExtension(button, render, {pen = false, anchorItem = false, preserveSelection = true,
-  available = () => true, openOnFocus = true, panelId = `tool-extension-${button.dataset.questionTool}`} = {}) {
+  available = () => true, openOnFocus = true, clickToOpen = true, hoverDelay = 0, preferBelow = false,
+  panelId = `tool-extension-${button.dataset.questionTool}`} = {}) {
   const item = document.createElement('div');
   item.className = 'toolbarExtension';
   const panel = document.createElement('div');
@@ -107,14 +108,14 @@ export function toolbarExtension(button, render, {pen = false, anchorItem = fals
   button.setAttribute('aria-expanded', 'false');
   item.append(button, panel);
   if (preserveSelection) item.addEventListener('pointerdown', event => { if (event.button === 0) event.preventDefault(); });
-  let active = false, timer, cleanup;
+  let active = false, timer, hoverTimer, cleanup;
   const place = () => {
     if (!active) return;
     const anchor = (anchorItem ? item : button).getBoundingClientRect(), bounds = panel.getBoundingClientRect();
     const vertical = item.closest('[aria-orientation="vertical"]') && !item.closest('.whiteboardOpen');
     const width = document.documentElement.clientWidth;
     const fitsLeft = anchor.left >= bounds.width + 12, fitsRight = width - anchor.right >= bounds.width + 12;
-    const beside = vertical && (fitsLeft || fitsRight);
+    const beside = !preferBelow && vertical && (fitsLeft || fitsRight);
     const x = beside ? (fitsLeft ? anchor.left - bounds.width - 4 : anchor.right + 4) : anchor.left;
     const below = anchor.bottom + bounds.height + 12 <= innerHeight || anchor.top < bounds.height + 12;
     const y = beside ? anchor.top : below ? anchor.bottom + 4 : anchor.top - bounds.height - 4;
@@ -123,6 +124,7 @@ export function toolbarExtension(button, render, {pen = false, anchorItem = fals
   };
   const hide = () => {
     clearTimeout(timer);
+    clearTimeout(hoverTimer);
     if (!active) return;
     active = false;
     panelSize?.disconnect();
@@ -149,6 +151,7 @@ export function toolbarExtension(button, render, {pen = false, anchorItem = fals
   if (popover) panel.addEventListener('toggle', () => { if (active && !visible()) hide(); });
   const show = () => {
     clearTimeout(timer);
+    clearTimeout(hoverTimer);
     if (item.hidden || button.hidden || button.disabled || !available()) return;
     if (active && visible()) { place(); return; }
     cleanup = render?.(panel, hide);
@@ -164,7 +167,17 @@ export function toolbarExtension(button, render, {pen = false, anchorItem = fals
     connection.observe(document.body, {childList: true, subtree: true});
   };
   const hover = event => event.pointerType === 'mouse' || pen && event.pointerType === 'pen';
-  item.addEventListener('pointerover', event => { if (hover(event)) show(); });
+  if (hoverDelay) {
+    button.addEventListener('pointerenter', event => {
+      if (hover(event)) hoverTimer = setTimeout(() => { if (item.isConnected) show(); }, hoverDelay);
+    });
+    button.addEventListener('pointerleave', () => clearTimeout(hoverTimer));
+  }
+  item.addEventListener('pointerover', event => {
+    if (!hover(event)) return;
+    if (hoverDelay) clearTimeout(timer);
+    else show();
+  });
   item.addEventListener('pointerout', event => {
     if (hover(event) && !item.contains(event.relatedTarget)) {
       timer = setTimeout(() => {
@@ -174,7 +187,14 @@ export function toolbarExtension(button, render, {pen = false, anchorItem = fals
     }
   });
   if (openOnFocus) button.addEventListener('focus', () => { if (button.matches(':focus-visible')) show(); });
-  button.addEventListener('click', show);
+  if (clickToOpen) button.addEventListener('click', show);
+  else button.addEventListener('keydown', event => {
+    if (event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    event.stopPropagation();
+    show();
+    if (active) panel.querySelector('button')?.focus();
+  });
   item.addEventListener('focusout', event => {
     if (!item.contains(event.relatedTarget) && !focusNextLink(event.relatedTarget)) hide();
   });
