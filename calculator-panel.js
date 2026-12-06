@@ -1,13 +1,13 @@
-import {createToolSidebar} from './tool-sidebar.js?v=2f9b5336690ce220';
-import {inheritVoiceContext} from './voice-context.js?v=2f9b5336690ce220';
+import {createToolSidebar} from './tool-sidebar.js?v=fd2c1b7b93275f4c';
+import {inheritVoiceContext} from './voice-context.js?v=fd2c1b7b93275f4c';
 import {assignableVariable, basedLogKey, constants, expressionCompletions, expressionExtensions, keypad, levels, memoryRegisters,
   normalizeVariableName, permitsBasedLog, permitsConstant, permitsCustomFunctions, permitsExtension, permitsKey, permitsModule,
-  scientificCategories} from './calculator-policy.js?v=2f9b5336690ce220';
-import {calculateImmediate} from './calculator-engine.js?v=2f9b5336690ce220';
-import {toolInputs} from './calculator-inputs.js?v=2f9b5336690ce220';
-import {setInputCompletions} from './autocomplete.js?v=2f9b5336690ce220';
-import {nativeFunctionCompletions} from './formula-catalog.js?v=2f9b5336690ce220';
-import {answerTarget, answerConversionChange} from './answer-conversion.js?v=2f9b5336690ce220';
+  scientificCategories} from './calculator-policy.js?v=fd2c1b7b93275f4c';
+import {calculateImmediate} from './calculator-engine.js?v=fd2c1b7b93275f4c';
+import {toolInputs} from './calculator-inputs.js?v=fd2c1b7b93275f4c';
+import {setInputCompletions} from './autocomplete.js?v=fd2c1b7b93275f4c';
+import {nativeFunctionCompletions} from './formula-catalog.js?v=fd2c1b7b93275f4c';
+import {answerTarget, answerConversionChange} from './answer-conversion.js?v=fd2c1b7b93275f4c';
 
 let active = null;
 const calculatorSidebarPreference = {};
@@ -269,7 +269,7 @@ export function openCalculator(launch, config, [module, zh, en, operations], eng
     working = false;
   }
   function startWorker() {
-    return worker ||= new Worker(new URL('./calculator-worker.js?v=2f9b5336690ce220', import.meta.url), {type: 'module'});
+    return worker ||= new Worker(new URL('./calculator-worker.js?v=fd2c1b7b93275f4c', import.meta.url), {type: 'module'});
   }
   function warmOnInput(event, sourceModule) {
     if (warming || event.target.matches('.calculatorStorageName')) return;

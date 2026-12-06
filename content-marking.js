@@ -1,15 +1,15 @@
-import {clipText as tx} from './clipper.js?v=2f9b5336690ce220';
-import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=2f9b5336690ce220';
-import {prepareMathContent} from './math-presentation.js?v=2f9b5336690ce220';
-import {createReadingToolWindow} from './clipper-workspace.js?v=2f9b5336690ce220';
-import {currentModal} from './question-tools.js?v=2f9b5336690ce220';
-import {selectionActions} from './selection-actions.js?v=2f9b5336690ce220';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=2f9b5336690ce220';
-import {prepareReadingAppearance} from './progressive-marking.js?v=2f9b5336690ce220';
-import {currentPageBookmark, pageQueueExtension} from './progressive-reading.js?v=2f9b5336690ce220';
-import {queueStatusLabel, readingQueues} from './reading-queue.js?v=2f9b5336690ce220';
-import {getLanguage} from './i18n.js?v=2f9b5336690ce220';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=2f9b5336690ce220';
+import {clipText as tx} from './clipper.js?v=fd2c1b7b93275f4c';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=fd2c1b7b93275f4c';
+import {prepareMathContent} from './math-presentation.js?v=fd2c1b7b93275f4c';
+import {createReadingToolWindow} from './clipper-workspace.js?v=fd2c1b7b93275f4c';
+import {currentModal} from './question-tools.js?v=fd2c1b7b93275f4c';
+import {selectionActions} from './selection-actions.js?v=fd2c1b7b93275f4c';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=fd2c1b7b93275f4c';
+import {prepareReadingAppearance} from './progressive-marking.js?v=fd2c1b7b93275f4c';
+import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=fd2c1b7b93275f4c';
+import {queueStatusLabel, readingQueues} from './reading-queue.js?v=fd2c1b7b93275f4c';
+import {getLanguage} from './i18n.js?v=fd2c1b7b93275f4c';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=fd2c1b7b93275f4c';
 
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
@@ -673,7 +673,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
     }
     syncQueue();
     if (!bookmark) { panel.append(queue); return; }
-    const options = pageQueueExtension(queue, bookmark, hide);
+    const options = bookmarkQueueExtension(queue, bookmark, hide);
     panel.append(options.item);
     const observer = new MutationObserver(syncQueue);
     observer.observe(bookmark, {attributeFilter: ['aria-pressed', 'disabled']});
