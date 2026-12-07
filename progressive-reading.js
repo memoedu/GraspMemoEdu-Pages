@@ -1,20 +1,20 @@
-import {annotationChange} from './mark-history.js?v=fff8241b290c9178';
-import {bindReadingSelectionPage} from './content-lines.js?v=fff8241b290c9178';
+import {annotationChange} from './mark-history.js?v=9f70672eefd2bf90';
+import {bindReadingSelectionPage} from './content-lines.js?v=9f70672eefd2bf90';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=fff8241b290c9178';
-import {getLanguage, t, translateMessage} from './i18n.js?v=fff8241b290c9178';
-import {enhanceTopicContent} from './topic-content.js?v=fff8241b290c9178';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=fff8241b290c9178';
-import {setOptionContent} from './math-presentation.js?v=fff8241b290c9178';
-import {referenceAnswer} from './self-assessment.js?v=fff8241b290c9178';
-import {sourceAttributions} from './memory-chunk.js?v=fff8241b290c9178';
-import {markablePage} from './content-report.js?v=fff8241b290c9178';
-import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=fff8241b290c9178';
-import {createVisibleContent} from './visible-content.js?v=fff8241b290c9178';
-import {createToolSidebar} from './tool-sidebar.js?v=fff8241b290c9178';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=fff8241b290c9178';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=fff8241b290c9178';
-import {toolbarExtension} from './question-tools.js?v=fff8241b290c9178';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=9f70672eefd2bf90';
+import {getLanguage, t, translateMessage} from './i18n.js?v=9f70672eefd2bf90';
+import {enhanceTopicContent} from './topic-content.js?v=9f70672eefd2bf90';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=9f70672eefd2bf90';
+import {setOptionContent} from './math-presentation.js?v=9f70672eefd2bf90';
+import {referenceAnswer} from './self-assessment.js?v=9f70672eefd2bf90';
+import {sourceAttributions} from './memory-chunk.js?v=9f70672eefd2bf90';
+import {markablePage} from './content-report.js?v=9f70672eefd2bf90';
+import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=9f70672eefd2bf90';
+import {createVisibleContent} from './visible-content.js?v=9f70672eefd2bf90';
+import {createToolSidebar} from './tool-sidebar.js?v=9f70672eefd2bf90';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=9f70672eefd2bf90';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=9f70672eefd2bf90';
+import {toolbarExtension} from './question-tools.js?v=9f70672eefd2bf90';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -342,6 +342,15 @@ function readerToolbarBottom() {
   return top + toolbar.offsetHeight;
 }
 
+function readingSection(title, content, {kind, open = false}) {
+  const section = node('details', 'readingSection ' + kind);
+  const summary = node('summary', 'readingSectionTitle', title);
+  summary.dataset.contentActions = '';
+  section.open = open;
+  section.append(summary, content);
+  return section;
+}
+
 function connectFloatingGuide(guide, summary, signal) {
   const move = node('button', 'readingGuideMove');
   const resize = node('button', 'readingGuideResize');
@@ -365,10 +374,11 @@ function connectFloatingGuide(guide, summary, signal) {
   }
   resize.title = tx('拖动调整导读大小', 'Drag to resize the guide');
   resize.setAttribute('aria-label', resize.title);
-  summary.append(move);
+  summary.after(move);
   guide.append(...edges, ...resizeEdges, resize);
 
   let floating = false;
+  let movedFromSummary = false;
   let movedFromButton = false;
   let bounds;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -411,7 +421,8 @@ function connectFloatingGuide(guide, summary, signal) {
   }
   setFloating(false);
   summary.addEventListener('click', event => {
-    if (floating) event.preventDefault();
+    if (event.detail && movedFromSummary) event.preventDefault();
+    movedFromSummary = false;
   });
   move.addEventListener('click', event => {
     event.preventDefault();
@@ -440,8 +451,10 @@ function connectFloatingGuide(guide, summary, signal) {
       ? resizeFrom(start, direction, dx, dy)
       : {...start, left: start.left + dx, top: start.top + dy};
     handle.addEventListener('pointerdown', event => {
-      if (event.button || !event.isPrimary || !guide.open || (handle === summary && move.contains(event.target))) return;
+      if (event.button || !event.isPrimary) return;
+      if (handle === summary) movedFromSummary = false;
       if (handle === move) movedFromButton = false;
+      if (!guide.open) return;
       const rect = guide.getBoundingClientRect().toJSON();
       if (!floating) rect.height = Math.min(rect.height, 420);
       drag = {x: event.clientX, y: event.clientY, rect};
@@ -452,6 +465,7 @@ function connectFloatingGuide(guide, summary, signal) {
       const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
       if (!drag.moved && Math.hypot(dx, dy) < 5) return;
       drag.moved = true;
+      if (handle === summary) movedFromSummary = true;
       if (handle === move) movedFromButton = true;
       if (!floating) setFloating(true);
       place(position(drag.rect, dx, dy));
@@ -835,32 +849,33 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       body.innerHTML = data.html;
       prepareReadingDiagrams(body, media, whenVisible, signal);
       enhanceTopicContent(body, undefined, {staticReading: true, whenVisible, signal});
-      let text = body;
+      const bodySection = readingSection(tx('导读卡正文', 'Reading text'), body, {kind: 'readingBody', open: true});
+      bodySection.dataset.legacyMarkingWrapper = '';
+      let text = bodySection;
       if (data.original_html) {
         text = node('div', 'readingText');
-        const original = node('section', 'courseContent readerProse readingOriginal');
+        const original = node('section', 'courseContent readerProse');
         priorBlocks.push(original);
-        original.setAttribute('aria-label', tx('原文', 'Original text'));
         original.innerHTML = data.original_html;
         prepareReadingDiagrams(original, media, whenVisible, signal);
         enhanceTopicContent(original, undefined, {staticReading: true, whenVisible, signal});
-        text.append(body, original);
+        const originalSection = readingSection(tx('原文', 'Original text'), original, {kind: 'readingOriginal'});
+        originalSection.dataset.legacyMarkingWrapper = '';
+        text.append(bodySection, originalSection);
       }
       let reading = text;
       let sidebar;
       if (data.guide_html) {
         reading = node('div', 'readingSpread');
-        const guide = node('details', 'readingGuide');
-        guide.open = matchMedia('(min-width: 851px)').matches;
-        const label = node('summary', '', tx('导读', 'Reading guide'));
-        label.dataset.contentActions = '';
         const guideContent = node('div', 'courseContent readingGuideContent');
         priorBlocks.push(guideContent);
         guideContent.innerHTML = data.guide_html;
         prepareReadingDiagrams(guideContent, media, whenVisible, signal);
         enhanceTopicContent(guideContent, undefined, {staticReading: true, whenVisible, signal});
-        guide.append(label, guideContent);
-        connectFloatingGuide(guide, label, signal);
+        const guide = readingSection(tx('导读卡', 'Reading guide'), guideContent, {
+          kind: 'readingGuide', open: matchMedia('(min-width: 851px)').matches,
+        });
+        connectFloatingGuide(guide, guide.firstElementChild, signal);
         const preference = {side: 'left', width: 38};
         const key = 'gme-reading-guide-width';
         try {
@@ -879,7 +894,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       for (const anchor of reading.querySelectorAll('a:is([href^="#/"], [href^="https:" i], [href^="http:" i])')) {
         openInNewTab(anchor);
       }
-      markablePage(reading, id, 'article').dataset.markingRoute = data.mark_route;
+      markablePage(reading === bodySection ? body : reading, id, 'article').dataset.markingRoute = data.mark_route;
       content.append(reading);
       view.dataset.learningPage = '';
       view.classList.add('readerView');

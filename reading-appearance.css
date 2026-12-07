@@ -159,7 +159,7 @@ body:has(.readerView) .focusFullscreenNotice { padding-block: .25rem; }
 .readerHeader > .inputHint:empty { display: none; }
 .readerActions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; }
 
-.readerView :is(.readerProse, .readingGuide, .readingPanel, .luteBookControls) {
+.readerView :is(.readerProse, .readingSection, .readingPanel, .luteBookControls) {
   min-inline-size: 0;
   border: 1px solid var(--reader-line);
   border-radius: 12px;
@@ -205,9 +205,41 @@ body .readerView .readerProse {
 .readerView .readerProse :is(pre, .sourceTable) { max-inline-size: 100%; overflow-x: auto; }
 .readerView .readerProse img { max-inline-size: 100%; height: auto; }
 .readerView .readerProse .readingPreparedDiagram img { max-inline-size: none; }
-.readerView .readingOriginal { margin-block-start: clamp(12px, 2vw, 24px); }
 .readerView .stepNavigation { margin-block-start: 1rem; }
 
+.readingSection {
+  --reading-section-inset: clamp(16px, 2vw, 28px);
+  --reading-section-title-height: 3rem;
+  background: var(--reader-paper);
+}
+.readingSection > .readingSectionTitle {
+  box-sizing: border-box;
+  min-block-size: var(--reading-section-title-height);
+  padding: .6875rem var(--reading-section-inset);
+  border-block-end: 1px solid transparent;
+  border-radius: inherit;
+  color: var(--reader-link);
+  font-weight: 650;
+  line-height: 1.5rem;
+  cursor: pointer;
+}
+.readingSection[open] > .readingSectionTitle {
+  border-block-end-color: var(--reader-line);
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.readingSection > .readingSectionTitle:hover { background: var(--reader-panel); }
+.readingSection > .readingSectionTitle:focus-visible {
+  outline: 2px solid var(--reader-target-edge);
+  outline-offset: -2px;
+}
+body .readerView .readingSection > .readerProse {
+  border: 0;
+  border-radius: 0;
+  padding-inline: var(--reading-section-inset);
+  background: transparent;
+}
+.readingText { display: grid; gap: .75rem; }
 .readingSpread {
   display: grid;
   grid-template-columns: minmax(0, var(--tool-sidebar-left, 38fr)) 16px minmax(0, var(--tool-sidebar-right, 62fr));
@@ -219,28 +251,17 @@ body .readerView .readerProse {
 .readingSpread > *, .readingText { min-inline-size: 0; }
 .readingSpread > .toolSidebarDivider::after { position: sticky; top: var(--reader-sticky-top); }
 .readingGuide {
-  --reading-guide-inset: clamp(12px, 1.7vw, 24px);
-  --reading-guide-title-height: 36px;
   --reading-guide-resize-space: 32px;
   --reading-guide-resize-edge: 7px;
   --reading-guide-resize-corner: 14px;
   position: sticky;
   top: var(--reader-sticky-top);
   max-block-size: calc(100dvh - var(--reader-sticky-top) - 12px);
-  padding: .75rem var(--reading-guide-inset);
-  background: var(--reader-panel);
 }
-.readingGuide:not([open]) { position: static; justify-self: start; }
-.readingGuide > summary {
-  position: relative;
-  margin: -.75rem calc(-1 * var(--reading-guide-inset)) 0;
-  padding: .75rem calc(var(--reading-guide-inset) + 2.5rem) 0 var(--reading-guide-inset);
-  cursor: pointer;
-  color: var(--reader-link);
-  font-weight: 650;
-  line-height: var(--reading-guide-title-height);
+.readingGuide:not([open]) { position: static; }
+.readingGuide[open] > .readingSectionTitle {
+  padding-inline-end: calc(var(--reading-section-inset) + 2.5rem);
 }
-.readingGuide:not([open]) > summary { padding-inline-end: var(--reading-guide-inset); }
 .readingGuide[open] > summary, .readingGuideEdge, .readingGuideMove {
   cursor: grab;
   touch-action: none;
@@ -249,14 +270,14 @@ body .readerView .readerProse {
 :is(.readingGuide[open] > summary, .readingGuideEdge, .readingGuideMove):active { cursor: grabbing; }
 .readingGuideEdge {
   position: absolute;
-  inset-block: 0;
-  inline-size: var(--reading-guide-inset);
+  inset-block: var(--reading-section-title-height) 0;
+  inline-size: var(--reading-section-inset);
 }
 .readingGuideEdge[data-side="start"] { inset-inline-start: 0; }
 .readingGuideEdge[data-side="end"] { inset-inline-end: 0; }
 .readingGuide[data-floating] > .readingGuideEdge {
   inset-block-end: var(--reading-guide-resize-space);
-  inline-size: calc(var(--reading-guide-inset) - var(--reading-guide-resize-edge));
+  inline-size: calc(var(--reading-section-inset) - var(--reading-guide-resize-edge));
 }
 .readingGuide[data-floating] > .readingGuideEdge[data-side="start"] { inset-inline-start: var(--reading-guide-resize-edge); }
 .readingGuide[data-floating] > .readingGuideEdge[data-side="end"] { inset-inline-end: var(--reading-guide-resize-edge); }
@@ -273,7 +294,10 @@ body .readerView .readerProse {
   user-select: none;
 }
 .readingGuideMove:is(:hover, :focus-visible), .readingGuideResize:is(:hover, :focus-visible) { background: var(--reader-target); }
-.readingGuideMove { inset: .75rem var(--reading-guide-inset) auto auto; font-size: 1.2rem; }
+.readingGuideMove {
+  inset: calc((var(--reading-section-title-height) - 34px) / 2) var(--reading-section-inset) auto auto;
+  font-size: 1.2rem;
+}
 .readingGuide:not([open]) .readingGuideMove,
 .readingGuide:not([data-floating]) :is(.readingGuideResize, .readingGuideResizeEdge) { display: none; }
 .readingGuideResizeEdge {
@@ -315,10 +339,9 @@ body .readerView .readerProse {
   border-block-end: 2px solid currentColor;
 }
 .readingGuideContent {
-  max-block-size: max(0px, calc(100dvh - var(--reader-sticky-top) - var(--reading-guide-title-height) - 3rem));
-  margin-block-start: .6rem;
-  padding-block-start: .6rem;
-  border-top: 1px solid var(--reader-line);
+  box-sizing: border-box;
+  max-block-size: max(0px, calc(100dvh - var(--reader-sticky-top) - var(--reading-section-title-height) - 14px));
+  padding: .9rem var(--reading-section-inset);
   font-size: calc(var(--reader-text-size) - .125rem);
   line-height: 1.7;
   overflow-wrap: anywhere;
@@ -326,6 +349,7 @@ body .readerView .readerProse {
   overscroll-behavior: contain;
 }
 .readingGuideContent > :first-child { margin-block-start: 0; }
+.readingGuideContent > :last-child { margin-block-end: 0; }
 .readingSpread.toolSidebarStacked { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
 .readingSpread.toolSidebarStacked > .toolSidebarDivider { display: none; }
 .readingSpread.toolSidebarStacked > .readingGuide:not([data-floating]) { position: relative; top: auto; max-block-size: none; }
@@ -339,8 +363,8 @@ body .readerView .readerProse {
 }
 .readingGuide[data-floating] > .readingGuideContent {
   position: absolute;
-  inset-block: calc(.75rem + var(--reading-guide-title-height)) var(--reading-guide-resize-space);
-  inset-inline: var(--reading-guide-inset);
+  inset-block: var(--reading-section-title-height) var(--reading-guide-resize-space);
+  inset-inline: 0;
   max-block-size: none;
 }
 
@@ -429,11 +453,6 @@ body.learningFocus:has(.readerView) .pageTools {
   background: transparent;
   border: 0;
   padding-block: clamp(12px, 1.6vw, 24px);
-}
-.learningFocus .readerView .readingOriginal {
-  border-block-start: 1px solid var(--reader-line);
-  border-radius: 0;
-  padding-block-start: clamp(24px, 3vw, 44px);
 }
 .learningFocus .readerView :is(.readingColumns, .luteBookBody) {
   display: grid;
