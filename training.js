@@ -1,34 +1,35 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=b2bc865163109772';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=b2bc865163109772';
-import {localHyperskill} from './hyperskill.js?v=b2bc865163109772';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=b2bc865163109772';
-import {createLearningCache} from './learning-cache.js?v=b2bc865163109772';
-import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=b2bc865163109772';
-import {helpableContent} from './content-report.js?v=b2bc865163109772';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=b2bc865163109772';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=b2bc865163109772';
-import {prerequisiteStudy} from './memory-chunk.js?v=b2bc865163109772';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=b2bc865163109772';
-import {learningHint} from './beginner-hints.js?v=b2bc865163109772';
-import {trainingNotebook} from './training-notebook.js?v=b2bc865163109772';
+import {t, translateMessage, getLanguage} from './i18n.js?v=4ac668c0b08d5838';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=4ac668c0b08d5838';
+import {localHyperskill} from './hyperskill.js?v=4ac668c0b08d5838';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=4ac668c0b08d5838';
+import {createLearningCache} from './learning-cache.js?v=4ac668c0b08d5838';
+import {catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=4ac668c0b08d5838';
+import {helpableContent} from './content-report.js?v=4ac668c0b08d5838';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=4ac668c0b08d5838';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=4ac668c0b08d5838';
+import {prerequisiteStudy} from './memory-chunk.js?v=4ac668c0b08d5838';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=4ac668c0b08d5838';
+import {learningHint} from './beginner-hints.js?v=4ac668c0b08d5838';
+import {trainingNotebook} from './training-notebook.js?v=4ac668c0b08d5838';
 
-import {attachCodeExercise} from './code-workbench.js?v=b2bc865163109772';
-import {codeDiagnostics, mountCodeProject, newCodeProject} from './code-project.js?v=b2bc865163109772';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=4ac668c0b08d5838';
+import {codeDiagnostics, mountCodeProject, newCodeProject} from './code-project.js?v=4ac668c0b08d5838';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=b2bc865163109772';
-import {setQuestionTools} from './question-tools.js?v=b2bc865163109772';
-import {voiceAnswerPending} from './voice-input.js?v=b2bc865163109772';
-import {questionWhiteboard} from './whiteboard-answer.js?v=b2bc865163109772';
-import {checkpointWhiteboard} from './whiteboard.js?v=b2bc865163109772';
-import {rubberDuck} from './rubber-duck.js?v=b2bc865163109772';
+import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=4ac668c0b08d5838';
+import {setQuestionTools} from './question-tools.js?v=4ac668c0b08d5838';
+import {voiceAnswerPending} from './voice-input.js?v=4ac668c0b08d5838';
+import {questionWhiteboard} from './whiteboard-answer.js?v=4ac668c0b08d5838';
+import {checkpointWhiteboard} from './whiteboard.js?v=4ac668c0b08d5838';
+import {rubberDuck} from './rubber-duck.js?v=4ac668c0b08d5838';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
+  const workbenchOwner = () => JSON.stringify([bridge.getApiOrigin?.() || location.origin, getAccess()?.learner_id]);
   function settled(previous, next) {
     const access = getAccess();
     if (previous.attempt_id !== next.attempt_id || previous.phase === 'done' || next.phase !== 'done') return;
@@ -896,8 +897,8 @@ export function createTrainingView(bridge) {
     let savedDraft;
     try { savedDraft = JSON.parse(draft); } catch {}
     mount(savedDraft?.language === language ? savedDraft : undefined);
-    attachCodeExercise({anchor, element: box, title: state.question.title || t('code.exerciseProgram'),
-      owner: JSON.stringify([bridge.getApiOrigin?.() || location.origin, getAccess()?.learner_id])});
+    attachCodeExercise({anchor, id: state.question_id, element: box, title: state.question.title || t('code.exerciseProgram'),
+      owner: workbenchOwner()});
     stdin.addEventListener('input', () => save('draft', stdinKey, stdin.value));
     if (signedIn && draft == null) {
       void request('training/code-versions?' + query({bank_id, group_id, question_id}), {fresh: true})
@@ -1239,6 +1240,9 @@ export function createTrainingView(bridge) {
         panel.append(categories, progress, guidance);
         host.prepend(panel);
         Object.assign(embedded, {practicePickers, guidance, progress});
+        const questions = group.questions.filter(question => group.reader_states?.[question.id]?.assessment?.code);
+        if (questions.length) attachCodeExerciseGroup({anchor: panel, questions, owner: workbenchOwner(),
+          select: id => selectPractice('question:' + id)});
         renderSidebar();
       }
       reader = {refs: {footerPosition: node('span'), saveStatus}, closeOnMobile() {}, destroy() {host.replaceChildren();}};

@@ -34,6 +34,7 @@ export const readerMessages = {
   'code.loadLatest': ["载入账号版本", "Load account version"],
   'code.downloadDraft': ["下载草稿", "Download draft"],
   'code.loadingWorkspace': ["正在加载工作区…", "Loading the workspace…"],
+  'code.chooseExercise': ["选择一道代码题以打开它的代码骨架。", "Choose a coding exercise to open its starter files."],
   'code.workspacePending': ["已保存到本机，正在同步…", "Saved locally. Syncing…"],
   'code.workspaceLocal': ["工作区保存在当前浏览器。", "This workspace is saved in this browser."],
   'code.workspaceSaved': ["工作区已同步。", "Workspace synced."],

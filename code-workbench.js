@@ -1,7 +1,7 @@
-import {getLanguage, t} from './i18n.js?v=b2bc865163109772';
-import {createToolSidebar} from './tool-sidebar.js?v=b2bc865163109772';
+import {getLanguage, t} from './i18n.js?v=4ac668c0b08d5838';
+import {createToolSidebar} from './tool-sidebar.js?v=4ac668c0b08d5838';
 import {codeButton, codeDiagnostics, codeNode, codeTabs, fileLanguage, javaPublicType, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=b2bc865163109772';
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=4ac668c0b08d5838';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -16,6 +16,9 @@ let workbench;
 export function attachCodeExercise(binding) {
   workbench?.attach(binding);
 }
+export function attachCodeExerciseGroup(binding) {
+  workbench?.attachGroup(binding);
+}
 export function copyIntoCodeWorkbench(topic, source, language) {
   workbench?.copy(topic, source, language);
 }
@@ -27,6 +30,9 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
   const tabs = codeNode('div', 'codeProgramTabs');
   tabs.setAttribute('role', 'tablist');
   const body = codeNode('div', 'codeWorkbenchBody');
+  const exerciseBody = codeNode('div');
+  const workspaceBody = codeNode('div');
+  body.append(exerciseBody, workspaceBody);
   const floating = codeNode('div', 'codeWorkbenchFloat');
   floating.hidden = true;
   const status = codeNode('p', 'inputHint codeWorkbenchStatus');
@@ -57,7 +63,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
   panel.setAttribute('role', 'region');
   panel.setAttribute('aria-label', t('code.workbench'));
   panel.append(header, tabs, notice, body);
-  let opened = false, isFloating = false, session, exercise, active, runnerPromise, cancelActiveRun;
+  let opened = false, isFloating = false, session, exercise, exerciseGroup, active, runnerPromise, cancelActiveRun;
   const memory = new Map();
 
   function label(element, key) {
@@ -95,13 +101,13 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
   }
 
   function show() {
-    if (!session && !exercise) return;
+    if (!session && !exercise && !exerciseGroup) return;
     opened = true;
     if (isFloating) floating.hidden = false;
     else sidebar.show(true);
     labels();
     render();
-    if (session && !session.ready && active !== null) void load(session);
+    if (session && !session.ready) void load(session);
   }
 
   function close(returnFocus = true) {
@@ -251,32 +257,51 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
   }
 
   let previousContent, projectView;
+  const content = () => active === null ? exercise?.element ?? exerciseGroup : currentProgram() || undefined;
+
+  async function selectTab(tab, focus) {
+    if (!tab || typeof tab !== 'object') return selectProgram(tab, focus);
+    if (tab.id === exercise?.id) return selectProgram(null, focus);
+    await exerciseGroup?.select(tab.id);
+    if (focus && exercise?.id === tab.id) tabs.querySelector('[aria-selected=true]')?.focus();
+  }
+
   function render() {
     if (!opened) return;
     const projects = session?.ready ? Object.keys(session.document.projects) : [];
-    if (active === null && !exercise || active !== null && !projects.includes(active))
-      active = exercise ? null : session?.document?.active;
-    const target = active === null ? exercise?.element : currentProgram() || undefined;
-    const programTabs = projects.map(name => [name, name]);
-    if (exercise) programTabs.push([null, exercise.title]);
-    tabs.replaceChildren(...codeTabs(programTabs, active, selectProgram));
+    if (active === null ? !exercise && !exerciseGroup : !projects.includes(active))
+      active = exercise || exerciseGroup ? null : session?.document?.active;
+    const target = content();
+    const groupQuestions = exerciseGroup?.questions ?? [];
+    const questionTab = groupQuestions.find(question => question.id === exercise?.id);
+    const programTabs = groupQuestions.map(question => [question, question.title]);
+    if (exercise && !questionTab) programTabs.push([null, exercise.title]);
+    programTabs.push(...projects.map(name => [name, name]));
+    tabs.replaceChildren(...codeTabs(programTabs, active === null ? questionTab ?? null : active, selectTab));
+    if (active === null && !exercise && groupQuestions.length) tabs.firstElementChild.tabIndex = 0;
     if (session) {
       add.disabled = !session.ready || projects.length >= 12;
       tabs.append(add);
     }
+    // Keep the editor connected when switching to a free program so its CodeMirror view survives.
+    exerciseBody.hidden = active !== null || !exercise;
+    workspaceBody.hidden = !exerciseBody.hidden;
+    if (exercise && exerciseBody.firstChild !== exercise.element) exerciseBody.replaceChildren(exercise.element);
     if (target === previousContent) return;
     previousContent = target;
     cancelActiveRun?.();
     cancelActiveRun = undefined;
     projectView = undefined;
-    if (active === null && exercise) {
-      body.replaceChildren(exercise.element);
+    if (!exerciseBody.hidden) {
+      workspaceBody.replaceChildren();
+    } else if (active === null && exerciseGroup) {
+      workspaceBody.replaceChildren(codeNode('p', 'inputHint', t('code.chooseExercise')));
     } else if (target) {
       const bound = session;
       projectView = mountCodeProject({document: target, onChange: () => schedule(bound), getTotalLimit: () =>
         maxProjectBytes - (workspaceBytes(bound.document) - sourceBytes(target.files))});
       mountRunControls(projectView);
-    } else body.replaceChildren(codeNode('p', 'inputHint', t('code.loadingWorkspace')));
+    } else workspaceBody.replaceChildren(codeNode('p', 'inputHint', t('code.loadingWorkspace')));
   }
 
   function mountRunControls(view) {
@@ -291,7 +316,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
     const run = codeButton('code.run', () => void execute(false));
     const debug = codeButton('code.debugProject', () => void execute(true));
     controls.append(run, debug);
-    body.replaceChildren(view.element, stdin, controls, feedback, result);
+    workspaceBody.replaceChildren(view.element, stdin, controls, feedback, result);
 
     async function execute(trace) {
       const project = view.project();
@@ -303,7 +328,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=b2bc865163109772'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=4ac668c0b08d5838'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');
@@ -327,7 +352,13 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
 
   function refresh() {
     const actor = owner(), topic = context();
-    if (exercise && (!exercise.anchor.isConnected || exercise.owner !== actor?.key)) exercise = undefined;
+    const attached = binding => binding?.anchor.isConnected && binding.owner === actor?.key;
+    const groupRemoved = exerciseGroup && !attached(exerciseGroup);
+    if (groupRemoved) exerciseGroup = undefined;
+    if (exercise && !attached(exercise)) {
+      exercise = undefined;
+      exerciseBody.replaceChildren();
+    }
     const key = actor && topic ? JSON.stringify([actor.key, topic]) : undefined;
     if (key !== session?.key) {
       const previous = session;
@@ -337,16 +368,16 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
         clearTimeout(previous.timer);
         if (previous.dirty) void save(previous);
       }
-      if (!exercise) close(false);
+      if (!exercise && !exerciseGroup) close(false);
       previousContent = undefined;
     }
-    const hidden = !session && !exercise;
+    const hidden = !session && !exercise && !exerciseGroup;
     if (button.hidden !== hidden) button.hidden = hidden;
     if (hidden) {
       close(false);
-      if (body.childNodes.length) body.replaceChildren();
+      if (workspaceBody.childNodes.length) workspaceBody.replaceChildren();
       previousContent = undefined;
-    } else if (opened && (active === null ? previousContent !== exercise?.element : previousContent !== (currentProgram() || undefined))) {
+    } else if (opened && (groupRemoved || previousContent !== content())) {
       render();
     }
     labels();
@@ -363,7 +394,11 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       active = null;
       refresh();
       show();
-      if (session && !session.ready) void load(session);
+    },
+    attachGroup(binding) {
+      exerciseGroup = binding;
+      active = null;
+      refresh();
     },
     async copy(topic, source, language) {
       refresh();

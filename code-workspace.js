@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=b2bc865163109772';
+import {t} from './i18n.js?v=4ac668c0b08d5838';
 
-import {codeMarkup} from './code-syntax.js?v=b2bc865163109772';
+import {codeMarkup} from './code-syntax.js?v=4ac668c0b08d5838';
 
 let editorRuntime;
 let observer;
@@ -89,7 +89,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   queueMicrotask(() => {
     if (!element.isConnected) return;
-    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=b2bc865163109772');
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=4ac668c0b08d5838');
     void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 
