@@ -1,5 +1,5 @@
-import {t} from './i18n.js?v=4ac668c0b08d5838';
-import {codeEditor} from './code-workspace.js?v=4ac668c0b08d5838';
+import {t} from './i18n.js?v=13401a39baf45d5f';
+import {codeEditor} from './code-workspace.js?v=13401a39baf45d5f';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;
