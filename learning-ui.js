@@ -1,18 +1,18 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=4ac668c0b08d5838';
-import {t, learningTitle} from './i18n.js?v=4ac668c0b08d5838';
-import {attachFormulaEditing} from './formula-input.js?v=4ac668c0b08d5838';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=4ac668c0b08d5838';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=4ac668c0b08d5838';
-import {enhanceTopicContent} from './topic-content.js?v=4ac668c0b08d5838';
-import {prepareMathContent} from './math-presentation.js?v=4ac668c0b08d5838';
-import {sourceAttributions} from './memory-chunk.js?v=4ac668c0b08d5838';
-import {mountPassageBlanks} from './composite-input.js?v=4ac668c0b08d5838';
-import {placeContentActions} from './content-report.js?v=4ac668c0b08d5838';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=4ac668c0b08d5838';
-import {setQuestionTools} from './question-tools.js?v=4ac668c0b08d5838';
-import {enableVoiceAnswer} from './voice-input.js?v=4ac668c0b08d5838';
-import {mountAnswerConversion} from './answer-conversion.js?v=4ac668c0b08d5838';
-import {fromWhiteboard} from './whiteboard-answer.js?v=4ac668c0b08d5838';
+import {bindReadingSelectionPage} from './content-lines.js?v=13401a39baf45d5f';
+import {t, learningTitle} from './i18n.js?v=13401a39baf45d5f';
+import {attachFormulaEditing} from './formula-input.js?v=13401a39baf45d5f';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=13401a39baf45d5f';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=13401a39baf45d5f';
+import {enhanceTopicContent} from './topic-content.js?v=13401a39baf45d5f';
+import {prepareMathContent} from './math-presentation.js?v=13401a39baf45d5f';
+import {sourceAttributions} from './memory-chunk.js?v=13401a39baf45d5f';
+import {mountPassageBlanks} from './composite-input.js?v=13401a39baf45d5f';
+import {placeContentActions} from './content-report.js?v=13401a39baf45d5f';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=13401a39baf45d5f';
+import {setQuestionTools} from './question-tools.js?v=13401a39baf45d5f';
+import {enableVoiceAnswer} from './voice-input.js?v=13401a39baf45d5f';
+import {mountAnswerConversion} from './answer-conversion.js?v=13401a39baf45d5f';
+import {fromWhiteboard} from './whiteboard-answer.js?v=13401a39baf45d5f';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -54,10 +54,10 @@ export function historyContentKey(step) {
   return `${step.kind}:${step.module_id || ''}`;
 }
 
-export function readerHistorySteps(state) {
-  const visited = [...(state?.steps || []).filter(step => step.visited && step.unlocked),
-    ...(state?.guidance_history || []).filter(step => step.visited && step.unlocked),
-    ...(state?.reading_previews || [])];
+export function readerHistorySteps(state, {includePreviews = false} = {}) {
+  const visited = [...(state?.steps || []), ...(state?.guidance_history || [])]
+    .filter(step => step.visited && step.unlocked);
+  if (includePreviews) visited.push(...(state?.reading_previews || []));
   if (state?.topic_format_version === 2) {
     if (!state.content_order?.length) return visited;
     const positions = new Map(state.content_order.map((section, index) => [`${section.kind}:${section.id}`, index]));
