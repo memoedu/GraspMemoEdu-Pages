@@ -1,7 +1,7 @@
-import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut} from './composite-input.js?v=9f70672eefd2bf90';
-import {attachLiteralAnswer} from './formula-input.js?v=9f70672eefd2bf90';
-import {enhanceSourceContent} from './topic-content.js?v=9f70672eefd2bf90';
-import {codeEditor} from './code-workspace.js?v=9f70672eefd2bf90';
+import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut} from './composite-input.js?v=36b32da67bf6cea1';
+import {attachLiteralAnswer} from './formula-input.js?v=36b32da67bf6cea1';
+import {enhanceSourceContent} from './topic-content.js?v=36b32da67bf6cea1';
+import {codeEditor} from './code-workspace.js?v=36b32da67bf6cea1';
 
 const node=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const parsed=value=>{try{return JSON.parse(value);}catch{return null;}};
