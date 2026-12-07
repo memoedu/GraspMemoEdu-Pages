@@ -1,4 +1,4 @@
-import {toolbarExtensionItem} from './question-tools.js?v=13401a39baf45d5f';
+import {toolbarExtensionItem} from './question-tools.js?v=d5afe5a6108187b3';
 
 const imageType = types => [...types].find(type => type.startsWith('image/'));
 const textTypes = {

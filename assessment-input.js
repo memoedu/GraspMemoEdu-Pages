@@ -1,11 +1,20 @@
-import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField} from './composite-input.js?v=13401a39baf45d5f';
-import {attachLiteralAnswer} from './formula-input.js?v=13401a39baf45d5f';
-import {enhanceSourceContent} from './topic-content.js?v=13401a39baf45d5f';
-import {codeEditor} from './code-workspace.js?v=13401a39baf45d5f';
+import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField} from './composite-input.js?v=d5afe5a6108187b3';
+import {attachLiteralAnswer} from './formula-input.js?v=d5afe5a6108187b3';
+import {enhanceSourceContent} from './topic-content.js?v=d5afe5a6108187b3';
+import {codeEditor} from './code-workspace.js?v=d5afe5a6108187b3';
 
 const node=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const parsed=value=>{try{return JSON.parse(value);}catch{return null;}};
 const rich=html=>{const e=node('div','courseContent');e.innerHTML=html||'';enhanceSourceContent(e);return e;};
+// Hyperskill code tags mark up option labels. The original value is submitted.
+function templateOptionText(label) {
+  return label.replace(/<code>([\s\S]*?)<\/code>/gi, (_, code) => {
+    if (!code.includes('&')) return code;
+    const decoder = document.createElement('textarea');
+    decoder.innerHTML = code;
+    return decoder.value;
+  });
+}
 export function assessmentInput(spec,{value='',disabled=false}={}) {
   const element=node('div','questionInteraction structuredAssessment'),input=node('textarea','structuredAnswer');
   input.hidden=true;input.disabled=disabled;element.append(input);
@@ -20,7 +29,7 @@ export function assessmentInput(spec,{value='',disabled=false}={}) {
     const body=rich(spec.template);
     const fields = spec.fields.map((field, index) => ({
       id: String(index), type: field.type,
-      options: field.options?.map((option, position) => ({id: option, text: field.option_labels?.[position] ?? option})),
+      options: field.options?.map((option, position) => ({id: option, text: templateOptionText(field.option_labels?.[position] ?? option)})),
     }));
     const mounted = mountPassageBlanks(body, fields, (field, number) => {
       const control = field.type === 'select' ? passageSelect(field, number, {literal: true, disabled})
