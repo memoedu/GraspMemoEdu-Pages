@@ -1,8 +1,9 @@
-import {t, locale, learningTitle, translateMessage} from './i18n.js?v=9f70672eefd2bf90';
-import {renderTaskTree, createOutlineGroup} from './task-tree.js?v=9f70672eefd2bf90';
-import {questionInput, choiceTypeField} from './question-input.js?v=9f70672eefd2bf90';
-import {submittedAnswer, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=9f70672eefd2bf90';
-import {enhanceTopicContent} from './topic-content.js?v=9f70672eefd2bf90';
+import {t, locale, learningTitle, translateMessage} from './i18n.js?v=6fbba22a1686bcd9';
+import {renderTaskTree, createOutlineGroup} from './task-tree.js?v=6fbba22a1686bcd9';
+import {questionInput, choiceTypeField} from './question-input.js?v=6fbba22a1686bcd9';
+import {submittedAnswer, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=6fbba22a1686bcd9';
+import {enhanceTopicContent} from './topic-content.js?v=6fbba22a1686bcd9';
+import {downloadText, reviewCalendar} from './study-export.js?v=6fbba22a1686bcd9';
 
 const el = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text != null) n.textContent = text; return n; };
 const button = (text, action, cls = 'secondaryButton') => { const n = el('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
@@ -46,7 +47,7 @@ function fold(label, cls = '') {
   root.append(el('summary', '', label), body); return {root, body};
 }
 
-export function createStudentDashboard(data, {request, formatDate, timezone, days, onDaysChange, subjectName, materialHref}) {
+export function createStudentDashboard(data, {request, formatDate, timezone, days, onDaysChange, subjectName, materialHref, own = false}) {
   const a = data.analytics, root = el('div', 'studentDashboard'), tabs = el('div', 'studentTabs');
   tabs.setAttribute('role', 'tablist'); tabs.setAttribute('aria-label', t('students.sections'));
   const panels = {}, tabButtons = {};
@@ -234,11 +235,23 @@ export function createStudentDashboard(data, {request, formatDate, timezone, day
   const calendar = el('section', 'studentChart studentCalendar'); calendar.append(title(t('students.calendar'), 'h2'), hint(t('students.calendarHint')));
   const month = el('input'); month.type = 'month'; month.setAttribute('aria-label', t('students.calendarMonth')); month.value = a.activity.at(-1).date.slice(0, 7);
   const grid = el('div', 'studentCalendarGrid'), calendarDetail = el('div');
-  calendar.append(month, grid, calendarDetail); overview.append(calendar);
+  const controls = el('div', 'studentFilters');
+  controls.append(month);
+  calendar.append(controls, grid, calendarDetail); overview.append(calendar);
   const dateKey = value => new Intl.DateTimeFormat('en-CA', {timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(value));
   const dates = new Map(a.calendar.map(day => [day.date, day]));
+  const exportMonth = button(t('students.calendarExport'), async () => {
+    const selectedMonth = month.value;
+    try {
+      const text = await reviewCalendar(selectedMonth, dates, data.student.learner_id, new Date(), timezone);
+      if (root.isConnected) downloadText('GraspMemoEdu-' + selectedMonth + '.ics', 'text/calendar;charset=utf-8', text);
+    } catch { calendarDetail.replaceChildren(hint(t('students.calendarExportError'))); }
+  });
+  if (own) controls.append(exportMonth);
   function calendarMonth() {
-    grid.replaceChildren(); calendarDetail.replaceChildren(); if (!/^\d{4}-\d{2}$/.test(month.value)) return;
+    grid.replaceChildren(); calendarDetail.replaceChildren();
+    exportMonth.disabled = !/^\d{4}-(0[1-9]|1[0-2])$/.test(month.value);
+    if (exportMonth.disabled) return;
     const [year, m] = month.value.split('-').map(Number), first = new Date(Date.UTC(year, m - 1, 1));
     for (let day = 0; day < 7; day++) grid.append(el('span', 'studentCalendarWeekday', new Intl.DateTimeFormat(locale(), {weekday: 'short', timeZone: 'UTC'}).format(new Date(Date.UTC(2026, 9, 5 + day)))));
     for (let blank = 0; blank < (first.getUTCDay() + 6) % 7; blank++) grid.append(el('span'));

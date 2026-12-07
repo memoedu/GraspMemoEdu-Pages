@@ -1,6 +1,7 @@
-import {ct, contextError} from './context-library-messages.js?v=9f70672eefd2bf90';
-import {sourceAttributions} from './memory-chunk.js?v=9f70672eefd2bf90';
-import {markablePage, readingPageToggle} from './content-report.js?v=9f70672eefd2bf90';
+import {ct, contextError} from './context-library-messages.js?v=6fbba22a1686bcd9';
+import {sourceAttributions} from './memory-chunk.js?v=6fbba22a1686bcd9';
+import {markablePage, readingPageToggle} from './content-report.js?v=6fbba22a1686bcd9';
+import {downloadText, readingMarkdown} from './study-export.js?v=6fbba22a1686bcd9';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -28,8 +29,17 @@ export function readingContextExport(data) {
   }))};
 }
 
+function readingSpeechLanguage(text, paragraph) {
+  const kana = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
+  if (kana.test(text)) return 'ja';
+  if (/\p{Script=Han}/u.test(text)) return kana.test(paragraph) ? 'ja' : 'zh';
+  if (/\p{Script=Latin}/u.test(text)) return 'en';
+  return '';
+}
+
 export function createContextLibraryView(bridge) {
   const root = bridge.root;
+  let materialEvents = null;
   let epoch = 0, selectionEpoch = 0, data = null, selection = null, detail = null, topic = null;
   let panel = null, records = null, lookupTrigger = null, busy = false, destroyed = false;
   const call = (path, options) => bridge.request(path, options);
@@ -40,6 +50,8 @@ export function createContextLibraryView(bridge) {
     : record?.memory_status === 'pending' ? ct('已加入初学队列；完成对应练习后进入复习。')
     : record?.memory_status === 'candidate' ? ct('已保存为待审核候选，保留原文语境；尚未进入复习。') : '';
   function stop() {
+    materialEvents?.abort();
+    materialEvents = null;
     epoch++; selectionEpoch++; destroyed = true; data = null; selection = null; detail = null; panel = null; lookupTrigger = null;
   }
   function status(message, error = false) {
@@ -159,12 +171,12 @@ export function createContextLibraryView(bridge) {
     if (!records) return;
     records.replaceChildren(node('h3', '', ct('保留的语境')));
     if (!data.records.length) { records.append(node('p', 'inputHint', ct('还没有标记。点击带下划线的词，或选中一段文字查词。'))); return; }
-    records.append(button(ct('导出本篇语境'), () => {
-      const blob = new Blob([JSON.stringify(readingContextExport(data), null, 2)], {type: 'application/json'});
-      const url = URL.createObjectURL(blob), link = document.createElement('a');
-      link.href = url; link.download = `reading-context-${data.topic_id}-${data.material.id}.json`;
-      document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }));
+    const exports = node('div', 'readingActions');
+    const filename = 'reading-context-' + data.topic_id + '-' + data.material.id;
+    exports.append(button(ct('导出本篇语境'), () => downloadText(filename + '.json', 'application/json',
+      JSON.stringify(readingContextExport(data), null, 2))), button(ct('导出 Markdown 摘记'), () =>
+      downloadText(filename + '.md', 'text/markdown;charset=utf-8', readingMarkdown(data))));
+    records.append(exports);
     records.append(node('p', 'inputHint', ct('导出仅包含本人的当前材料记录。字典义项尚未自动选定。')));
     const list = node('ul', 'readingRecords');
     for (const record of data.records) {
@@ -227,11 +239,57 @@ export function createContextLibraryView(bridge) {
       }
       article.append(el);
     }
-    let captured = null;
+    materialEvents = new AbortController();
+    const {signal} = materialEvents;
+    let captured = null, spokenSelection = null, utterance = null;
+    const engine = window.speechSynthesis;
+    const supportsSpeech = !!(engine && window.SpeechSynthesisUtterance);
     const lookup = button(ct('查所选文字'), () => { if (captured) select(captured); }); lookup.disabled = true;
     lookup.addEventListener('pointerdown', event => event.preventDefault());
+    const speechStatus = node('span', 'inputHint');
+    speechStatus.setAttribute('role', 'status');
+    const speak = button(ct('朗读所选文字'), () => {
+      if (utterance) { cancelSpeech(); return; }
+      if (!spokenSelection || !supportsSpeech) return;
+      const {text, paragraph} = spokenSelection;
+      const lang = readingSpeechLanguage(text, paragraph);
+      const matches = engine.getVoices().filter(voice => voice.lang.toLowerCase().split(/[-_]/)[0] === lang);
+      const voice = matches.find(voice => voice.localService) || matches[0];
+      if (lang && engine.getVoices().length && !voice) { speechStatus.textContent = ct('设备缺少对应语言的语音。'); return; }
+      const next = new SpeechSynthesisUtterance(text);
+      if (voice) next.voice = voice;
+      if (lang) next.lang = voice?.lang || lang;
+      next.onend = () => finishSpeech(next);
+      next.onerror = () => finishSpeech(next, ct('朗读失败，请检查设备语音后重试。'));
+      utterance = next;
+      speechStatus.textContent = '';
+      updateSpeechButton();
+      try { engine.speak(next); }
+      catch { finishSpeech(next, ct('朗读失败，请检查设备语音后重试。')); }
+    });
+    function updateSpeechButton() {
+      speak.textContent = ct(utterance ? '停止朗读' : '朗读所选文字');
+      speak.disabled = !supportsSpeech || (!utterance && !spokenSelection);
+    }
+    function finishSpeech(target, message = '') {
+      if (utterance !== target) return;
+      utterance = null;
+      speechStatus.textContent = message;
+      updateSpeechButton();
+    }
+    function cancelSpeech() {
+      if (!utterance) return;
+      finishSpeech(utterance);
+      engine.cancel();
+    }
+    speak.addEventListener('pointerdown', event => event.preventDefault());
+    signal.addEventListener('abort', cancelSpeech, {once: true});
+    window.addEventListener('pagehide', cancelSpeech, {signal});
+    if (supportsSpeech) engine.getVoices();
+    else speechStatus.textContent = ct('当前浏览器不支持朗读。');
+    updateSpeechButton();
     function capture() {
-      const current = document.getSelection(); captured = null;
+      const current = document.getSelection(); captured = spokenSelection = null;
       if (current?.rangeCount && !current.isCollapsed) {
         const range = current.getRangeAt(0);
         const blockOf = n => (n.nodeType === Node.ELEMENT_NODE ? n : n.parentElement)?.closest('[data-paragraph]');
@@ -241,16 +299,21 @@ export function createContextLibraryView(bridge) {
           const before = document.createRange(); before.selectNodeContents(block); before.setEnd(range.startContainer, range.startOffset);
           const start = [...before.cloneContents().textContent].length, end = start + [...exact].length;
           const paragraph = data.material.paragraphs.find(p => p.id === block.dataset.paragraph);
+          if (!paragraph.html && exact.trim()) spokenSelection = {text: exact, paragraph: paragraph.text};
           if (exact.trim() && [...exact].length <= 2000) captured = {content_version: data.content_version,
             paragraph_id: paragraph.id, quote: readingQuote(paragraph.text, start, end)};
         }
       }
       lookup.disabled = !captured;
+      updateSpeechButton();
     }
+    document.addEventListener('selectionchange', capture, {signal});
     article.addEventListener('pointerup', capture); article.addEventListener('keyup', capture);
     panel = node('aside', 'readingPanel'); panel.setAttribute('aria-label', ct('词义与语境'));
     resetLookup();
-    const main = node('div'); main.append(article, lookup); columns.append(main, panel); view.append(columns);
+    const actions = node('div', 'readingActions');
+    actions.append(lookup, speak, speechStatus);
+    const main = node('div'); main.append(article, actions); columns.append(main, panel); view.append(columns);
     const sources = sourceAttributions(data.material.source ? [{text: data.material.source}] : []);
     if (sources) view.append(sources);
     records = node('section', 'readingSaved'); view.append(records); root.append(view); renderRecords();
@@ -275,8 +338,9 @@ export function createContextLibraryView(bridge) {
     root.replaceChildren(node('p', 'inputHint', ct('正在读取阅读材料…')));
     try {
       if (topicId && materialId) {
-        data = await call('context-library/material?' + new URLSearchParams({topic_id: topicId, material_id: materialId}));
+        const material = await call('context-library/material?' + new URLSearchParams({topic_id: topicId, material_id: materialId}));
         if (ticket !== epoch || destroyed) return;
+        data = material;
         renderMaterial();
       } else {
         const result = await call('context-library' + (topicId ? '?topic_id=' + encodeURIComponent(topicId) : ''));
