@@ -1,5 +1,5 @@
-import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=9d3ed5ee5036bf16';
-import {wholeContentRange} from './content-lines.js?v=9d3ed5ee5036bf16';
+import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=36b32da67bf6cea1';
+import {wholeContentRange} from './content-lines.js?v=36b32da67bf6cea1';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
@@ -50,6 +50,8 @@ function blockKey(block) {
   if (block.dataset.markingKey) return block.dataset.markingKey;
   const route = [];
   for (let node = block; !node.matches(ROOTS); node = node.parentElement) {
+    // Reading disclosure controls wrap existing blocks without changing their saved paths.
+    if (node.hasAttribute('data-legacy-marking-wrapper')) continue;
     let index = 0;
     for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
       if (sibling.localName === node.localName) index++;

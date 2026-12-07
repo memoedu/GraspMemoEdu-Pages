@@ -1,4 +1,38 @@
-import {bindProcessingTarget} from './reading-workbench.js?v=9d3ed5ee5036bf16';
+import {bindProcessingTarget} from './reading-workbench.js?v=36b32da67bf6cea1';
+import {t} from './i18n.js?v=36b32da67bf6cea1';
+
+const outlineGroups = 'details:is(.courseUnitGroup, .sourceReadingGroup):not([hidden])';
+
+export function createOutlineExpansion(tree) {
+  const groups = () => [...tree.querySelectorAll(outlineGroups)];
+  const allOpen = items => items.length > 0 && items.every(item => item.open);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'textButton taskTreeExpansion';
+  function sync() {
+    const items = groups(), expanded = allOpen(items);
+    button.textContent = t(expanded ? 'portal.collapseAll' : 'portal.expandAll');
+    button.setAttribute('aria-expanded', String(expanded));
+    button.disabled = !items.length;
+  }
+  button.addEventListener('click', () => {
+    const items = groups(), open = !allOpen(items);
+    for (const item of items) item.open = open;
+    sync();
+  });
+  let pending = false;
+  tree.addEventListener('toggle', event => {
+    if (pending || !event.target.matches(outlineGroups)) return;
+    pending = true;
+    requestAnimationFrame(() => {
+      pending = false;
+      sync();
+    });
+  }, true);
+  sync();
+  return {button, sync};
+}
+
 // Native details/summary groups are shared by task trees and Markdown outlines.
 export function createOutlineGroup(title, {expanded, key, open = false, className = ''} = {}) {
   const group = document.createElement('details'); group.className = `courseUnitGroup ${className}`.trim();

@@ -1,4 +1,4 @@
-import {getLanguage, translateMessage} from './i18n.js?v=9d3ed5ee5036bf16';
+import {getLanguage, translateMessage} from './i18n.js?v=36b32da67bf6cea1';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'reading-documents';
@@ -45,7 +45,7 @@ function bodyFor(doc, baseRevision = doc.revision) {
 const send = (request, doc, baseRevision) =>
   request(endpoint, {method:'POST', body:bodyFor(doc, baseRevision)});
 
-export async function personalDocumentShelf({view, request, live, signal, back, articleHref}) {
+export async function personalDocumentShelf({view, request, live, signal, back, articleHref, openInNewTab}) {
   const fetchList = () => request(endpoint, {fresh: true, signal});
   const {items} = await fetchList();
   if (!live()) return;
@@ -67,6 +67,7 @@ export async function personalDocumentShelf({view, request, live, signal, back, 
     for (const doc of list) {
       const link = node('a', 'progressiveQueueItem', doc.path);
       link.href = articleHref(doc.id);
+      openInNewTab(link);
       directory.append(link);
     }
     if (!list.length) directory.append(node('p','inputHint',tx('还没有个人文稿。', 'No personal documents yet.')));
