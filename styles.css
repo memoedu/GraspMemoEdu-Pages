@@ -670,6 +670,23 @@ mjx-container[jax="SVG"] text { font-family: "Microsoft YaHei", sans-serif; }
 .readingQueueField select { max-inline-size: 100%; }
 .readingRatingFields { min-inline-size: 0; margin: .5rem 0; padding: .5rem .65rem; border: 1px solid var(--control-border); }
 .readingRatingFields legend { padding-inline: .25rem; }
+.readingDocumentEditor, .readingDocumentUpload, .readingDocumentFields, .readingDocumentList, .readingDocumentNotes {
+  display: grid; gap: .65rem; margin-block: .7rem; min-inline-size: 0;
+}
+.readingDocumentEditor [hidden], .readingDocumentEditor + .progressiveContent[hidden] { display: none; }
+.readingDocumentEditor .inputHint:empty, .readingDocumentUpload .inputHint:empty { display: none; }
+.readingDocumentUpload { justify-items: start; }
+.readingDocumentField { display: grid; gap: .25rem; min-inline-size: 0; }
+.readingDocumentField input, .readingDocumentField textarea { box-sizing: border-box; max-width: 100%; }
+.readingDocumentUploadRow, .readingDocumentFields { width: min(100%, 58rem); }
+.readingDocumentMarkdown { min-height: 18rem; width: 100%; font: inherit; resize: vertical; }
+.readingDocumentSource { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin-block: .5rem; }
+.readingDocumentSource mark { background: #fae096; color: #28231a; }
+.readingDocumentNote { padding: .5rem 0; border-block-end: 1px solid var(--control-border); }
+.readingDocumentNote summary { cursor: pointer; overflow-wrap: anywhere; }
+.readingDocumentNote[open] > :not(summary) { margin-block-start: .5rem; }
+.readingDocumentNote blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
+.readingDocumentEditor [aria-pressed="true"] { font-weight: 700; border-color: currentColor; }
 [data-progressive-children-only] { list-style: none; }
 .progressivePage { margin-block: 12px; overflow-wrap: anywhere; }
 .progressivePageHeader { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
