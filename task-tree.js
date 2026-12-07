@@ -1,5 +1,5 @@
-import {bindProcessingTarget} from './reading-workbench.js?v=fff8241b290c9178';
-import {t} from './i18n.js?v=fff8241b290c9178';
+import {bindProcessingTarget} from './reading-workbench.js?v=9f70672eefd2bf90';
+import {t} from './i18n.js?v=9f70672eefd2bf90';
 
 const outlineGroups = 'details:is(.courseUnitGroup, .sourceReadingGroup):not([hidden])';
 
