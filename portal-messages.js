@@ -466,6 +466,7 @@ export const portalMessages = {
     "学习",
     "Learn"
   ],
+  'portal.courseTabBlocked': ['浏览器拦截了学习标签页，请允许打开新标签页后重试。', 'Your browser blocked the course tab. Allow new tabs and try again.'],
   "portal.selecting.32": [
     "正在选择…",
     "Selecting…"
