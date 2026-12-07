@@ -1,0 +1,38 @@
+name: Pull request validation
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    name: pr-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the candidate
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - name: Install the fixture browser client
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pr-browser" --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
+      - name: Serve and verify the release pages
+        shell: bash
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/pr-browser/node_modules"
+          export CHROME_EXECUTABLE="$(command -v google-chrome)"
+          python -m http.server 8712 --bind 127.0.0.1 >"$RUNNER_TEMP/pages-server.log" 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in {1..30}; do if curl -fsS -o /dev/null http://127.0.0.1:8712/index.html; then break; fi; sleep 1; done
+          node .github/ci/test_pages.cjs
