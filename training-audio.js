@@ -1,4 +1,4 @@
-import {ct, contextError} from './context-library-messages.js?v=e1927ba3fca8a46c';
+import {ct, contextError} from './context-library-messages.js?v=fff8241b290c9178';
 /* Audio is an input/content capability; text still uses the shared answer path. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;

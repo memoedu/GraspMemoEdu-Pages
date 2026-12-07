@@ -1,20 +1,20 @@
-import {annotationChange} from './mark-history.js?v=e1927ba3fca8a46c';
-import {bindReadingSelectionPage} from './content-lines.js?v=e1927ba3fca8a46c';
+import {annotationChange} from './mark-history.js?v=fff8241b290c9178';
+import {bindReadingSelectionPage} from './content-lines.js?v=fff8241b290c9178';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=e1927ba3fca8a46c';
-import {getLanguage, t, translateMessage} from './i18n.js?v=e1927ba3fca8a46c';
-import {enhanceTopicContent} from './topic-content.js?v=e1927ba3fca8a46c';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=e1927ba3fca8a46c';
-import {setOptionContent} from './math-presentation.js?v=e1927ba3fca8a46c';
-import {referenceAnswer} from './self-assessment.js?v=e1927ba3fca8a46c';
-import {sourceAttributions} from './memory-chunk.js?v=e1927ba3fca8a46c';
-import {markablePage} from './content-report.js?v=e1927ba3fca8a46c';
-import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=e1927ba3fca8a46c';
-import {createVisibleContent} from './visible-content.js?v=e1927ba3fca8a46c';
-import {createToolSidebar} from './tool-sidebar.js?v=e1927ba3fca8a46c';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=e1927ba3fca8a46c';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=e1927ba3fca8a46c';
-import {toolbarExtension} from './question-tools.js?v=e1927ba3fca8a46c';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=fff8241b290c9178';
+import {getLanguage, t, translateMessage} from './i18n.js?v=fff8241b290c9178';
+import {enhanceTopicContent} from './topic-content.js?v=fff8241b290c9178';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=fff8241b290c9178';
+import {setOptionContent} from './math-presentation.js?v=fff8241b290c9178';
+import {referenceAnswer} from './self-assessment.js?v=fff8241b290c9178';
+import {sourceAttributions} from './memory-chunk.js?v=fff8241b290c9178';
+import {markablePage} from './content-report.js?v=fff8241b290c9178';
+import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=fff8241b290c9178';
+import {createVisibleContent} from './visible-content.js?v=fff8241b290c9178';
+import {createToolSidebar} from './tool-sidebar.js?v=fff8241b290c9178';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=fff8241b290c9178';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=fff8241b290c9178';
+import {toolbarExtension} from './question-tools.js?v=fff8241b290c9178';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -57,10 +57,16 @@ function node(tag, className = '', text) {
   return element;
 }
 
-function link(text, href, className = 'textButton') {
+function link(text, href, className = 'textButton', {newTab = false} = {}) {
   const anchor = node('a', className, text);
   anchor.href = href;
+  if (newTab) openInNewTab(anchor);
   return anchor;
+}
+
+function openInNewTab(anchor) {
+  anchor.target = '_blank';
+  anchor.relList.add('noopener', 'noreferrer');
 }
 
 const notation = {
@@ -114,7 +120,7 @@ function renderQueue(view, data, selected, destination, expanded) {
   }
   function topicNode(topic, prefix, open, subject) {
     const row = entry => link(kind === 'page' ? queuePageTitle(entry) : entry.title,
-      destination(entry, kind, subject), 'progressiveQueueItem');
+      destination(entry, kind, subject), 'progressiveQueueItem', {newTab: true});
     if (kind === 'topic') return row(topic.entries[0]);
     const key = prefix + ':' + topic.topic_id;
     const branch = createOutlineGroup(topic.title, {expanded, key, open});
@@ -770,7 +776,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
   function renderQueueArticle(item, refresh, section) {
     const row = node('div', 'readingQueueRow');
     row.dataset.queueArticle = item.id;
-    row.append(bindProcessingTarget(link(item.title, articleUrl(item.id), 'progressiveQueueItem'), {kind:'article',id:item.id},item.title),
+    row.append(bindProcessingTarget(link(item.title, articleUrl(item.id), 'progressiveQueueItem', {newTab: true}), {kind:'article',id:item.id},item.title),
       readingQueueControls({item, request, live: active, async onChange(previousQueue, command) {
         if (command.action === 'move' && previousQueue !== item.queue) {
           await refresh();
@@ -814,9 +820,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       if (!active()) return;
       const heading = node('h1', 'portalPageTitle', data.title);
       const parent = link(data.library_title, libraryUrl({library: data.library}), 'textButton');
-      const source = link(tx('来源', 'Source'), data.url);
-      source.target = '_blank';
-      source.rel = 'noopener noreferrer';
+      const source = link(tx('来源', 'Source'), data.url, 'textButton', {newTab: true});
       const content = node('article', 'progressiveContent');
       content.inert = true;
       const header = node('header', 'readerHeader');
@@ -871,6 +875,9 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         sidebar.divider.dataset.contentActions = '';
         signal.addEventListener('abort', sidebar.remove, {once: true});
         reading.append(guide, sidebar.divider, text);
+      }
+      for (const anchor of reading.querySelectorAll('a:is([href^="#/"], [href^="https:" i], [href^="http:" i])')) {
+        openInNewTab(anchor);
       }
       markablePage(reading, id, 'article').dataset.markingRoute = data.mark_route;
       content.append(reading);
@@ -933,7 +940,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         {action: 'subscribe', library: selected.id, included: !selected.subscribed}, load));
       const renderItem = item => {
         const row = node('div', 'readingQueueRow readingLibraryItem');
-        row.append(bindProcessingTarget(link(item.title, articleUrl(item.id), 'progressiveQueueItem'), {kind:'article',id:item.id},item.title), selector(item, load));
+        row.append(bindProcessingTarget(link(item.title, articleUrl(item.id), 'progressiveQueueItem', {newTab: true}), {kind:'article',id:item.id},item.title), selector(item, load));
         return row;
       };
       bindProcessingTarget(heading, {kind:'library',id:selected.id},selected.title);
