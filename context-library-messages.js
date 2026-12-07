@@ -1,10 +1,16 @@
-import {getLanguage, translateMessage} from './i18n.js?v=36b32da67bf6cea1';
+import {getLanguage, translateMessage} from './i18n.js?v=8ea8e0f2e0d234aa';
 
 const pairs = [
   ['旧版语境：保留原文与笔记，不定位到当前正文。', 'Earlier version: original text and notes are preserved without locating them in the current text.'],
   ['查看保留的原文', 'View saved original text'],
   ['词典来源', 'Dictionary source'], ['数据许可', 'Data license'], ['基础数据许可', 'Underlying data license'],
   ['导出本篇语境', 'Export contexts'],
+  ['导出 Markdown 摘记', 'Export Markdown notes'], ['第 {n} 段', 'Paragraph {n}'],
+  ['旧版摘记', 'Earlier versions'], ['原文', 'Original context'], ['笔记', 'Note'],
+  ['朗读所选文字', 'Read selection aloud'], ['停止朗读', 'Stop reading'],
+  ['当前浏览器不支持朗读。', 'This browser does not support reading aloud.'],
+  ['设备缺少对应语言的语音。', 'No voice for this language is available on this device.'],
+  ['朗读失败，请检查设备语音后重试。', 'Playback failed. Check the device voices and try again.'],
   ['导出仅包含本人的当前材料记录。字典义项尚未自动选定。', 'The export contains only your records for this material. Dictionary senses are not automatically selected.'],
   ['已关联现有记忆，原有复习时间保持不变。', 'Linked to your existing memory. Its review schedule is unchanged.'],
   ['已加入初学队列；完成对应练习后进入复习。', 'Added to initial learning. Complete the exercises before scheduled review.'],
