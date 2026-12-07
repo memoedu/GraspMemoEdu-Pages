@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=d5afe5a6108187b3');
+@import url('./vendor/book-font/font.css?v=e9dab7a6a60d8651');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -391,11 +391,12 @@
 .programmingEditor .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
   background: color-mix(in srgb, var(--ma-blue) 34%, var(--source-code-background));
 }
-.programmingEditor .cm-tooltip {
+.programmingEditor .cm-tooltip, body > .cm-tooltip.cm-tooltip-autocomplete {
   color: var(--source-code-ink); background: var(--source-code-background);
   border-color: var(--source-code-border);
 }
-.programmingEditor .cm-tooltip-autocomplete li[aria-selected="true"] {
+.programmingEditor .cm-tooltip-autocomplete li[aria-selected="true"],
+body > .cm-tooltip-autocomplete li[aria-selected="true"] {
   color: var(--source-code-ink);
   background: color-mix(in srgb, var(--ma-blue) 18%, var(--source-code-background));
 }
@@ -404,6 +405,20 @@
 .programmingEditor .codeDefinition { color: #254883; }
 .programmingEditor .codeAnnotation { color: #8a3c18; }
 .programmingEditor .codeEscape { color: #8e275d; }
+.inlineCodeEditor {
+  display: inline-block;
+  width: calc(var(--code-blank-width, 6ch) + .6em);
+  font: inherit;
+  font-family: var(--source-code-font);
+}
+.courseContent pre .inlineCodeEditor { max-width: none; }
+.inlineCodeEditor > .cm-editor { font: inherit; border: 0; background: transparent; }
+.inlineCodeEditor .cm-scroller { min-height: 1.45em; }
+.inlineCodeEditor .cm-content { padding-block: .15em; }
+.inlineCodeEditor > textarea.passageBlankField:not([hidden]) {
+  display: block; box-sizing: border-box; width: 100%; min-height: 1.45em;
+  font: inherit; resize: none; white-space: pre; tab-size: 4;
+}
 .webCodeActions { display: flex; flex-wrap: wrap; gap: .6rem; margin-block: .75rem; }
 .webCodeOutput pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 20rem; overflow: auto; }
 .hyperskillEditorActions { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: .75rem; }

@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=d5afe5a6108187b3';
+import {t} from './i18n.js?v=e9dab7a6a60d8651';
 
-import {codeMarkup} from './code-syntax.js?v=d5afe5a6108187b3';
+import {codeMarkup} from './code-syntax.js?v=e9dab7a6a60d8651';
 
 let editorRuntime;
 let observer;
@@ -34,9 +34,10 @@ async function highlight(source, language) {
   }
 }
 
-export function codeEditor(source, {language, rows = 16, maxLength, disabled = false} = {}) {
-  const element = document.createElement('div');
+export function codeEditor(source, {language, rows = 16, maxLength, disabled = false, inline = false, context} = {}) {
+  const element = document.createElement(inline ? 'span' : 'div');
   element.className = 'programmingEditor';
+  if (inline) element.classList.add('inlineCodeEditor');
   element.dataset.autocomplete = 'off';
   element.style.setProperty('--code-editor-rows', rows);
   const input = document.createElement('textarea');
@@ -71,7 +72,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
     surface = mountEditor(element, {
       source: input.value, language: editorLanguage(language), label: input.getAttribute('aria-label'),
       phrases: {Completions: t('code.completions'), 'Control character': t('code.controlCharacter')},
-      disabled: input.disabled, maxLength, highlight,
+      disabled: input.disabled, maxLength, inline, context, highlight,
       onChange(value) {
         if (value === input.value) return;
         input.value = value;
@@ -89,7 +90,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   queueMicrotask(() => {
     if (!element.isConnected) return;
-    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=d5afe5a6108187b3');
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=e9dab7a6a60d8651');
     void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 
