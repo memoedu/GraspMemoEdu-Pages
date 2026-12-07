@@ -1,20 +1,20 @@
-import {annotationChange} from './mark-history.js?v=e9dab7a6a60d8651';
-import {bindReadingSelectionPage} from './content-lines.js?v=e9dab7a6a60d8651';
+import {annotationChange} from './mark-history.js?v=e1927ba3fca8a46c';
+import {bindReadingSelectionPage} from './content-lines.js?v=e1927ba3fca8a46c';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=e9dab7a6a60d8651';
-import {getLanguage, t, translateMessage} from './i18n.js?v=e9dab7a6a60d8651';
-import {enhanceTopicContent} from './topic-content.js?v=e9dab7a6a60d8651';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=e9dab7a6a60d8651';
-import {setOptionContent} from './math-presentation.js?v=e9dab7a6a60d8651';
-import {referenceAnswer} from './self-assessment.js?v=e9dab7a6a60d8651';
-import {sourceAttributions} from './memory-chunk.js?v=e9dab7a6a60d8651';
-import {markablePage} from './content-report.js?v=e9dab7a6a60d8651';
-import {createOutlineGroup, renderTaskTree} from './task-tree.js?v=e9dab7a6a60d8651';
-import {createVisibleContent} from './visible-content.js?v=e9dab7a6a60d8651';
-import {createToolSidebar} from './tool-sidebar.js?v=e9dab7a6a60d8651';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=e9dab7a6a60d8651';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=e9dab7a6a60d8651';
-import {toolbarExtension} from './question-tools.js?v=e9dab7a6a60d8651';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=e1927ba3fca8a46c';
+import {getLanguage, t, translateMessage} from './i18n.js?v=e1927ba3fca8a46c';
+import {enhanceTopicContent} from './topic-content.js?v=e1927ba3fca8a46c';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=e1927ba3fca8a46c';
+import {setOptionContent} from './math-presentation.js?v=e1927ba3fca8a46c';
+import {referenceAnswer} from './self-assessment.js?v=e1927ba3fca8a46c';
+import {sourceAttributions} from './memory-chunk.js?v=e1927ba3fca8a46c';
+import {markablePage} from './content-report.js?v=e1927ba3fca8a46c';
+import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=e1927ba3fca8a46c';
+import {createVisibleContent} from './visible-content.js?v=e1927ba3fca8a46c';
+import {createToolSidebar} from './tool-sidebar.js?v=e1927ba3fca8a46c';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=e1927ba3fca8a46c';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=e1927ba3fca8a46c';
+import {toolbarExtension} from './question-tools.js?v=e1927ba3fca8a46c';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -79,6 +79,14 @@ function queuePageTitle(page) {
   return ['question', 'explanation'].includes(page.page_kind) ? label(page.page_kind) + ' · ' + page.title : page.title;
 }
 
+function addOutlineExpansion(tree) {
+  const {button} = createOutlineExpansion(tree);
+  if (button.disabled) return;
+  const controls = node('div', 'taskTreeControls');
+  controls.append(button);
+  tree.before(controls);
+}
+
 function renderQueue(view, data, selected, destination, expanded) {
   const kinds = Object.keys(directoryViews);
   const kind = kinds.includes(selected) ? selected : kinds.find(k => data.entries.some(entry => entry.kind === k)) || 'topic';
@@ -137,6 +145,7 @@ function renderQueue(view, data, selected, destination, expanded) {
     for (const task of tasks) displayed.add(task.topic_id);
   }
   for (const [id, topic] of topics) if (!displayed.has(id)) tree.append(topicNode(topic, kind, true));
+  addOutlineExpansion(tree);
 }
 
 function asStatic(element) {
@@ -754,6 +763,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       if (!list.childElementCount) list.append(node('p', 'inputHint', queue !== 'reading' || data.items.length
         ? tx('此状态暂无文章。', 'There are no articles in this state.')
         : tx('从阅读库加入单篇文章，或订阅整库。', 'Add an article from the reading library or subscribe to a library.')));
+      addOutlineExpansion(list);
     });
   }
 
@@ -932,6 +942,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
     if (!list.childElementCount && !status.textContent) list.append(node('p', 'inputHint',
       tx('暂无可阅读的材料。', 'No reading materials yet.')));
     view.append(list);
+    if (selected) addOutlineExpansion(list);
   }
 
   root.replaceChildren(view);
