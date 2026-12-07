@@ -1,7 +1,9 @@
 // Hallmark · component: composite-answer · genre: editorial · theme: existing learning UI
 // States: default, hover, focus, active, disabled, loading (parent), error, success.
-import {optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=d5afe5a6108187b3';
-import {attachLiteralAnswer} from './formula-input.js?v=d5afe5a6108187b3';
+import {optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=e9dab7a6a60d8651';
+import {attachLiteralAnswer} from './formula-input.js?v=e9dab7a6a60d8651';
+import {codeEditor} from './code-workspace.js?v=e9dab7a6a60d8651';
+import {codeLanguage} from './shell-examples.js?v=e9dab7a6a60d8651';
 
 const node = (tag, cls, text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -122,6 +124,14 @@ export function syncPassageField(field, correct) {
     wrapper.dataset.filled = String(Boolean(text));
     if (typeof correct === 'boolean') wrapper.dataset.answerTruth = String(correct);
   }
+  const editor = passageCodeEditors.get(field);
+  if (editor) {
+    editor.value = text;
+    editor.setDisabled(field.disabled);
+    const columns = Math.max(6, ...text.split('\n').map(line => line.replaceAll('\t', '    ').length + 1));
+    editor.element.style.setProperty('--code-blank-width', `${columns}ch`);
+    return;
+  }
   if (wrapper && field.tagName === 'SELECT') {
     let display = wrapper.querySelector('.passageBlankDisplay');
     if (!display) {
@@ -150,7 +160,27 @@ export function syncPassageField(field, correct) {
   }
 }
 
-export function passageTextField(className = '') {
+const passageCodeEditors = new WeakMap();
+
+export function focusPassageField(field) {
+  (passageCodeEditors.get(field) ?? field)?.focus();
+}
+
+export function bindPassageShortcut(field, formId) {
+  const target = passageCodeEditors.get(field)?.element ?? field;
+  target.addEventListener('keydown', event => answerShortcut(event, formId ?? field.form?.id, field.disabled));
+}
+
+export function passageTextField(className = '', {code, maxLength} = {}) {
+  if (code) {
+    const editor = codeEditor('', {language: code.language, context: code.context, rows: 1, inline: true, maxLength});
+    const {input} = editor;
+    input.classList.remove('answerInput', 'hyperskillCodeEditor');
+    input.classList.add('passageBlankField');
+    if (className) input.classList.add(className);
+    passageCodeEditors.set(input, editor);
+    return input;
+  }
   const growing = document.body?.dataset?.subject === 'english';
   const field = node(growing ? 'textarea' : 'input', 'passageBlankField passageBlankText');
   if (className) field.classList.add(className);
@@ -168,16 +198,22 @@ export function mountPassageBlanks(container, controls, createField, {numbered =
     for (let current = element; current; current = current.parentElement) if (current === container) return true;
     return false;
   };
-  const make = (control, number = null) => {
+  const make = (control, number, context) => {
     number ||= numberLabel(control.label) || String(controls.indexOf(control) + 1);
     const wrapper = node('span', 'passageBlank'); wrapper.dataset.passageId = control.id;
-    const field = createField(control, number);
+    const source = context.closest('code'), pre = context.closest('pre');
+    const language = source?.dataset.language || pre?.dataset.language
+      || codeLanguage([...(source?.classList || []), ...(pre?.classList || [])]);
+    const code = source || pre ? {language, context: language ? undefined : (source || pre).textContent} : null;
+    const field = createField(control, number, code);
     if (showNumbers) {
       const badge = navigate ? passageNumberButton(number, control.id, navigate) : node('span', 'passageBlankNumber', number);
       if (!navigate) badge.setAttribute('aria-hidden', 'true');
       wrapper.append(badge);
     }
-    wrapper.append(field); mounted.push({id: control.id, wrapper, field, number}); return wrapper;
+    const editor = passageCodeEditors.get(field);
+    wrapper.append(editor?.element ?? field);
+    mounted.push({id: control.id, wrapper, field, number, code}); return wrapper;
   };
   const elementTargets = positional ? [] : [...container.querySelectorAll('[data-control]')]
     .filter(marker => byId.has(marker.dataset.control) && !ignoredExplicitBlank(marker));
@@ -237,14 +273,14 @@ export function mountPassageBlanks(container, controls, createField, {numbered =
     }
   }
   for (const matches of candidates.values()) if (matches.length === 1) targets.push(matches[0]);
-  for (const marker of elementTargets) if (inside(marker)) marker.replaceWith(make(byId.get(marker.dataset.control)));
+  for (const marker of elementTargets) if (inside(marker)) marker.replaceWith(make(byId.get(marker.dataset.control), null, marker));
   for (const text of explicitTexts) {
     if (!inside(text)) continue;
     const matches = targets.filter(target => target.text === text).sort((a, b) => a.start - b.start);
     if (!matches.length) continue;
     const fragment = document.createDocumentFragment(); let offset = 0;
     for (const match of matches) {
-      fragment.append(document.createTextNode(text.textContent.slice(offset, match.start)), make(match.control, match.number));
+      fragment.append(document.createTextNode(text.textContent.slice(offset, match.start)), make(match.control, match.number, text.parentElement));
       offset = match.end;
     }
     fragment.append(document.createTextNode(text.textContent.slice(offset))); text.replaceWith(fragment);
@@ -323,19 +359,19 @@ export function compositeInput(spec, {id, value = '', stem, disabled = false, fo
     values[control.id] = value; sync(); save();
     const next = root.querySelector('.compositeNext'); if (next) next.disabled = !completeSection(section);
   };
-  const inlineField = (control, number) => {
-    const field = control.type === 'select' ? passageSelect(control, number, {formId})
-      : passageTextField('compositeField');
+  const inlineField = (control, number, code) => {
+    const field = control.type === 'select' ? passageSelect(control, number, {formId, literal: Boolean(code)})
+      : passageTextField('compositeField', {code, maxLength: 2000});
     field.dataset.controlId = control.id;
     if (control.type !== 'select') {
       field.autocomplete = 'off'; field.maxLength = 2000;
-      attachLiteralAnswer(field);
+      if (!code) attachLiteralAnswer(field);
       field.setAttribute('aria-label', control.label || `第 ${number} 空`);
       if (formId) field.setAttribute('form', formId);
       if (control.input_type === 'number') field.inputMode = 'decimal';
     }
     field.addEventListener(control.type === 'select' ? 'change' : 'input', () => changed(control, field.value));
-    field.addEventListener('keydown', event => answerShortcut(event, formId, field.disabled));
+    bindPassageShortcut(field, formId);
     return field;
   };
   const stemFields = mountPassageBlanks(stem, spec.controls, inlineField, gapOptions);
@@ -408,7 +444,8 @@ export function compositeInput(spec, {id, value = '', stem, disabled = false, fo
   }
   const complete = () => !disabled && spec.grading !== 'unavailable' && section === spec.sections.length - 1
     && spec.sections.every((_, i) => completeSection(i)) && input.value.length <= 16384;
-  const focus = () => (stemFields.find(item => !item.field.disabled)?.field || [...root.querySelectorAll('select,input')].find(field => !field.disabled))?.focus();
+  const focus = () => focusPassageField([...stemFields, ...sectionFields].find(item => !item.field.disabled)?.field
+    || [...root.querySelectorAll('select,input')].find(field => !field.disabled));
   input.questionControl = {complete, empty: () => Object.values(values).every(v => !v.trim()),
     conversionSection: () => section,
     focus,

@@ -1,11 +1,11 @@
-import {assessmentInput} from './assessment-input.js?v=d5afe5a6108187b3';
-import {t} from './i18n.js?v=d5afe5a6108187b3';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=d5afe5a6108187b3';
-import {kanaInputOptions} from './kana-input.js?v=d5afe5a6108187b3';
-import {setOptionContent} from './math-presentation.js?v=d5afe5a6108187b3';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField} from './composite-input.js?v=d5afe5a6108187b3';
-import {enhanceSourceContent} from './topic-content.js?v=d5afe5a6108187b3';
-import {orderingInput} from './ordering-input.js?v=d5afe5a6108187b3';
+import {assessmentInput} from './assessment-input.js?v=e9dab7a6a60d8651';
+import {t} from './i18n.js?v=e9dab7a6a60d8651';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=e9dab7a6a60d8651';
+import {kanaInputOptions} from './kana-input.js?v=e9dab7a6a60d8651';
+import {setOptionContent} from './math-presentation.js?v=e9dab7a6a60d8651';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut} from './composite-input.js?v=e9dab7a6a60d8651';
+import {enhanceSourceContent} from './topic-content.js?v=e9dab7a6a60d8651';
+import {orderingInput} from './ordering-input.js?v=e9dab7a6a60d8651';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -27,7 +27,7 @@ export function choiceTypeField(spec) {
 // The serialized answer uses the existing draft, retry and idempotency path.
 // This component receives presentation metadata only, never answer keys.
 export function questionInput(spec, {id, value = '', stem, disabled = false, formId, feedback, assessment} = {}) {
-  if (['template_fields', 'table_choice', 'code'].includes(spec.type)) return assessmentInput(spec, {value, disabled});
+  if (['template_fields', 'table_choice', 'code'].includes(spec.type)) return assessmentInput(spec, {value, disabled, formId});
   if (spec.type === 'composite') return compositeInput(spec, {id, value, stem, disabled, formId, feedback, assessment});
   if (spec.type === 'sorting' || spec.type === 'parsons') return orderingInput(spec, {id, value, disabled, formId});
   const results = new Map((assessment?.items || []).map(item => [item.id, item.correct]));
@@ -254,10 +254,10 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
   function mountBlanks() {
     const kana = !disabled && spec.blanks.some(blank => blank.input_method === 'kana_romaji')
       ? kanaInputOptions(root, t) : null;
-    passageFields = mountPassageBlanks(stem, spec.blanks, (blank, number) => {
-      const field = passageTextField();
+    passageFields = mountPassageBlanks(stem, spec.blanks, (blank, number, code) => {
+      const field = passageTextField('', {code, maxLength: 2000});
       field.dataset.blankId = blank.id; field.dataset.controlId = blank.id;
-      if (blank.input_method === 'kana_romaji') {
+      if (!code && blank.input_method === 'kana_romaji') {
         field.lang = 'ja';
         kana?.attach(field);
       }
@@ -265,11 +265,12 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       field.setAttribute('aria-label', blank.label || t('question.blank', {number}));
       if (formId) field.setAttribute('form', formId);
       field.addEventListener('input', () => { if (!disabled) { values[blank.id] = field.value; syncPassage(); emit(); } });
-      field.addEventListener('keydown', event => answerShortcut(event, formId, disabled));
+      bindPassageShortcut(field, formId);
       return field;
     }, gapOptions);
     if (!disabled) {
-      for (const {field} of passageFields) {
+      for (const {field, code} of passageFields) {
+        if (code) continue;
         if (spec.grading === 'semantic') attachFormulaEditing(field, {group: 'answer', launch: false});
         else attachLiteralAnswer(field);
       }
@@ -302,7 +303,8 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
   input.questionControl = {
     complete,
     empty: () => spec.type === 'fill_blank' && Object.values(values).every(value => !value.trim()),
-    focus: () => (passageFields.find(item => !item.field.disabled && item.field.matches('input,select,textarea'))?.field || root.querySelector('input,button'))?.focus(),
+    focus: () => focusPassageField(passageFields.find(item => !item.field.disabled && item.field.matches('input,select,textarea'))?.field
+      || root.querySelector('input,button')),
     setDisabled: value => {
       if (disabled === value) return;
       disabled = value; input.disabled = value;

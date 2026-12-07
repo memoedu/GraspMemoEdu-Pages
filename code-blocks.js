@@ -1,10 +1,10 @@
-import {t} from './i18n.js?v=d5afe5a6108187b3';
-import {mountMermaid} from './vendor/mermaid/index.js?v=d5afe5a6108187b3';
-import {codeLanguage, shellExample} from './shell-examples.js?v=d5afe5a6108187b3';
-import {codeMarkup} from './code-syntax.js?v=d5afe5a6108187b3';
-import {codeDate, codeEditor} from './code-workspace.js?v=d5afe5a6108187b3';
-import {copyIntoCodeWorkbench} from './code-workbench.js?v=d5afe5a6108187b3';
-import {verifiedCodeRuns} from './code-run-verifications.js?v=d5afe5a6108187b3';
+import {t} from './i18n.js?v=e9dab7a6a60d8651';
+import {mountMermaid} from './vendor/mermaid/index.js?v=e9dab7a6a60d8651';
+import {codeLanguage, shellExample} from './shell-examples.js?v=e9dab7a6a60d8651';
+import {codeMarkup} from './code-syntax.js?v=e9dab7a6a60d8651';
+import {codeDate, codeEditor} from './code-workspace.js?v=e9dab7a6a60d8651';
+import {copyIntoCodeWorkbench} from './code-workbench.js?v=e9dab7a6a60d8651';
+import {verifiedCodeRuns} from './code-run-verifications.js?v=e9dab7a6a60d8651';
 
 const browserLanguages = new Map([
   ['javascript', 'javascript'], ['js', 'javascript'], ['mjs', 'javascript'],
@@ -34,7 +34,7 @@ function hasRunInput(runtime, source) {
 export async function planCodeRun(runtime, source) {
   if (!hasRunInput(runtime, source)) return null;
   const completion = ['java', 'c', 'cpp'].includes(runtime)
-    ? (await import('./code-completion.js?v=d5afe5a6108187b3')).codeCompletion(runtime) : undefined;
+    ? (await import('./code-completion.js?v=e9dab7a6a60d8651')).codeCompletion(runtime) : undefined;
   const type = completion?.classify(source) || 'as-written';
   const complete = (input, selected) => input.length <= 48_000 && selected !== 'as-written'
     ? completion.complete(input, selected) : input;
@@ -128,7 +128,7 @@ const codeBlocks = new WeakMap();
 
 async function highlightCode(code, language, source, example) {
   const markup = await codeMarkup(source, language, example);
-  if (markup != null && code.textContent === source) code.innerHTML = markup;
+  if (markup != null && code.textContent === source && !code.querySelector('[data-control], .passageBlank')) code.innerHTML = markup;
 }
 
 export function configureJavaExamples(execute) {
@@ -281,7 +281,7 @@ function personalControls({block, header, pre, source, language, status, start, 
 let runnerModule;
 async function loadRunner() {
   try {
-    return await (runnerModule ??= import('./code-runner.js?v=d5afe5a6108187b3'));
+    return await (runnerModule ??= import('./code-runner.js?v=e9dab7a6a60d8651'));
   } catch (error) {
     runnerModule = undefined;
     throw error;
@@ -312,8 +312,9 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
 
     const source = (code || pre).textContent;
     if (!code && language && language !== 'mermaid') {
-      code = element('code', '', source);
-      pre.replaceChildren(code);
+      code = element('code', '');
+      code.append(...pre.childNodes);
+      pre.append(code);
     }
     const block = element('div', 'sourceCodeBlock');
     const header = element('div', 'sourceCodeHeader');
@@ -374,12 +375,12 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     if (!staticReading && shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
       action(actions, 'code.terminal', () => runExample(block, example, async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=d5afe5a6108187b3');
+          const terminal = await import('./code-terminal.js?v=e9dab7a6a60d8651');
           await terminal.sendToTerminal(block, shell, runSource, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
       })).classList.add('sourceCodeTerminal');
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=d5afe5a6108187b3');
+        const terminal = await import('./code-terminal.js?v=e9dab7a6a60d8651');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));

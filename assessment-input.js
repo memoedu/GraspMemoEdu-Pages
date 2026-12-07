@@ -1,7 +1,7 @@
-import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField} from './composite-input.js?v=d5afe5a6108187b3';
-import {attachLiteralAnswer} from './formula-input.js?v=d5afe5a6108187b3';
-import {enhanceSourceContent} from './topic-content.js?v=d5afe5a6108187b3';
-import {codeEditor} from './code-workspace.js?v=d5afe5a6108187b3';
+import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut} from './composite-input.js?v=e9dab7a6a60d8651';
+import {attachLiteralAnswer} from './formula-input.js?v=e9dab7a6a60d8651';
+import {enhanceSourceContent} from './topic-content.js?v=e9dab7a6a60d8651';
+import {codeEditor} from './code-workspace.js?v=e9dab7a6a60d8651';
 
 const node=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const parsed=value=>{try{return JSON.parse(value);}catch{return null;}};
@@ -15,7 +15,7 @@ function templateOptionText(label) {
     return decoder.value;
   });
 }
-export function assessmentInput(spec,{value='',disabled=false}={}) {
+export function assessmentInput(spec,{value='',disabled=false,formId}={}) {
   const element=node('div','questionInteraction structuredAssessment'),input=node('textarea','structuredAnswer');
   input.hidden=true;input.disabled=disabled;element.append(input);
   let current=parsed(value),complete=()=>true, sync=()=>{}, emitting=false;
@@ -23,7 +23,7 @@ export function assessmentInput(spec,{value='',disabled=false}={}) {
     input.value=JSON.stringify(current);emitting=true;
     input.dispatchEvent(new Event('input',{bubbles:true}));emitting=false;
   };
-  let setCodeDisabled;
+  let setCodeDisabled, focus = () => element.querySelector('input:not(:disabled)')?.focus();
   if(spec.type==='template_fields') {
     if(!Array.isArray(current)||current.length!==spec.fields.length)current=spec.fields.map(()=>'');
     const body=rich(spec.template);
@@ -31,14 +31,15 @@ export function assessmentInput(spec,{value='',disabled=false}={}) {
       id: String(index), type: field.type,
       options: field.options?.map((option, position) => ({id: option, text: templateOptionText(field.option_labels?.[position] ?? option)})),
     }));
-    const mounted = mountPassageBlanks(body, fields, (field, number) => {
+    const mounted = mountPassageBlanks(body, fields, (field, number, code) => {
       const control = field.type === 'select' ? passageSelect(field, number, {literal: true, disabled})
-        : passageTextField();
+        : passageTextField('', {code});
       if (field.type !== 'select') {
         control.setAttribute('aria-label', `第 ${number} 空`);
         control.autocomplete = 'off'; control.spellcheck = false; control.disabled = disabled;
-        attachLiteralAnswer(control);
+        if (!code) attachLiteralAnswer(control);
       }
+      bindPassageShortcut(control, formId);
       control.addEventListener(field.type === 'select' ? 'change' : 'input', () => {
         if (control.disabled) return;
         current[field.id] = control.value; syncPassageField(control); emit();
@@ -49,6 +50,7 @@ export function assessmentInput(spec,{value='',disabled=false}={}) {
     sync = () => mounted.forEach(({id, field}) => {
       field.value = current[id] || ''; syncPassageField(field);
     });
+    focus = () => focusPassageField(mounted.find(({field}) => !field.disabled)?.field);
     element.append(body); sync();
   } else if(spec.type==='table_choice') {
     if(!Array.isArray(current)||current.length!==spec.rows.length)current=spec.rows.map(()=>spec.columns.map(()=>false));
@@ -81,6 +83,7 @@ export function assessmentInput(spec,{value='',disabled=false}={}) {
     select.value=current.language;label.append(select);
     const editor=codeEditor(current.code,{language:current.language,disabled});
     setCodeDisabled=editor.setDisabled;
+    focus=editor.focus;
     const limits=node('p','inputHint');
     const showLimits=()=>{
       const limit=spec.limits?.[current.language];
@@ -96,9 +99,10 @@ export function assessmentInput(spec,{value='',disabled=false}={}) {
     complete=()=>!!current.code.trim();
     sync=()=>{select.value=current.language;editor.setLanguage(current.language);editor.value=current.code;showLimits();};
   } else throw Error('练习控件尚未加载。');
-  input.questionControl={complete,empty:()=>false,setDisabled(value) {
+  input.questionControl={complete,empty:()=>false,focus,setDisabled(value) {
     for (const control of element.querySelectorAll('input, textarea, select, button')) control.disabled=value;
     setCodeDisabled?.(value);
+    sync();
   }};emit();
   input.addEventListener('input',()=>{
     if(!emitting){current=JSON.parse(input.value);sync();}
