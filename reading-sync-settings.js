@@ -1,7 +1,7 @@
-import {getLanguage} from './i18n.js?v=8ea8e0f2e0d234aa';
+import {getLanguage} from './i18n.js?v=0c7e35aedd5e2e07';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
-const download = 'https://github.com/memoedu/GraspMemoEdu-Pages/releases/download/reading-sync-v1.0.0/graspmemoedu-reading-sync.zip';
+const download = 'https://github.com/memoedu/GraspMemoEdu-Pages/releases/download/reading-sync-v1.1.0/graspmemoedu-reading-sync.zip';
 
 export function readingSyncSettings({node, link, access, challenge, request, active}) {
   const page = node('section', 'settingsPage');
@@ -45,8 +45,8 @@ export function readingSyncSettings({node, link, access, challenge, request, act
     const installer = node('a', 'secondaryButton', tx('下载阅读同步插件', 'Download the reading sync plugin'));
     installer.href = download;
     section.append(installer,
-      node('p', 'fieldHint', tx('将压缩包解压到 Obsidian 笔记库的 .obsidian/plugins/，启用「渐进阅读 Local IR」和「GraspMemoEdu 阅读同步」。在同步插件中选择阅读文件夹并配对账号。',
-        'Extract the ZIP into .obsidian/plugins/ in your vault. Enable Local IR and GraspMemoEdu Reading Sync, then choose your reading folder and pair your account in the sync plugin.')));
+      node('p', 'fieldHint', tx('将压缩包解压到 Obsidian 笔记库的 .obsidian/plugins/，启用「渐进阅读 Local IR」和「GraspMemoEdu 阅读同步」。配对账号并选择阅读目录后，可在「选择同步文件」中逐篇勾选。',
+        'Extract the ZIP into .obsidian/plugins/ in your vault and enable Local IR and GraspMemoEdu Reading Sync. Pair your account, choose a reading folder, then open the file picker to select individual documents.')));
     action(tx('解除本账号的阅读同步授权', 'Disconnect reading sync devices'), 'revoke', {scope:'reading-sync'},
       tx('已解除本账号的阅读同步授权。', 'Reading sync devices have been disconnected.'));
   }
