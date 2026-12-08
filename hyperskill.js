@@ -1,7 +1,7 @@
-import {assessmentInput} from './assessment-input.js?v=0c7e35aedd5e2e07';
-import {questionInput,answerReady,choiceTypeField} from './question-input.js?v=0c7e35aedd5e2e07';
-import {attachFormulaEditing} from './formula-input.js?v=0c7e35aedd5e2e07';
-import {mountAnswerConversion} from './answer-conversion.js?v=0c7e35aedd5e2e07';
+import {assessmentInput} from './assessment-input.js?v=d79181d357136474';
+import {questionInput,answerReady,choiceTypeField} from './question-input.js?v=d79181d357136474';
+import {attachFormulaEditing} from './formula-input.js?v=d79181d357136474';
+import {mountAnswerConversion} from './answer-conversion.js?v=d79181d357136474';
 
 export async function localHyperskill(action,body,{timeout=120000}={}) {
   let response;

@@ -677,6 +677,8 @@ mjx-container[jax="SVG"] text { font-family: "Microsoft YaHei", sans-serif; }
 .readingDocumentEditor .inputHint:empty, .readingDocumentUpload .inputHint:empty { display: none; }
 .readingDocumentUpload { justify-items: start; }
 .readingDocumentField { display: grid; gap: .25rem; min-inline-size: 0; }
+.readingDocumentDrop { box-sizing: border-box; width: min(100%, 58rem); gap: .65rem; padding: 1.25rem; border: 2px dashed var(--control-border); border-radius: .5rem; cursor: pointer; }
+.readingDocumentDrop.dragActive, .readingDocumentDrop:focus-within { border-color: currentColor; }
 .readingDocumentField input, .readingDocumentField textarea { box-sizing: border-box; max-width: 100%; }
 .readingDocumentUploadRow, .readingDocumentFields { width: min(100%, 58rem); }
 .readingDocumentMarkdown { min-height: 18rem; width: 100%; font: inherit; resize: vertical; }

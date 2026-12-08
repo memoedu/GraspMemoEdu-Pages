@@ -1,4 +1,4 @@
-import {getLanguage, translateMessage} from './i18n.js?v=0c7e35aedd5e2e07';
+import {getLanguage, translateMessage} from './i18n.js?v=d79181d357136474';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'reading-documents';
@@ -60,6 +60,9 @@ export async function personalDocumentShelf({view, request, live, signal, back, 
   submit.type = 'submit';
   submit.disabled = true;
   const status = statusNode();
+  const dropZone = field(tx('将 Markdown 文件拖到这里，或选择文件（每篇最多 2 MiB）',
+    'Drop Markdown files here or choose files (up to 2 MiB each)'), files);
+  dropZone.classList.add('readingDocumentDrop');
   const queue = [];
   let busy = false;
   function renderList(list) {
@@ -72,9 +75,14 @@ export async function personalDocumentShelf({view, request, live, signal, back, 
     }
     if (!list.length) directory.append(node('p','inputHint',tx('还没有个人文稿。', 'No personal documents yet.')));
   }
-  files.addEventListener('change', () => {
+  function addFiles(selected) {
+    if (busy) return;
     status.textContent = '';
-    for (const file of files.files) {
+    for (const file of selected) {
+      if (!/\.md$/i.test(file.name)) {
+        status.textContent = tx('只接受 .md 文件，其他文件已跳过。', 'Only .md files are accepted. Other files were skipped.');
+        continue;
+      }
       const path = node('input');
       path.type = 'text';
       path.value = normalizePath(file.webkitRelativePath || file.name);
@@ -92,8 +100,31 @@ export async function personalDocumentShelf({view, request, live, signal, back, 
         submit.disabled = !queue.some(entry => !entry.done);
       }));
     }
-    files.value = '';
     submit.disabled = !queue.some(entry => !entry.done);
+  }
+  files.addEventListener('change', () => {
+    addFiles(files.files);
+    files.value = '';
+  });
+  dropZone.addEventListener('dragover', event => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = 'copy';
+    dropZone.classList.add('dragActive');
+  });
+  dropZone.addEventListener('dragleave', event => {
+    if (!dropZone.contains(event.relatedTarget)) dropZone.classList.remove('dragActive');
+  });
+  dropZone.addEventListener('drop', event => {
+    event.preventDefault();
+    dropZone.classList.remove('dragActive');
+    const transfer = event.dataTransfer;
+    const dropped = Array.from(transfer.items || []).filter(item => item.kind === 'file');
+    addFiles(dropped.length ? dropped.filter(item => !item.webkitGetAsEntry?.()?.isDirectory)
+      .map(item => item.getAsFile()).filter(Boolean) : transfer.files);
+    if (dropped.some(item => item.webkitGetAsEntry?.()?.isDirectory)) {
+      status.textContent = tx('请打开文件夹，拖入其中的 .md 文件。', 'Open the folder and drop its .md files here.');
+    }
   });
   form.addEventListener('submit', async event => {
     event.preventDefault();
@@ -144,7 +175,7 @@ export async function personalDocumentShelf({view, request, live, signal, back, 
     } catch (error) { if (live()) status.textContent = translateMessage(error.message); }
     finally { busy = false; form.inert = false; }
   });
-  form.append(field(tx('选择 Markdown 文件（每篇最多 2 MiB）', 'Choose Markdown files (up to 2 MiB each)'), files), pending, submit, status);
+  form.append(dropZone, pending, submit, status);
   const pairing = node('a','textButton',tx('连接 Obsidian','Connect Obsidian'));
   pairing.href = '#/settings/reading-sync';
   form.append(pairing);
