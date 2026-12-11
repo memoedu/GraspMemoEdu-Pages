@@ -1,8 +1,8 @@
-import {getLanguage, t} from './i18n.js?v=a177ec676a8b4e5b';
-import {errorHelp} from './code-assistant.js?v=a177ec676a8b4e5b';
-import {createToolSidebar} from './tool-sidebar.js?v=a177ec676a8b4e5b';
+import {getLanguage, t} from './i18n.js?v=7205f405d6fa7c2e';
+import {errorHelp} from './code-assistant.js?v=7205f405d6fa7c2e';
+import {createToolSidebar} from './tool-sidebar.js?v=7205f405d6fa7c2e';
 import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabs, fileLanguage, javaPublicType, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=a177ec676a8b4e5b';
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=7205f405d6fa7c2e';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -359,7 +359,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=a177ec676a8b4e5b'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=7205f405d6fa7c2e'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');

@@ -522,3 +522,126 @@ body:has(.toolSidebarDock[data-side="right"]:not([hidden]) .codeWorkbench, .code
 @media print {
   .themeToggle, .sharedCodeAssistant, .codeAsk, .savedCodeTools { display: none !important; }
 }
+
+/* Topic reading shares the study surfaces. Its toolbar owns all edition and code tools. */
+body.studyWorkspace.topicPage:not(.learningFocus) #lessonContent .lessonTitle {
+  font-size: clamp(1.35rem, 2.15vw, 1.85rem);
+  font-weight: 620;
+  letter-spacing: -.015em;
+  color: var(--ui-ink);
+}
+body.studyWorkspace.topicPage:not(.learningFocus) #stepCard {
+  min-width: 0;
+  border-radius: 20px;
+  border-color: var(--ui-rule);
+  padding: clamp(16px, 2.45vw, 32px);
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+}
+body.studyWorkspace.topicPage #stepCard > .stepHeader {
+  gap: 8px 16px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+body.studyWorkspace.topicPage #stepCard .stepTitle { font-size: 1.1rem; font-weight: 600; color: var(--ui-ink); }
+body.studyWorkspace.topicPage .stepCounter { color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+body.studyWorkspace.topicPage .questionTools { border-radius: 18px; border-color: var(--ui-rule); background: var(--ui-paper); }
+body.studyWorkspace.topicPage .historySidebar {
+  background: var(--ui-paper); border: 1px solid var(--ui-rule); border-radius: 18px; overflow: hidden;
+}
+body.studyWorkspace.topicPage .historySidebar > .historyButton {
+  padding: 14px 16px; border-color: var(--ui-rule); color: var(--ui-ink);
+}
+body.studyWorkspace.topicPage .historyPanel { padding: 4px 12px 12px; background: transparent; }
+body.studyWorkspace.topicPage .historyGroup + .historyGroup { border-color: var(--ui-rule); }
+body.studyWorkspace.topicPage .historyItem { border-radius: 10px; background: var(--ui-panel); color: var(--ui-ink); }
+body.studyWorkspace.topicPage .historyItem[aria-current="step"] {
+  border-color: transparent; color: var(--ui-selected-ink); background: var(--ui-selected);
+}
+body.studyWorkspace.topicPage .questionToolRail .questionToolGroup { flex-wrap: wrap; max-inline-size: 100%; }
+body.studyWorkspace.topicPage .questionToolRail .questionToolButton { border-radius: 14px; color: var(--ui-ink); }
+body.studyWorkspace.topicPage #stepCard:has(.topicNotebook) .stepHeader { margin-bottom: 12px; }
+body .studyTools .questionToolButton { border-radius: 50%; color: var(--ui-ink); }
+body .studyTools .questionToolButton:disabled { opacity: .52; cursor: default; }
+body .studyTools [data-question-tool="edition"] { font: 600 13px/1 var(--ui-font); }
+body.studyWorkspace .questionTools .studyTools [data-question-tool="edition"]:enabled { color: var(--ui-selected-ink); background: var(--ui-selected); }
+.studyCodeDirectory {
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  width: min(380px, 94vw);
+  max-height: min(520px, 76dvh);
+  border: 1px solid var(--ui-rule);
+  border-radius: 20px;
+  padding: 14px;
+  box-shadow: 0 8px 32px #10152524;
+}
+.studyCodeDirectory :is(input, button) {
+  width: 100%; text-align: start; padding: 10px 12px; color: inherit; border: 0; border-radius: 10px;
+  background: none; font: 14px/1.5 var(--ui-font); overflow-wrap: anywhere;
+}
+.studyCodeDirectory :is(input, button:hover) { background: var(--ui-panel); }
+[data-notebook-topic] { min-width: 0; max-width: 100%; }
+.notebookScreen.topicNotebook {
+  position: static; inset: auto; z-index: auto; display: block; min-width: 0;
+  overflow: visible; background: transparent; text-align: start;
+}
+.topicNotebook .notebookWorkspace { display: block; position: static; padding: 0; }
+.notebookScreen.topicNotebook .notebookToolbar {
+  overflow: visible; flex-wrap: wrap; padding: 4px 8px; gap: 2px 6px; margin-bottom: 14px;
+  border-radius: 14px; background: var(--colab-surface-container-low-color);
+}
+.topicNotebook .notebookToolbar .notebookStatus { flex: 1 1 auto; }
+.topicNotebook .notebookCanvas {
+  overflow: visible; overscroll-behavior: auto; padding: 0 0 0 34px; background: transparent;
+}
+.topicNotebook .notebookText { font: inherit; line-height: 1.8; }
+.topicNotebook .notebookText :is(h1,h2,h3,h4) { scroll-margin-top: 90px; }
+.topicNotebook .notebookCode { min-width: 0; max-width: 100%; background: var(--colab-primary-surface-color); }
+.topicNotebook :is(.notebookOutline, .notebookAssistant) {
+  position: fixed; z-index: 65; inset: max(72px, calc(var(--site-header-height, 56px) + 8px)) 14px 16px auto;
+  width: min(375px, calc(100vw - 28px)); border: 1px solid var(--notebook-rule);
+  box-shadow: 0 10px 36px #10152524;
+}
+.topicNotebook .notebookOutline { inset-inline: 14px auto; }
+@media (min-width: 1050px) {
+  body.topicPage .appLayout:has(.topicNotebook .notebookAssistant:not([hidden])) {
+    padding-inline-end: min(32vw, 405px);
+  }
+  body.topicPage:not(.learningFocus) .appLayout:not(.historyCollapsed):has(.topicNotebook .notebookAssistant:not([hidden])) {
+    grid-template-columns: clamp(170px, 16vw, 260px) minmax(0, 1fr);
+    column-gap: 20px;
+  }
+  .topicNotebook .notebookAssistant { width: min(calc(32vw - 30px), 375px); }
+  .topicNotebook .notebookOutline { width: min(312px, 29vw); }
+}
+.topicNotebook .notebookOutline ul { padding: 0; margin: 0; }
+.topicNotebook .notebookOutline li { list-style: none; }
+@media (max-width: 700px) {
+  .topicPage:not(.toolSidebarDockOpen) #lessonContent .questionWorkspace:has(> .questionToolRail) {
+    display: flex; flex-direction: column;
+  }
+  .topicPage:not(.toolSidebarDockOpen) #lessonContent .questionWorkspace > .questionToolRail {
+    width: 100%; max-width: 100%; order: -1; margin-bottom: 8px;
+  }
+  .topicPage #lessonContent .questionTools[aria-orientation="horizontal"] {
+    display: flex; width: 100%; padding: 4px 6px; overflow-x: auto;
+    overscroll-behavior-inline: contain; scrollbar-width: thin;
+  }
+  .topicPage #lessonContent .questionTools[aria-orientation="horizontal"] :is(.questionToolGroups, .questionToolGroup) {
+    max-width: none; flex-flow: row nowrap; flex: 0 0 auto; padding: 0; overflow: visible; gap: 4px;
+  }
+  .topicPage #lessonContent .questionTools[aria-orientation="horizontal"] .toolbarMarker { display: none; }
+  .topicPage #lessonContent .questionTools[aria-orientation="horizontal"] .questionToolButton {
+    inline-size: 38px; block-size: 38px; flex-basis: 38px;
+  }
+  body.studyWorkspace.topicPage:not(.learningFocus) #stepCard { border-radius: 14px; padding-inline: 12px; }
+  .notebookScreen.topicNotebook .notebookToolbar { margin-inline: 0; padding-inline: 4px; }
+  .topicNotebook .notebookCanvas { padding-inline-start: 22px; }
+  .topicNotebook .notebookGutter { inset-inline-start: -22px; }
+  .topicNotebook .notebookCount { display: none; }
+  .notebookScreen.topicNotebook .notebookCode { padding-inline-start: 10px; }
+  .topicNotebook :is(.notebookOutline,.notebookAssistant) { inset-inline: 8px; width: auto; bottom: 8px; }
+}
+@media print {
+  .topicNotebook :is(.notebookToolbar,.notebookOutline,.notebookAssistant), .studyTools { display: none !important; }
+}

@@ -1,4 +1,4 @@
-@import url("./notebook-colab.css?v=a177ec676a8b4e5b");
+@import url("./notebook-colab.css?v=7205f405d6fa7c2e");
 
 /* Notebook interaction and GraspMemoEdu integration. */
 .notebookScreen {
@@ -20,8 +20,8 @@
 }
 .notebookScreen[data-theme="dark"] { color-scheme: dark; }
 .notebookScreen[data-theme="light"] { color-scheme: light; }
-:root:has(.notebookScreen), body:has(.notebookScreen) { overflow: clip; }
-:root:has(.notebookScreen) { scrollbar-gutter: auto; }
+:root:has(.notebookScreen:not(.topicNotebook)), body:has(.notebookScreen:not(.topicNotebook)) { overflow: clip; }
+:root:has(.notebookScreen:not(.topicNotebook)) { scrollbar-gutter: auto; }
 .notebookScreen [hidden] { display: none !important; }
 .notebookScreen :focus-visible { outline: 2px solid var(--notebook-focus); outline-offset: 2px; }
 .notebookHeader, .notebookToolbar, .notebookPaneHeader, .notebookCellBar,

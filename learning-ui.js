@@ -1,18 +1,19 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=a177ec676a8b4e5b';
-import {t, learningTitle} from './i18n.js?v=a177ec676a8b4e5b';
-import {attachFormulaEditing} from './formula-input.js?v=a177ec676a8b4e5b';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=a177ec676a8b4e5b';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=a177ec676a8b4e5b';
-import {enhanceTopicContent} from './topic-content.js?v=a177ec676a8b4e5b';
-import {prepareMathContent} from './math-presentation.js?v=a177ec676a8b4e5b';
-import {sourceAttributions} from './memory-chunk.js?v=a177ec676a8b4e5b';
-import {mountPassageBlanks} from './composite-input.js?v=a177ec676a8b4e5b';
-import {placeContentActions} from './content-report.js?v=a177ec676a8b4e5b';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=a177ec676a8b4e5b';
-import {setQuestionTools} from './question-tools.js?v=a177ec676a8b4e5b';
-import {enableVoiceAnswer} from './voice-input.js?v=a177ec676a8b4e5b';
-import {mountAnswerConversion} from './answer-conversion.js?v=a177ec676a8b4e5b';
-import {fromWhiteboard} from './whiteboard-answer.js?v=a177ec676a8b4e5b';
+import {pairEditions} from './study-tools.js?v=7205f405d6fa7c2e';
+import {bindReadingSelectionPage} from './content-lines.js?v=7205f405d6fa7c2e';
+import {t, learningTitle} from './i18n.js?v=7205f405d6fa7c2e';
+import {attachFormulaEditing} from './formula-input.js?v=7205f405d6fa7c2e';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=7205f405d6fa7c2e';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=7205f405d6fa7c2e';
+import {enhanceTopicContent} from './topic-content.js?v=7205f405d6fa7c2e';
+import {prepareMathContent} from './math-presentation.js?v=7205f405d6fa7c2e';
+import {sourceAttributions} from './memory-chunk.js?v=7205f405d6fa7c2e';
+import {mountPassageBlanks} from './composite-input.js?v=7205f405d6fa7c2e';
+import {placeContentActions} from './content-report.js?v=7205f405d6fa7c2e';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=7205f405d6fa7c2e';
+import {setQuestionTools} from './question-tools.js?v=7205f405d6fa7c2e';
+import {enableVoiceAnswer} from './voice-input.js?v=7205f405d6fa7c2e';
+import {mountAnswerConversion} from './answer-conversion.js?v=7205f405d6fa7c2e';
+import {fromWhiteboard} from './whiteboard-answer.js?v=7205f405d6fa7c2e';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -74,7 +75,8 @@ export function readerHistorySteps(state, {includePreviews = false} = {}) {
 
 export function readerContent(html, references) {
   const body = node('div', 'courseContent'); body.innerHTML = html || '';
-  enhanceTopicContent(body, references); return body;
+  if (!body.querySelector('[data-notebook-topic]')) enhanceTopicContent(body, references);
+  return body;
 }
 
 // Revealed, self-rated and unattempted steps keep their source gaps without
@@ -214,6 +216,12 @@ export function renderReaderStep(target, step, {titleId = 'stepTitle', title = r
   placeContentActions(stem, actions);
   heading.append(actions);
   target.setAttribute('aria-labelledby', titleId); target.replaceChildren(heading, stem);
+  if (step.original_html && step.original_html !== step.html) {
+    const original = readerContent(step.original_html, references);
+    bindReadingSelectionPage(original, titleNode);
+    stem.after(original);
+    pairEditions(stem, original);
+  }
   const sectionHeading = readingSectionHeading(step.section); if (sectionHeading) target.prepend(sectionHeading);
   readingFields(target, step, {references, decorate});
   const attributions = sourceAttributions(step.source_attributions); if (attributions) target.append(attributions);

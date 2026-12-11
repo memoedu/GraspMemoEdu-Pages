@@ -1,18 +1,19 @@
-import {setVoiceContext} from './voice-context.js?v=a177ec676a8b4e5b';
-import {getLanguage} from './i18n.js?v=a177ec676a8b4e5b';
-import {holdCalculator} from './calculator-panel.js?v=a177ec676a8b4e5b';
-import {focusNextLink} from './focus-mode.js?v=a177ec676a8b4e5b';
-import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=a177ec676a8b4e5b';
-import {unrestrictedCalculator} from './calculator-policy.js?v=a177ec676a8b4e5b';
+import {setVoiceContext} from './voice-context.js?v=7205f405d6fa7c2e';
+import {getLanguage} from './i18n.js?v=7205f405d6fa7c2e';
+import {holdCalculator} from './calculator-panel.js?v=7205f405d6fa7c2e';
+import {focusNextLink} from './focus-mode.js?v=7205f405d6fa7c2e';
+import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=7205f405d6fa7c2e';
+import {unrestrictedCalculator} from './calculator-policy.js?v=7205f405d6fa7c2e';
 import {configureWhiteboard, holdWhiteboard, openWhiteboard, pageAnnotationActive, prepareWhiteboard, questionToolSession,
-  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=a177ec676a8b4e5b';
-import {questionWhiteboard} from './whiteboard-answer.js?v=a177ec676a8b4e5b';
+  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=7205f405d6fa7c2e';
+import {questionWhiteboard} from './whiteboard-answer.js?v=7205f405d6fa7c2e';
 
 const toolbars = new WeakMap();
 const toolActions = new WeakMap();
 const toolExtensions = new WeakMap();
 const sideBySideViewport = matchMedia('(min-width: 1100px)');
 const compactFocusViewport = matchMedia('(width < 1000px)');
+const compactTopicViewport = matchMedia('(max-width: 700px)');
 let transition, syncToolbars, calculatorExtensionSequence = 0;
 
 export function beginQuestionToolTransition() {
@@ -251,7 +252,10 @@ function syncQuestionToolbarOrientation(toolbar) {
   const sideBySide = sideBySideViewport.matches && document.body.classList.contains('toolSidebarDockOpen');
   const compactFocus = compactFocusViewport.matches && document.body.classList.contains('learningFocus') &&
     !toolbar.parentElement.hasAttribute('data-calculator-open');
-  const orientation = sideBySide || compactFocus ? 'horizontal' : 'vertical';
+  const compactTopic = compactTopicViewport.matches && !document.body.classList.contains('toolSidebarDockOpen') &&
+    toolbar.closest('#lessonContent') &&
+    !toolbar.parentElement.hasAttribute('data-calculator-open');
+  const orientation = sideBySide || compactFocus || compactTopic ? 'horizontal' : 'vertical';
   if (toolbar.getAttribute('aria-orientation') !== orientation) toolbar.setAttribute('aria-orientation', orientation);
 }
 
@@ -405,7 +409,7 @@ function calculatorControls(groups, message, english) {
   return controls;
 }
 
-export function installToolbars(host, voice, clipper, topicTools, marking, notes, selection, processing, annotationIdentity, codeWorkbench) {
+export function installToolbars(host, voice, clipper, topicTools, marking, notes, selection, processing, annotationIdentity, codeWorkbench, studyTools) {
   const label = () => getLanguage() === 'en' ? 'Input tools' : '输入工具';
   const pageToolbar = createToolbar(label(), 'horizontal');
   const calculatorStatus = document.createElement('div');
@@ -440,7 +444,7 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
     }
     const hasGlobalTools = !voice.hidden || readingTools.some(tool => !tool.hidden);
     const hasTopicTools = Boolean(topicTools && !topicTools.hidden);
-    const hasNotes = [notes, codeWorkbench].some(tool => tool && !tool.hidden);
+    const hasNotes = [notes, codeWorkbench, studyTools].some(tool => tool && !tool.hidden);
     const learningPage = suspendCalculatorRestrictions ?
       [...document.querySelectorAll(learningPageSelector)].find(page =>
         !page.closest('[hidden], [inert]') && page.getClientRects().length) : undefined;
@@ -469,7 +473,7 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
     }
     const notesToolbar = questionToolbar || pageToolbar;
     const notesShelf = notesToolbar.querySelector('.questionToolGroups') || notesToolbar;
-    for (const tool of [notes, codeWorkbench]) {
+    for (const tool of [notes, codeWorkbench, studyTools]) {
       if (!tool || tool.parentElement === notesShelf) continue;
       const previous = tool.closest('.questionTools');
       notesShelf.prepend(tool);
@@ -514,6 +518,7 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
   new MutationObserver(syncOrientations).observe(document.body, {attributes: true, attributeFilter: ['class']});
   sideBySideViewport.addEventListener('change', syncOrientations);
   compactFocusViewport.addEventListener('change', syncOrientations);
+  compactTopicViewport.addEventListener('change', syncOrientations);
   addEventListener('hashchange', sync);
 }
 
