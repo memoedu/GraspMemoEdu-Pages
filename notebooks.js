@@ -1,7 +1,7 @@
-import {codeEditor} from './code-workspace.js?v=acde02f949fee49b';
-import {renderSavedOutputs} from './notebook-output.js?v=acde02f949fee49b';
+import {notebookEditor} from './notebook-editor.js?v=95d50fd7002d2773';
+import {renderSavedOutputs} from './notebook-output.js?v=95d50fd7002d2773';
 import {decodeNotebook, downloadNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=acde02f949fee49b';
+  sourceBytes} from './notebook-source.js?v=95d50fd7002d2773';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
@@ -15,6 +15,14 @@ function button(text, action, primary = false) {
   item.type = 'button';
   item.addEventListener('click', action);
   return item;
+}
+
+function iconButton(symbol, label, action) {
+  const control = button(symbol, action);
+  control.className = 'notebookIcon';
+  control.title = label;
+  control.setAttribute('aria-label', label);
+  return control;
 }
 
 function link(label, href) {
@@ -93,15 +101,21 @@ async function library(root, request, isCurrent) {
 
 function openNotebook(root, request, data, isCurrent) {
   const book = decodeNotebook(data.original);
-  const htmlByIndex = new Map(data.markdown.map(cell => [cell.index, cell]));
+  const originally = new Map(data.markdown.map(cell => [cell.index, cell]));
+  const reading = data.reading && new Map(data.reading.map(cell => [cell.index, cell]));
+  let useReading = Boolean(reading);
   const suppliedLanguage = book.metadata?.kernelspec?.language ?? book.metadata?.language_info?.name;
   const editable = typeof suppliedLanguage === 'string' && suppliedLanguage ? suppliedLanguage : 'python';
   const python = editable.toLowerCase() === 'python';
+  const screen = node('div', 'notebookScreen');
+  screen.dataset.theme = localStorage.getItem('notebook-theme') === 'light' ? 'light' : 'dark';
   const header = node('header', 'notebookHeader');
   const title = node('h1', '', data.name);
-  const actions = node('div', 'notebookActions');
+  const actions = node('div', 'notebookToolbar');
   const notice = status();
   const workspace = node('div', 'notebookWorkspace');
+  const rail = node('nav', 'notebookRail');
+  rail.setAttribute('aria-label', '笔记本侧栏');
   const notebook = node('section', 'notebookCanvas');
   notebook.setAttribute('aria-label', '正文和代码单元格');
   const assistant = node('aside', 'notebookAssistant');
@@ -115,20 +129,59 @@ function openNotebook(root, request, data, isCurrent) {
   prompt.maxLength = 1800;
   prompt.placeholder = '询问选中的代码单元格';
   prompt.setAttribute('aria-label', prompt.placeholder);
-  const send = node('button', 'primaryButton', '发送');
+  const send = node('button', 'notebookIcon', '➤');
   send.type = 'submit';
+  send.setAttribute('aria-label', '发送');
   const toggle = node('input');
   toggle.type = 'checkbox';
   const completionLabel = node('label', 'notebookCompletionOpt', 'AI 自动补全（发送当前代码）');
   completionLabel.prepend(toggle);
   const aiStatus = status();
   ask.append(prompt, send);
-  assistant.append(node('h2', '', '代码助手'), contextLabel, history, aiStatus, ask, completionLabel);
-  const contents = node('details', 'notebookOutline');
-  contents.append(node('summary', '', '目录'));
+  const assistantHeader = node('div', 'notebookPaneHeader');
+  const welcome = node('div', 'notebookAssistantWelcome');
+  welcome.append(node('strong', '', '我可以帮你写代码'), node('p', '', '选择代码单元格，询问代码、错误或修改建议。'));
+  history.append(welcome);
+  const contents = node('aside', 'notebookOutline');
+  contents.setAttribute('aria-label', '目录');
+  const outlineHeader = node('div', 'notebookPaneHeader notebookOutlineHeader');
   const sections = node('ul');
-  contents.append(sections);
-  notebook.append(contents);
+  const find = node('input', 'notebookOutlineFind');
+  find.type = 'search';
+  find.placeholder = '在目录中查找';
+  find.setAttribute('aria-label', find.placeholder);
+  contents.append(outlineHeader, find, sections);
+  const narrow = () => matchMedia('(max-width: 760px)').matches;
+  function panel(panel, control, open) {
+    panel.hidden = !open;
+    control.setAttribute('aria-expanded', String(open));
+    if (open && narrow()) {
+      if (panel === assistant) setOutline(false);
+      else setAssistant(false);
+    }
+  }
+  const setOutline = open => panel(contents, outlineToggle, open);
+  const setAssistant = open => panel(assistant, aiToggle, open);
+  const outlineToggle = iconButton('☷', '目录', () => setOutline(contents.hidden));
+  const findToggle = iconButton('⌕', '在目录中查找', () => { setOutline(true); find.focus(); });
+  const aiToggle = iconButton('✦', '打开或关闭代码助手', () => setAssistant(assistant.hidden));
+  outlineHeader.append(node('h2', '', '目录'), iconButton('×', '关闭目录', () => {
+    setOutline(false);
+    outlineToggle.focus();
+  }));
+  assistantHeader.append(node('h2', '', '代码助手'), iconButton('×', '关闭代码助手', () => {
+    setAssistant(false);
+    aiToggle.focus();
+  }));
+  assistant.append(assistantHeader, contextLabel, history, aiStatus, ask, completionLabel);
+  rail.append(outlineToggle, findToggle, aiToggle);
+  find.addEventListener('input', filterOutline);
+  function filterOutline() {
+    const query = find.value.trim().toLocaleLowerCase();
+    for (const li of sections.children) li.hidden = !li.textContent.toLocaleLowerCase().includes(query);
+  }
+  setOutline(!narrow());
+  setAssistant(!narrow());
   const states = [];
   const session = crypto.randomUUID().replaceAll('-', '');
   let current, closed = false, running = false, resumed = false, expired = false, sending = false;
@@ -138,6 +191,7 @@ function openNotebook(root, request, data, isCurrent) {
   const changed = new Map();
   const outputs = new Map();
   document.title = data.name + ' · GraspMemoEdu';
+  function revealAI() { setAssistant(true); prompt.focus(); }
 
   function cancelCompletion() {
     clearTimeout(timer);
@@ -171,6 +225,7 @@ function openNotebook(root, request, data, isCurrent) {
     else if (result.stderr) saved.push({output_type: 'stream', name: 'stderr', text: result.stderr});
     if (result.value) saved.push({output_type: 'display_data', data: {'text/plain': result.value}, metadata: {}});
     outputs.set(state.index, {source, saved});
+    state.savedOutput?.setAttribute('hidden', '');
     if (state.error) state.result.append(button('请 AI 解释并修复', () =>
       void question(state, '请解释这个错误，并在适合时给出可运行的修复。', state.error, source)));
   }
@@ -217,6 +272,9 @@ function openNotebook(root, request, data, isCurrent) {
     resetButton.disabled = !python || running;
     runAll.disabled = !python || running || expired || !states.length;
     for (const state of states) state.runButton.disabled = !python || running || expired;
+    runIndicator.textContent = !python ? editable : running ? 'Mac Python · 正在运行' :
+      expired ? 'Mac Python · 连接失效' : resumed ? 'Mac Python · 已连接' : 'Mac Python · 待运行';
+    runIndicator.dataset.connected = String(resumed && !expired && !running);
   }
   function apply(state, original, replacement) {
     if (!live() || state.editor.value !== original) return false;
@@ -228,6 +286,8 @@ function openNotebook(root, request, data, isCurrent) {
   async function question(state, text, error = '', snapshot = state?.editor.value) {
     if (!state || !text.trim() || sending || !live()) return;
     select(state);
+    setAssistant(true);
+    welcome.remove();
     sending = send.disabled = true;
     aiStatus.textContent = '正在回答…';
     history.append(node('p', 'notebookQuestion', text));
@@ -303,8 +363,16 @@ function openNotebook(root, request, data, isCurrent) {
     if (text.trim()) { prompt.value = ''; void question(current, text); }
   });
 
-  const runAll = button('全部运行', () => void run(states), true);
+  const runAll = button('▷  全部运行', () => void run(states));
   const resetButton = button('重启内核', () => void reset());
+  const editionToggle = button('中文整理版', () => {
+    useReading = !useReading;
+    editionToggle.textContent = useReading ? '中文整理版' : '原文';
+    editionToggle.setAttribute('aria-pressed', String(useReading));
+    displayMarkdown();
+  });
+  editionToggle.setAttribute('aria-label', '切换中文整理版和原文');
+  editionToggle.setAttribute('aria-pressed', String(useReading));
   const raw = button('下载原件', () => downloadNotebook(sourceBytes(data.original), data.name));
   const edited = button('下载编辑稿', () => {
     const copy = structuredClone(book);
@@ -317,44 +385,109 @@ function openNotebook(root, request, data, isCurrent) {
     }
     downloadNotebook(JSON.stringify(copy, null, 1) + '\n', data.name.replace(/\.ipynb$/i, '-编辑.ipynb'));
   });
-  actions.append(runAll, resetButton, raw, edited);
-  header.append(link('‹ 笔记本', notebookHref()), title, actions, notice);
+  const appearance = iconButton('◐', '切换浅色或深色外观', () => {
+    screen.dataset.theme = screen.dataset.theme === 'light' ? 'dark' : 'light';
+    localStorage.setItem('notebook-theme', screen.dataset.theme);
+    for (const state of states) state.editor.setTheme?.(screen.dataset.theme);
+  });
+  const fileMenu = node('details', 'notebookFileMenu');
+  const fileLabel = node('summary', '', '文件');
+  const fileItems = node('div', 'notebookMenuItems');
+  fileItems.append(raw, edited);
+  fileMenu.append(fileLabel, fileItems);
+  fileMenu.addEventListener('click', event => { if (event.target.closest('button')) fileMenu.open = false; });
+  const viewMenu = node('details', 'notebookFileMenu');
+  const viewItems = node('div', 'notebookMenuItems');
+  viewItems.append(button('切换目录', () => setOutline(contents.hidden)),
+    button('切换代码助手', () => setAssistant(assistant.hidden)),
+    button('切换颜色主题', () => appearance.click()));
+  viewMenu.append(node('summary', '', '视图'), viewItems);
+  viewMenu.addEventListener('click', event => { if (event.target.closest('button')) viewMenu.open = false; });
+  const docInfo = node('div', 'notebookDocument');
+  const menus = node('nav', 'notebookMenus');
+  menus.setAttribute('aria-label', '笔记本菜单');
+  menus.append(fileMenu, viewMenu);
+  docInfo.append(title, menus);
+  const back = link('‹', notebookHref());
+  back.className = 'notebookIcon';
+  back.title = '笔记本库';
+  back.setAttribute('aria-label', back.title);
+  actions.append(runAll, resetButton);
+  if (reading) actions.append(editionToggle);
+  actions.append(notice, node('span', 'notebookRuntime', python ? 'Mac · Python' : editable));
+  header.append(back, docInfo, appearance);
   if (!python) notice.textContent = `此笔记本使用 ${editable}。`;
-  workspace.append(notebook, assistant);
-  root.replaceChildren(header, workspace);
+  workspace.append(rail, contents, notebook, assistant);
+  const footer = node('footer', 'notebookFooter');
+  const runIndicator = node('span', 'notebookRuntimeState');
+  runIndicator.textContent = python ? 'Python 内核待运行' : editable;
+  const footerAI = iconButton('✦', '打开代码助手', revealAI);
+  footer.append(runIndicator, footerAI);
+  screen.append(header, actions, workspace, footer);
+  root.replaceChildren(screen);
 
   const headings = new Map();
-  const anchors = [];
+  const chapterStarts = [];
+  const elements = [];
+  const activeChapter = new IntersectionObserver(entries => {
+    const visible = entries.find(entry => entry.isIntersecting);
+    if (!visible) return;
+    sections.querySelector('[aria-current]')?.removeAttribute('aria-current');
+    visible.target.outlineJump.setAttribute('aria-current', 'location');
+  }, {root: notebook, rootMargin: '0px 0px -58% 0px'});
   const slug = text => text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s+/g, '-');
+  function markdownCell(element, index, projection) {
+    element.innerHTML = projection?.html ?? '';
+    const cellHeadings = [...element.querySelectorAll('h1,h2,h3,h4,h5,h6')];
+    for (const [offset, heading] of cellHeadings.entries()) {
+      const retained = projection?.originalHeadings?.[offset];
+      for (const id of [slug(heading.textContent), heading.id, retained?.id, retained && slug(retained.title)]) {
+        if (id && !headings.has(id)) headings.set(id, heading);
+      }
+      heading.removeAttribute('id');
+      const row = node('li');
+      const level = Number(heading.tagName.slice(1));
+      row.style.setProperty('--heading-level', level - 1);
+      const jump = button(heading.textContent, () => {
+        for (const chapter of chapterStarts) if (chapter.collapsed && index > chapter.index && index < chapter.end) {
+          chapter.collapsed = false;
+        }
+        syncChapters();
+        if (narrow()) setOutline(false);
+        heading.scrollIntoView({block: 'start'});
+      });
+      heading.outlineJump = jump;
+      activeChapter.observe(heading);
+      row.append(jump);
+      sections.append(row);
+    }
+    if (cellHeadings.length && cellHeadings[0] === element.firstElementChild) {
+      const heading = cellHeadings[0];
+      chapterStarts.push({index, heading, level: Number(heading.tagName.slice(1)), collapsed:false});
+    }
+  }
   for (const [index, cell] of book.cells.entries()) {
     const source = joined(cell.source);
     const element = node('section', 'notebookCell');
     element.id = `notebook-cell-${index}`;
+    elements.push(element);
     if (cell.cell_type === 'markdown') {
       element.classList.add('notebookText');
-      element.innerHTML = htmlByIndex.get(index)?.html ?? '';
-      for (const heading of element.querySelectorAll('h1,h2,h3,h4,h5,h6')) {
-        const id = slug(heading.textContent);
-        if (!headings.has(id)) headings.set(id, heading);
-        if (heading.id && !headings.has(heading.id)) headings.set(heading.id, heading);
-        heading.removeAttribute('id');
-        const row = node('li');
-        const jump = button(heading.textContent, () => heading.scrollIntoView({block: 'start'}));
-        row.append(jump);
-        sections.append(row);
-      }
-      anchors.push(...element.querySelectorAll('a[href^="#"]'));
     } else if (cell.cell_type === 'code') {
-      const editor = codeEditor(source, {language: editable.toLowerCase(), rows: Math.min(18, Math.max(3, source.split('\n').length)),
-        maxLength: 16_000});
-      const controls = node('div', 'notebookActions notebookCellBar');
-      const runButton = button('运行', () => { select(state); void run([state]); }, true);
+      const editor = notebookEditor(source, {language: editable.toLowerCase(), theme:screen.dataset.theme, maxLength:16_000});
+      element.classList.add('notebookCode');
+      const controls = node('div', 'notebookCellBar');
+      const runButton = iconButton('▶', '运行单元格', () => { select(state); void run([state]); });
       const state = {index, element, editor, runButton, suggestion: node('div', 'notebookSuggestion'),
         result: node('div', 'notebookRunOutput'), error: ''};
       states.push(state);
-      controls.append(node('span', 'notebookCount', `[${cell.execution_count ?? ' ' }]`),
-        runButton, button('询问 AI', () => { select(state); prompt.focus(); }));
-      element.append(controls, editor.element, state.suggestion, state.result);
+      controls.append(iconButton('↑', '转到上一代码格', () => states[states.indexOf(state) - 1]?.editor.focus()),
+        iconButton('↓', '转到下一代码格', () => states[states.indexOf(state) + 1]?.editor.focus()),
+        iconButton('✦', '询问 AI', () => { select(state); revealAI(); }));
+      const gutter = node('div', 'notebookGutter');
+      gutter.append(node('span', 'notebookCount', `[${cell.execution_count ?? ' ' }]`), runButton);
+      element.append(controls, gutter, editor.element, state.suggestion, state.result);
+      element.addEventListener('pointerdown', () => select(state));
       element.addEventListener('focusin', () => select(state));
       element.addEventListener('keydown', event => {
         if (event.key === 'Tab' && !event.shiftKey && state.accept?.()) event.preventDefault();
@@ -371,27 +504,64 @@ function openNotebook(root, request, data, isCurrent) {
         scheduleCompletion(state);
       });
       renderSavedOutputs(element, cell.outputs);
+      state.savedOutput = element.querySelector('.notebookSavedOutput');
     } else element.append(node('pre', '', source));
     notebook.append(element);
   }
-  for (const anchor of anchors) {
-    anchor.addEventListener('click', event => {
-      event.preventDefault();
-      let target = anchor.getAttribute('href').slice(1);
-      try { target = decodeURIComponent(target); } catch { /* Preserve literal fragment. */ }
-      (headings.get(target) ?? headings.get(slug(target)))?.scrollIntoView({block: 'start'});
-    });
+  function syncChapters() {
+    for (const [index, element] of elements.entries()) {
+      element.hidden = chapterStarts.some(item => item.collapsed && item.index < index && index < item.end);
+    }
+    for (const {control, collapsed} of chapterStarts) if (control) {
+      control.textContent = collapsed ? '›' : '⌄';
+      control.setAttribute('aria-expanded', String(!collapsed));
+      control.title = collapsed ? '展开小节' : '折叠小节';
+      control.setAttribute('aria-label', control.title);
+    }
   }
-  contents.hidden = !sections.childElementCount;
-  if (states[0]) select(states[0]);
+  function displayMarkdown() {
+    activeChapter.disconnect();
+    headings.clear();
+    chapterStarts.length = 0;
+    sections.replaceChildren();
+    const projection = useReading ? reading : originally;
+    for (const [index, cell] of projection) markdownCell(elements[index], index, cell);
+    for (const [offset, chapter] of chapterStarts.entries()) {
+      chapter.end = chapterStarts.slice(offset + 1).find(next => next.level <= chapter.level)?.index ?? elements.length;
+      if (chapter.end === chapter.index + 1) continue;
+      chapter.control = iconButton('⌄', '折叠小节', () => {
+        chapter.collapsed = !chapter.collapsed;
+        syncChapters();
+      });
+      chapter.control.classList.add('notebookFold');
+      chapter.heading.prepend(chapter.control);
+    }
+    syncChapters();
+    outlineToggle.disabled = !sections.childElementCount;
+    findToggle.disabled = outlineToggle.disabled;
+    if (outlineToggle.disabled) setOutline(false);
+    filterOutline();
+  }
+  notebook.addEventListener('click', event => {
+    const anchor = event.target.closest('.notebookText a[href^="#"]');
+    if (!anchor) return;
+    event.preventDefault();
+    let target = anchor.getAttribute('href').slice(1);
+    try { target = decodeURIComponent(target); } catch { /* Preserve literal fragment. */ }
+    const heading = headings.get(target) ?? headings.get(slug(target));
+    if (heading) heading.outlineJump.click();
+  });
+  displayMarkdown();
   setRunButtons();
   const dispose = () => {
     closed = true;
     cancelCompletion();
     observer.disconnect();
+    activeChapter.disconnect();
+    for (const state of states) state.editor.destroy?.();
     if (resumed && !running) void requestRun('', true).catch(() => {});
   };
-  const observer = new MutationObserver(() => { if (!workspace.isConnected) dispose(); });
+  const observer = new MutationObserver(() => { if (!screen.isConnected) dispose(); });
   observer.observe(root, {childList: true});
 }
 
