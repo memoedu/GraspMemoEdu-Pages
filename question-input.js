@@ -1,11 +1,11 @@
-import {assessmentInput} from './assessment-input.js?v=d79181d357136474';
-import {t} from './i18n.js?v=d79181d357136474';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=d79181d357136474';
-import {kanaInputOptions} from './kana-input.js?v=d79181d357136474';
-import {setOptionContent} from './math-presentation.js?v=d79181d357136474';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut} from './composite-input.js?v=d79181d357136474';
-import {enhanceSourceContent} from './topic-content.js?v=d79181d357136474';
-import {orderingInput} from './ordering-input.js?v=d79181d357136474';
+import {assessmentInput} from './assessment-input.js?v=9c50c522a22305b2';
+import {t} from './i18n.js?v=9c50c522a22305b2';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=9c50c522a22305b2';
+import {kanaInputOptions} from './kana-input.js?v=9c50c522a22305b2';
+import {setOptionContent} from './math-presentation.js?v=9c50c522a22305b2';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=9c50c522a22305b2';
+import {enhanceSourceContent} from './topic-content.js?v=9c50c522a22305b2';
+import {orderingInput} from './ordering-input.js?v=9c50c522a22305b2';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -265,7 +265,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       field.setAttribute('aria-label', blank.label || t('question.blank', {number}));
       if (formId) field.setAttribute('form', formId);
       field.addEventListener('input', () => { if (!disabled) { values[blank.id] = field.value; syncPassage(); emit(); } });
-      bindPassageShortcut(field, formId);
+      bindPassageShortcut(field, formId, () => passageFields.map(item => item.field));
       return field;
     }, gapOptions);
     if (!disabled) {
@@ -333,6 +333,10 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
     if (spec.type === 'true_false') renderBooleans();
     if (spec.type === 'choice') renderChoices();
     syncPassage();
+  });
+  bindAnswerKeyboard(root, input, formId, {
+    enterFromPage: ['choice', 'true_false', 'matching'].includes(spec.type),
+    choice: spec.type === 'choice',
   });
   return {element:root, input};
 }

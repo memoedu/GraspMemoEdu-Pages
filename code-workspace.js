@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=d79181d357136474';
+import {t} from './i18n.js?v=9c50c522a22305b2';
 
-import {codeMarkup} from './code-syntax.js?v=d79181d357136474';
+import {codeMarkup} from './code-syntax.js?v=9c50c522a22305b2';
 
 let editorRuntime;
 let observer;
@@ -51,7 +51,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   input.disabled = disabled;
   if (maxLength) input.maxLength = maxLength;
   element.append(input);
-  let surface, composing = false;
+  let surface, navigateBoundary, composing = false;
   const destroy = () => {
     surface?.destroy();
     surface = undefined;
@@ -73,6 +73,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
       source: input.value, language: editorLanguage(language), label: input.getAttribute('aria-label'),
       phrases: {Completions: t('code.completions'), 'Control character': t('code.controlCharacter')},
       disabled: input.disabled, maxLength, inline, context, highlight,
+      onBoundaryArrow: key => navigateBoundary?.(key) ?? false,
       onChange(value) {
         if (value === input.value) return;
         input.value = value;
@@ -90,12 +91,13 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   queueMicrotask(() => {
     if (!element.isConnected) return;
-    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=d79181d357136474');
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=9c50c522a22305b2');
     void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 
   return {
     element, input,
+    setBoundaryNavigation(callback) { navigateBoundary = callback; },
     get value() { return input.value; },
     set value(value) {
       input.value = value;

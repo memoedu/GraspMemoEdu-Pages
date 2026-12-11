@@ -1,7 +1,7 @@
-import {refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=d79181d357136474';
-import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=d79181d357136474';
-import {getLanguage} from './i18n.js?v=d79181d357136474';
-import previews from './vendor/formula/previews.mjs?v=d79181d357136474';
+import {refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=9c50c522a22305b2';
+import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=9c50c522a22305b2';
+import {getLanguage} from './i18n.js?v=9c50c522a22305b2';
+import previews from './vendor/formula/previews.mjs?v=9c50c522a22305b2';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 const style = 'formulaSourceHidden';
@@ -26,8 +26,22 @@ export function activeFormulaField(element) {
   return control?.anchor(element);
 }
 
+export function answerFormulaSelection(target) {
+  if (target.closest('math-field')) return null;
+  const controller = hosts.get(target.closest('[data-formula-surface]'));
+  const selection = controller?.selection();
+  return selection ? {field: controller.field, ...selection} : null;
+}
+
+export function focusAnswerFormula(input) {
+  const controller = hosts.get(input.nextElementSibling);
+  if (!controller?.visible) return false;
+  controller.focusAt(input.value.length);
+  return true;
+}
+
 function load() {
-  runtime ||= import('./vendor/formula/editor.mjs?v=d79181d357136474').catch(error => { runtime = null; throw error; });
+  runtime ||= import('./vendor/formula/editor.mjs?v=9c50c522a22305b2').catch(error => { runtime = null; throw error; });
   return runtime;
 }
 
@@ -145,6 +159,7 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
   let revision = 0, composing = false;
   button.disabled = !enabled();
   const controller = {
+    field: input,
     anchor(element) {
       if (!editor || host.hidden || !enabled()) return null;
       return {field: input, surface: host, ...editor.anchor(element)};

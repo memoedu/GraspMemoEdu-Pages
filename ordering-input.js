@@ -1,7 +1,7 @@
-import {t} from './i18n.js?v=d79181d357136474';
-import {setOptionContent} from './math-presentation.js?v=d79181d357136474';
-import {enhanceSourceContent} from './topic-content.js?v=d79181d357136474';
-import {answerShortcut} from './composite-input.js?v=d79181d357136474';
+import {t} from './i18n.js?v=9c50c522a22305b2';
+import {setOptionContent} from './math-presentation.js?v=9c50c522a22305b2';
+import {enhanceSourceContent} from './topic-content.js?v=9c50c522a22305b2';
+import {answerShortcut, bindAnswerKeyboard} from './composite-input.js?v=9c50c522a22305b2';
 
 const MAX_LEVEL = 10;
 const node = (tag, className, text) => {
@@ -285,6 +285,7 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
     draw();
   });
   element.addEventListener('keydown', event => answerShortcut(event, formId, input.disabled));
+  bindAnswerKeyboard(element, input, formId, {enterFromPage: true});
   draw();
   return {element, input};
 }

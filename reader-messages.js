@@ -214,7 +214,7 @@ export const readerMessages = {
   "question.exactHint": ["复刻：请填写准确答案，仅忽略空白和允许的格式差异。", "Exact recall: enter the exact answer. Only whitespace and permitted formatting differences are ignored."],
   "question.semanticHint": [`复现：按含义判断，可用自己的话表述。${roundingHint[0]} Ctrl + Enter 提交。`, `Semantic recall: express the meaning in your own words. ${roundingHint[1]} Ctrl + Enter to submit.`],
   "question.completeHint": ["完成所有小项后提交；整题全部正确才计为正确。", "Complete every item before submitting. The question is correct only when every item is correct."],
-  "question.choiceHint": ["选择答案后提交。Ctrl + Enter 提交。", "Select your answer, then submit. Ctrl + Enter to submit."],
+  "question.choiceHint": ["按选项字母选择答案，按 Enter 提交。", "Press the option letter to select an answer, then Enter to submit."],
   "question.choiceRequired": ["请先选择答案。", "Select an answer first."],
   "question.itemsRequired": ["请先完成所有作答项。", "Complete every answer field first."],
   "reader.judgingHistoryTip": ["。你仍可回看已学内容。", ". You can still revisit completed material."],
