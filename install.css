@@ -1,6 +1,3 @@
-/* Hallmark · pre-emit critique: P4 H4 E4 S5 R5 V4
-   Existing brand; audience=learners; use=installation guide; tone=plain.
-   Structure: platform index + sequential instructions, no promotional sections. */
 :root { --paper:#faf8f3; --ink:#302b27; --muted:#6f665d; --rule:#d8cdbc; --accent:#785744; --hover:#59402f; --white:#fff; --focus:#0577c7; --font-body:"Trebuchet MS",Arial,"Microsoft YaHei",sans-serif; --font-display:Georgia,"Songti SC","SimSun",serif; }
 * { box-sizing:border-box; }
 [hidden] { display:none !important; }
@@ -36,6 +33,19 @@ li { padding-left:7px; margin-block:10px; }
 .note { color:var(--muted); font-size:14px; margin:0; }
 .usage { padding-block:36px; max-width:760px; }
 .usage p { color:var(--muted); }
+.download-text-link, .tool-links a { display:inline-flex; align-items:center; min-height:44px; }
+.tool-catalog { padding:12px 0 44px; }
+.tool-list { list-style:none; padding:0; margin:14px 0 0; border-top:1px solid var(--rule); }
+.tool-list > li { margin:0; padding:0; border-bottom:1px solid var(--rule); }
+.tool-list article { display:grid; grid-template-columns:minmax(9rem,1fr) minmax(0,2.4fr); gap:4px 28px; padding:21px 0; }
+.tool-list h3 { margin:0; font:600 20px/1.5 var(--font-display); grid-row:span 2; }
+.tool-list p, .pwa-heading p { margin:0; color:var(--muted); }
+.tool-links { display:flex; flex-wrap:wrap; gap:4px 20px; align-items:center; }
+.tool-links .tool-primary { font-weight:700; }
+.pwa-heading { margin-bottom:15px; }
+.pwa-heading p { font-size:14px; }
 footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:14px; padding-block:22px 36px; border-top:1px solid var(--rule); color:var(--muted); font-size:14px; }
 @media(max-width:600px) { .masthead, main, footer { padding-inline:20px; } .masthead { align-items:flex-start; gap:12px; } .brand { font-size:17px; gap:7px; } .brand img { width:28px; height:28px; } .masthead > a:last-child { font-size:12px; } .intro { padding-block:42px 30px; } .section-heading { display:block; } .section-heading p { margin-top:5px; } }
 @supports(padding:max(0px)) { .masthead, main, footer { padding-left:max(20px,env(safe-area-inset-left)); padding-right:max(20px,env(safe-area-inset-right)); } footer { padding-bottom:max(36px,env(safe-area-inset-bottom)); } }
+
+@media(max-width:600px) { .tool-list article { grid-template-columns:minmax(0,1fr); gap:6px; } .tool-list h3 { grid-row:auto; } }

@@ -1,5 +1,5 @@
-import {clipText as tx, openClipperPopup} from './clipper.js?v=d205ed5ab11889d0';
-import {mountFloating, pauseClipperRecording, prepareClipperFrame, replayRecording, warmFloating} from './clipper-host.js?v=d205ed5ab11889d0';
+import {clipText as tx, openClipperPopup} from './clipper.js?v=f13cf978ea6f0a3a';
+import {mountFloating, pauseClipperRecording, prepareClipperFrame, replayRecording, warmFloating} from './clipper-host.js?v=f13cf978ea6f0a3a';
 
 const title = () => tx('零碎知识简藏', 'Knowledge Clipper');
 const toolName = {
@@ -149,6 +149,7 @@ export function createClipperWorkspace({request,identity,preferences,language}) 
     for (const session of sessions) {session.closed=true;session.dispose?.();}
     sessions.length = 0;
     current = null;
+    prepare();
   }});
   const close = view.close;
 
@@ -187,13 +188,18 @@ export function createClipperWorkspace({request,identity,preferences,language}) 
     }
     const doc = view.panels.ownerDocument;
     const panel = create(doc, 'section', '', 'clipperPanel');
-    const session = {kind, source, panel, savedId, closed: false};
+    const frame = doc === document && typeof panel.moveBefore === 'function' ? standby : null;
+    if (frame) standby = null;
+    const session = {kind, source, panel, frame, savedId, closed: false};
     sessions.push(session);
     show(session);
     view.surface?.focus();
     session.panel.classList.add('clipperSharedPanel');
     mountFloating(session,{request,identity,preferences,language}).catch(error=>{
-      if(!session.closed)session.panel.replaceChildren(create(doc,'p',error.message,'fieldError'));
+      if (!session.closed) {
+        session.dispose?.();
+        session.panel.replaceChildren(create(doc, 'p', error.message, 'fieldError'));
+      }
     });
   }
 
@@ -202,7 +208,7 @@ export function createClipperWorkspace({request,identity,preferences,language}) 
     standby = null;
   }
 
-  function prepareQuick() {
+  function prepare() {
     if (disposed || standby) return;
     standby = prepareClipperFrame();
     void warmFloating(request, preferences).catch(() => {});
@@ -228,6 +234,7 @@ export function createClipperWorkspace({request,identity,preferences,language}) 
       session.closed = true;
       session.dispose?.();
       jobs.delete(session);
+      prepare();
     }
   }
 
@@ -244,6 +251,6 @@ export function createClipperWorkspace({request,identity,preferences,language}) 
     window.removeEventListener('pagehide', dispose);
   }
   window.addEventListener('pagehide', dispose);
-  return {open, close, dispose, quick, prepareQuick, discardWarmFrame,
+  return {open, close, dispose, quick, prepare,
     pause:()=>pauseClipperRecording(identity()),replay:()=>replayRecording(identity()),warm:()=>warmFloating(request,preferences)};
 }

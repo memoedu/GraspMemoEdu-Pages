@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "KnowledgeClipper.Browser",
   "resources": {
-    "hash": "sha256-0FGp+1hYNRsTFursZlGWLigclsLKA5kTxGSc7T3Qr9Q=",
+    "hash": "sha256-WeWl6SjYi/m9/5RY+WWTycozE7domPVJkQFyZDhvFlY=",
     "jsModuleNative": {
       "dotnet.native.8.0.30.yqsx4rudym.js": "sha256-dexsp+9ih2C28zVhNnPXUbkz2QCq7lHpkyDcmaLl7NQ="
     },
@@ -12,8 +12,8 @@
       "dotnet.native.wasm": "sha256-u1TlK1IA8S0kJgWTC6wzigrzwKe2XeA6BKUgMGM2UBQ="
     },
     "assembly": {
-      "KnowledgeClipper.Browser.wasm": "sha256-iysDvIH5k4985LwEvV9JQiQACSvxO2cVkk1jc+c8Tko=",
-      "KnowledgeClipper.Workflow.wasm": "sha256-j+jArv6e1IB7GN0lgEIY1nZEjX9WEUNBJWOUHC9jalQ=",
+      "KnowledgeClipper.Browser.wasm": "sha256-2cM2e5+82zv0uQzuO6c30IS17zOaTgP+plrO5Aoc7q0=",
+      "KnowledgeClipper.Workflow.wasm": "sha256-RmzHKcsdSIO+whBOJxSJisV5MZEIzW0KHV+8m2miJAo=",
       "Markdig.wasm": "sha256-+ghZcwFs1XCrMWdMmf9qBmtVMA4vpCn32EJveRVEcYs=",
       "Microsoft.AspNetCore.Components.wasm": "sha256-ScF9xRjsGXvJ6jTrbPL9N713jSA2zpTDTQxOdh/gjlA=",
       "Microsoft.AspNetCore.Components.Web.wasm": "sha256-xZJ3lBKOElvD5H5ZPrMlvxAv9tHRiSeUxnaIbsAcmrg=",
@@ -62,7 +62,7 @@
       "System.Net.Http.wasm": "sha256-5mWCV/923DHThqJB+gov3o9HPH7gmWBuJ3LwJwYjxgU=",
       "System.Net.Primitives.wasm": "sha256-uuRdQK1Zat/amw6FuLmSWjGxRiqo4iLuGm7N3eMKm+0=",
       "System.ObjectModel.wasm": "sha256-cn9kDPMFr9HBDtQ+YNKrDSBXo5irZ4bRmcJA75MzhNA=",
-      "System.Private.CoreLib.wasm": "sha256-A2r+FmVsF3KBzdJaLiM3aeUxYEV3QiXgLCtEoZRjnhU=",
+      "System.Private.CoreLib.wasm": "sha256-zD1gwyCJ66CFijxZuXJpXq7slfH+WUBg3tTrPzc8Da8=",
       "System.Private.Uri.wasm": "sha256-jh50oUB7Mr//e7pYiSISeOA9dxGserLdC9wFHtU5xW0=",
       "System.Private.Xml.Linq.wasm": "sha256-+gJzzhfi/2GBnPubDXzkn155gpEP+qTzeNgN4MAXqho=",
       "System.Private.Xml.wasm": "sha256-zm3ZsyBugPznyQVHzebSRO/TanmSXSA30Z14fXsicXs=",
@@ -75,7 +75,7 @@
       "System.Runtime.Serialization.Formatters.wasm": "sha256-r8IfJ7z4ngvdgwiw52/xZtpmLhMLwfIs9ubTaHZIbe8=",
       "System.Runtime.Serialization.Primitives.wasm": "sha256-MZ5rj7t0l85qtYNST9dIt8R5Hz1FRCG5eJrooPplJ7U=",
       "System.Runtime.wasm": "sha256-93wJ5EQ0a1pTft0WcPpFvuUpHol2Img1jY6gyzunyto=",
-      "System.Security.Cryptography.wasm": "sha256-pAVWf3Utk+Y5k9l7hIXJfKmjymc8jJV7mxXBi6w8ajE=",
+      "System.Security.Cryptography.wasm": "sha256-iYc2kEqJCzJ21KRyq/H/COL2X5Ydit+jhOu3crm68K4=",
       "System.Text.Encoding.Extensions.wasm": "sha256-f402qRNItgkxRO0vuZsLwHt9vJpfwNAuwaVAB6Mp+Fo=",
       "System.Text.Encodings.Web.wasm": "sha256-qs9deLnmefH7xfGHPC5idNOvTHeHgEclafmGyOUEvq8=",
       "System.Text.Json.wasm": "sha256-eaaCxvkBiSNFrpiCMOa1qUU+5xc/bvCSBX7fO4mRVZw=",

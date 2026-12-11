@@ -1,17 +1,17 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=d205ed5ab11889d0';
-import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=d205ed5ab11889d0';
-import {attachFormulaEditing} from './formula-input.js?v=d205ed5ab11889d0';
-import {setQuestionTools} from './question-tools.js?v=d205ed5ab11889d0';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=d205ed5ab11889d0';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=d205ed5ab11889d0';
-import {mountAnswerConversion} from './answer-conversion.js?v=d205ed5ab11889d0';
-import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=d205ed5ab11889d0';
-import {reportableContent} from './content-report.js?v=d205ed5ab11889d0';
-import {createLearningCache} from './learning-cache.js?v=d205ed5ab11889d0';
-import {enhanceTopicContent} from './topic-content.js?v=d205ed5ab11889d0';
-import {practiceHint} from './beginner-hints.js?v=d205ed5ab11889d0';
-import {questionWhiteboard} from './whiteboard-answer.js?v=d205ed5ab11889d0';
-import {checkpointWhiteboard} from './whiteboard.js?v=d205ed5ab11889d0';
+import {bindReadingSelectionPage} from './content-lines.js?v=f13cf978ea6f0a3a';
+import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=f13cf978ea6f0a3a';
+import {attachFormulaEditing} from './formula-input.js?v=f13cf978ea6f0a3a';
+import {setQuestionTools} from './question-tools.js?v=f13cf978ea6f0a3a';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=f13cf978ea6f0a3a';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=f13cf978ea6f0a3a';
+import {mountAnswerConversion} from './answer-conversion.js?v=f13cf978ea6f0a3a';
+import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=f13cf978ea6f0a3a';
+import {reportableContent} from './content-report.js?v=f13cf978ea6f0a3a';
+import {createLearningCache} from './learning-cache.js?v=f13cf978ea6f0a3a';
+import {enhanceTopicContent} from './topic-content.js?v=f13cf978ea6f0a3a';
+import {practiceHint} from './beginner-hints.js?v=f13cf978ea6f0a3a';
+import {questionWhiteboard} from './whiteboard-answer.js?v=f13cf978ea6f0a3a';
+import {checkpointWhiteboard} from './whiteboard.js?v=f13cf978ea6f0a3a';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -269,7 +269,7 @@ export function createReviewView(bridge) {
       enableVoiceAnswer(form, {defer: !structured && question.interaction?.grading !== 'exact'});
       const control = structured ? questionInput(question.interaction, {id: 'reviewAnswerInput', stem,
         value: read(draftKey()) || '', formId: 'reviewAnswerForm', disabled: busy || !can('submit_answer')}) : null;
-      const label = node(structured ? 'p' : 'label', '', t('你的答案')); label.htmlFor = 'reviewAnswerInput';
+      const label = node(structured ? 'p' : 'label', '', t('你的答案')); label.htmlFor = 'reviewAnswerInput'; label.dataset.selectionTemplate = '';
       const input = control?.input || node('textarea', 'answerInput'); input.id = 'reviewAnswerInput'; input.rows = 3; input.maxLength = 2000; input.spellcheck = false;
       input.value = read(draftKey()) || ''; input.disabled = busy || !can('submit_answer');
       const refreshSubmit = () => {
@@ -286,9 +286,11 @@ export function createReviewView(bridge) {
       form.append(label, control?.element || input);
       if (!structured && question.interaction?.grading !== 'exact') attachFormulaEditing(input, {group: 'answer'});
       mountAnswerConversion(form, input, question.interaction, {topic: isCurrent, question});
-      form.append(node('p', 'inputHint beginnerOnly', t(question.interaction?.type === 'choice' ? 'question.choiceHint' : question.interaction?.grading === 'exact' ? 'question.exactHint'
+      const hint = node('p', 'inputHint beginnerOnly', t(question.interaction?.type === 'choice' ? 'question.choiceHint' : question.interaction?.grading === 'exact' ? 'question.exactHint'
         : question.interaction?.grading === 'semantic' ? 'question.semanticHint'
-        : structured ? 'question.completeHint' : '只要描述清楚正确答案的形式即可，表达方式不限，夹杂口语也没关系。Ctrl + Enter 提交。')));
+        : structured ? 'question.completeHint' : '只要描述清楚正确答案的形式即可，表达方式不限，夹杂口语也没关系。Ctrl + Enter 提交。'));
+      hint.dataset.selectionTemplate = '';
+      form.append(hint);
       card.append(form);
       const controls = selfAssessment(question, input, {disabled: busy || !can('submit_answer'),
         courseQuestion: true,

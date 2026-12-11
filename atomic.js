@@ -1,23 +1,23 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=d205ed5ab11889d0';
-import {t, translateMessage, getLanguage, learningTitle} from './i18n.js?v=d205ed5ab11889d0';
-import {attachFormulaEditing} from './formula-input.js?v=d205ed5ab11889d0';
-import {setQuestionTools} from './question-tools.js?v=d205ed5ab11889d0';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=d205ed5ab11889d0';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=d205ed5ab11889d0';
-import {mountAnswerConversion} from './answer-conversion.js?v=d205ed5ab11889d0';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=d205ed5ab11889d0';
-import {reportableContent} from './content-report.js?v=d205ed5ab11889d0';
-import {createLearningCache} from './learning-cache.js?v=d205ed5ab11889d0';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=d205ed5ab11889d0';
-import {enhanceSourceContent} from './topic-content.js?v=d205ed5ab11889d0';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=d205ed5ab11889d0';
-import {topicProgress, topicHistory, readerHistoryGroup, markHistoryLocked, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=d205ed5ab11889d0';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=d205ed5ab11889d0';
-import {trainingAudio} from './training-audio.js?v=d205ed5ab11889d0';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=d205ed5ab11889d0';
-import {learningHint} from './beginner-hints.js?v=d205ed5ab11889d0';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=d205ed5ab11889d0';
-import {checkpointWhiteboard} from './whiteboard.js?v=d205ed5ab11889d0';
+import {bindReadingSelectionPage} from './content-lines.js?v=f13cf978ea6f0a3a';
+import {t, translateMessage, getLanguage, learningTitle} from './i18n.js?v=f13cf978ea6f0a3a';
+import {attachFormulaEditing} from './formula-input.js?v=f13cf978ea6f0a3a';
+import {setQuestionTools} from './question-tools.js?v=f13cf978ea6f0a3a';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=f13cf978ea6f0a3a';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=f13cf978ea6f0a3a';
+import {mountAnswerConversion} from './answer-conversion.js?v=f13cf978ea6f0a3a';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=f13cf978ea6f0a3a';
+import {reportableContent} from './content-report.js?v=f13cf978ea6f0a3a';
+import {createLearningCache} from './learning-cache.js?v=f13cf978ea6f0a3a';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=f13cf978ea6f0a3a';
+import {enhanceSourceContent} from './topic-content.js?v=f13cf978ea6f0a3a';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=f13cf978ea6f0a3a';
+import {topicProgress, topicHistory, readerHistoryGroup, markHistoryLocked, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=f13cf978ea6f0a3a';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=f13cf978ea6f0a3a';
+import {trainingAudio} from './training-audio.js?v=f13cf978ea6f0a3a';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=f13cf978ea6f0a3a';
+import {learningHint} from './beginner-hints.js?v=f13cf978ea6f0a3a';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=f13cf978ea6f0a3a';
+import {checkpointWhiteboard} from './whiteboard.js?v=f13cf978ea6f0a3a';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -280,7 +280,7 @@ export function createAtomicView(bridge) {
       const widget = questionInput(question.interaction, {id: 'atomicAnswer', value, stem, disabled, formId: form.id, feedback: question.choice_feedback});
       input = widget.input; form.append(widget.element);
     } else {
-      const label = node('label', '', t('atomic.answer')); label.htmlFor = 'atomicAnswer';
+      const label = node('label', '', t('atomic.answer')); label.htmlFor = 'atomicAnswer'; label.dataset.selectionTemplate = '';
       input = node('textarea', 'answerInput'); input.id = 'atomicAnswer'; input.maxLength = 2000;
       input.value = value; input.disabled = disabled; input.rows = 3;
       form.append(label, input);
@@ -313,11 +313,15 @@ export function createAtomicView(bridge) {
       if (controls) box.append(controls);
       if (question.revealed) { send.hidden = true; if (input.questionControl) input.questionControl.setDisabled(true); else input.disabled = true; }
     }
-    if (!history && question.phase === 'answer' && question.interaction?.type === 'choice') {
-      box.append(node('p', 'inputHint beginnerOnly', t('question.choiceHint')));
-    }
-    if (!history && question.phase === 'answer' && question.interaction?.grading) {
-      box.append(node('p', 'inputHint beginnerOnly', t(question.interaction.grading === 'exact' ? 'question.exactHint' : 'question.semanticHint')));
+    if (!history && question.phase === 'answer') {
+      const hint = question.interaction?.type === 'choice' ? 'question.choiceHint' :
+        question.interaction?.grading === 'exact' ? 'question.exactHint' :
+        question.interaction?.grading ? 'question.semanticHint' : null;
+      if (hint) {
+        const instructions = node('p', 'inputHint beginnerOnly', t(hint));
+        instructions.dataset.selectionTemplate = '';
+        box.append(instructions);
+      }
     }
     if (question.phase === 'feedback') {
       const feedback = node('div', `feedback atomicFeedback ${question.correct ? 'correct' : 'incorrect'}`);

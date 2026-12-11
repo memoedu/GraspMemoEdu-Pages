@@ -4,7 +4,7 @@
   color: var(--accent, #24634d);
 }
 
-.clipperActions, .contentMarkActions, .clipperWorkspace, .clipperLibrary {
+.clipperActions, .clipperConfirmActions, .contentMarkActions, .clipperWorkspace, .clipperLibrary {
   --clipper-ink: var(--ma-ink, #404040);
   --clipper-surface: var(--paper, #fff);
   --clipper-line: var(--control-border, #d6e4ef);
@@ -13,8 +13,8 @@
   color: var(--clipper-ink);
 }
 
-:is(.clipperActions, .contentMarkActions)[hidden] { display: none; }
-:is(.clipperActions, .contentMarkActions) {
+:is(.clipperActions, .clipperConfirmActions, .contentMarkActions)[hidden] { display: none; }
+:is(.clipperActions, .clipperConfirmActions, .contentMarkActions) {
   position: fixed;
   z-index: 70;
   box-sizing: border-box;
@@ -27,7 +27,7 @@
   background: var(--clipper-surface);
   box-shadow: 0 4px 12px #142c251f;
 }
-:is(.clipperActions, .contentMarkActions) button {
+:is(.clipperActions, .clipperConfirmActions, .contentMarkActions) button {
   border: 0;
   border-radius: 5px;
   padding: .35rem .62rem;
@@ -36,8 +36,8 @@
   font: inherit;
   cursor: pointer;
 }
-:is(.clipperActions, .contentMarkActions) button:hover,
-:is(.clipperActions, .contentMarkActions) button:focus-visible { background: var(--clipper-tint); }
+:is(.clipperActions, .clipperConfirmActions, .contentMarkActions) button:hover,
+:is(.clipperActions, .clipperConfirmActions, .contentMarkActions) button:focus-visible { background: var(--clipper-tint); }
 
 .selectionActionStack {
   position: fixed;
@@ -395,16 +395,10 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
   .clipperEditor { grid-template-columns: minmax(0, 1fr); }
   .clipperDock { top: 45px; }
 }
-.clipperCaptureDialog {
-  width: min(26rem, calc(100vw - 2rem));
-  padding: 16px;
-  border: 1px solid var(--control-border);
-  border-radius: 10px;
-  background: white;
-  color: var(--ma-ink);
-}
-.clipperCaptureDialog > p { margin-block: 0 12px; }
-.clipperCaptureControls { display: flex; justify-content: end; gap: 8px; }
+[data-selection-template] { user-select: none; -webkit-user-select: none; }
+.clipperConfirmActions { border-radius: 50%; }
+.clipperConfirmActions button { width: 36px; height: 36px; padding: 0; border-radius: 50%; font-size: 1rem; }
+
 .clipperCaptureHint {
   position: fixed;
   z-index: 82;

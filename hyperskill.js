@@ -1,7 +1,7 @@
-import {assessmentInput} from './assessment-input.js?v=d205ed5ab11889d0';
-import {questionInput,answerReady,choiceTypeField} from './question-input.js?v=d205ed5ab11889d0';
-import {attachFormulaEditing} from './formula-input.js?v=d205ed5ab11889d0';
-import {mountAnswerConversion} from './answer-conversion.js?v=d205ed5ab11889d0';
+import {assessmentInput} from './assessment-input.js?v=f13cf978ea6f0a3a';
+import {questionInput,answerReady,choiceTypeField} from './question-input.js?v=f13cf978ea6f0a3a';
+import {attachFormulaEditing} from './formula-input.js?v=f13cf978ea6f0a3a';
+import {mountAnswerConversion} from './answer-conversion.js?v=f13cf978ea6f0a3a';
 
 export async function localHyperskill(action,body,{timeout=120000}={}) {
   let response;
@@ -108,7 +108,7 @@ export function hyperskillQuestion(box,{question,history,disabled,data,draft,onD
       questionInput(interaction,{id:'hyperskillAnswer',value:draft,disabled,formId:form.id});
     input=widget.input;form.append(widget.element);
   } else {
-    const label=node('label','','你的答案');label.htmlFor='hyperskillAnswer';
+    const label=node('label','','你的答案');label.htmlFor='hyperskillAnswer';label.dataset.selectionTemplate='';
     input=node('textarea','answerInput');input.id='hyperskillAnswer';input.rows=3;input.maxLength=8000;
     input.value=draft;input.disabled=disabled;form.append(label,input);
     if (!disabled) attachFormulaEditing(input,{group:'answer'});
