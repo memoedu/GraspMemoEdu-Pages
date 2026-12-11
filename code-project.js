@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=c18abd6dffc131a8';
-import {codeEditor, javaPublicType} from './code-workspace.js?v=c18abd6dffc131a8';
-import {bindSplitDivider} from './tool-sidebar.js?v=c18abd6dffc131a8';
+import {t} from './i18n.js?v=a177ec676a8b4e5b';
+import {codeEditor, javaPublicType} from './code-workspace.js?v=a177ec676a8b4e5b';
+import {bindSplitDivider} from './tool-sidebar.js?v=a177ec676a8b4e5b';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;
@@ -342,6 +342,7 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
 }
 
 export function codeDiagnostics(text, files, goTo, entry) {
+  if (!text) return null;
   const results = new Map();
   const paths = Object.keys(files);
   // The Java exercise runner names the source file before invoking javac.

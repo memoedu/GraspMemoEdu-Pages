@@ -48,7 +48,6 @@ export const staticMessages = {
   "platform.courseCountOne": ["{count} 门课程", "{count} course"],
   "platform.courseCountMany": ["{count} 门课程", "{count} courses"],
   "platform.noCourses": ["暂无课程", "No courses yet"],
-  "platform.allSubjectsBack": ["← 所有学科", "← All subjects"],
   "platform.emptySubject": ["这门学科暂无课程。", "There are no courses in this subject yet."],
   "platform.subjectGuide": ["查看学科指南", "View subject guide"],
   "platform.allSubjects": ["返回所有学科", "Back to all subjects"],

@@ -1,4 +1,5 @@
-import {appendCatalogOutline} from './catalog-outline.js?v=c18abd6dffc131a8';
+import {appendCatalogOutline} from './catalog-outline.js?v=a177ec676a8b4e5b';
+import {t} from './i18n.js?v=a177ec676a8b4e5b';
 
 const node = (tag, className) => {
   const element = document.createElement(tag); element.className = className; return element;
@@ -43,13 +44,58 @@ export function createWorkspaceLocations(parseRoute) {
   };
 }
 
-export function catalogView({title, entries, renderEntry, expanded, keyPrefix}) {
-  const heading = node('h1', 'portalPageTitle'); heading.textContent = title;
+export function catalogCard(entry) {
+  const card = node('article', 'courseChoice');
+  const title = node('h2', '');
+  title.textContent = entry.title;
+  const description = node('p', 'courseDescription');
+  description.textContent = entry.description || entry.subject_title || '';
+  card.append(title, description);
+  return card;
+}
+
+export function catalogView({title, entries, renderEntry, expanded, keyPrefix, empty}) {
+  const heading = node('header', 'studyCatalogHeader');
+  const label = node('h1', 'portalPageTitle');
+  label.textContent = title;
+  heading.append(label);
   const grid = node('div', 'courseGrid');
-  for (const entry of entries) {
+  const rows = entries.map(entry => {
     const card = renderEntry(entry);
     appendCatalogOutline(card, entry, renderEntry, {expanded, keyPrefix});
     grid.append(card);
+    const text = [entry.title, entry.subject_title, entry.description].filter(Boolean).join(' ').toLocaleLowerCase();
+    const outline = [...card.querySelectorAll('.catalogOutlineRow')].map(row =>
+      ({row, text: row.querySelector('h2').textContent.toLocaleLowerCase()}));
+    return {card, text, outline};
+  });
+  if (!rows.length && empty) grid.append(empty());
+  if (rows.length > 1 || entries.some(entry => entry.outline?.length)) {
+    const filter = node('input', 'studyFilter');
+    filter.type = 'search';
+    filter.placeholder = t('catalog.filterEntries');
+    filter.setAttribute('aria-label', filter.placeholder);
+    const result = node('p', 'studyFilterResult');
+    result.setAttribute('role', 'status');
+    result.hidden = true;
+    function updateFilter() {
+      const query = filter.value.trim().toLocaleLowerCase();
+      let count = 0, total = 0;
+      for (const {card, text, outline} of rows) {
+        // Prerequisites own `hidden`. Clearing a search must never unlock a card.
+        const match = text.includes(query) || outline.some(item => !item.row.hidden && item.text.includes(query));
+        card.toggleAttribute('data-filtered', !match);
+        if (card.hidden) continue;
+        total++;
+        if (match) count++;
+      }
+      result.hidden = !query;
+      result.textContent = count ? t('catalog.matchCount', {count, total}) : t('catalog.noMatch');
+    }
+    filter.addEventListener('input', updateFilter);
+    const visibility = new MutationObserver(updateFilter);
+    visibility.observe(grid, {subtree: true, attributes: true, attributeFilter: ['hidden']});
+    heading.append(filter, result);
   }
   return {heading, grid};
 }
