@@ -1,8 +1,65 @@
-import {t} from './i18n.js?v=9c8a0c9743d75a90';
+import {t} from './i18n.js?v=d205ed5ab11889d0';
 
-import {codeMarkup} from './code-syntax.js?v=9c8a0c9743d75a90';
+import {codeMarkup} from './code-syntax.js?v=d205ed5ab11889d0';
 
-let editorRuntime;
+let editorRuntime, analyzeJava;
+const checkedShell = new Set(['git', 'bash', 'sh', 'shell', 'shellscript']);
+
+async function shellEditorAnalysis(source, signal) {
+  const {checkShellSyntax} = await import('./code-runner.js?v=d205ed5ab11889d0');
+  const reported = /^\/syntax\.sh: line (\d+): (.+)$/m.exec(await checkShellSyntax(source, signal));
+  if (!reported) return [];
+  const lines = source.split('\n');
+  const line = Math.min(Number(reported[1]), lines.length) - 1;
+  const from = lines.slice(0, line).reduce((total, text) => total + text.length + 1, 0);
+  return [{from, to: from + lines[line].length, message: reported[2]}];
+}
+export function configureCodeAnalysis(analyzer) { analyzeJava = analyzer; }
+
+export function javaPublicType(source) {
+  return /\bpublic\s+(?:(?:abstract|final|sealed|non-sealed)\s+)*(?:class|interface|enum|record)\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(source)?.[1];
+}
+
+async function javaEditorAnalysis(source, language, project, analysisLayout, completion, signal) {
+  const name = editorLanguage(language);
+  if (name !== 'java' || !analyzeJava || !source.trim()) return null;
+  const snapshot = project?.() || {};
+  const layout = analysisLayout?.(source) || {source, added: 0, offset: 0};
+  let path = snapshot.path || 'Main.java';
+  const files = Object.fromEntries(Object.entries(snapshot.files || {}).filter(([name]) => name.endsWith('.java')));
+  files[path] = layout.source;
+  if (!snapshot.path || snapshot.renameEntry) {
+    const entry = snapshot.renameEntry || path;
+    const declared = javaPublicType(files[entry] || '');
+    if (declared && !Object.hasOwn(files, declared + '.java')) {
+      files[declared + '.java'] = files[entry];
+      delete files[entry];
+      if (path === entry) path = declared + '.java';
+    }
+  }
+  const release = snapshot.release || Number(language?.match(/(?:17|25)$/)?.[0]) || 21;
+  const mapIn = value => value + (value >= layout.offset ? layout.added : 0);
+  const body = {mode: 'analysis', release, path, files,
+    ...(completion ? {completion: completion.map(mapIn)} : {})};
+  let result;
+  try {
+    result = await analyzeJava(body, signal);
+  } catch (error) {
+    if (signal.aborted || error?.code !== 'java_busy') throw error;
+    // A document check can already be in the worker when completion is requested.
+    await new Promise(resolve => setTimeout(resolve, 300));
+    signal.throwIfAborted();
+    result = await analyzeJava(body, signal);
+  }
+  if (!layout.added) return result;
+  const mapOut = value => value >= layout.offset + layout.added ? value - layout.added : value;
+  function originalRanges(items) {
+    return items.filter(({from}) => from < layout.offset || from >= layout.offset + layout.added)
+      .map(item => ({...item, from: mapOut(item.from), to: mapOut(item.to)}))
+      .filter(({from}) => from <= source.length);
+  }
+  return {...result, diagnostics: originalRanges(result.diagnostics), highlights: originalRanges(result.highlights)};
+}
 let observer;
 const mountedEditors = new Set();
 
@@ -34,7 +91,7 @@ async function highlight(source, language) {
   }
 }
 
-export function codeEditor(source, {language, rows = 16, maxLength, disabled = false, inline = false, context} = {}) {
+export function codeEditor(source, {language, rows = 16, maxLength, disabled = false, inline = false, context, project, analysisLayout} = {}) {
   const element = document.createElement(inline ? 'span' : 'div');
   element.className = 'programmingEditor';
   if (inline) element.classList.add('inlineCodeEditor');
@@ -71,9 +128,13 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
     const focused = document.activeElement === input;
     surface = mountEditor(element, {
       source: input.value, language: editorLanguage(language), label: input.getAttribute('aria-label'),
-      phrases: {Completions: t('code.completions'), 'Control character': t('code.controlCharacter')},
+      phrases: {Completions: t('code.completions'), 'Control character': t('code.controlCharacter'), 'Syntax error': t('code.syntaxError')},
       disabled: input.disabled, maxLength, inline, context, highlight,
+      analyzeShell: (source, signal) => checkedShell.has(editorLanguage(language)) && source.trim()
+        ? shellEditorAnalysis(source, signal) : null,
       onBoundaryArrow: key => navigateBoundary?.(key) ?? false,
+      analyze: analyzeJava ? (source, completion, signal) =>
+        javaEditorAnalysis(source, language, project, analysisLayout, completion, signal) : undefined,
       onChange(value) {
         if (value === input.value) return;
         input.value = value;
@@ -91,7 +152,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   queueMicrotask(() => {
     if (!element.isConnected) return;
-    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=9c8a0c9743d75a90');
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=d205ed5ab11889d0');
     void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 
@@ -107,6 +168,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
       language = value;
       surface?.setLanguage(editorLanguage(language));
     },
+    refreshAnalysis() { surface?.refreshAnalysis(); },
     setDisabled(value) {
       input.disabled = value;
       surface?.setDisabled(value);

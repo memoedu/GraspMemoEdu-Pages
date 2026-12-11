@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=9c8a0c9743d75a90';
+import {t} from './i18n.js?v=d205ed5ab11889d0';
 
-const workerURL = new URL('./vendor/code-blocks/runner.js?v=9c8a0c9743d75a90', import.meta.url);
+const workerURL = new URL('./vendor/code-blocks/runner.js?v=d205ed5ab11889d0', import.meta.url);
 const maxOutput = 48_000;
 const panels = new WeakMap();
 let stopCurrent;
@@ -27,6 +27,30 @@ export async function prepareRunner(runtime) {
     browserProbe = undefined;
     throw error;
   }
+}
+
+export function checkShellSyntax(source, signal) {
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(workerURL, {type: 'module'});
+    const timeout = setTimeout(abort, 8000);
+    let stderr = '';
+    function finish(callback, value) {
+      clearTimeout(timeout);
+      signal.removeEventListener('abort', abort);
+      worker.terminate();
+      callback(value);
+    }
+    function abort() { finish(reject, signal.reason || new Error('Shell syntax check unavailable')); }
+    signal.addEventListener('abort', abort, {once: true});
+    worker.addEventListener('error', abort, {once: true});
+    worker.addEventListener('message', ({data}) => {
+      if (data.type === 'output') stderr += data.text;
+      else if (data.type === 'done') finish(resolve, stderr);
+      else abort();
+    });
+    worker.postMessage({type: 'shell-syntax', source});
+  });
 }
 
 function element(tag, className, label) {

@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=9c8a0c9743d75a90');
+@import url('./vendor/book-font/font.css?v=d205ed5ab11889d0');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -403,6 +403,13 @@ body > .cm-tooltip-autocomplete li[aria-selected="true"] {
 .programmingEditor .codeFunction { color: #6742a5; }
 .programmingEditor .codeProperty { color: #00616a; }
 .programmingEditor .codeDefinition { color: #254883; }
+.programmingEditor .codeVariable { color: #244884; }
+.programmingEditor .codeParameter { color: #62418b; }
+.programmingEditor .codeSemantic.codeVariable, .programmingEditor .codeSemantic.codeVariable * { color: #244884; }
+.programmingEditor .codeSemantic.codeParameter, .programmingEditor .codeSemantic.codeParameter * { color: #62418b; }
+.programmingEditor .codeSemantic.codeProperty, .programmingEditor .codeSemantic.codeProperty * { color: #00616a; }
+.programmingEditor .cm-lintRange-error { text-decoration: underline wavy #bf2222; text-underline-offset: .16em; }
+.programmingEditor .cm-lintPoint-error::after { border-bottom-color: #bf2222; }
 .programmingEditor .codeAnnotation { color: #8a3c18; }
 .programmingEditor .codeEscape { color: #8e275d; }
 .inlineCodeEditor {

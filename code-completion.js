@@ -1,4 +1,4 @@
-import {executionSyntax} from './vendor/code-blocks/editor.js?v=9c8a0c9743d75a90';
+import {executionSyntax} from './vendor/code-blocks/editor.js?v=d205ed5ab11889d0';
 
 function children(node) {
   const result = [];
@@ -53,14 +53,19 @@ function wrap(source, offset, opening, closing) {
   return source.slice(0, offset) + '\n' + opening + '\n' + source.slice(offset) + '\n' + closing + '\n';
 }
 
-function completeJava(source, type, root = executionSyntax('java', source)) {
-  if (type === 'as-written') return source;
+export function javaEditorSource(source, type, root = executionSyntax('java', source)) {
+  if (!['java-class', 'java-main'].includes(type)) return {source, offset: 0, added: 0};
   const offset = prefixEnd(root, node => javaHeaders.has(node.name));
   let name = 'GraspMemoExample';
   while (source.includes(name)) name += '_';
-  return type === 'java-class'
-    ? wrap(source, offset, `public class ${name} {`, '}')
-    : wrap(source, offset, `public class ${name} {\npublic static void main(java.lang.String[] args) throws Exception {`, '}\n}');
+  const [opening, closing] = type === 'java-class'
+    ? [`public class ${name} {`, '}']
+    : [`public class ${name} {\npublic static void main(java.lang.String[] args) throws Exception {`, '}\n}'];
+  return {source: wrap(source, offset, opening, closing), offset, added: opening.length + 2};
+}
+
+function completeJava(source, type, root) {
+  return javaEditorSource(source, type, root).source;
 }
 
 function classifyJava(source) {
