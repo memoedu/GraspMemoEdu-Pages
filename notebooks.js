@@ -1,7 +1,7 @@
-import {notebookEditor} from './notebook-editor.js?v=95d50fd7002d2773';
-import {renderSavedOutputs} from './notebook-output.js?v=95d50fd7002d2773';
+import {notebookEditor} from './notebook-editor.js?v=a294c0ec0fc45801';
+import {renderSavedOutputs} from './notebook-output.js?v=a294c0ec0fc45801';
 import {decodeNotebook, downloadNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=95d50fd7002d2773';
+  sourceBytes} from './notebook-source.js?v=a294c0ec0fc45801';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
@@ -429,6 +429,17 @@ function openNotebook(root, request, data, isCurrent) {
   const headings = new Map();
   const chapterStarts = [];
   const elements = [];
+  const chartLoads = new WeakMap();
+  // The notebook canvas owns scrolling. Delay assigning srcdoc until its chart is nearby,
+  // then use a normally loading iframe so Chrome does not defer the chart's script again.
+  const charts = new IntersectionObserver(entries => {
+    for (const {target, isIntersecting} of entries) {
+      if (!isIntersecting) continue;
+      charts.unobserve(target);
+      chartLoads.get(target)?.();
+      chartLoads.delete(target);
+    }
+  }, {root:notebook, rootMargin:'160px'});
   const activeChapter = new IntersectionObserver(entries => {
     const visible = entries.find(entry => entry.isIntersecting);
     if (!visible) return;
@@ -503,7 +514,10 @@ function openNotebook(root, request, data, isCurrent) {
         ++draftVersion;
         scheduleCompletion(state);
       });
-      renderSavedOutputs(element, cell.outputs);
+      renderSavedOutputs(element, cell.outputs, (frame, load) => {
+        chartLoads.set(frame, load);
+        charts.observe(frame);
+      });
       state.savedOutput = element.querySelector('.notebookSavedOutput');
     } else element.append(node('pre', '', source));
     notebook.append(element);
@@ -558,6 +572,7 @@ function openNotebook(root, request, data, isCurrent) {
     cancelCompletion();
     observer.disconnect();
     activeChapter.disconnect();
+    charts.disconnect();
     for (const state of states) state.editor.destroy?.();
     if (resumed && !running) void requestRun('', true).catch(() => {});
   };
