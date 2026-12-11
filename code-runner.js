@@ -1,6 +1,9 @@
-import {t} from './i18n.js?v=f8d5aba76ef8d983';
+import {t} from './i18n.js?v=08d67ca5361946d0';
 
-const workerURL = new URL('./vendor/code-blocks/runner.js?v=f8d5aba76ef8d983', import.meta.url);
+const workerURL = new URL('./vendor/code-blocks/runner.js?v=08d67ca5361946d0', import.meta.url);
+// Cold starts include the worker script and up to two 30 s integrity-checked downloads.
+// Keep the separate compilation and program execution deadlines below.
+const runtimeLoadTimeout = 75_000;
 const maxOutput = 48_000;
 const panels = new WeakMap();
 let stopCurrent;
@@ -11,7 +14,7 @@ export async function prepareRunner(runtime) {
   try {
     await (browserProbe ??= new Promise((resolve, reject) => {
       const worker = new Worker(workerURL, {type: 'module'});
-      const timer = setTimeout(() => finish(reject, new Error('Runner worker did not respond')), 8_000);
+      const timer = setTimeout(() => finish(reject, new Error('Runner worker did not respond')), runtimeLoadTimeout);
       function finish(complete, value) {
         clearTimeout(timer);
         worker.terminate();
@@ -33,7 +36,7 @@ export function checkShellSyntax(source, signal) {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
     const worker = new Worker(workerURL, {type: 'module'});
-    const timeout = setTimeout(abort, 8000);
+    const timeout = setTimeout(abort, runtimeLoadTimeout);
     let stderr = '';
     function finish(callback, value) {
       clearTimeout(timeout);
@@ -218,7 +221,7 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
     }
     try {
       worker = new Worker(workerURL, {type: 'module'});
-      timeout = setTimeout(() => finish('code.timeout'), 75_000);
+      timeout = setTimeout(() => finish('code.timeout'), runtimeLoadTimeout);
       worker.addEventListener('error', event => {
         if (event.message) stderr.set(errorText = event.message);
         infrastructureFailure('code.runnerUnavailable');
