@@ -1,13 +1,12 @@
-import {getLanguage} from './i18n.js?v=4db1a0aed4293321';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=4db1a0aed4293321';
-import {markedClipboard, markedPageContext, markedText, resolveMarks} from './content-mark-anchors.js?v=4db1a0aed4293321';
+import {getLanguage} from './i18n.js?v=9c8a0c9743d75a90';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=9c8a0c9743d75a90';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
 const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
-const readingStyle = new URL('./clipper.css?v=4db1a0aed4293321', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=9c8a0c9743d75a90', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -68,35 +67,9 @@ export async function replayRecording(owner){
   finally{db.close();}
 }
 
-export async function mountMarkedMemoryPoints(layout, {item, request, identity, live, language}) {
-  const owner = identity();
-  const current = () => live() && owner === identity();
-  const guardedRequest = async (...args) => {
-    if (!current()) throw new Error(tx('账号已切换。', 'Your account changed.'));
-    const result = await request(...args);
-    if (!current()) throw new Error(tx('账号已切换。', 'Your account changed.'));
-    return result;
-  };
-  const resolved = resolveMarks([item])[0];
-  const pageContext = markedPageContext(resolved);
-  const quote = resolved?.complete && markedClipboard(resolved.parts.map(part => part.quote))?.content;
-  const prefs = await guardedRequest('clipper/settings');
-  const loadImages = async () => {
-    if (!(item.fragments ?? [item]).some(part => part.block.startsWith('images/'))) return [];
-    if (!resolved?.complete) throw new Error(tx('引用的图片未找到，请回到原文重选。', 'A quoted image is unavailable. Select it again.'));
-    const {images} = await collect({assets: resolved.images});
-    return images.map(image => image.data);
-  };
-  const flow = mountTutorPoints(layout, {archive: () => archive(owner), request: guardedRequest, live: current, language,
-    timeout: prefs.values.contentTimeoutSeconds * 1000 + 5000, studyAuthoring: prefs.studyAuthoring, loadImages, pageContext,
-    codeQuote: quote && quote.querySelector('pre') ? quote : null});
-  const {anchor, id, route, snapshot} = item;
-  const draft = item.fragments ? [id, item.revision].join(':') : [id, snapshot, anchor.start, anchor.end].join(':');
-  const source = {text: markedText(item), title: document.title, route, markId: id, tutor: true};
-  void flow.restore(draft, source).then(restored => {
-    if (!restored && current()) flow.start(draft, source, []);
-  });
-  return flow.dispose;
+export async function captureMarkedImages(assets) {
+  const {images} = await collect({assets});
+  return images.map(image => image.data);
 }
 export async function clipperPng(input){
   const bitmap = input instanceof Blob ? await createImageBitmap(input) : null;

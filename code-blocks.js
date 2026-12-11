@@ -1,10 +1,10 @@
-import {t} from './i18n.js?v=4db1a0aed4293321';
-import {mountMermaid} from './vendor/mermaid/index.js?v=4db1a0aed4293321';
-import {codeLanguage, shellExample} from './shell-examples.js?v=4db1a0aed4293321';
-import {codeMarkup} from './code-syntax.js?v=4db1a0aed4293321';
-import {codeDate, codeEditor} from './code-workspace.js?v=4db1a0aed4293321';
-import {copyIntoCodeWorkbench} from './code-workbench.js?v=4db1a0aed4293321';
-import {verifiedCodeRuns} from './code-run-verifications.js?v=4db1a0aed4293321';
+import {t} from './i18n.js?v=9c8a0c9743d75a90';
+import {mountMermaid} from './vendor/mermaid/index.js?v=9c8a0c9743d75a90';
+import {codeLanguage, shellExample} from './shell-examples.js?v=9c8a0c9743d75a90';
+import {codeMarkup} from './code-syntax.js?v=9c8a0c9743d75a90';
+import {codeDate, codeEditor} from './code-workspace.js?v=9c8a0c9743d75a90';
+import {copyIntoCodeWorkbench} from './code-workbench.js?v=9c8a0c9743d75a90';
+import {verifiedCodeRuns} from './code-run-verifications.js?v=9c8a0c9743d75a90';
 
 const browserLanguages = new Map([
   ['javascript', 'javascript'], ['js', 'javascript'], ['mjs', 'javascript'],
@@ -34,7 +34,7 @@ function hasRunInput(runtime, source) {
 export async function planCodeRun(runtime, source) {
   if (!hasRunInput(runtime, source)) return null;
   const completion = ['java', 'c', 'cpp'].includes(runtime)
-    ? (await import('./code-completion.js?v=4db1a0aed4293321')).codeCompletion(runtime) : undefined;
+    ? (await import('./code-completion.js?v=9c8a0c9743d75a90')).codeCompletion(runtime) : undefined;
   const type = completion?.classify(source) || 'as-written';
   const complete = (input, selected) => input.length <= 48_000 && selected !== 'as-written'
     ? completion.complete(input, selected) : input;
@@ -281,7 +281,7 @@ function personalControls({block, header, pre, source, language, status, start, 
 let runnerModule;
 async function loadRunner() {
   try {
-    return await (runnerModule ??= import('./code-runner.js?v=4db1a0aed4293321'));
+    return await (runnerModule ??= import('./code-runner.js?v=9c8a0c9743d75a90'));
   } catch (error) {
     runnerModule = undefined;
     throw error;
@@ -375,12 +375,12 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     if (!staticReading && shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
       action(actions, 'code.terminal', () => runExample(block, example, async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=4db1a0aed4293321');
+          const terminal = await import('./code-terminal.js?v=9c8a0c9743d75a90');
           await terminal.sendToTerminal(block, shell, runSource, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
       })).classList.add('sourceCodeTerminal');
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=4db1a0aed4293321');
+        const terminal = await import('./code-terminal.js?v=9c8a0c9743d75a90');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));

@@ -1,21 +1,21 @@
-import {annotationChange} from './mark-history.js?v=4db1a0aed4293321';
-import {bindReadingSelectionPage} from './content-lines.js?v=4db1a0aed4293321';
+import {annotationChange} from './mark-history.js?v=9c8a0c9743d75a90';
+import {bindReadingSelectionPage} from './content-lines.js?v=9c8a0c9743d75a90';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=4db1a0aed4293321';
-import {getLanguage, t, translateMessage} from './i18n.js?v=4db1a0aed4293321';
-import {enhanceTopicContent} from './topic-content.js?v=4db1a0aed4293321';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=4db1a0aed4293321';
-import {setOptionContent} from './math-presentation.js?v=4db1a0aed4293321';
-import {referenceAnswer} from './self-assessment.js?v=4db1a0aed4293321';
-import {sourceAttributions} from './memory-chunk.js?v=4db1a0aed4293321';
-import {markablePage} from './content-report.js?v=4db1a0aed4293321';
-import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=4db1a0aed4293321';
-import {createVisibleContent} from './visible-content.js?v=4db1a0aed4293321';
-import {createToolSidebar} from './tool-sidebar.js?v=4db1a0aed4293321';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=4db1a0aed4293321';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=4db1a0aed4293321';
-import {toolbarExtension} from './question-tools.js?v=4db1a0aed4293321';
-import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=4db1a0aed4293321';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=9c8a0c9743d75a90';
+import {getLanguage, t, translateMessage} from './i18n.js?v=9c8a0c9743d75a90';
+import {enhanceTopicContent} from './topic-content.js?v=9c8a0c9743d75a90';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=9c8a0c9743d75a90';
+import {setOptionContent} from './math-presentation.js?v=9c8a0c9743d75a90';
+import {referenceAnswer} from './self-assessment.js?v=9c8a0c9743d75a90';
+import {sourceAttributions} from './memory-chunk.js?v=9c8a0c9743d75a90';
+import {markablePage} from './content-report.js?v=9c8a0c9743d75a90';
+import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=9c8a0c9743d75a90';
+import {createVisibleContent} from './visible-content.js?v=9c8a0c9743d75a90';
+import {createToolSidebar} from './tool-sidebar.js?v=9c8a0c9743d75a90';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=9c8a0c9743d75a90';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=9c8a0c9743d75a90';
+import {toolbarExtension} from './question-tools.js?v=9c8a0c9743d75a90';
+import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=9c8a0c9743d75a90';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -307,6 +307,10 @@ function progressivePath(entry = {}, view, context) {
 
 export function readingQueueEntry() {
   return link(queueTitle(), libraryUrl({queue: 'reading'}), 'primaryButton');
+}
+
+export function flashcardQueueEntry() {
+  return link(tx('制卡队列', 'Flashcard queue'), libraryUrl({cards: '1'}), 'secondaryButton');
 }
 
 export function readingLibraryEntry() {
@@ -713,7 +717,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
     view.classList.add('readingQueueDirectory');
     const header = node('header', 'readingQueueHeader');
     const actions = node('div', 'readingQueueActions');
-    actions.append(readingLibraryEntry(), workbenchEntry(libraryUrl({workbench: '1'})));
+    actions.append(flashcardQueueEntry(), readingLibraryEntry(), workbenchEntry(libraryUrl({workbench: '1'})));
     header.append(backToReading(), node('h1', 'portalPageTitle', title), actions);
     const sources = node('nav', 'readingQueueTabs');
     sources.setAttribute('aria-label', tx('队列来源', 'Queue sources'));
@@ -974,7 +978,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
     view.classList.add('readingQueueDirectory');
     const header = node('header', 'readingQueueHeader');
     const actions = node('div', 'readingQueueActions');
-    actions.append(readingQueueEntry(), link(tx('我的 Markdown','My Markdown'),personalUrl,'secondaryButton'), workbenchEntry(libraryUrl({workbench: '1'})));
+    actions.append(readingQueueEntry(), flashcardQueueEntry(), link(tx('我的 Markdown','My Markdown'),personalUrl,'secondaryButton'), workbenchEntry(libraryUrl({workbench: '1'})));
     header.append(selected ? link(tx('返回阅读库', 'Back to reading library'), libraryUrl({library: 'all'})) :
       backToReading(), heading, actions);
     view.replaceChildren(header, status);

@@ -1,17 +1,19 @@
-import {clipText as tx} from './clipper.js?v=4db1a0aed4293321';
-import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=4db1a0aed4293321';
-import {prepareMathContent} from './math-presentation.js?v=4db1a0aed4293321';
-import {createReadingToolWindow} from './clipper-workspace.js?v=4db1a0aed4293321';
-import {currentModal, toolbarExtensionItem} from './question-tools.js?v=4db1a0aed4293321';
-import {selectionActions} from './selection-actions.js?v=4db1a0aed4293321';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=4db1a0aed4293321';
-import {annotationChange} from './mark-history.js?v=4db1a0aed4293321';
-import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=4db1a0aed4293321';
-import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=4db1a0aed4293321';
-import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=4db1a0aed4293321';
-import {getLanguage} from './i18n.js?v=4db1a0aed4293321';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=4db1a0aed4293321';
+import {clipText as tx} from './clipper.js?v=9c8a0c9743d75a90';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=9c8a0c9743d75a90';
+import {prepareMathContent} from './math-presentation.js?v=9c8a0c9743d75a90';
+import {createReadingToolWindow} from './clipper-workspace.js?v=9c8a0c9743d75a90';
+import {currentModal, toolbarExtensionItem} from './question-tools.js?v=9c8a0c9743d75a90';
+import {selectionActions} from './selection-actions.js?v=9c8a0c9743d75a90';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedPageContext, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=9c8a0c9743d75a90';
+import {annotationChange} from './mark-history.js?v=9c8a0c9743d75a90';
+import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=9c8a0c9743d75a90';
+import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=9c8a0c9743d75a90';
+import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=9c8a0c9743d75a90';
+import {getLanguage} from './i18n.js?v=9c8a0c9743d75a90';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=9c8a0c9743d75a90';
 
+const CARD_QUEUE = 'clipper/flashcard-queue';
+const cardQueueHref = mark => '#/free-study/reading?' + new URLSearchParams({cards: '1', card: mark});
 const ENDPOINT = 'clipper/content-marks';
 const KINDS = ['highlight', 'card', 'delete'];
 const COMMENT_PARAGRAPH = 'p,li,td,th,pre,blockquote,figure,figcaption,h1,h2,h3,h4,h5,h6,summary,[data-paragraph]';
@@ -71,7 +73,7 @@ async function writeClipboard(material, topicCut) {
   })]);
 }
 
-export function installContentMarking({request, identity, scope, origin, openCards, toggle, extension, appearance, readingSelection, topicCut}) {
+export function installContentMarking({request, identity, scope, origin, toggle, extension, appearance, readingSelection, topicCut}) {
   const supported = Boolean(globalThis.CSS?.highlights && globalThis.Highlight && globalThis.crypto?.subtle);
   const {element: actions, place} = selectionActions('marking', 0, 'contentMarkActions');
   const contextMenu = element('div', 'contentMarkContextMenu');
@@ -87,6 +89,8 @@ export function installContentMarking({request, identity, scope, origin, openCar
   let reading, sources = [], prepared = false, concealed = new Set();
   let items = new Map(), painted = [], mediaStyles = new Map(), frame = 0, notifyTimer, dialog;
   let gesture, queueGesture, pointer, pointerTarget, pickingWithKeys = false, writingPage = false;
+  let attemptedImages;
+  const uploading = new Set();
   const mergeIds = new Set();
   const commentRows = new Map();
   let merging = false;
@@ -253,6 +257,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
         .filter(item => item.route !== reading?.legacyRoute || hasLegacyReadingLocation(item, reading.legacyLocations))
         .map(item => [item.id, item])));
       redraw();
+      void resumeImages();
       return {pageState: Object.fromEntries(targets.map((target, index) => [target, results[index].page_state]))};
     }).catch(error => {
       if (current === generation && enabled) showStatus(error.message);
@@ -278,6 +283,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
       prepared = false;
       concealed = new Set(reading?.marks.filter(item => item.kind === 'delete').map(item => item.id));
       generation++;
+      attemptedImages = null;
       gesture = pointer = null;
       pickingWithKeys = false;
       mergeIds.clear();
@@ -305,6 +311,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
     actions.setAttribute('aria-label', queueGesture ? queueActionLabel() : label);
     KINDS.forEach((kind, index) => { markButtons[index].textContent = labelFor(kind); });
     redraw();
+    void resumeImages();
   }
 
   function receive(result) {
@@ -314,6 +321,42 @@ export function installContentMarking({request, identity, scope, origin, openCar
     if (result.item) items.set(result.item.id, result.item);
   }
 
+  function cardContext(entry) {
+    return {title: [...document.title].slice(0, 400).join(''), page: markedPageContext(entry),
+      language: getLanguage() === 'en' ? 'en' : 'zh'};
+  }
+
+  async function uploadImages({mark, version}) {
+    const entry = painted.find(({item}) => item.id === mark);
+    if (!entry?.complete || !entry.images.length || uploading.has(version)) return;
+    const context = cardContext(entry);
+    const onAccount = connection;
+    uploading.add(version);
+    try {
+      const {captureMarkedImages} = await import('./clipper-host.js?v=9c8a0c9743d75a90');
+      const images = await captureMarkedImages(entry.images);
+      if (scope() !== onAccount) return;
+      await request(CARD_QUEUE, {method: 'POST', body: {action: 'images', mark, version, images, context}});
+    } catch {
+      // The queue keeps the source link available so an interrupted image upload can be retried.
+    } finally {
+      uploading.delete(version);
+    }
+  }
+
+  async function resumeImages() {
+    const source = new URLSearchParams(location.hash.split('?')[1]).get('card_source');
+    if (!source || source === attemptedImages || !painted.some(entry => entry.item.id === source && entry.complete)) return;
+    attemptedImages = source;
+    const started = generation;
+    try {
+      const result = await request(CARD_QUEUE + '?' + new URLSearchParams({mark: source}));
+      if (started === generation && result.status === 'images') {
+        await uploadImages({mark: source, version: result.version});
+      }
+    } catch {}
+  }
+
   function queueMutation(run) {
     const current = generation;
     const live = () => current === generation && active();
@@ -321,11 +364,11 @@ export function installContentMarking({request, identity, scope, origin, openCar
       if (!live()) return;
       await loading;
       if (!live()) return;
-      return run(async (commands, pageState) => {
+      return run(async (commands, pageState, context) => {
         if (!live() || !commands.length) return [];
         let result;
         try {
-          result = await request(ENDPOINT, {method: 'POST', body: {action: 'batch', browser, commands, page_state: pageState}});
+          result = await request(ENDPOINT, {method: 'POST', body: {action: 'batch', browser, commands, page_state: pageState, card_context: context}});
         } catch (error) {
           if (live() && error.status === 409) await load();
           throw error;
@@ -333,6 +376,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
         if (!live()) return [];
         result.results.forEach(receive);
         redraw();
+        result.card_images?.forEach(uploadImages);
         return result.results;
       });
     });
@@ -388,6 +432,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
             redraw();
           }
           await load();
+          result.card_images?.forEach(uploadImages);
         }
         document.dispatchEvent(new CustomEvent('mark-history-change', {detail: {bookmarks: result.bookmarks}}));
         if (live()) showStatus(action === 'undo' ? tx('已撤销标记操作。', 'Mark change undone.') :
@@ -439,40 +484,37 @@ export function installContentMarking({request, identity, scope, origin, openCar
           return {action: 'mark', route: pick.sourceRoute || route, block: pick.block,
             snapshot: await record.digest, kind, anchor: pick.anchor, selection: record.id, step: record.step + 1};
         }));
-        const results = await send(commands);
+        const context = kind === 'card' ? cardContext(resolveMarks(
+          [{...commands[0], kind}], reading ? {root: reading.root} : undefined)[0]) : undefined;
+        const results = await send(commands, undefined, context);
         results.forEach((_, index) => current.picks[index].step++);
         return results.map(({item}) => item?.id).filter(Boolean);
       });
       if (current !== gesture || intent !== current.intent) return;
       const marked = [...new Set(results ?? [])].map(id => items.get(id)).filter(Boolean);
       if (!marked.length) return;
-      if (kind === 'card' && !reading) openCardDialog(marked, current);
-      else {
-        if (dialog?.gesture === current) dialog.close();
-        if (kind !== 'highlight' || !toggleCovered) return;
-        queueGesture = current;
-        actions.className = 'toolbarExtensionPanel';
-        showQueueOptions(actions, marked.map(item => item.id), () => {
-          gesture = null;
-          position();
-          if (focusQueues) toggle.focus();
-        });
+      if (kind !== 'highlight' || !toggleCovered) return;
+      queueGesture = current;
+      actions.className = 'toolbarExtensionPanel';
+      showQueueOptions(actions, marked.map(item => item.id), () => {
+        gesture = null;
         position();
-        if (focusQueues) actions.querySelector('button')?.focus({preventScroll: true});
-      }
+        if (focusQueues) toggle.focus();
+      });
+      position();
+      if (focusQueues) actions.querySelector('button')?.focus({preventScroll: true});
     } catch (error) {
       if (generation === generationAtSelection && active()) showStatus(error.message);
     }
   }
 
-  function openDialog(title, current, windowOptions) {
+  function openDialog(title, windowOptions) {
     dialog?.close();
     const view = createReadingToolWindow(() => title, {...windowOptions, className: 'contentMarkDialog', onClose() {
       if (dialog === view) dialog = null;
       view.dispose?.();
       position();
     }});
-    view.gesture = current;
     dialog = view;
     view.attach(null);
     view.host.addEventListener('keydown', event => {
@@ -483,28 +525,6 @@ export function installContentMarking({request, identity, scope, origin, openCar
     });
     position();
     return view;
-  }
-
-  function openCardDialog(marked, current, index = 0) {
-    if (!active()) return;
-    const view = openDialog(tx('从标记内容制卡', 'Make cards from marked text'), current);
-    const layout = element('div', 'contentMarkCardLayout');
-    const status = element('p', 'fieldError');
-    if (marked.length > 1) {
-      const choices = element('select');
-      choices.setAttribute('aria-label', tx('制卡原文', 'Card source'));
-      choices.append(...marked.map(mark => element('option', '', [...markedText(mark)].slice(0, 60).join(''))));
-      choices.selectedIndex = index;
-      choices.addEventListener('change', () => openCardDialog(marked, current, choices.selectedIndex));
-      view.panels.append(choices);
-    }
-    view.panels.append(layout, status);
-    view.host.tabIndex = -1;
-    view.host.focus({preventScroll: true});
-    Promise.resolve(openCards(layout, marked[index], () => active() && Boolean(view.host))).then(dispose => {
-      if (view.host) view.dispose = dispose;
-      else dispose?.();
-    }).catch(error => { status.textContent = error.message; });
   }
 
   function comment(item) {
@@ -536,7 +556,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
       current.flush.promise = promise;
       return promise;
     };
-    const view = openDialog(tx('追加注释评论', 'Add an annotation comment'), undefined, {allowPopup: false});
+    const view = openDialog(tx('追加注释评论', 'Add an annotation comment'), {allowPopup: false});
     view.dispose = release;
     const quote = element('blockquote', item.kind === 'card' ? 'atomicSourceMark' : '');
     const located = painted.find(entry => entry.item.id === item.id);
@@ -563,6 +583,12 @@ export function installContentMarking({request, identity, scope, origin, openCar
     const editor = element('div', 'contentMarkCommentEditor');
     form.append(classification, queueStatus, element('div', 'contentMarkCommentLabel', label), editor, status, retry, row);
     function showClassification() {
+      if (item.kind === 'card') {
+        const link = element('a', 'textButton', tx('在制卡队列中查看', 'Open in flashcard queue'));
+        link.href = cardQueueHref(item.id);
+        classification.replaceChildren(link);
+        return;
+      }
       classification.replaceChildren(...markQueueOptions([item], move));
     }
     async function move(queue) {
@@ -755,7 +781,7 @@ export function installContentMarking({request, identity, scope, origin, openCar
     const firstBlock = root.querySelector('[data-marking-block]');
     writingPage = true;
     try {
-      const results = await queueMutation(async send => {
+      await queueMutation(async send => {
         if (!root.isConnected || (firstBlock && !root.contains(firstBlock))) return [];
         const state = await load();
         if (started !== generation || !active() || (firstBlock && !root.contains(firstBlock))) return [];
@@ -766,11 +792,10 @@ export function installContentMarking({request, identity, scope, origin, openCar
         }
         const commands = await pageMarkCommands(root, kind, route, painted);
         if (!commands.length) showStatus(tx('当前页面没有未标记的内容。', 'There is no unmarked content on this page.'));
-        return send(commands, pageState);
+        const context = kind === 'card' && commands.length ? cardContext(resolveMarks(
+          [commands[0]], {root})[0]) : undefined;
+        return send(commands, pageState, context);
       });
-      if (started !== generation || !firstBlock?.isConnected || !results?.length) return;
-      const marked = results.map(({item}) => items.get(item.id)).filter(Boolean);
-      if (kind === 'card' && (!reading || reading.sourceRoute.startsWith('#/topic/')) && marked.length) openCardDialog(marked, null);
     } catch (error) {
       if (started === generation && active()) showStatus(error.message);
     } finally {

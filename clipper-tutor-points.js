@@ -1,8 +1,8 @@
-import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=4db1a0aed4293321';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=9c8a0c9743d75a90';
 
 const archiveKey = id => 'tutor-points:' + id;
 
-export function mountTutorPoints(layout, {archive, request, live, language, timeout, studyAuthoring, loadImages, pageContext, codeQuote}) {
+export function mountTutorPoints(layout, {archive, request, live, language, timeout, studyAuthoring, loadImages, pageContext, codeQuote, saveQueued}) {
   const controller = new AbortController();
   const {signal} = controller;
   const doc = layout.ownerDocument;
@@ -31,9 +31,24 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
   retry.className = 'secondaryButton';
   actions.append(make, retry, status);
   sidebar.append(heading, tree, actions);
+  let filter;
+  if (saveQueued) {
+    const label = element('label', labels('筛选记忆点', 'Filter memory points'));
+    filter = element('select');
+    for (const [value, zh, en] of [['', '全部', 'All'], ['open', '未制卡', 'Unsaved'],
+      ['saved', '已制卡', 'Saved'], ['recommended', '推荐', 'Recommended']]) {
+      const option = element('option', labels(zh, en));
+      option.value = value;
+      filter.append(option);
+    }
+    label.append(' ', filter);
+    sidebar.insertBefore(label, tree);
+    filter.addEventListener('change', refresh);
+  }
   layout.append(sidebar);
 
   function persist(state) {
+    if (!archive) return;
     const {id, imageHashes, chunks, selected, saved} = state;
     const snapshot = {imageHashes, chunks, selected: [...selected], saved: [...saved]};
     state.write = (state.write || Promise.resolve()).then(async () => {
@@ -72,8 +87,8 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
         persist(state);
         refresh();
       };
-      const ids = chunk.points.map(point => point.id);
-      const parent = checkbox(chunk.title, checked => select(ids, checked));
+      const parent = checkbox(chunk.title, checked => select(
+        points.filter(point => !point.row.hidden).map(point => point.id), checked));
       parent.label.classList.add('clipperTutorChunk');
       const points = chunk.points.map(point => {
         const row = element('li'), child = checkbox(point.text, checked => select([point.id], checked));
@@ -88,11 +103,11 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
           row.append(detail);
         }
         children.append(row);
-        return {id: point.id, input: child.input, saved};
+        return {id: point.id, input: child.input, saved, row, priority: point.candidate?.priority};
       });
-      checks.push({parent: parent.input, points});
+      checks.push({parent: parent.input, points, group});
       group.append(parent.label, summary);
-      if (state.source.markId) {
+      if (state.source.markId && !saveQueued) {
         const quote = element('blockquote', codeQuote ? '' : state.source.text);
         quote.className = 'atomicSourceMark clipperMarkedQuote';
         quote.setAttribute('aria-label', labels('引用原文', 'Quoted source'));
@@ -118,28 +133,36 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
       rendered = state.chunks;
       drawTree(state);
     }
-    for (const {parent, points} of checks) {
-      const count = points.filter(point => state.selected.has(point.id) || state.saved.has(point.id)).length;
-      parent.checked = count === points.length;
-      parent.indeterminate = count > 0 && count < points.length;
-      parent.disabled = Boolean(state.busy) || points.every(point => state.saved.has(point.id));
-      for (const {id, input, saved} of points) {
+    let visible = 0;
+    for (const {parent, points, group} of checks) {
+      for (const {id, input, saved, row, priority} of points) {
         const done = state.saved.has(id);
         input.checked = done || state.selected.has(id);
         input.disabled = done || Boolean(state.busy);
         saved.hidden = !done;
+        const choice = filter?.value;
+        row.hidden = choice === 'saved' && !done || choice === 'open' && done ||
+          choice === 'recommended' && priority !== 'recommended';
       }
+      const shown = points.filter(point => !point.row.hidden);
+      visible += shown.length;
+      group.hidden = !shown.length;
+      const count = shown.filter(point => point.input.checked).length;
+      parent.checked = count === shown.length;
+      parent.indeterminate = count > 0 && count < shown.length;
+      parent.disabled = Boolean(state.busy) || shown.every(point => point.input.disabled);
     }
     const count = state.selected.size;
     make.hidden = !state.chunks?.length;
     make.disabled = !count || Boolean(state.busy);
     make.textContent = state.busy === 'cards' ? labels('正在制卡…', 'Making cards…') :
       count ? labels(`制卡（${count}）`, `Make cards (${count})`) : labels('制卡', 'Make cards');
-    retry.hidden = Boolean(state.chunks || state.busy);
+    retry.hidden = Boolean(saveQueued || state.chunks || state.busy);
     status.dataset.state = state.error ? 'error' : state.busy ? 'loading' : state.message ? 'success' : '';
     status.textContent = state.busy === 'extract' ? labels('正在提取记忆点…', 'Extracting memory points…') :
-      state.message || (state.chunks?.length === 0 ? labels('这次提问没有提取到可复习的记忆点。',
-        'No reviewable memory points were found in this question.') : '');
+      state.message || (saveQueued && !visible ? labels('没有符合条件的记忆点。', 'No matching memory points.') :
+        state.chunks?.length === 0 ? labels('这次提问没有提取到可复习的记忆点。',
+          'No reviewable memory points were found in this question.') : '');
   }
 
   function workflow(operation, input) {
@@ -203,7 +226,8 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
     state.message = '';
     refresh();
     try {
-      const {saved} = await workflow(shared ? 'study-cards' : 'tutor-cards', {
+      const {saved} = saveQueued ? await saveQueued(points.map(point => point.id), signal) :
+        await workflow(shared ? 'study-cards' : 'tutor-cards', {
         ...(shared ? {candidates: points.map(point => point.candidate)} : {points}),
         question, title: title.slice(0, 400), route, language: modelLanguage(),
         ...(state.source.markId ? {mark_id: state.source.markId} : {})});
@@ -233,6 +257,10 @@ export function mountTutorPoints(layout, {archive, request, live, language, time
   }
 
   return {
+    openQueued(id, chunks, saved) {
+      active = open(id, {}, {chunks, saved});
+      refresh();
+    },
     start(id, source, images) {
       draftId = id;
       active = open(id, source, {imageHashes: images.map(image => image.hash)});
