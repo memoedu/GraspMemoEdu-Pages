@@ -1,85 +1,296 @@
-/* Hallmark · macrostructure: notebook and assistant · tone: study workspace · anchor hue: teal */
-.notebookHeader,
-.notebookWorkspace,
-.notebookLibrary,
-.notebookActions {
-  --notebook-rule: light-dark(oklch(86% .023 190), oklch(45% .025 190));
-  --notebook-panel: light-dark(oklch(98% .009 190), oklch(24% .021 190));
-  --notebook-focus: light-dark(oklch(49% .105 187), oklch(75% .11 183));
-  --notebook-muted: light-dark(oklch(42% .027 190), oklch(80% .027 190));
-  --notebook-error: light-dark(oklch(46% .171 25), oklch(80% .122 24));
-  --notebook-gap: 12px;
+@import url("./notebook-colab.css?v=a294c0ec0fc45801");
+
+/* Notebook interaction and GraspMemoEdu integration. */
+.notebookScreen {
+  --notebook-rule: var(--colab-border-color);
+  --notebook-focus: var(--colab-primary-color);
+  --notebook-muted: var(--colab-secondary-text-color);
+  --notebook-error: var(--colab-error-color);
+  --notebook-mono: "Cascadia Code", Consolas, ui-monospace, monospace;
+  --notebook-gap: 8px;
+  position: fixed;
+  z-index: 70;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 64px 40px minmax(0, 1fr) 42px;
+  background: var(--colab-surface-container-low-color);
+  color: var(--colab-primary-text-color);
+  font: 14px/1.5 var(--colab-chrome-font-family, "Google Sans Text", "Segoe UI", sans-serif);
+  overflow: clip;
+}
+.notebookScreen[data-theme="dark"] { color-scheme: dark; }
+.notebookScreen[data-theme="light"] { color-scheme: light; }
+:root:has(.notebookScreen), body:has(.notebookScreen) { overflow: clip; }
+:root:has(.notebookScreen) { scrollbar-gutter: auto; }
+.notebookScreen [hidden] { display: none !important; }
+.notebookScreen :focus-visible { outline: 2px solid var(--notebook-focus); outline-offset: 2px; }
+.notebookHeader, .notebookToolbar, .notebookPaneHeader, .notebookCellBar,
+.notebookActions { display: flex; align-items: center; }
+.notebookHeader { gap: 12px; padding: 4px 16px; min-width: 0; }
+.notebookDocument { min-width: 0; flex: 1; }
+.notebookMenus { display: flex; align-items: center; }
+.notebookDocument h1 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.notebookFileMenu { position: relative; width: fit-content; }
+.notebookFileMenu summary { cursor: pointer; padding: 2px 8px; border-radius: 4px; list-style: none; }
+.notebookFileMenu summary:hover, .notebookScreen button:hover:not(:disabled),
+.notebookScreen .notebookIcon:hover { background: var(--colab-surface-container-high-color); }
+.notebookMenuItems {
+  background: var(--colab-surface-container-color);
+  border: 1px solid var(--notebook-rule);
+  border-radius: 8px;
+  position: absolute;
+  z-index: 8;
+  display: grid;
+  min-width: max-content;
+  padding: 4px;
+}
+.notebookToolbar { min-width: 0; }
+.notebookScreen button, .notebookIcon {
+  margin: 0;
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 10px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  white-space: nowrap;
+  min-height: 28px;
+}
+.notebookScreen button:active:not(:disabled) { background: var(--colab-primary-container-color); }
+.notebookScreen button:disabled { opacity: .46; cursor: default; }
+.notebookScreen .notebookIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 18px;
+  text-decoration: none;
+}
+.notebookScreen .notebookIcon[aria-expanded="true"]:not(.notebookFold) {
+  background: var(--colab-primary-container-color);
+  color: var(--colab-on-primary-container-color);
+}
+.notebookRuntime { margin-inline-start: auto; padding-inline: 10px; color: var(--notebook-muted); white-space: nowrap; }
+.notebookToolbar .notebookStatus { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notebookWorkspace {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px auto minmax(0, 1fr) auto;
+  gap: var(--notebook-gap);
+  min-height: 0;
+  padding: 8px 12px;
   min-width: 0;
 }
-.notebookHeader {
-  display: grid;
-  gap: 8px;
-  padding-bottom: 16px;
+.notebookScreen .notebookRail {
+  grid-column: 1;
+  justify-self: stretch;
+  margin-right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: var(--colab-surface-container-color);
+  border-radius: 24px;
+  padding: 6px 0;
 }
-.notebookHeader h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.notebookActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.notebookActions button, .notebookPrompt button, .notebookPatch button { white-space: nowrap; }
-.notebookActions input { max-width: 100%; }
-.notebookWorkspace {
+.notebookRail .notebookIcon { width: 38px; height: 38px; }
+.notebookCanvas, .notebookAssistant, .notebookOutline { min-width: 0; min-height: 0; border-radius: 24px; }
+.notebookOutline {
+  grid-column: 2;
+  width: min(27vw, 316px);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(280px, min(35%, 432px));
-  align-items: start;
-  gap: clamp(12px, 2vw, 24px);
-  width: 100%;
+  grid-template-rows: auto auto minmax(0, 1fr);
 }
-.notebookCanvas,
-.notebookAssistant, .notebookCell, .notebookText { min-width: 0; }
-.notebookCell {
-  margin-block: 0 16px;
-  padding: var(--notebook-gap);
+.notebookPaneHeader { min-height: 40px; justify-content: space-between; }
+.notebookPaneHeader h2 { margin: 0; font-size: 1rem; font-weight: 600; }
+.notebookOutlineFind {
+  min-width: 0;
+  margin: 0 12px 8px;
   border: 1px solid var(--notebook-rule);
-  border-radius: 10px;
+  border-radius: 16px;
+  padding: 4px 10px;
+  color: inherit;
+  background: var(--colab-primary-surface-color);
+  font: inherit;
 }
-.notebookText { border-color: transparent; padding-inline: 0; overflow-wrap: anywhere; }
-.notebookText h1, .notebookText h2, .notebookText h3 { overflow-wrap: anywhere; }
+.notebookOutline ul {
+  margin: 0 8px 12px 20px;
+  padding-inline-start: 0;
+  border-inline-start: 1px solid var(--colab-divider-color);
+  overflow: auto;
+  list-style: none;
+}
+.notebookOutline li { margin: 0; min-width: 0; }
+.notebookOutline button:not(.notebookIcon) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+  padding: 4px 8px 4px calc(14px + clamp(0px, 11px * var(--heading-level), 44px));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 0;
+}
+.notebookOutline [aria-current] {
+  color: var(--colab-primary-color);
+  box-shadow: inset 2px 0 var(--colab-primary-color);
+}
+.notebookCanvas {
+  grid-column: 3;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  background: var(--colab-primary-surface-color);
+  padding: 14px 22px 50px 42px;
+}
+.notebookCanvas, .notebookOutline ul, .notebookConversation { scrollbar-color: var(--colab-bold-border-color) transparent; }
+.notebookScreen .notebookCell {
+  min-width: 0;
+  margin: 0 0 16px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+}
+.notebookScreen .notebookText { display: block; border: 0; padding: 0 8px; overflow-wrap: anywhere; font-size: 1rem; }
+.notebookText :is(h1,h2,h3,h4,h5,h6) { position: relative; margin: .95em 0 .45em; line-height: 1.28; font-weight: 540; }
+.notebookText h1 { font-size: 1.75rem; }
+.notebookText h2 { font-size: 1.42rem; }
+.notebookText h3 { font-size: 1.18rem; }
+.notebookText h4, .notebookText h5, .notebookText h6 { font-size: 1.04rem; }
+.notebookText a { color: var(--colab-primary-color); }
+.notebookText p { margin: .45em 0 .8em; }
+.notebookScreen .notebookFold { position: absolute; inset-inline-start: -35px; inset-block-start: -4px; font-size: 20px; }
 .notebookText details { padding: 8px; border-inline-start: 2px solid var(--notebook-rule); }
-.notebookText .mathDisplay { display: block; max-width: 100%; overflow: auto; }
-.notebookText .mathInline svg { max-width: 100%; }
-.notebookText table { display: block; max-width: 100%; overflow: auto; }
-.notebookText img, .notebookSavedOutput img { max-width: 100%; height: auto; }
-.notebookCell.selected { border-color: var(--notebook-focus); }
-.notebookCellBar { margin: 0 0 8px; }
-.notebookCount { color: var(--notebook-muted); font: inherit; min-width: 3ch; }
-.notebookCanvas .programmingEditor { min-width: 0; }
-.notebookCanvas pre, .notebookAssistant pre {
-  box-sizing: border-box; max-width: 100%; max-height: 340px; overflow: auto; white-space: pre-wrap;
-  overflow-wrap: anywhere; margin-block: 6px;
+.notebookText .mathDisplay, .notebookText table { display: block; max-width: 100%; overflow: auto; }
+.notebookText .mathInline svg, .notebookText img, .notebookSavedOutput img { max-width: 100%; height: auto; }
+.notebookScreen .notebookCode { padding: 7px 0 0 38px; border-color: var(--notebook-rule); }
+.notebookScreen .notebookCode.selected { border-color: var(--colab-bold-border-color); }
+.notebookGutter { display: flex; align-items: center; position: absolute; inset: 5px auto auto -34px; gap: 5px; }
+.notebookCount { min-width: 3ch; color: var(--notebook-muted); font: 11px var(--notebook-mono); }
+.notebookScreen .notebookGutter .notebookIcon {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+  background: var(--colab-secondary-surface-color);
+}
+.notebookScreen .notebookCode.selected .notebookGutter .notebookIcon,
+.notebookScreen .notebookGutter .notebookIcon:hover:not(:disabled) {
+  color: var(--colab-primary-surface-color);
+  background: var(--colab-primary-text-color);
+}
+.notebookCode .notebookCellBar {
+  display: none;
+  position: absolute;
+  gap: 1px;
+  z-index: 4;
+  inset: -16px 12px auto auto;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--colab-surface-container-high-color);
+}
+.notebookCode:is(.selected,:focus-within,:hover) .notebookCellBar { display: flex; }
+.notebookCode :is(.programmingEditor,.notebookEditor) { min-width: 0; border: 0; }
+.notebookCode .programmingEditor :is(.cm-editor,.cm-gutters,.hyperskillCodeEditor) {
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+}
+.notebookCode .cm-editor { font: 13px/1.55 var(--notebook-mono); }
+.notebookCode .cm-gutters { display: none; }
+.notebookEditor textarea { display: block; background: transparent; color: inherit; border: 0; width: 100%; font: 13px/1.55 var(--notebook-mono); }
+.notebookEditor textarea[hidden] { display: none; }
+.notebookAssistant pre, .notebookCanvas pre {
+  box-sizing: border-box;
+  max-width: 100%;
+  max-height: 340px;
+  overflow: auto;
+  margin: 6px 0;
+  font: 13px/1.55 var(--notebook-mono);
+  tab-size: 4;
 }
 .notebookStatus { margin: 0; color: var(--notebook-muted, inherit); }
 .notebookStatus:empty, .notebookSuggestion:empty, .notebookRunOutput:empty { display: none; }
 .notebookError { color: var(--notebook-error); }
-.notebookRunOutput, .notebookSuggestion, .notebookSavedOutput, .notebookOutline { margin-block: 8px; }
-.notebookOutline ul { max-height: 330px; overflow: auto; padding-inline-start: 0; list-style: none; }
-.notebookOutline button { text-align: start; width: 100%; overflow-wrap: anywhere; margin-block-end: 2px; }
+.notebookRunOutput, .notebookSuggestion, .notebookSavedOutput {
+  min-width: 0;
+  margin-inline-start: -38px;
+  border-block-start: 1px solid var(--colab-divider-color);
+  padding: 4px 10px 4px 38px;
+}
+.notebookSavedOutput summary { font-size: .8rem; color: var(--notebook-muted); cursor: pointer; }
 .notebookSavedOutput iframe { width: 100%; height: 10rem; border: 1px solid var(--notebook-rule); }
 .notebookSavedOutput .notebookPlot { height: 26rem; }
 .notebookAssistant {
-  position: sticky; top: 12px; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
-  gap: 8px; border: 1px solid var(--notebook-rule); border-radius: 10px;
-  padding: 16px; background: var(--notebook-panel); max-height: calc(100dvh - 85px);
+  grid-column: 4;
+  width: min(31vw, 378px);
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+  gap: 8px;
+  padding: 10px 22px 16px;
+  background: var(--colab-primary-surface-color);
 }
-.notebookAssistant h2, .notebookContext { margin: 0; }
-.notebookContext { color: var(--notebook-muted); }
-.notebookConversation { overflow: auto; min-height: 5rem; overflow-wrap: anywhere; }
-.notebookAnswer { white-space: pre-wrap; }
-.notebookQuestion { font-weight: 600; }
+.notebookContext { min-height: 18px; margin: 0; font-size: .8rem; color: var(--notebook-muted); }
+.notebookConversation { overflow: auto; min-height: 0; overflow-wrap: anywhere; }
+.notebookConversation p { margin: 0 0 10px; }
+.notebookAssistantWelcome { display: grid; align-content: center; justify-items: center; min-height: 85%; text-align: center; }
+.notebookAssistantWelcome strong { color: var(--notebook-focus); font-size: 1.6rem; font-weight: 500; }
+.notebookAnswer { padding: 8px 0; white-space: pre-wrap; }
+.notebookQuestion { width: fit-content; max-width: 92%; margin-inline-start: auto !important; padding: 8px 12px; border-radius: 16px; background: var(--colab-surface-container-high-color); }
 .notebookPatch { border-block-end: 1px solid var(--notebook-rule); padding-block: 8px; }
-.notebookPatch button, .notebookSuggestion button { margin-inline-end: 4px; margin-block: 4px; }
 .notebookPatch h3 { font-size: 1rem; }
-.notebookPrompt { display: grid; justify-items: end; gap: 6px; }
-.notebookPrompt textarea { width: 100%; resize: vertical; }
-.notebookCompletionOpt { display: flex; gap: 4px; align-items: center; }
+.notebookPrompt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  padding: 7px;
+  border: 1px solid var(--colab-bold-border-color);
+  border-radius: 16px;
+}
+.notebookPrompt textarea { min-height: 54px; margin: 0; width: 100%; resize: vertical; padding: 4px 2px; border: 0; color: inherit; background: transparent; font: inherit; }
+.notebookCompletionOpt { display: flex; gap: 6px; align-items: center; font-size: .8rem; color: var(--notebook-muted); }
+.notebookActions { gap: 8px; flex-wrap: wrap; }
+.notebookActions input { max-width: 100%; }
 .notebookLibrary { padding-inline-start: 0; list-style: none; }
-.notebookLibrary li { display: grid; gap: 6px; padding-block: 12px; border-block-end: 1px solid var(--notebook-rule); }
+.notebookLibrary li { display: grid; gap: 6px; padding-block: 12px; border-block-end: 1px solid currentColor; }
 .notebookLibrary a { overflow-wrap: anywhere; }
-.notebookWorkspace :focus-visible { outline: 2px solid var(--notebook-focus); outline-offset: 2px; }
+.notebookFooter {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  padding-inline: 16px;
+  background: var(--colab-surface-container-color);
+}
+.notebookRuntimeState { color: var(--notebook-muted); font-size: .8rem; }
+.notebookRuntimeState[data-connected="true"]::before {
+  content: '';
+  display: inline-block;
+  width: .55em;
+  height: .55em;
+  margin-inline-end: .5em;
+  border-radius: 50%;
+  background: var(--colab-success-color);
+}
+.notebookScreen .notebookFooter .notebookIcon {
+  color: var(--colab-on-primary-color);
+  background: var(--colab-primary-color);
+}
 @media (max-width: 760px) {
-  .notebookWorkspace { grid-template-columns: minmax(0, 1fr); }
-  .notebookAssistant { position: sticky; z-index: 1; inset: auto 0 0; grid-row: 1; max-height: 44dvh; padding: 8px; }
-  .notebookConversation { min-height: 0; }
+  .notebookScreen { grid-template-rows: 54px 36px minmax(0, 1fr) 38px; }
+  .notebookWorkspace { grid-template-columns: 35px minmax(0, 1fr); padding-inline: 5px; gap: 5px; }
+  .notebookScreen .notebookRail .notebookIcon { width: 32px; height: 32px; }
+  .notebookCanvas { grid-column: 2; padding-inline: 35px 9px; border-radius: 16px; }
+  .notebookOutline, .notebookAssistant { position: absolute; z-index: 6; inset: 8px 5px 0 45px; width: auto; }
+  .notebookText h1 { font-size: 1.42rem; }
+  .notebookToolbar .notebookRuntime { font-size: .75rem; padding-inline: 3px; }
 }

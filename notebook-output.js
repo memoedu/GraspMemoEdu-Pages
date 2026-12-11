@@ -1,7 +1,8 @@
-import {joined} from './notebook-source.js?v=acde02f949fee49b';
+import {joined} from './notebook-source.js?v=a294c0ec0fc45801';
 
 const raster = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 const plotMime = 'application/vnd.plotly.v1+json';
+const plotScript = new URL('./vendor/notebook-output/plotly-strict.min.js?v=a294c0ec0fc45801', import.meta.url);
 
 function pre(text, className = '') {
   const element = document.createElement('pre');
@@ -25,26 +26,28 @@ function htmlFrame(html) {
   return frame;
 }
 
-function chart(value) {
+function chart(value, whenVisible) {
   const frame = document.createElement('iframe');
   frame.title = '交互图表';
   frame.className = 'notebookPlot';
-  frame.loading = 'lazy';
   frame.referrerPolicy = 'no-referrer';
   frame.setAttribute('sandbox', 'allow-scripts');
   const json = JSON.stringify(value).replaceAll('<', '\\u003c');
-  frame.srcdoc = '<!doctype html><meta charset="utf-8">' +
-    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src https://cdn.jsdelivr.net/npm/plotly.js-strict-dist-min@3.3.1/plotly-strict.min.js \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; base-uri \'none\'; form-action \'none\'">' +
+  const plotSource = plotScript.origin + plotScript.pathname;
+  const html = '<!doctype html><meta charset="utf-8">' +
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src ' + plotSource +
+    ' \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; base-uri \'none\'; form-action \'none\'">' +
     '<style>body{margin:0;font:14px system-ui}#plot{height:100vh}</style><div id="plot">正在加载图表…</div>' +
-    '<script src="https://cdn.jsdelivr.net/npm/plotly.js-strict-dist-min@3.3.1/plotly-strict.min.js" crossorigin="anonymous" integrity="sha384-tJr69ezEr/i/PYXDsp5lbbNFu/5lK59Q+aYpiwwBrM8fGDXQPelTfQ/H3KIe6b7w"></script>' +
+    '<script src="' + plotScript.href + '" crossorigin="anonymous" integrity="sha384-tJr69ezEr/i/PYXDsp5lbbNFu/5lK59Q+aYpiwwBrM8fGDXQPelTfQ/H3KIe6b7w"></script>' +
     '<script type="application/json" id="data">' + json + '</script>' +
     '<script>(async()=>{const plot=document.getElementById("plot"); try{const spec=JSON.parse(document.getElementById("data").textContent); ' +
     'plot.textContent=""; await Plotly.newPlot(plot,spec.data,{...spec.layout,autosize:true,width:undefined,height:undefined},' +
     '{responsive:true,displaylogo:false}); if(spec.frames?.length) await Plotly.addFrames(plot,spec.frames);}catch{plot.textContent="图表暂无法显示，可在原始文件中查看数据。";}})();</script>';
+  whenVisible(frame, () => { frame.srcdoc = html; });
   return frame;
 }
 
-export function renderSavedOutputs(parent, outputs) {
+export function renderSavedOutputs(parent, outputs, whenVisible) {
   if (!Array.isArray(outputs) || !outputs.length) return;
   const details = document.createElement('details');
   details.open = true;
@@ -59,7 +62,7 @@ export function renderSavedOutputs(parent, outputs) {
     else if (output?.data && typeof output.data === 'object') {
       const bundle = output.data;
       const image = raster.find(type => /^[A-Za-z0-9+/=]+$/.test(joined(bundle[type])));
-      if (Array.isArray(bundle[plotMime]?.data)) details.append(chart(bundle[plotMime]));
+      if (Array.isArray(bundle[plotMime]?.data)) details.append(chart(bundle[plotMime], whenVisible));
       else if (image) {
         const img = document.createElement('img');
         img.src = 'data:' + image + ';base64,' + joined(bundle[image]);

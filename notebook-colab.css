@@ -1,0 +1,80 @@
+/* Copyright Google LLC. Colaboratory build f2fc2c1c6f2d518e80008ada6e787769.
+   Selected declarations from v2/external/bundle.css. Scoped to the notebook workspace;
+   obsolete browser prefixes and declarations for Google-specific elements are omitted. */
+.notebookScreen[data-theme="light"] {
+  --colab-border-color: #c4c7c5;
+  --colab-bold-border-color: #747775;
+  --colab-divider-color: #e1e3e1;
+  --colab-primary-container-color: #d3e3fd;
+  --colab-on-primary-container-color: #0842a0;
+  --colab-primary-surface-color: #fff;
+  --colab-surface-container-color: #f0f4f9;
+  --colab-surface-container-high-color: #e9eef6;
+  --colab-surface-container-low-color: #f8fafd;
+  --colab-primary-text-color: #1f1f1f;
+  --colab-secondary-text-color: #444746;
+  --colab-secondary-surface-color: #f2f2f2;
+  --colab-primary-color: #0b57d0;
+  --colab-on-primary-color: #fff;
+  --colab-error-color: #b3261e;
+  --colab-success-color: #128937;
+  --colab-chrome-font-family: "Google Sans Text","Google Sans","Noto",sans-serif;
+}
+
+.notebookScreen[data-theme="dark"] {
+  --colab-border-color: #444746;
+  --colab-bold-border-color: #8e918f;
+  --colab-divider-color: #444746;
+  --colab-primary-container-color: #0842a0;
+  --colab-on-primary-container-color: #d3e3fd;
+  --colab-primary-surface-color: #282a2c;
+  --colab-surface-container-color: #1e1f20;
+  --colab-surface-container-high-color: #333537;
+  --colab-surface-container-low-color: #131314;
+  --colab-primary-text-color: #e3e3e3;
+  --colab-secondary-text-color: #c4c7c5;
+  --colab-secondary-surface-color: #474747;
+  --colab-primary-color: #a8c7fa;
+  --colab-on-primary-color: #062e6f;
+  --colab-error-color: #f2b8b5;
+  --colab-success-color: #44c265;
+}
+
+.notebookScreen .notebookOutline {
+  background-color: var(--colab-surface-container-color);
+  border-radius: 24px;
+  overflow: hidden;
+}
+
+.notebookScreen .notebookOutlineHeader {
+  align-items: center;
+  gap: 2px;
+  margin: 8px 8px 8px 20px;
+  position: relative;
+}
+
+.notebookScreen .notebookRail {
+  height: fit-content;
+  margin-right: 8px;
+}
+
+.notebookScreen .notebookCell {
+  --colab-cell-gutter-width: 40px;
+  --colab-base-surface-color: var(--colab-primary-surface-color);
+  align-content: flex-start;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.notebookScreen .notebookToolbar {
+  background-color: var(--colab-surface-container-color);
+  border-radius: 100px;
+  gap: 4px;
+  margin: 0 12px;
+  overflow: clip;
+  padding: 4px 8px;
+  position: relative;
+  --colab-split-button-container-shape: 9999px;
+  --md-focus-ring-outward-offset: -2px;
+}

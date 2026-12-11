@@ -1,12 +1,12 @@
-import {setVoiceContext} from './voice-context.js?v=acde02f949fee49b';
-import {getLanguage} from './i18n.js?v=acde02f949fee49b';
-import {holdCalculator} from './calculator-panel.js?v=acde02f949fee49b';
-import {focusNextLink} from './focus-mode.js?v=acde02f949fee49b';
-import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=acde02f949fee49b';
-import {unrestrictedCalculator} from './calculator-policy.js?v=acde02f949fee49b';
+import {setVoiceContext} from './voice-context.js?v=a294c0ec0fc45801';
+import {getLanguage} from './i18n.js?v=a294c0ec0fc45801';
+import {holdCalculator} from './calculator-panel.js?v=a294c0ec0fc45801';
+import {focusNextLink} from './focus-mode.js?v=a294c0ec0fc45801';
+import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=a294c0ec0fc45801';
+import {unrestrictedCalculator} from './calculator-policy.js?v=a294c0ec0fc45801';
 import {configureWhiteboard, holdWhiteboard, openWhiteboard, pageAnnotationActive, prepareWhiteboard, questionToolSession,
-  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=acde02f949fee49b';
-import {questionWhiteboard} from './whiteboard-answer.js?v=acde02f949fee49b';
+  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=a294c0ec0fc45801';
+import {questionWhiteboard} from './whiteboard-answer.js?v=a294c0ec0fc45801';
 
 const toolbars = new WeakMap();
 const toolActions = new WeakMap();
