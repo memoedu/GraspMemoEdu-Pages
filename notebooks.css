@@ -1,0 +1,85 @@
+/* Hallmark · macrostructure: notebook and assistant · tone: study workspace · anchor hue: teal */
+.notebookHeader,
+.notebookWorkspace,
+.notebookLibrary,
+.notebookActions {
+  --notebook-rule: light-dark(oklch(86% .023 190), oklch(45% .025 190));
+  --notebook-panel: light-dark(oklch(98% .009 190), oklch(24% .021 190));
+  --notebook-focus: light-dark(oklch(49% .105 187), oklch(75% .11 183));
+  --notebook-muted: light-dark(oklch(42% .027 190), oklch(80% .027 190));
+  --notebook-error: light-dark(oklch(46% .171 25), oklch(80% .122 24));
+  --notebook-gap: 12px;
+  min-width: 0;
+}
+.notebookHeader {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 16px;
+}
+.notebookHeader h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.notebookActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.notebookActions button, .notebookPrompt button, .notebookPatch button { white-space: nowrap; }
+.notebookActions input { max-width: 100%; }
+.notebookWorkspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, min(35%, 432px));
+  align-items: start;
+  gap: clamp(12px, 2vw, 24px);
+  width: 100%;
+}
+.notebookCanvas,
+.notebookAssistant, .notebookCell, .notebookText { min-width: 0; }
+.notebookCell {
+  margin-block: 0 16px;
+  padding: var(--notebook-gap);
+  border: 1px solid var(--notebook-rule);
+  border-radius: 10px;
+}
+.notebookText { border-color: transparent; padding-inline: 0; overflow-wrap: anywhere; }
+.notebookText h1, .notebookText h2, .notebookText h3 { overflow-wrap: anywhere; }
+.notebookText details { padding: 8px; border-inline-start: 2px solid var(--notebook-rule); }
+.notebookText .mathDisplay { display: block; max-width: 100%; overflow: auto; }
+.notebookText .mathInline svg { max-width: 100%; }
+.notebookText table { display: block; max-width: 100%; overflow: auto; }
+.notebookText img, .notebookSavedOutput img { max-width: 100%; height: auto; }
+.notebookCell.selected { border-color: var(--notebook-focus); }
+.notebookCellBar { margin: 0 0 8px; }
+.notebookCount { color: var(--notebook-muted); font: inherit; min-width: 3ch; }
+.notebookCanvas .programmingEditor { min-width: 0; }
+.notebookCanvas pre, .notebookAssistant pre {
+  box-sizing: border-box; max-width: 100%; max-height: 340px; overflow: auto; white-space: pre-wrap;
+  overflow-wrap: anywhere; margin-block: 6px;
+}
+.notebookStatus { margin: 0; color: var(--notebook-muted, inherit); }
+.notebookStatus:empty, .notebookSuggestion:empty, .notebookRunOutput:empty { display: none; }
+.notebookError { color: var(--notebook-error); }
+.notebookRunOutput, .notebookSuggestion, .notebookSavedOutput, .notebookOutline { margin-block: 8px; }
+.notebookOutline ul { max-height: 330px; overflow: auto; padding-inline-start: 0; list-style: none; }
+.notebookOutline button { text-align: start; width: 100%; overflow-wrap: anywhere; margin-block-end: 2px; }
+.notebookSavedOutput iframe { width: 100%; height: 10rem; border: 1px solid var(--notebook-rule); }
+.notebookSavedOutput .notebookPlot { height: 26rem; }
+.notebookAssistant {
+  position: sticky; top: 12px; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+  gap: 8px; border: 1px solid var(--notebook-rule); border-radius: 10px;
+  padding: 16px; background: var(--notebook-panel); max-height: calc(100dvh - 85px);
+}
+.notebookAssistant h2, .notebookContext { margin: 0; }
+.notebookContext { color: var(--notebook-muted); }
+.notebookConversation { overflow: auto; min-height: 5rem; overflow-wrap: anywhere; }
+.notebookAnswer { white-space: pre-wrap; }
+.notebookQuestion { font-weight: 600; }
+.notebookPatch { border-block-end: 1px solid var(--notebook-rule); padding-block: 8px; }
+.notebookPatch button, .notebookSuggestion button { margin-inline-end: 4px; margin-block: 4px; }
+.notebookPatch h3 { font-size: 1rem; }
+.notebookPrompt { display: grid; justify-items: end; gap: 6px; }
+.notebookPrompt textarea { width: 100%; resize: vertical; }
+.notebookCompletionOpt { display: flex; gap: 4px; align-items: center; }
+.notebookLibrary { padding-inline-start: 0; list-style: none; }
+.notebookLibrary li { display: grid; gap: 6px; padding-block: 12px; border-block-end: 1px solid var(--notebook-rule); }
+.notebookLibrary a { overflow-wrap: anywhere; }
+.notebookWorkspace :focus-visible { outline: 2px solid var(--notebook-focus); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .notebookWorkspace { grid-template-columns: minmax(0, 1fr); }
+  .notebookAssistant { position: sticky; z-index: 1; inset: auto 0 0; grid-row: 1; max-height: 44dvh; padding: 8px; }
+  .notebookConversation { min-height: 0; }
+}
