@@ -1,7 +1,7 @@
-import {getLanguage, t} from './i18n.js?v=9c50c522a22305b2';
-import {createToolSidebar} from './tool-sidebar.js?v=9c50c522a22305b2';
-import {codeButton, codeDiagnostics, codeNode, codeTabs, fileLanguage, javaPublicType, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=9c50c522a22305b2';
+import {getLanguage, t} from './i18n.js?v=4db1a0aed4293321';
+import {createToolSidebar} from './tool-sidebar.js?v=4db1a0aed4293321';
+import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabs, fileLanguage, javaPublicType, maxProjectBytes,
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=4db1a0aed4293321';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -42,6 +42,10 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
     preference: {width: 45}, compact: true, onDismiss: () => close(false)});
   const closeButton = codeButton('code.close', () => close());
   const mode = codeButton('code.float', () => setMode(!isFloating));
+  const expand = codeButton('code.expandEditor', () => setEditorExpanded(!editorExpanded));
+  expand.classList.add('codeEditorExpand');
+  body.id = panel.id + '-body';
+  expand.setAttribute('aria-controls', body.id);
   const add = codeButton('code.newProgram', () => addProgram());
   const retry = codeButton('code.retry', () => {
     if (!session) return;
@@ -59,11 +63,12 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
   const notice = codeNode('div', 'codeWorkbenchNotice');
   notice.hidden = true;
   notice.append(status, retry, download);
-  header.append(heading, mode, sidebar.swap, closeButton);
+  header.append(heading, expand, mode, sidebar.swap, closeButton);
   panel.setAttribute('role', 'region');
   panel.setAttribute('aria-label', t('code.workbench'));
   panel.append(header, tabs, notice, body);
-  let opened = false, isFloating = false, session, exercise, exerciseGroup, active, runnerPromise, cancelActiveRun;
+  let opened = false, isFloating = false, editorExpanded = false;
+  let session, exercise, exerciseGroup, active, runnerPromise, cancelActiveRun;
   const memory = new Map();
 
   function label(element, key) {
@@ -73,6 +78,8 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
 
   function labels() {
     label(heading, 'code.workbench'); label(closeButton, 'code.close');
+    label(expand, editorExpanded ? 'code.restoreEditor' : 'code.expandEditor');
+    expand.title = editorExpanded ? t('code.restoreEditorHint') : t('code.expandEditor');
     label(mode, isFloating ? 'code.dock' : 'code.float');
     label(add, 'code.newProgram'); label(retry, session?.conflict ? 'code.loadLatest' : 'code.retry');
     label(download, 'code.downloadDraft');
@@ -84,6 +91,23 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
     const expanded = String(opened);
     if (button.getAttribute('aria-expanded') !== expanded) button.setAttribute('aria-expanded', expanded);
   }
+
+  function setEditorExpanded(value) {
+    editorExpanded = value;
+    panel.toggleAttribute('data-editor-expanded', value);
+    labels();
+    if (value) {
+      const editor = body.querySelector(':scope > :not([hidden]) .programmingEditor:not([hidden])');
+      editor?.querySelector('.cm-content, textarea:not([hidden])')?.focus({preventScroll: true});
+    }
+  }
+  panel.addEventListener('keydown', event => {
+    if (!editorExpanded || event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    setEditorExpanded(false);
+    expand.focus({preventScroll: true});
+  });
 
   function setMode(value) {
     isFloating = value;
@@ -114,6 +138,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
     if (!opened) return;
     cancelActiveRun?.();
     opened = false;
+    if (editorExpanded) setEditorExpanded(false);
     if (isFloating) floating.hidden = true;
     else sidebar.show(false);
     labels();
@@ -287,6 +312,8 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
     exerciseBody.hidden = active !== null || !exercise;
     workspaceBody.hidden = !exerciseBody.hidden;
     if (exercise && exerciseBody.firstChild !== exercise.element) exerciseBody.replaceChildren(exercise.element);
+    expand.hidden = !target || target === exerciseGroup;
+    if (expand.hidden && editorExpanded) setEditorExpanded(false);
     if (target === previousContent) return;
     previousContent = target;
     cancelActiveRun?.();
@@ -316,7 +343,9 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
     const run = codeButton('code.run', () => void execute(false));
     const debug = codeButton('code.debugProject', () => void execute(true));
     controls.append(run, debug);
-    workspaceBody.replaceChildren(view.element, stdin, controls, feedback, result);
+    const runtime = codeNode('div');
+    runtime.append(stdin, controls, feedback, result);
+    workspaceBody.replaceChildren(codeProgramLayout(view.element, runtime));
 
     async function execute(trace) {
       const project = view.project();
@@ -328,7 +357,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=9c50c522a22305b2'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=4db1a0aed4293321'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');

@@ -1,5 +1,6 @@
-import {t} from './i18n.js?v=9c50c522a22305b2';
-import {codeEditor} from './code-workspace.js?v=9c50c522a22305b2';
+import {t} from './i18n.js?v=4db1a0aed4293321';
+import {codeEditor} from './code-workspace.js?v=4db1a0aed4293321';
+import {bindSplitDivider} from './tool-sidebar.js?v=4db1a0aed4293321';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;
@@ -64,6 +65,38 @@ export function codeTabs(tabs, active, select) {
 }
 
 let projectSequence = 0;
+let splitSequence = 0;
+
+function codeDivider(container, primary, {label, axis, property, initial, min, max}) {
+  const divider = codeNode('div', 'toolSidebarDivider codePaneDivider');
+  primary.id ||= 'code-pane-' + ++splitSequence;
+  divider.tabIndex = 0;
+  divider.setAttribute('role', 'separator');
+  divider.setAttribute('aria-label', t(label));
+  divider.setAttribute('aria-controls', primary.id);
+  divider.setAttribute('aria-orientation', axis === 'x' ? 'vertical' : 'horizontal');
+  divider.setAttribute('aria-valuemin', String(min));
+  divider.setAttribute('aria-valuemax', String(max));
+  let position = initial;
+  function resize(value) {
+    position = Math.round(Math.max(min, Math.min(max, value)));
+    container.style.setProperty(property, position + '%');
+    divider.setAttribute('aria-valuenow', String(position));
+  }
+  resize(initial);
+  bindSplitDivider(divider, {position: () => position, bounds: () => [min, max], resize,
+    span: () => axis === 'x' ? container.clientWidth : container.clientHeight});
+  return divider;
+}
+
+export function codeProgramLayout(editor, runtime) {
+  const layout = codeNode('div', 'codeProgramLayout');
+  runtime.classList.add('codeProgramRuntime');
+  const divider = codeDivider(layout, editor, {label: 'code.resizeRuntime', axis: 'y',
+    property: '--code-editor-height', initial: 68, min: 42, max: 80});
+  layout.append(editor, divider, runtime);
+  return layout;
+}
 
 export function mountCodeProject({document: project, onChange = () => {}, editable = true,
   multiple = true, fixedEntry = false, language, fileLimit = maxProjectBytes, maxFiles = maxProjectFiles, totalLimit = maxProjectBytes, getTotalLimit = () => totalLimit}) {
@@ -82,7 +115,12 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
   editorArea.id = id;
   editorArea.setAttribute('role', 'tabpanel');
   editorArea.setAttribute('aria-label', t('code.editor'));
-  canvas.append(tree, editorArea);
+  if (multiple) {
+    const divider = codeDivider(canvas, tree, {label: 'code.resizeFiles', axis: 'x',
+      property: '--code-tree-width', initial: 27, min: 20, max: 55});
+    canvas.append(tree, divider);
+  }
+  canvas.append(editorArea);
   element.append(tabs, controls, canvas, feedback);
   const editors = new Map();
   const folded = new Set();
@@ -105,7 +143,6 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
   }
 
   function renderTree() {
-    tree.hidden = !multiple;
     if (!multiple) return;
     const paths = [...Object.keys(project.files), ...project.folders.map(path => path + '/')];
     function list(prefix) {
