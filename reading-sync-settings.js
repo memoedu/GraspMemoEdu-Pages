@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.js?v=f13cf978ea6f0a3a';
+import {getLanguage} from './i18n.js?v=acde02f949fee49b';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const download = 'https://github.com/memoedu/GraspMemoEdu-Pages/releases/download/reading-sync-v1.1.0/graspmemoedu-reading-sync.zip';
