@@ -1,7 +1,7 @@
-import {notebookEditor} from './notebook-editor.js?v=a294c0ec0fc45801';
-import {renderSavedOutputs} from './notebook-output.js?v=a294c0ec0fc45801';
+import {notebookEditor} from './notebook-editor.js?v=9d5a8b35fd95aec1';
+import {renderSavedOutputs} from './notebook-output.js?v=9d5a8b35fd95aec1';
 import {decodeNotebook, downloadNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=a294c0ec0fc45801';
+  sourceBytes} from './notebook-source.js?v=9d5a8b35fd95aec1';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
@@ -100,7 +100,7 @@ async function library(root, request, isCurrent) {
 }
 
 function openNotebook(root, request, data, isCurrent) {
-  const book = decodeNotebook(data.original);
+  const book = data.book ?? decodeNotebook(data.original);
   const originally = new Map(data.markdown.map(cell => [cell.index, cell]));
   const reading = data.reading && new Map(data.reading.map(cell => [cell.index, cell]));
   let useReading = Boolean(reading);
@@ -373,9 +373,25 @@ function openNotebook(root, request, data, isCurrent) {
   });
   editionToggle.setAttribute('aria-label', '切换中文整理版和原文');
   editionToggle.setAttribute('aria-pressed', String(useReading));
-  const raw = button('下载原件', () => downloadNotebook(sourceBytes(data.original), data.name));
-  const edited = button('下载编辑稿', () => {
-    const copy = structuredClone(book);
+  let sourceTask;
+  async function downloadSource(asEdited) {
+    try {
+      notice.textContent = '正在获取原始文件…';
+      sourceTask ??= data.original ? Promise.resolve(data.original) :
+        request(notebookPath + '?id=' + data.id + '&view=source', {fresh:true, timeout:180_000}).then(result => result.original);
+      const original = await sourceTask;
+      if (!live()) return;
+      if (asEdited) downloadEdited(decodeNotebook(original));
+      else downloadNotebook(sourceBytes(original), data.name);
+      notice.textContent = '';
+    } catch (error) {
+      sourceTask = undefined;
+      if (live()) notice.textContent = error.message;
+    }
+  }
+  const raw = button('下载原件', () => void downloadSource(false));
+  const edited = button('下载编辑稿', () => void downloadSource(true));
+  function downloadEdited(copy) {
     for (const index of new Set([...changed.keys(), ...outputs.keys()])) {
       const cell = copy.cells[index];
       const run = outputs.get(index);
@@ -384,7 +400,7 @@ function openNotebook(root, request, data, isCurrent) {
       Object.assign(cell, {source, outputs: run?.source === source ? run.saved : [], execution_count: null});
     }
     downloadNotebook(JSON.stringify(copy, null, 1) + '\n', data.name.replace(/\.ipynb$/i, '-编辑.ipynb'));
-  });
+  }
   const appearance = iconButton('◐', '切换浅色或深色外观', () => {
     screen.dataset.theme = screen.dataset.theme === 'light' ? 'dark' : 'light';
     localStorage.setItem('notebook-theme', screen.dataset.theme);
@@ -429,17 +445,47 @@ function openNotebook(root, request, data, isCurrent) {
   const headings = new Map();
   const chapterStarts = [];
   const elements = [];
-  const chartLoads = new WeakMap();
+  const pendingOutputLoads = new WeakMap();
   // The notebook canvas owns scrolling. Delay assigning srcdoc until its chart is nearby,
   // then use a normally loading iframe so Chrome does not defer the chart's script again.
   const charts = new IntersectionObserver(entries => {
     for (const {target, isIntersecting} of entries) {
       if (!isIntersecting) continue;
       charts.unobserve(target);
-      chartLoads.get(target)?.();
-      chartLoads.delete(target);
+      pendingOutputLoads.get(target)?.();
+      pendingOutputLoads.delete(target);
     }
   }, {root:notebook, rootMargin:'160px'});
+  function whenOutputVisible(target, load) {
+    pendingOutputLoads.set(target, load);
+    charts.observe(target);
+  }
+  function requestSavedOutput(state) {
+    const pending = node('details', 'notebookSavedOutput');
+    pending.open = true;
+    pending.append(node('summary', '', '已保存的输出'));
+    const message = status();
+    message.textContent = '等待显示输出';
+    pending.append(message);
+    state.element.append(pending);
+    state.savedOutput = pending;
+    const load = async () => {
+      message.textContent = '正在加载保存的输出…';
+      try {
+        const {outputs: saved} = await request(notebookPath + '?id=' + data.id +
+          '&view=output&output_cell=' + state.index, {fresh:true, timeout:180_000});
+        if (!owned(pending) || pending.hidden) return;
+        const wasOpen = pending.open;
+        pending.remove();
+        renderSavedOutputs(state.element, saved, whenOutputVisible);
+        state.savedOutput = state.element.querySelector('.notebookSavedOutput');
+        if (state.savedOutput) state.savedOutput.open = wasOpen;
+      } catch {
+        if (owned(pending)) message.replaceChildren(button('重新加载保存的输出', () => void load()));
+      }
+    };
+    whenOutputVisible(pending, () => void load());
+  }
   const activeChapter = new IntersectionObserver(entries => {
     const visible = entries.find(entry => entry.isIntersecting);
     if (!visible) return;
@@ -514,11 +560,11 @@ function openNotebook(root, request, data, isCurrent) {
         ++draftVersion;
         scheduleCompletion(state);
       });
-      renderSavedOutputs(element, cell.outputs, (frame, load) => {
-        chartLoads.set(frame, load);
-        charts.observe(frame);
-      });
-      state.savedOutput = element.querySelector('.notebookSavedOutput');
+      if (cell.deferred_outputs) requestSavedOutput(state);
+      else {
+        renderSavedOutputs(element, cell.outputs, whenOutputVisible);
+        state.savedOutput = element.querySelector('.notebookSavedOutput');
+      }
     } else element.append(node('pre', '', source));
     notebook.append(element);
   }
@@ -586,7 +632,8 @@ export async function mountNotebooks({root, request, isCurrent, id}) {
   notice.textContent = '正在打开笔记本…';
   root.replaceChildren(link('‹ 笔记本', notebookHref()), notice);
   try {
-    const data = await request(notebookPath + '?id=' + encodeURIComponent(id), {fresh: true, timeout: 30_000});
+    const data = await request(notebookPath + '?id=' + encodeURIComponent(id) + '&view=workspace',
+      {fresh: true, timeout: 75_000});
     if (isCurrent()) openNotebook(root, request, data, isCurrent);
   } catch (error) { notice.textContent = error.message; }
 }
