@@ -1,13 +1,13 @@
-import {t} from './i18n.js?v=c18abd6dffc131a8';
-import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=c18abd6dffc131a8';
+import {t} from './i18n.js?v=a177ec676a8b4e5b';
+import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=a177ec676a8b4e5b';
 
-import {codeMarkup} from './code-syntax.js?v=c18abd6dffc131a8';
+import {codeMarkup} from './code-syntax.js?v=a177ec676a8b4e5b';
 
 let editorRuntime, analyzeJava;
 const checkedShell = new Set(['git', 'bash', 'sh', 'shell', 'shellscript']);
 
 async function shellEditorAnalysis(source, signal) {
-  const {checkShellSyntax} = await import('./code-runner.js?v=c18abd6dffc131a8');
+  const {checkShellSyntax} = await import('./code-runner.js?v=a177ec676a8b4e5b');
   const reported = /^\/syntax\.sh: line (\d+): (.+)$/m.exec(await checkShellSyntax(source, signal));
   if (!reported) return [];
   const lines = source.split('\n');
@@ -154,7 +154,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   queueMicrotask(() => {
     if (!element.isConnected) return;
-    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=c18abd6dffc131a8');
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=a177ec676a8b4e5b');
     void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 

@@ -1,4 +1,4 @@
-import { getLanguage, t } from './i18n.js?v=c18abd6dffc131a8';
+import { getLanguage, t } from './i18n.js?v=a177ec676a8b4e5b';
 import {
   DEFAULT_COLLECTIONS,
   DEFAULT_DOMAINS,
@@ -8,7 +8,7 @@ import {
   localizedDescription,
   localizedSecondaryTitle,
   localizedTitle,
-} from './taxonomy.js?v=c18abd6dffc131a8';
+} from './taxonomy.js?v=a177ec676a8b4e5b';
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -354,22 +354,6 @@ export function renderSubjectHome(subjects, {
   return section;
 }
 
-export function renderSubjectEmpty(subject) {
-  const section = element('section', 'subjectEmpty');
-  section.style.setProperty('--card-accent', accent(subject));
-  section.setAttribute('aria-labelledby', 'subjectEmptyTitle');
-  const back = link(t('platform.allSubjectsBack'), '#/', 'subjectBack');
-  const panel = element('div', 'subjectEmptyPanel');
-  panel.append(emblem(subject));
-  const title = element('h1', 'subjectEmptyTitle', subjectLabel(subject)); title.id = 'subjectEmptyTitle';
-  panel.append(title, element('p', 'subjectEmptyMessage', t('platform.emptySubject')));
-  const actions = element('div', 'subjectEmptyActions');
-  actions.append(link(t('platform.subjectGuide'), subjectHref(subject.id, '/guide'), 'subjectGuideLink'),
-    link(t('platform.allSubjects'), '#/', 'subjectAllLink'));
-  panel.append(actions); section.append(back, panel);
-  return section;
-}
-
 export function applySubjectTheme(subject, { home = false } = {}) {
   const palette = subjectPalette(subject?.id);
   const color = home ? '#000000' : palette['--link-color'];
@@ -386,7 +370,7 @@ export function applySubjectTheme(subject, { home = false } = {}) {
 }
 
 export function subjectLogo(subject) {
-  if (!subject) return new URL('./favicon.svg?v=c18abd6dffc131a8', import.meta.url).href;
+  if (!subject) return new URL('./favicon.svg?v=a177ec676a8b4e5b', import.meta.url).href;
   const color = subjectPalette(subject.id)[subjectMarks[subject.id] ? '--link-color' : '--ma-navy'];
   const fontSize = (emblems[subject.id] || '').length > 1 ? '18' : '22';
   const fontWeight = (emblems[subject.id] || '').length > 1 ? ' font-weight="700"' : '';

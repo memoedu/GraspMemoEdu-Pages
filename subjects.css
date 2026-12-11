@@ -10,60 +10,13 @@
 }
 body.platformTheme { background: var(--platform-paper); }
 
-/* Independent study uses the standard component geometry with its own paper and ink. */
-html:has(body.freeStudyTheme) {
-  --free-study-paper: #f7f3e8;
-  background-color: var(--free-study-paper);
-}
-body.freeStudyTheme {
-  --free-study-card: #fffdf6;
-  --free-study-rule: #d8cfb5;
-  --free-study-green: #315a47;
-  --free-study-deep: #223f34;
-  --free-study-tint: #e9eddd;
-  --free-study-gold: #927531;
-  --ma-navy: var(--free-study-deep);
-  --ma-blue: var(--free-study-green);
-  --link-color: var(--free-study-green);
-  --link-hover: var(--free-study-deep);
-  --button-hover: var(--free-study-deep);
-  --button-active: var(--free-study-deep);
-  --primary-text: var(--free-study-card);
-  --subject-accent: var(--free-study-green);
-  --soft-blue: var(--free-study-tint);
-  --ma-border: var(--free-study-rule);
-  background-color: var(--free-study-paper);
-}
-.freeStudyTheme .topRibbon {
-  background: linear-gradient(90deg, var(--free-study-card), var(--free-study-tint));
-  border-bottom-color: var(--free-study-rule);
-  box-shadow: inset 0 2px var(--free-study-gold);
-}
-.freeStudyTheme .mainNavigation a { color: var(--free-study-deep); }
-.freeStudyTheme .mainNavigation a.active {
-  background-color: var(--free-study-tint);
-  border-bottom-color: var(--free-study-green);
-}
-.freeStudyTheme :is(.courseChoice, .courseOverview, .portalTask, .step, .guidePage, .contextLibrary) {
-  background-color: var(--free-study-card);
-  border-color: var(--free-study-rule);
-  box-shadow: inset 2px 0 var(--free-study-rule);
-}
-.freeStudyTheme :is(.catalogPanel, .readingMaterialList, .clipperLibraryItem) {
-  border-color: var(--free-study-rule);
-}
-.freeStudyTheme .catalogCourse[aria-pressed="true"] {
-  border-color: var(--free-study-green);
-  background-color: var(--free-study-tint);
-}
+
 .subjectHome { font-family: var(--platform-serif); }
 .platformTheme .topRibbon { background: #fdfbf7; border-bottom-color: var(--platform-rule); }
 .platformTheme .topBarContainer { gap: 0; }
 .platformTheme .portalLogo { font: 600 18px/1 var(--platform-serif); letter-spacing: -.45px; color: var(--platform-ink); margin-right: 25px; }
 .platformTheme .portalLogo img { width: 30px; height: 30px; }
 .platformTheme .portalLogo span { display: inline; }
-.platformTheme #subjectContext { margin: 0 22px 0 -8px; padding: 4px 0 4px 14px; border-left: 1px solid var(--platform-rule); color: var(--subject-accent); font: 15px/1.3 var(--platform-serif); text-decoration: none; white-space: nowrap; }
-.platformTheme #subjectContext[hidden] { display: none; }
 .platformTheme .mainNavigation :is(a, .catalogToggle) { margin-right: 15px; padding-inline: 9px; font-size: 13px; color: var(--platform-muted); }
 .platformTheme .mainNavigation a:hover,
 .platformTheme .mainNavigation a.active { color: var(--subject-accent); }
@@ -141,7 +94,7 @@ body.freeStudyTheme {
 .subjectFreeStudy:focus-visible { outline: 2px solid var(--subject-accent); outline-offset: 3px; }
 .subjectCard { display: flex; flex-direction: column; min-width: 0; min-height: 254px; padding: 27px 27px 22px; background: #fdfcf8; border: 1px solid var(--platform-rule); border-top: 2px solid var(--card-accent, var(--subject-accent)); border-radius: 2px; color: var(--platform-ink); text-decoration: none; transition: background .16s ease, border-color .16s ease; }
 .subjectCard:hover { background: #fffefa; border-color: var(--card-accent, var(--subject-accent)); }
-.subjectCard:focus-visible, .subjectEmpty a:focus-visible, .platformTheme #subjectContext:focus-visible { outline: 2px solid var(--card-accent, var(--subject-accent)); outline-offset: 4px; }
+.subjectCard:focus-visible { outline: 2px solid var(--card-accent, var(--subject-accent)); outline-offset: 4px; }
 .subjectCardTop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; }
 .subjectEmblem { display: block; width: 40px; height: 40px; }
 .hasSubjectContext .portalLogo { color: var(--subject-accent); }
@@ -150,18 +103,8 @@ body.freeStudyTheme {
 .subjectSecondaryName { margin: 4px 0 0; color: var(--card-accent, var(--subject-accent)); font: 13px/1.4 var(--platform-serif); letter-spacing: .025em; }
 .subjectDescription { margin: 15px 0 0; color: var(--platform-muted); font-size: 13px; line-height: 1.8; overflow-wrap: anywhere; }
 .subjectCardStatus { display: block; margin-top: auto; padding-top: 24px; color: var(--platform-muted); font-size: 11px; letter-spacing: .04em; }
-.subjectEmpty { max-width: 860px; margin: 0 auto; padding: 20px 0; color: var(--ma-ink); }
 .subjectBack { display: inline-block; margin-bottom: 24px; font-size: 13px; color: var(--platform-muted); text-decoration: none; }
 .subjectBack:hover { color: var(--subject-accent); }
-.subjectEmptyPanel { padding: 66px 28px; text-align: center; border: 1px solid var(--ma-border); background: #fff; }
-.subjectEmptyPanel .subjectEmblem { margin-inline: auto; width: 48px; height: 48px; }
-.subjectEmptyTitle { margin: 25px 0 12px; color: var(--ma-navy); font-size: 28px; font-weight: 400; line-height: 1.3; }
-.subjectEmptyMessage { color: var(--muted); font-size: 16px; line-height: 1.8; }
-.subjectEmptyActions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 18px; margin-top: 30px; }
-.subjectEmptyActions a { font-size: 13px; }
-.subjectGuideLink { padding: 10px 17px; border: 1px solid var(--card-accent, var(--subject-accent)); color: var(--card-accent, var(--subject-accent)); text-decoration: none; }
-.subjectGuideLink:hover { background: var(--subject-accent-soft); }
-.subjectAllLink { color: var(--platform-muted); text-underline-offset: 4px; }
 .subjectAccessNotice { margin-top: 22px; padding: 18px; border: 1px solid #e0e0e0; background: #fff; color: #404040; font-family: "Trebuchet MS", Arial, "Microsoft YaHei", sans-serif; font-size: 14px; }
 .subjectAccessNotice p { margin: 0 0 14px; }
 .subjectAccessNotice > a { margin-left: 18px; }
@@ -172,7 +115,6 @@ body.freeStudyTheme {
 /* All six subjects use the same component rules; subjects.js injects color tokens only. */
 @media (max-width: 960px) {
   .platformTheme .portalLogo { margin-right: 18px; font-size: 17px; }
-  .platformTheme #subjectContext { margin-right: 12px; padding-left: 10px; font-size: 14px; }
   .platformTheme .mainNavigation :is(a, .catalogToggle) { margin-right: 4px; padding-inline: 8px; }
 }
 @media (max-width: 700px) {
@@ -194,7 +136,6 @@ body.freeStudyTheme {
 @media (max-width: 480px) {
   .platformTheme .portalLogo { font-size: 17px; margin-right: 13px; gap: 6px; }
   .platformTheme .portalLogo img { width: 27px; height: 27px; }
-  .platformTheme #subjectContext { margin: 0 8px 0 0; padding-left: 10px; font-size: 12px; max-width: 80px; overflow: hidden; text-overflow: ellipsis; }
   .platformTheme .mainNavigation :is(a, .catalogToggle) { margin-right: 8px; padding-inline: 10px; font-size: 12px; }
   .subjectHome { padding: 20px 0 0; }
   .subjectBrand { font-size: 35px; letter-spacing: -1.4px; }
@@ -210,11 +151,8 @@ body.freeStudyTheme {
   .subjectDescription { font-size: 12px; line-height: 1.7; }
   .subjectSecondaryName { font-size: 12px; }
   .subjectCardStatus { padding-top: 20px; font-size: 10px; }
-  .subjectEmptyPanel { padding: 46px 20px; }
-  .subjectEmptyActions { flex-direction: column; gap: 20px; }
 }
 @media (max-width: 350px) {
-  .platformTheme #subjectContext { max-width: 53px; padding-left: 7px; margin-right: 5px; }
   .platformTheme .portalLogo { font-size: 15px; margin-right: 9px; }
   .platformTheme .portalLogo img { width: 23px; height: 23px; }
   .subjectBrand { font-size: 31px; }
@@ -237,10 +175,10 @@ body { padding-top: var(--site-header-height); }
 }
 @media (max-width: 1000px) {
   :root { --site-header-height: 132px; }
-  body:not(.learningFocus):has(.guestDemoOption[hidden]) { --site-header-height: 96px; }
+  body:not(.learningFocus, .studyWorkspace):has(.guestDemoOption[hidden]) { --site-header-height: 96px; }
   .topRibbon { height: var(--site-header-height); }
   .topBarContainer { height: var(--site-header-height); display: grid; grid-template-columns: auto minmax(0,1fr) 34px; grid-template-rows: 50px 46px 36px; column-gap: 10px; padding-inline: 14px; }
-  body:has(.guestDemoOption[hidden]) .topBarContainer { grid-template-rows: 50px 46px; }
+  body:not(.studyWorkspace):has(.guestDemoOption[hidden]) .topBarContainer { grid-template-rows: 50px 46px; }
   .topBarContainer .platformHomeLink { grid-column: 1 / 3; grid-row: 1; justify-self: start; margin: 0; padding: 0; border: 0; font-size: 20px; }
   .topBarContainer .platformHomeLink img { width: 30px; height: 30px; }
   .topBarContainer > .portalLogo { grid-column: 1; grid-row: 2; margin: 0; font-size: 12px; }

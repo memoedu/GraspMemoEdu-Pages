@@ -1,4 +1,8 @@
 export const portalMessages = {
+  'nav.independentStudy': ['自由学习', 'Independent study'],
+  'catalog.filterEntries': ['筛选标题、学科或章节', 'Filter by title, subject or chapter'],
+  'catalog.matchCount': ['找到 {count} 项，共 {total} 项', '{count} of {total} entries'],
+  'catalog.noMatch': ['没有匹配的内容，试试其他关键词。', 'No matches. Try another keyword.'],
   'code.saved': ['保存的代码', 'Saved code'],
   'code.notebooks': ['笔记本', 'Notebooks'],
   'code.workspaces': ['代码库视图', 'Code library views'],
