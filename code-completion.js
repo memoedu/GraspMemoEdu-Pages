@@ -1,4 +1,4 @@
-import {executionSyntax} from './vendor/code-blocks/editor.js?v=f8d5aba76ef8d983';
+import {executionSyntax} from './vendor/code-blocks/editor.js?v=08d67ca5361946d0';
 
 function children(node) {
   const result = [];
