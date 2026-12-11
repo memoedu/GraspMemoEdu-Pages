@@ -1,18 +1,18 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=a177ec676a8b4e5b';
-import {t, learningTitle} from './i18n.js?v=a177ec676a8b4e5b';
-import {attachFormulaEditing} from './formula-input.js?v=a177ec676a8b4e5b';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=a177ec676a8b4e5b';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=a177ec676a8b4e5b';
-import {enhanceTopicContent} from './topic-content.js?v=a177ec676a8b4e5b';
-import {prepareMathContent} from './math-presentation.js?v=a177ec676a8b4e5b';
-import {sourceAttributions} from './memory-chunk.js?v=a177ec676a8b4e5b';
-import {mountPassageBlanks} from './composite-input.js?v=a177ec676a8b4e5b';
-import {placeContentActions} from './content-report.js?v=a177ec676a8b4e5b';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=a177ec676a8b4e5b';
-import {setQuestionTools} from './question-tools.js?v=a177ec676a8b4e5b';
-import {enableVoiceAnswer} from './voice-input.js?v=a177ec676a8b4e5b';
-import {mountAnswerConversion} from './answer-conversion.js?v=a177ec676a8b4e5b';
-import {fromWhiteboard} from './whiteboard-answer.js?v=a177ec676a8b4e5b';
+import {bindReadingSelectionPage} from './content-lines.js?v=8975515f5dc6e474';
+import {t, learningTitle} from './i18n.js?v=8975515f5dc6e474';
+import {attachFormulaEditing} from './formula-input.js?v=8975515f5dc6e474';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=8975515f5dc6e474';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=8975515f5dc6e474';
+import {enhanceTopicContent} from './topic-content.js?v=8975515f5dc6e474';
+import {prepareMathContent} from './math-presentation.js?v=8975515f5dc6e474';
+import {sourceAttributions} from './memory-chunk.js?v=8975515f5dc6e474';
+import {mountPassageBlanks} from './composite-input.js?v=8975515f5dc6e474';
+import {placeContentActions} from './content-report.js?v=8975515f5dc6e474';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=8975515f5dc6e474';
+import {setQuestionTools} from './question-tools.js?v=8975515f5dc6e474';
+import {enableVoiceAnswer} from './voice-input.js?v=8975515f5dc6e474';
+import {mountAnswerConversion} from './answer-conversion.js?v=8975515f5dc6e474';
+import {fromWhiteboard} from './whiteboard-answer.js?v=8975515f5dc6e474';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -292,6 +292,35 @@ export function readerHistoryGroup({title, status = '', className = '', items = 
   }
   if (items.length) group.append(box);
   return {group, items: box};
+}
+
+export function readingSectionHistory(sections, bySection, makeGroup) {
+  const visible = new Set();
+  // Authored sections arrive parent first. Keep ancestors with visible descendants.
+  for (const section of [...sections].reverse()) {
+    if (bySection.has(section.id) || visible.has(section.id)) {
+      visible.add(section.id);
+      visible.add(section.parent_id);
+    }
+  }
+  const roots = [], groups = new Map();
+  for (const section of sections) {
+    if (!visible.has(section.id)) continue;
+    const group = makeGroup(section, bySection.get(section.id) || []);
+    group.dataset.sectionId = section.id;
+    group.dataset.level = String(section.level);
+    groups.set(section.id, group);
+    const parent = groups.get(section.parent_id);
+    if (parent) {
+      let children = parent.querySelector(':scope > .historySectionChildren');
+      if (!children) {
+        children = node('div', 'historySectionChildren');
+        parent.append(children);
+      }
+      children.append(group);
+    } else roots.push(group);
+  }
+  return roots;
 }
 
 export function readerProgress(refs, {label, status, percent, segments, reading = false, hidden = false}) {

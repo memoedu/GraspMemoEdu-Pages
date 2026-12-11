@@ -1,21 +1,21 @@
-import {annotationChange} from './mark-history.js?v=a177ec676a8b4e5b';
-import {bindReadingSelectionPage} from './content-lines.js?v=a177ec676a8b4e5b';
+import {annotationChange} from './mark-history.js?v=8975515f5dc6e474';
+import {bindReadingSelectionPage} from './content-lines.js?v=8975515f5dc6e474';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=a177ec676a8b4e5b';
-import {getLanguage, t, translateMessage} from './i18n.js?v=a177ec676a8b4e5b';
-import {enhanceTopicContent} from './topic-content.js?v=a177ec676a8b4e5b';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=a177ec676a8b4e5b';
-import {setOptionContent} from './math-presentation.js?v=a177ec676a8b4e5b';
-import {referenceAnswer} from './self-assessment.js?v=a177ec676a8b4e5b';
-import {sourceAttributions} from './memory-chunk.js?v=a177ec676a8b4e5b';
-import {markablePage} from './content-report.js?v=a177ec676a8b4e5b';
-import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=a177ec676a8b4e5b';
-import {createVisibleContent} from './visible-content.js?v=a177ec676a8b4e5b';
-import {createToolSidebar} from './tool-sidebar.js?v=a177ec676a8b4e5b';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=a177ec676a8b4e5b';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=a177ec676a8b4e5b';
-import {toolbarExtension} from './question-tools.js?v=a177ec676a8b4e5b';
-import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=a177ec676a8b4e5b';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=8975515f5dc6e474';
+import {getLanguage, t, translateMessage} from './i18n.js?v=8975515f5dc6e474';
+import {enhanceTopicContent} from './topic-content.js?v=8975515f5dc6e474';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=8975515f5dc6e474';
+import {setOptionContent} from './math-presentation.js?v=8975515f5dc6e474';
+import {referenceAnswer} from './self-assessment.js?v=8975515f5dc6e474';
+import {sourceAttributions} from './memory-chunk.js?v=8975515f5dc6e474';
+import {markablePage} from './content-report.js?v=8975515f5dc6e474';
+import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=8975515f5dc6e474';
+import {createVisibleContent} from './visible-content.js?v=8975515f5dc6e474';
+import {createToolSidebar} from './tool-sidebar.js?v=8975515f5dc6e474';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=8975515f5dc6e474';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=8975515f5dc6e474';
+import {toolbarExtension} from './question-tools.js?v=8975515f5dc6e474';
+import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=8975515f5dc6e474';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';

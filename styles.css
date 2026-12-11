@@ -263,6 +263,7 @@ button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke
 .pauseControl { text-align: right; }
 .pauseHint { margin: -1px 0 0; font-size: 11px; line-height: 1.65; color: #898989; }
 .historyPanel { overflow-y: auto; overscroll-behavior: contain; min-height: 0; padding: 4px 8px 12px; background: #fff; scrollbar-width: thin; }
+.historySectionChildren { padding-inline-start: 10px; margin-inline-start: 3px; border-inline-start: 1px solid #dedee2; }
 .historyGroup + .historyGroup { border-top: 1px solid #ededed; }
 .historyGroupHeader { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 14px 0 8px; font-size: 13px; color: var(--ma-navy); }
 .historyGroupHeader .moduleName { overflow-wrap: anywhere; }
