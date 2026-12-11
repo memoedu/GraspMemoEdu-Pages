@@ -1,5 +1,5 @@
-import {calculateSelectedFormula} from './calculator-engine.js?v=7205f405d6fa7c2e';
-import {whiteboardDiagnostic} from './whiteboard-formula.js?v=7205f405d6fa7c2e';
+import {calculateSelectedFormula} from './calculator-engine.js?v=e85952220e3106a8';
+import {whiteboardDiagnostic} from './whiteboard-formula.js?v=e85952220e3106a8';
 
 const prefix = '\u241eGME-WHITEBOARD-1\n';
 

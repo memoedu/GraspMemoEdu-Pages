@@ -1,9 +1,9 @@
-import {notebookEditor} from './notebook-editor.js?v=7205f405d6fa7c2e';
-import {askModel, completeCode, reviewCode} from './code-assistant.js?v=7205f405d6fa7c2e';
-import {t} from './i18n.js?v=7205f405d6fa7c2e';
-import {renderSavedOutputs} from './notebook-output.js?v=7205f405d6fa7c2e';
+import {notebookEditor} from './notebook-editor.js?v=e85952220e3106a8';
+import {askModel, completeCode, reviewCode} from './code-assistant.js?v=e85952220e3106a8';
+import {t} from './i18n.js?v=e85952220e3106a8';
+import {renderSavedOutputs} from './notebook-output.js?v=e85952220e3106a8';
 import {decodeNotebook, downloadNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=7205f405d6fa7c2e';
+  sourceBytes} from './notebook-source.js?v=e85952220e3106a8';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
@@ -436,6 +436,7 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
     actions.prepend(fileMenu);
     runAll.textContent = '▷  运行本块';
     if (!book.cells.some(cell => cell.cell_type === 'code')) {
+      actions.classList.add('notebookFileOnly');
       for (const item of [runAll, resetButton, actions.querySelector('.notebookRuntime')]) item.hidden = true;
     }
     screen.append(actions, workspace);
@@ -587,6 +588,7 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
     sections.replaceChildren();
     const projection = useReading ? reading : originally;
     for (const [index, cell] of projection) markdownCell(elements[index], index, cell);
+    if (embedded) screen.classList.toggle('notebookStartsWithHeading', chapterStarts[0]?.index === 0);
     for (const [offset, chapter] of chapterStarts.entries()) {
       chapter.end = chapterStarts.slice(offset + 1).find(next => next.level <= chapter.level)?.index ?? elements.length;
       if (chapter.end === chapter.index + 1) continue;

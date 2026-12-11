@@ -1,5 +1,5 @@
-import {toolbarAction} from './question-tools.js?v=7205f405d6fa7c2e';
-import {getLanguage} from './i18n.js?v=7205f405d6fa7c2e';
+import {toolbarAction} from './question-tools.js?v=e85952220e3106a8';
+import {getLanguage} from './i18n.js?v=e85952220e3106a8';
 
 const text = (zh, en) => getLanguage() === 'en' ? en : zh;
 const show = (item, visible) => { if (item.hidden === visible) item.hidden = !visible; };
@@ -60,7 +60,7 @@ export function installStudyTools({request, identity, account}) {
     }
     const loading = workspace;
     try {
-      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=7205f405d6fa7c2e'), loading.task]);
+      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=e85952220e3106a8'), loading.task]);
       if (!live()) { mounted.delete(root); return; }
       if (!runtimes.has(data.id)) runtimes.set(data.id, {
         session:crypto.randomUUID().replaceAll('-', ''), drafts:new Map(), outputs:new Map(),

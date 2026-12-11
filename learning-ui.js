@@ -1,19 +1,19 @@
-import {pairEditions} from './study-tools.js?v=7205f405d6fa7c2e';
-import {bindReadingSelectionPage} from './content-lines.js?v=7205f405d6fa7c2e';
-import {t, learningTitle} from './i18n.js?v=7205f405d6fa7c2e';
-import {attachFormulaEditing} from './formula-input.js?v=7205f405d6fa7c2e';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=7205f405d6fa7c2e';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=7205f405d6fa7c2e';
-import {enhanceTopicContent} from './topic-content.js?v=7205f405d6fa7c2e';
-import {prepareMathContent} from './math-presentation.js?v=7205f405d6fa7c2e';
-import {sourceAttributions} from './memory-chunk.js?v=7205f405d6fa7c2e';
-import {mountPassageBlanks} from './composite-input.js?v=7205f405d6fa7c2e';
-import {placeContentActions} from './content-report.js?v=7205f405d6fa7c2e';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=7205f405d6fa7c2e';
-import {setQuestionTools} from './question-tools.js?v=7205f405d6fa7c2e';
-import {enableVoiceAnswer} from './voice-input.js?v=7205f405d6fa7c2e';
-import {mountAnswerConversion} from './answer-conversion.js?v=7205f405d6fa7c2e';
-import {fromWhiteboard} from './whiteboard-answer.js?v=7205f405d6fa7c2e';
+import {pairEditions} from './study-tools.js?v=e85952220e3106a8';
+import {bindReadingSelectionPage} from './content-lines.js?v=e85952220e3106a8';
+import {t, learningTitle} from './i18n.js?v=e85952220e3106a8';
+import {attachFormulaEditing} from './formula-input.js?v=e85952220e3106a8';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=e85952220e3106a8';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=e85952220e3106a8';
+import {enhanceTopicContent} from './topic-content.js?v=e85952220e3106a8';
+import {prepareMathContent} from './math-presentation.js?v=e85952220e3106a8';
+import {sourceAttributions} from './memory-chunk.js?v=e85952220e3106a8';
+import {mountPassageBlanks} from './composite-input.js?v=e85952220e3106a8';
+import {placeContentActions} from './content-report.js?v=e85952220e3106a8';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=e85952220e3106a8';
+import {setQuestionTools} from './question-tools.js?v=e85952220e3106a8';
+import {enableVoiceAnswer} from './voice-input.js?v=e85952220e3106a8';
+import {mountAnswerConversion} from './answer-conversion.js?v=e85952220e3106a8';
+import {fromWhiteboard} from './whiteboard-answer.js?v=e85952220e3106a8';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -288,6 +288,7 @@ export function markHistoryLocked(control) {
 export function readerHistoryGroup({title, status = '', className = '', items = [], contentId} = {}) {
   const group = node('section', 'historyGroup'), heading = node('div', 'historyGroupHeader');
   if (contentId) group.dataset.contentId = contentId;
+  if (items.length === 1 && items[0].label === title) group.classList.add('singleHistoryItem');
   heading.append(node('span', 'moduleName', title), node('span', `historyStatus ${className}`.trim(), status)); group.append(heading);
   const box = node('div', 'historyItems');
   for (const item of items) {
@@ -300,6 +301,35 @@ export function readerHistoryGroup({title, status = '', className = '', items = 
   }
   if (items.length) group.append(box);
   return {group, items: box};
+}
+
+export function readingSectionHistory(sections, bySection, makeGroup) {
+  const visible = new Set();
+  // Authored sections arrive parent first. Keep ancestors with visible descendants.
+  for (const section of [...sections].reverse()) {
+    if (bySection.has(section.id) || visible.has(section.id)) {
+      visible.add(section.id);
+      visible.add(section.parent_id);
+    }
+  }
+  const roots = [], groups = new Map();
+  for (const section of sections) {
+    if (!visible.has(section.id)) continue;
+    const group = makeGroup(section, bySection.get(section.id) || []);
+    group.dataset.sectionId = section.id;
+    group.dataset.level = String(section.level);
+    groups.set(section.id, group);
+    const parent = groups.get(section.parent_id);
+    if (parent) {
+      let children = parent.querySelector(':scope > .historySectionChildren');
+      if (!children) {
+        children = node('div', 'historySectionChildren');
+        parent.append(children);
+      }
+      children.append(group);
+    } else roots.push(group);
+  }
+  return roots;
 }
 
 export function readerProgress(refs, {label, status, percent, segments, reading = false, hidden = false}) {

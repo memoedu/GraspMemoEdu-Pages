@@ -554,6 +554,26 @@ body.studyWorkspace.topicPage .historySidebar > .historyButton {
 }
 body.studyWorkspace.topicPage .historyPanel { padding: 4px 12px 12px; background: transparent; }
 body.studyWorkspace.topicPage .historyGroup + .historyGroup { border-color: var(--ui-rule); }
+body.studyWorkspace.topicPage .historyGroup.singleHistoryItem { position: relative; border-color: transparent; }
+body.studyWorkspace.topicPage .singleHistoryItem .historyGroupHeader {
+  position: absolute; inset-inline-end: 10px; inset-block-start: 50%; transform: translateY(-50%);
+  padding: 0; pointer-events: none; z-index: 1;
+}
+body.studyWorkspace.topicPage .singleHistoryItem .moduleName { display: none; }
+body.studyWorkspace.topicPage .singleHistoryItem .historyItems { padding: 2px 0; }
+body.studyWorkspace.topicPage .singleHistoryItem:has(.historyStatus:not(:empty)) .historyItem {
+  padding-inline-end: 5em;
+}
+body.studyWorkspace.topicPage .singleHistoryItem .historyItem { line-height: 1.55; font-size: 13px; }
+body.studyWorkspace.topicPage .singleHistoryItem .historyStatus { font-size: 11px; color: var(--ui-muted); }
+body.studyWorkspace.topicPage #lessonContent .lessonToolbar:has(> :only-child[hidden]) { display: none; }
+body.studyWorkspace.topicPage #lessonContent .lessonProgress { margin-bottom: 18px; }
+body.studyWorkspace.topicPage #lessonContent .lessonProgress:has(.introProgressFill) {
+  border-radius: 8px; background: var(--ui-rule); overflow: hidden;
+}
+body.studyWorkspace.topicPage #lessonContent .lessonProgress .introProgressFill {
+  background: var(--study-action);
+}
 body.studyWorkspace.topicPage .historyItem { border-radius: 10px; background: var(--ui-panel); color: var(--ui-ink); }
 body.studyWorkspace.topicPage .historyItem[aria-current="step"] {
   border-color: transparent; color: var(--ui-selected-ink); background: var(--ui-selected);
@@ -591,6 +611,26 @@ body.studyWorkspace .questionTools .studyTools [data-question-tool="edition"]:en
   border-radius: 14px; background: var(--colab-surface-container-low-color);
 }
 .topicNotebook .notebookToolbar .notebookStatus { flex: 1 1 auto; }
+.notebookScreen.topicNotebook .notebookToolbar.notebookFileOnly {
+  background: transparent; margin: 0; padding: 0; justify-content: flex-end;
+}
+.topicNotebook .notebookFileOnly .notebookStatus:empty { display: none; }
+.topicNotebook .notebookFileOnly .notebookMenuItems { inset-inline-end: 0; }
+.topicNotebook .notebookFileOnly .notebookFileMenu summary {
+  background: var(--ui-panel); color: var(--ui-muted); padding: 4px 12px; border-radius: 20px;
+}
+.topicNotebook .notebookFileOnly .notebookFileMenu summary::after { content: ' ⌄'; }
+.topicNotebook .notebookText:first-child > :is(h1,h2,h3,h4,h5,h6):first-child { margin-block-start: .25em; }
+/* Retain the native focus/announcement target, the authored folding heading and any feedback controls. */
+body.studyWorkspace.topicPage #stepCard:has(.notebookStartsWithHeading) > .stepHeader :is(.stepTitle,.stepCounter) {
+  position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%);
+}
+body.studyWorkspace.topicPage #stepCard:has(.notebookStartsWithHeading) > .stepHeader {
+  margin: 0; display: flex; justify-content: end; min-height: 0;
+}
+body.studyWorkspace.topicPage #stepCard:has(.notebookFileOnly) > .stepHeader .questionActions:not(:empty) {
+  margin-right: 80px; margin-bottom: -28px; z-index: 1;
+}
 .topicNotebook .notebookCanvas {
   overflow: visible; overscroll-behavior: auto; padding: 0 0 0 34px; background: transparent;
 }
