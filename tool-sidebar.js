@@ -18,6 +18,37 @@ narrowDock?.addEventListener('change', () => {
   for (const sidebar of docked) sidebar.render();
 });
 
+export function bindSplitDivider(divider, {position, bounds, span, resize, onResize}) {
+  const stacked = () => divider.getAttribute('aria-orientation') === 'horizontal';
+  const coordinate = event => stacked() ? event.clientY : event.clientX;
+  let drag;
+  divider.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || drag) return;
+    divider.focus({preventScroll: true});
+    divider.setPointerCapture(event.pointerId);
+    drag = {start: coordinate(event), position: position(), stacked: stacked()};
+  });
+  divider.addEventListener('pointermove', event => {
+    if (!drag || drag.stacked !== stacked() || !divider.hasPointerCapture(event.pointerId)) return;
+    const length = span();
+    if (length > 0) resize(drag.position + 100 * (coordinate(event) - drag.start) / length);
+  });
+  divider.addEventListener('lostpointercapture', () => {
+    if (drag) onResize?.();
+    drag = undefined;
+  });
+  divider.addEventListener('keydown', event => {
+    const [min, max] = bounds();
+    const previous = stacked() ? 'ArrowUp' : 'ArrowLeft';
+    const next = stacked() ? 'ArrowDown' : 'ArrowRight';
+    const value = {[previous]: position() - 2, [next]: position() + 2, Home: min, End: max}[event.key];
+    if (typeof value !== 'number') return;
+    event.preventDefault();
+    resize(value);
+    onResize?.();
+  });
+}
+
 export function createToolSidebar({panel, local, workspace, dockParent = document.body,
   preference = {}, onDismiss, compact = false, onResize}) {
   const divider = document.createElement('div');
@@ -39,7 +70,7 @@ export function createToolSidebar({panel, local, workspace, dockParent = documen
     host.append(divider, panel);
     dockParent.append(host);
   }
-  let vertical, drag, mobileClearance = 0;
+  let vertical, mobileClearance = 0;
   const sidebar = {
     get side() { return preference.side || 'right'; },
     set side(value) { preference.side = value; },
@@ -57,15 +88,19 @@ export function createToolSidebar({panel, local, workspace, dockParent = documen
   const maxHeight = () => !workspace && mobileClearance
     ? Math.max(30, Math.min(85, Math.floor(100 * (innerHeight - mobileClearance - 16) / innerHeight))) : 85;
   const bounds = () => vertical ? [30, maxHeight()] : [30, maxWidth()];
+  const positionBounds = () => {
+    const [min, max] = bounds();
+    return reversed() ? [100 - max, 100 - min] : [min, max];
+  };
   const share = () => vertical ? Math.min(preference.height ?? (workspace ? 66 : 72), maxHeight()) : sidebar.width;
   const position = () => reversed() ? 100 - share() : share();
 
   function render() {
     if (!workspace) vertical = narrowDock.matches;
-    const [min, max] = bounds();
+    const [min, max] = positionBounds();
     divider.setAttribute('aria-orientation', vertical ? 'horizontal' : 'vertical');
-    divider.setAttribute('aria-valuemin', String(reversed() ? 100 - max : min));
-    divider.setAttribute('aria-valuemax', String(reversed() ? 100 - min : max));
+    divider.setAttribute('aria-valuemin', String(min));
+    divider.setAttribute('aria-valuemax', String(max));
     divider.setAttribute('aria-valuenow', String(position()));
     host.style.setProperty('--tool-sidebar-height', (preference.height ?? (workspace ? 66 : 72)) + 'dvh');
     if (workspace) {
@@ -101,35 +136,9 @@ export function createToolSidebar({panel, local, workspace, dockParent = documen
     if (!workspace) other()?.render();
     render();
   });
-  divider.addEventListener('pointerdown', event => {
-    if (event.button !== 0) return;
-    divider.focus({preventScroll: true});
-    divider.setPointerCapture(event.pointerId);
-    drag = {start: vertical ? event.clientY : event.clientX, position: position()};
-  });
-  divider.addEventListener('pointermove', event => {
-    if (!drag || !divider.hasPointerCapture(event.pointerId)) return;
-    const span = vertical ? innerHeight : (workspace || document.body).clientWidth;
-    const coordinate = vertical ? event.clientY : event.clientX;
-    resize(drag.position + 100 * (coordinate - drag.start) / span);
-  });
-  divider.addEventListener('lostpointercapture', () => {
-    if (drag) onResize?.(preference);
-    drag = undefined;
-  });
-  divider.addEventListener('keydown', event => {
-    const [min, max] = bounds();
-    const previous = vertical ? 'ArrowUp' : 'ArrowLeft';
-    const next = vertical ? 'ArrowDown' : 'ArrowRight';
-    const value = {
-      [previous]: position() - 2, [next]: position() + 2,
-      Home: reversed() ? 100 - max : min, End: reversed() ? 100 - min : max,
-    }[event.key];
-    if (value === undefined) return;
-    event.preventDefault();
-    resize(value);
-    onResize?.(preference);
-  });
+  bindSplitDivider(divider, {position, bounds: positionBounds, resize,
+    span: () => vertical ? innerHeight : (workspace || document.body).clientWidth,
+    onResize: () => onResize?.(preference)});
   const observer = workspace && new ResizeObserver(([entry]) => {
     vertical = entry.contentRect.width <= 760;
     render();

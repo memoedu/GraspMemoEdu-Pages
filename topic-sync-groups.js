@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.js?v=d79181d357136474';
+import {getLanguage} from './i18n.js?v=4db1a0aed4293321';
 
 export function studentTopicGroups({request, learnerId, node, control}) {
   const tr=(zh,en)=>getLanguage()==='en'?en:zh;

@@ -1,9 +1,9 @@
 // Hallmark · component: composite-answer · genre: editorial · theme: existing learning UI
 // States: default, hover, focus, active, disabled, loading (parent), error, success.
-import {optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=d79181d357136474';
-import {attachLiteralAnswer} from './formula-input.js?v=d79181d357136474';
-import {codeEditor} from './code-workspace.js?v=d79181d357136474';
-import {codeLanguage} from './shell-examples.js?v=d79181d357136474';
+import {optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=4db1a0aed4293321';
+import {answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=4db1a0aed4293321';
+import {codeEditor} from './code-workspace.js?v=4db1a0aed4293321';
+import {codeLanguage} from './shell-examples.js?v=4db1a0aed4293321';
 
 const node = (tag, cls, text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -163,12 +163,103 @@ export function syncPassageField(field, correct) {
 const passageCodeEditors = new WeakMap();
 
 export function focusPassageField(field) {
-  (passageCodeEditors.get(field) ?? field)?.focus();
+  if (field && !focusAnswerFormula(field)) (passageCodeEditors.get(field) ?? field).focus();
 }
 
-export function bindPassageShortcut(field, formId) {
-  const target = passageCodeEditors.get(field)?.element ?? field;
-  target.addEventListener('keydown', event => answerShortcut(event, formId ?? field.form?.id, field.disabled));
+const blankGroups = new WeakMap();
+const answerKeyboards = new WeakMap();
+const arrowStep = new Map([['ArrowLeft', -1], ['ArrowUp', -1], ['ArrowRight', 1], ['ArrowDown', 1]]);
+const interactiveSurface = 'a[href],button,summary,input,select,textarea,[contenteditable],[role="button"],[role="textbox"],[role="combobox"]';
+let listeningForAnswerKeys = false;
+
+export function bindPassageShortcut(field, formId, blanks) {
+  const editor = passageCodeEditors.get(field);
+  if (blanks) {
+    blankGroups.set(field, blanks);
+    editor?.setBoundaryNavigation(key => focusAdjacentBlank(field, key));
+  }
+  (editor?.element ?? field).addEventListener('keydown',
+    event => answerShortcut(event, formId ?? field.form?.id, field.disabled));
+}
+
+export function bindAnswerKeyboard(root, input, formId, {enterFromPage = false, choice = false} = {}) {
+  answerKeyboards.set(root, {input, formId, enterFromPage, choice});
+  if (!listeningForAnswerKeys) {
+    document.addEventListener('keydown', handleAnswerKey);
+    listeningForAnswerKeys = true;
+  }
+}
+
+function focusAdjacentBlank(field, key) {
+  const group = blankGroups.get(field);
+  if (!group || field.matches(':disabled')) return false;
+  const fields = group().filter(blank => !blank.matches(':disabled') && blank.isConnected);
+  fields.sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING ? 1 : -1);
+  const next = fields[fields.indexOf(field) + arrowStep.get(key)];
+  if (!next) return false;
+  focusPassageField(next);
+  return true;
+}
+
+function atBlankBoundary(field, key, {from, to}) {
+  if (from == null) return true;
+  if (from !== to) return false;
+  if (key === 'ArrowLeft') return from === 0;
+  if (key === 'ArrowRight') return to === field.value.length;
+  if (key === 'ArrowUp') return !field.value.slice(0, from).includes('\n');
+  return !field.value.slice(to).includes('\n');
+}
+
+function handleAnswerKey(event) {
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey) return;
+  const target = event.target;
+  if (!(target instanceof Element) || target.closest('[inert]')) return;
+  const dialog = document.querySelector('dialog[open]');
+  if (dialog && !dialog.contains(target)) return;
+  if (!event.shiftKey && arrowStep.has(event.key)) {
+    const formula = answerFormulaSelection(target);
+    const field = formula?.field ?? target;
+    if (blankGroups.has(field) &&
+        atBlankBoundary(field, event.key, formula ?? {from: field.selectionStart, to: field.selectionEnd}) &&
+        focusAdjacentBlank(field, event.key)) event.preventDefault();
+    return;
+  }
+
+  const letter = /^[a-z]$/i.test(event.key);
+  if ((!letter && (event.key !== 'Enter' || event.shiftKey)) || !document.getSelection()?.isCollapsed) return;
+  const radio = target.matches('input[type="radio"],input[type="checkbox"]');
+  const blank = blankGroups.has(target) && target.matches('input[type="text"]');
+  if (!radio && !blank && target.closest(interactiveSurface)) return;
+  const form = target.form ?? target.closest('form');
+  const root = target.closest('.questionInteraction');
+  if (radio && !root) return;
+  const candidates = root ? [root] : [...document.querySelectorAll('.questionInteraction')];
+  const active = candidates.flatMap(widget => {
+    const keyboard = answerKeyboards.get(widget);
+    if (!keyboard || keyboard.input.disabled || !widget.getClientRects().length ||
+      (dialog && !dialog.contains(widget))) return [];
+    const answerForm = document.getElementById(keyboard.formId) ?? widget.closest('form');
+    if (!answerForm || (form && form !== answerForm)) return [];
+    return [{widget, keyboard, answerForm}];
+  });
+  if (active.length !== 1) return;
+  const [{widget, keyboard, answerForm}] = active;
+  if (letter) {
+    if (!keyboard.choice || blank || event.repeat) return;
+    const option = widget.querySelectorAll('.choiceList input')[event.key.toUpperCase().charCodeAt(0) - 65];
+    if (!option || option.disabled) return;
+    event.preventDefault();
+    option.focus();
+    option.click();
+    return;
+  }
+  // Let the existing button and submit handler decide whether the answer
+  // can be sent. form.elements also includes the reader's detached footer.
+  const submit = [...answerForm.elements].find(control => control.type === 'submit');
+  if (radio || blank || keyboard.enterFromPage) {
+    event.preventDefault();
+    if (!event.repeat && submit?.getClientRects().length && !submit.matches(':disabled')) answerForm.requestSubmit(submit);
+  }
 }
 
 export function passageTextField(className = '', {code, maxLength} = {}) {
@@ -338,6 +429,8 @@ export function compositeInput(spec, {id, value = '', stem, disabled = false, fo
     if (emit) { emitting = true; input.dispatchEvent(new Event('input', {bubbles: true})); emitting = false; }
   };
   let sectionFields = [];
+  const blanks = () => [...stemFields, ...sectionFields].map(item => item.field)
+    .concat([...root.querySelectorAll('input.compositeField')]);
   const enabled = controlId => !disabled && spec.sections[section].control_ids.includes(controlId);
   const sync = () => {
     for (const {id: controlId, field} of [...stemFields, ...sectionFields]) {
@@ -371,7 +464,7 @@ export function compositeInput(spec, {id, value = '', stem, disabled = false, fo
       if (control.input_type === 'number') field.inputMode = 'decimal';
     }
     field.addEventListener(control.type === 'select' ? 'change' : 'input', () => changed(control, field.value));
-    bindPassageShortcut(field, formId);
+    bindPassageShortcut(field, formId, blanks);
     return field;
   };
   const stemFields = mountPassageBlanks(stem, spec.controls, inlineField, gapOptions);
@@ -428,6 +521,7 @@ export function compositeInput(spec, {id, value = '', stem, disabled = false, fo
           field.type = 'text'; field.autocomplete = 'off'; if (control.input_type === 'number') field.inputMode = 'decimal';
           field.value = values[control.id]; wrap.append(label, field);
           attachLiteralAnswer(field);
+          bindPassageShortcut(field, formId, blanks);
           field.addEventListener('input', () => changed(control, field.value)); panel.append(wrap);
         }
       }
@@ -464,5 +558,6 @@ export function compositeInput(spec, {id, value = '', stem, disabled = false, fo
     save(false); render();
   });
   save(false); render();
+  bindAnswerKeyboard(root, input, formId, {enterFromPage: spec.controls.every(control => control.type === 'select')});
   return {element: root, input, complete, focus};
 }
