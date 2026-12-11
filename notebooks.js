@@ -1,7 +1,7 @@
-import {notebookEditor} from './notebook-editor.js?v=9d5a8b35fd95aec1';
-import {renderSavedOutputs} from './notebook-output.js?v=9d5a8b35fd95aec1';
+import {notebookEditor} from './notebook-editor.js?v=e9e6c00fb75ee2de';
+import {renderSavedOutputs} from './notebook-output.js?v=e9e6c00fb75ee2de';
 import {decodeNotebook, downloadNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=9d5a8b35fd95aec1';
+  sourceBytes} from './notebook-source.js?v=e9e6c00fb75ee2de';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
@@ -365,9 +365,12 @@ function openNotebook(root, request, data, isCurrent) {
 
   const runAll = button('▷  全部运行', () => void run(states));
   const resetButton = button('重启内核', () => void reset());
-  const editionToggle = button('中文整理版', () => {
+  const readingProgress = data.reading_progress;
+  const readingLabel = readingProgress ? `中文整理版 · ${readingProgress.accepted}/${readingProgress.total} 格已验收` :
+    '中文整理版';
+  const editionToggle = button(readingLabel, () => {
     useReading = !useReading;
-    editionToggle.textContent = useReading ? '中文整理版' : '原文';
+    editionToggle.textContent = useReading ? readingLabel : '原文';
     editionToggle.setAttribute('aria-pressed', String(useReading));
     displayMarkdown();
   });
