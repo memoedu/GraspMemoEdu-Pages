@@ -1,24 +1,25 @@
-import {getLanguage, t} from './i18n.js?v=d205ed5ab11889d0';
-import {formulaAt, formulaSelector} from './clipper-selection.js?v=d205ed5ab11889d0';
-import {drawLineMarquee, marqueeHitsLine, measureLineBands, readingSelectionPage, wholeContentRange} from './content-lines.js?v=d205ed5ab11889d0';
-import {currentModal, toolbarAction} from './question-tools.js?v=d205ed5ab11889d0';
+import {getLanguage, t} from './i18n.js?v=f13cf978ea6f0a3a';
+import {formulaAt, formulaSelector, selectionTemplate} from './clipper-selection.js?v=f13cf978ea6f0a3a';
+import {drawLineMarquee, marqueeHitsLine, measureLineBands, readingSelectionPage, wholeContentRange} from './content-lines.js?v=f13cf978ea6f0a3a';
+import {currentModal, toolbarAction} from './question-tools.js?v=f13cf978ea6f0a3a';
 
 const roots = '#portalContent,#lessonContent,[data-learning-page]';
 const topicContent = '[data-help-block],[data-marking-key^="page/"][data-marking-route^="#/topic/"]';
-const readingSurface = '.courseContent,.answerContent,' + topicContent;
+const readingSurface = '.courseContent,.answerContent,.choiceBody,' + topicContent;
 const headingSelector = 'h1,h2,h3,h4,h5,h6,.readingExampleHeader';
-const ignored = '[hidden],[inert],[aria-hidden="true"],[data-content-actions],[role="toolbar"],.sourceCodeLanguage,script,style,template,button,input,textarea,select,dialog,[contenteditable="true"]';
-const interactive = `${ignored},a,summary,label,img,video,audio`;
-const selectionControls = '.questionTools,.toolbarExtensionPanel,[data-selection-actions],.clipperWorkspace,.readingWholeCheckbox';
+const ignored = '[hidden],[inert],[aria-hidden="true"],[data-content-actions],[role="toolbar"],' + selectionTemplate + ',script,style,template,button,input,textarea,select,dialog,[contenteditable="true"]';
+const interactive = `${ignored},a,summary,label:not(.choiceOption),img,video,audio`;
+const selectionControls = '.questionTools,.toolbarExtensionPanel,[data-selection-actions],.clipperWorkspace,.clipperCaptureHint,.readingWholeCheckbox';
 
 export function installReadingSelection(identity) {
   const toggle = toolbarAction('selection', 'M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M8 9h8m-8 6h8');
   const selectors = new Map();
   const changed = () => document.dispatchEvent(new Event('reading-selection-change'));
-  let owner, enabled = false;
+  let owner, enabled = false, temporary;
+  const active = () => enabled || Boolean(temporary);
   const clear = () => selectors.forEach(selector => selector.clear());
   function sync() {
-    const surfaces = enabled ? [...document.querySelectorAll(roots)].filter(root => !root.parentElement?.closest(roots)) : [];
+    const surfaces = active() ? [...document.querySelectorAll(roots)].filter(root => !root.parentElement?.closest(roots)) : [];
     for (const [root, selector] of selectors) {
       if (surfaces.includes(root)) continue;
       selector.destroy();
@@ -35,6 +36,7 @@ export function installReadingSelection(identity) {
     if (next !== owner) {
       owner = next;
       enabled = false;
+      temporary = null;
     }
     toggle.hidden = !owner;
     toggle.title = getLanguage() === 'en' ? 'Select' : '选择';
@@ -50,20 +52,30 @@ export function installReadingSelection(identity) {
   });
   toggle.addEventListener('pointerdown', event => { if (event.button === 0) event.preventDefault(); });
   document.addEventListener('keydown', event => {
-    if (enabled && !currentModal() && !document.body.hasAttribute('data-tutor-selecting') && !event.target.closest?.('input,textarea,select,[contenteditable="true"]') &&
+    if (active() && !currentModal() && !document.body.hasAttribute('data-tutor-selecting') && !event.target.closest?.('input,textarea,select,[contenteditable="true"]') &&
         (event.key === 'Escape' || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a'))) clear();
   }, true);
   window.addEventListener('hashchange', clear);
   new MutationObserver(records => {
-    if (enabled && records.some(record => [...record.addedNodes, ...record.removedNodes]
+    if (active() && records.some(record => [...record.addedNodes, ...record.removedNodes]
       .some(node => node.nodeType === Node.ELEMENT_NODE && (node.matches(roots) || node.querySelector(roots))))) sync();
   }).observe(document.body, {subtree: true, childList: true});
   refresh();
   return {toggle, refresh, clear,
+    begin() {
+      const lease = {};
+      temporary = lease;
+      sync();
+      return () => {
+        if (temporary !== lease) return;
+        temporary = null;
+        sync();
+      };
+    },
     get enabled() { return enabled; },
     get dragging() { return [...selectors.values()].some(selector => selector.dragging); },
     capture() {
-      if (!enabled || !owner || identity() !== owner) return null;
+      if (!active() || !owner || identity() !== owner) return null;
       for (const selector of selectors.values()) {
         const selection = selector.capture();
         if (selection) return selection;
@@ -292,7 +304,10 @@ function createClipperLines(root, {onChange, blocked}) {
   root.addEventListener('click', event => {
     if (suppressClick || !canStart(event) || layer.contains(event.target) || event.shiftKey || !getSelection()?.isCollapsed) return;
     const row = rowAt(event);
-    if (row) toggle(row);
+    if (row) {
+      if (event.target.closest('.choiceOption')) event.preventDefault();
+      toggle(row);
+    }
   }, options);
   schedule();
 

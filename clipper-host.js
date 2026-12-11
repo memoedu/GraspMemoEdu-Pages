@@ -1,12 +1,12 @@
-import {getLanguage} from './i18n.js?v=d205ed5ab11889d0';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=d205ed5ab11889d0';
+import {getLanguage} from './i18n.js?v=f13cf978ea6f0a3a';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=f13cf978ea6f0a3a';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
 const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
-const readingStyle = new URL('./clipper.css?v=d205ed5ab11889d0', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=f13cf978ea6f0a3a', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -147,7 +147,6 @@ export async function mountFloating(session,{request,identity,preferences,langua
   const layout = session.panel?.ownerDocument.createElement('div');
   if (layout) {
     layout.className = 'clipperFrameLayout';
-    layout.append(frame);
   }
   let channel, savedId = session.savedId ?? null, tutor, connectedDocument, frameLoad = 0, recording, state;
   function reportState(update, done) {
@@ -215,7 +214,12 @@ export async function mountFloating(session,{request,identity,preferences,langua
       frameUrl.origin,[pair.port2]);
   };
   frame.addEventListener('load', connect);
-  if (layout) session.panel.append(layout);
-  else if (frame.contentDocument?.URL === frameUrl.href && frame.contentDocument.readyState === 'complete') void connect();
+  if (layout) {
+    session.panel.append(layout);
+    if (frame.isConnected) layout.moveBefore(frame, null);
+    else layout.append(frame);
+    frame.hidden = false;
+  }
+  if (frame.contentDocument?.URL === frameUrl.href && frame.contentDocument.readyState === 'complete') void connect();
   await startup;
 }

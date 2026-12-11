@@ -1,7 +1,7 @@
 // Hallmark · component: answer feedback · theme: existing learning UI.
 // Read-only states: submitted item results and point results; absent results stay absent.
 // Shared feedback for optional item-to-point assessment. Content labels stay authored.
-import {t} from './i18n.js?v=d205ed5ab11889d0';
+import {t} from './i18n.js?v=f13cf978ea6f0a3a';
 
 // Server-produced display evidence also covers questions without point mappings.
 export function answerAssessment(source) {
@@ -45,6 +45,7 @@ export function pointAssessment(result, interaction) {
     for (const [id, label] of items) {
       const row = document.createElement('li');
       const name = document.createElement('span'); name.className = 'assessmentItemLabel'; name.textContent = label;
+      if (id === 'answer') name.dataset.selectionTemplate = '';
       const outcome = document.createElement('strong');
       outcome.className = results.get(id) ? 'assessmentCorrect' : 'assessmentIncorrect';
       outcome.textContent = results.get(id) ? '✓' : '✗';

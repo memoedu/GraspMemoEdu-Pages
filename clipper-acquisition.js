@@ -1,21 +1,9 @@
-import {toolbarExtensionItem} from './question-tools.js?v=d205ed5ab11889d0';
+import {toolbarExtensionItem} from './question-tools.js?v=f13cf978ea6f0a3a';
+import {selectionActions} from './selection-actions.js?v=f13cf978ea6f0a3a';
 
-const imageType = types => [...types].find(type => type.startsWith('image/'));
-const textTypes = {
-  read: ['读', 'Read'], card: ['卡', 'Card'], excerpt: ['摘', 'Excerpt'], ask: ['问', 'Ask'],
+const actions = {
+  read: ['读', 'Read'], card: ['卡', 'Card'], excerpt: ['摘', 'Excerpt'], ask: ['问', 'Ask'], image: ['图', 'Images'],
 };
-const actions = {...textTypes, image: ['图', 'Images']};
-
-async function clipboardMaterial(image) {
-  if (!image) return (await navigator.clipboard.readText()).trim();
-  for (const item of await navigator.clipboard.read()) {
-    const type = imageType(item.types);
-    if (type) {
-      const blob = await item.getType(type);
-      if (blob.size) return blob;
-    }
-  }
-}
 
 async function captureScreen(isCurrent) {
   const stream = await navigator.mediaDevices.getDisplayMedia({video: true, audio: false});
@@ -36,128 +24,162 @@ async function captureScreen(isCurrent) {
   }
 }
 
-export function clipperAcquisition({label, text, onOpen, pageSource, externalSource, currentSelection}) {
-  let attempt;
+export function clipperAcquisition({text, onOpen, pageImage, externalSource, currentSelection, readingSelection}) {
+  let attempt, frame = 0;
   const note = document.createElement('div');
   note.className = 'clipperCaptureHint';
+  note.dataset.contentActions = '';
   note.hidden = true;
   const status = document.createElement('span');
   status.setAttribute('role', 'status');
   const cancel = document.createElement('button');
-  cancel.type = 'button';
-  cancel.className = 'textButton';
-  note.append(status, cancel);
+  const screenshot = document.createElement('button');
+  const confirm = document.createElement('button');
+  const floating = document.createElement('button');
+  for (const button of [cancel, screenshot, confirm, floating]) {
+    button.type = 'button';
+    button.className = 'textButton';
+  }
+  const surface = selectionActions('clipper-confirm', -1, 'clipperConfirmActions');
+  floating.textContent = '✓';
+  surface.element.append(floating);
+  note.append(status, confirm, screenshot, cancel);
   document.body.append(note);
-  const stop = () => {
-    attempt?.abort();
+
+  function stop() {
+    const former = attempt;
     attempt = null;
+    former?.controller.abort();
+    former?.release();
+    cancelAnimationFrame(frame);
+    frame = 0;
+    surface.place(null);
     note.hidden = true;
-  };
-  cancel.addEventListener('click', stop);
-  const message = value => {
-    status.textContent = value;
-    cancel.textContent = text('取消', 'Cancel');
-    note.hidden = false;
-  };
-  function prompt(image, next, signal, origin) {
-    const dialog = document.createElement('dialog');
-    dialog.className = 'clipperCaptureDialog';
-    dialog.setAttribute('data-no-tool-relocation', '');
-    const description = document.createElement('p');
-    description.id = 'clipper-capture-description';
-    description.textContent = image
-      ? text('剪贴板里没有可用的图片。继续可截图，也可以复制图片后粘贴，或点击本页图片。',
-        'No usable image was found. Continue to take a screenshot, paste a copied image, or click an image on this page.')
-      : text('剪贴板里没有可用的文字。继续后请在本页选择文字。',
-        'No usable text was found. Continue to select text on this page.');
-    dialog.setAttribute('aria-describedby', description.id);
-    dialog.setAttribute('aria-label', label);
-    const controls = document.createElement('div');
-    controls.className = 'clipperCaptureControls';
-    const accept = document.createElement('button'), dismiss = document.createElement('button');
-    accept.type = dismiss.type = 'button';
-    accept.className = 'primaryButton';
-    dismiss.className = 'secondaryButton';
-    accept.textContent = text('继续', 'Continue');
-    dismiss.textContent = text('取消', 'Cancel');
-    controls.append(dismiss, accept);
-    dialog.append(description, controls);
-    document.body.append(dialog);
-    function close() {
-      dialog.close();
-      dialog.remove();
-    }
-    signal.addEventListener('abort', close, {once: true});
-    dismiss.addEventListener('click', () => { stop(); origin.focus(); });
-    dialog.addEventListener('cancel', event => { event.preventDefault(); stop(); origin.focus(); });
-    accept.addEventListener('click', () => { close(); next(); });
-    dialog.showModal();
   }
 
-  async function start(id, origin) {
+  function candidate() {
+    if (!attempt || readingSelection.dragging) return null;
+    const picked = attempt.external || currentSelection();
+    const source = picked?.source;
+    if (!source || (attempt.id === 'image' && !source.assets.length)) return null;
+    return {...picked, source: attempt.id === 'image' ? {...source, isImage: true} : source};
+  }
+
+  function update() {
+    frame = 0;
+    if (!attempt) return;
+    const picked = candidate();
+    confirm.disabled = !picked;
+    surface.place(picked?.anchor?.());
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+
+  function accept(picked = candidate()) {
+    if (!picked) return;
+    const {id} = attempt;
     stop();
-    const image = id === 'image';
-    const picked = currentSelection();
-    if (picked) {
-      const {source, anchor} = picked;
-      if (!source || (image && !source.assets.length)) {
-        message(image ? text('选区没有可用的图片。', 'The selection contains no usable images.') :
-          text('当前选区无法剪藏。', 'The selection cannot be clipped.'));
-        return;
+    void onOpen(id, picked.source, picked.anchor).catch(error => {
+      if (attempt) return;
+      status.textContent = error.message;
+      confirm.hidden = screenshot.hidden = true;
+      note.hidden = false;
+    });
+  }
+  for (const button of [confirm, floating]) button.addEventListener('click', () => accept());
+  confirm.addEventListener('pointerdown', event => event.preventDefault());
+  cancel.addEventListener('click', stop);
+  screenshot.addEventListener('click', async () => {
+    const pending = attempt;
+    if (!pending) return;
+    try {
+      const blob = await captureScreen(() => attempt === pending);
+      if (blob && attempt === pending) {
+        pending.external = {source: externalSource(blob)};
+        status.textContent = text('已取得截图。按 Enter 确认。', 'Screenshot ready. Press Enter to confirm.');
+        update();
       }
-      await onOpen(id, {...source, isImage: source.isImage || image}, anchor).catch(error => message(error.message));
-      return;
+    } catch (error) {
+      if (attempt === pending && error.name !== 'NotAllowedError')
+        status.textContent = text('截图未能打开。可继续选择或粘贴。', 'Screen capture is unavailable. Select or paste content.');
     }
+  });
+
+  function start(id) {
+    stop();
     const controller = new AbortController();
-    attempt = controller;
+    const release = readingSelection.begin();
+    attempt = {id, controller, release};
     const {signal} = controller;
-    const finish = source => {
-      if (signal.aborted || !source) return;
-      stop();
-      void onOpen(id, source).catch(error => message(error.message));
-    };
-    let material;
-    try { material = await clipboardMaterial(image); } catch { /* Browser permission or unsupported clipboard format. */ }
-    if (signal.aborted) return;
-    if (material) { finish(externalSource(material)); return; }
-    prompt(image, () => {
-      getSelection()?.removeAllRanges();
-      const pick = event => {
-        const source = pageSource(image, event.target);
-        if (source) {
-          if (image) { event.preventDefault(); event.stopImmediatePropagation(); }
-          finish(source);
-        }
-      };
-      document.addEventListener(image ? 'click' : 'pointerup', pick, {signal, capture: image});
-      if (!image) {
-        document.addEventListener('keyup', pick, {signal});
-        document.addEventListener('reading-selection-change', pick, {signal});
+    const editing = 'input,textarea,select,[contenteditable="true"],dialog';
+    const editingTarget = event => event.target.closest?.(editing);
+    const instructions = text('在本页选择内容，或粘贴图文。按 Enter 或点 ✓ 确认，Esc 取消。',
+      'Select page content or paste text or an image. Confirm with Enter or ✓. Press Esc to cancel.');
+    status.textContent = instructions;
+    cancel.textContent = text('取消', 'Cancel');
+    screenshot.textContent = text('截图', 'Capture screen');
+    confirm.textContent = text('确认', 'Confirm');
+    floating.setAttribute('aria-label', confirm.textContent);
+    floating.title = confirm.textContent;
+    confirm.hidden = false;
+    screenshot.hidden = !navigator.mediaDevices?.getDisplayMedia;
+    note.hidden = false;
+
+    document.addEventListener('selectionchange', schedule, {signal});
+    document.addEventListener('select', schedule, {signal, capture: true});
+    document.addEventListener('reading-selection-change', schedule, {signal});
+    document.addEventListener('pointerdown', event => {
+      if (!event.target.closest('.clipperCaptureHint,[data-selection-actions],.questionTools,.toolbarExtensionPanel')) {
+        attempt.external = null;
+        status.textContent = instructions;
       }
-      document.addEventListener('keydown', event => { if (event.key === 'Escape') stop(); }, {signal});
-      if (!image) {
-        message(text('请在当前页面拖动选中文字。', 'Drag to select text on this page.'));
-        return;
-      }
-      document.addEventListener('paste', event => {
-        const files = [...(event.clipboardData?.files || [])];
-        const file = files.find(value => value.type.startsWith('image/'));
-        if (file) { event.preventDefault(); finish(externalSource(file)); }
-      }, {signal, capture: true});
-      void captureScreen(() => !signal.aborted).then(blob => {
-        if (blob) finish(externalSource(blob));
-      }).catch(() => {}).finally(() => {
-        if (!signal.aborted) message(text('可粘贴复制的图片，或点击本页图片。', 'Paste a copied image or click an image on this page.'));
-      });
-    }, signal, origin);
+      schedule();
+    }, {signal, capture: true});
+    document.addEventListener('pointerup', schedule, {signal});
+    document.addEventListener('click', event => {
+      const picked = pageImage(event.target);
+      if (!picked || !getSelection()?.isCollapsed) return;
+      event.preventDefault();
+      event.stopPropagation();
+      readingSelection.clear();
+      attempt.external = picked;
+      update();
+    }, {signal, capture: true});
+    window.addEventListener('keydown', event => {
+      if (event.isComposing) return;
+      if (event.key === 'Escape') { stop(); return; }
+      if (event.key !== 'Enter' || event.repeat || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          event.target.closest?.('button,a,summary')) return;
+      const picked = candidate();
+      if (!picked || (editingTarget(event) && !picked.answerField)) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      accept(picked);
+    }, {signal, capture: true});
+    document.addEventListener('paste', event => {
+      if (editingTarget(event)) return;
+      const clipboard = event.clipboardData;
+      const image = [...(clipboard?.files || [])].find(file => file.type.startsWith('image/'));
+      const value = image || (id !== 'image' && clipboard?.getData('text/plain').trim());
+      if (!value) return;
+      event.preventDefault();
+      attempt.external = {source: externalSource(value)};
+      status.textContent = image ? text('已粘贴图片。按 Enter 确认。', 'Image pasted. Press Enter to confirm.') :
+        text('已粘贴文字。按 Enter 确认。', 'Text pasted. Press Enter to confirm.');
+      update();
+    }, {signal, capture: true});
+    window.addEventListener('resize', schedule, {signal});
+    window.addEventListener('scroll', schedule, {signal, capture: true, passive: true});
+    update();
   }
 
   return {
     stop,
     get selecting() { return Boolean(attempt); },
-    render(panel, hide, origin) {
+    render(panel, hide) {
       panel.replaceChildren(...Object.entries(actions).map(([id, names]) => {
-        const button = toolbarExtensionItem(text(...names), () => { hide(); void start(id, origin); });
+        const button = toolbarExtensionItem(text(...names), () => { hide(); start(id); });
         button.dataset.action = id;
         return button;
       }));

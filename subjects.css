@@ -77,13 +77,20 @@ body.freeStudyTheme {
 .subjectKicker { margin: 0 0 18px; color: var(--platform-muted); font-size: 11px; letter-spacing: .19em; }
 .subjectBrand { margin: 0; font: 400 clamp(34px, 5vw, 58px)/1.18 var(--platform-serif); letter-spacing: -1.8px; overflow-wrap: anywhere; }
 .subjectWelcome { margin: 18px 0 0; color: var(--platform-muted); font: 16px/1.8 var(--platform-serif); }
+.subjectDownloads {
+  margin-block: 0 28px; padding: 20px 24px; border: 1px solid var(--platform-rule); border-radius: 6px;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 22px;
+}
+.subjectDownloadsTitle { margin: 0; font: 600 20px/1.4 var(--platform-serif); }
+.subjectDownloadsDescription { margin: 6px 0 0; color: var(--platform-muted); font-size: 14px; }
+.subjectDownloadsLink { color: var(--platform-ink); text-underline-offset: 4px; }
 .taxonomyAxisBar { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 26px; border-bottom: 1px solid var(--platform-rule); max-width: 100%; }
 .taxonomyAxisTab { padding: 9px 18px 11px; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--platform-muted); font: 14px/1.4 var(--platform-serif); text-decoration: none; transition: color .15s ease, border-color .15s ease; }
 .taxonomyAxisTab:hover, .taxonomyAxisTab.active { color: var(--platform-ink); border-bottom-color: var(--platform-ink); }
 .taxonomyAxisTab.active { font-weight: 600; }
 .taxonomyAxisTab:focus-visible, .collectionCard:focus-visible, .collectionFilterPill:focus-visible { outline: 2px solid var(--platform-ink); outline-offset: 3px; }
 .domainSection { margin-top: 42px; }
-.subjectHomeHeading + .domainSection { margin-top: 0; }
+.subjectDownloads + .domainSection { margin-top: 0; }
 .domainHeader { margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid var(--platform-rule); }
 .domainTitleRow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
 .domainTitle { margin: 0; font: 600 22px/1.35 var(--platform-serif); color: var(--platform-ink); }

@@ -1,10 +1,11 @@
-import {sourceMathLatex} from './math-presentation.js?v=d205ed5ab11889d0';
-import {learningSelectionBlock} from './content-report.js?v=d205ed5ab11889d0';
+import {sourceMathLatex} from './math-presentation.js?v=f13cf978ea6f0a3a';
+import {learningSelectionBlock} from './content-report.js?v=f13cf978ea6f0a3a';
 
 export const formulaSelector='[data-math-source],[data-tex],.katex-display,.katex,math,mjx-container,.mjpage';
 export const readingSourceSelector = '[data-reading-source]';
 export const clipboardSurfaceSelector = readingSourceSelector + ',.courseContent,.answerContent,[data-marking-block]';
-const ignored='script,style,template,[hidden],[inert],button,[role="toolbar"],[data-content-actions],.sourceCodeLanguage,.clipperActions,input,textarea,select,dialog,[contenteditable="true"]';
+export const selectionTemplate = '[data-selection-template],.sourceCodeLanguage';
+const ignored='script,style,template,[hidden],[inert],button,[role="toolbar"],[data-content-actions],' + selectionTemplate + ',.clipperActions,input,textarea,select,dialog,[contenteditable="true"]';
 const paragraph='p,li,td,th,pre,blockquote,h1,h2,h3,h4,h5,h6,[data-paragraph]';
 const outlineItem = 'li,.outlineNode';
 const outlineSection = '.sourceOutlineSection,.guideOutline';
@@ -284,7 +285,7 @@ export function captureClipboard(ranges, root, {knownContent = false} = {}) {
 // Assign each emitted character to its original DOM range. Occurrences with identical text retain distinct offsets.
 export function captureSelection(range,root,{includeContext=true,clipboard=false,pageContext=false}={}){
   const a=asElement(range.startContainer), b=asElement(range.endContainer), common=asElement(range.commonAncestorContainer);
-  if(!a||!b||!common||!root.contains(common))return null;
+  if(!a||!b||!common||!root.contains(common)||common.closest(selectionTemplate))return null;
   let container=a.closest(paragraph);
   if(!container?.contains(b)) {
     const block=learningSelectionBlock(a);

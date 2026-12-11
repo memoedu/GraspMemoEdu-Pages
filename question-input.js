@@ -1,11 +1,11 @@
-import {assessmentInput} from './assessment-input.js?v=d205ed5ab11889d0';
-import {t} from './i18n.js?v=d205ed5ab11889d0';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=d205ed5ab11889d0';
-import {kanaInputOptions} from './kana-input.js?v=d205ed5ab11889d0';
-import {setOptionContent} from './math-presentation.js?v=d205ed5ab11889d0';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=d205ed5ab11889d0';
-import {enhanceSourceContent} from './topic-content.js?v=d205ed5ab11889d0';
-import {orderingInput} from './ordering-input.js?v=d205ed5ab11889d0';
+import {assessmentInput} from './assessment-input.js?v=f13cf978ea6f0a3a';
+import {t} from './i18n.js?v=f13cf978ea6f0a3a';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=f13cf978ea6f0a3a';
+import {kanaInputOptions} from './kana-input.js?v=f13cf978ea6f0a3a';
+import {setOptionContent} from './math-presentation.js?v=f13cf978ea6f0a3a';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=f13cf978ea6f0a3a';
+import {enhanceSourceContent} from './topic-content.js?v=f13cf978ea6f0a3a';
+import {orderingInput} from './ordering-input.js?v=f13cf978ea6f0a3a';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -21,7 +21,10 @@ export const choiceLetter = index => String.fromCharCode(65 + index);
 
 // Shared by all learning views, including submitted-answer history.
 export function choiceTypeField(spec) {
-  return spec?.type === 'choice' ? node('p', 'questionTypeField', t(spec.multiple ? 'question.multipleChoice' : 'question.singleChoice')) : null;
+  if (spec?.type !== 'choice') return null;
+  const field = node('p', 'questionTypeField', t(spec.multiple ? 'question.multipleChoice' : 'question.singleChoice'));
+  field.dataset.selectionTemplate = '';
+  return field;
 }
 
 // The serialized answer uses the existing draft, retry and idempotency path.
@@ -215,13 +218,16 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
           : option.id;
         emit(); syncPassage();
       });
-      label.append(radio, node('span', 'choiceLetter', choiceLetter(index)), body);
+      const letter = node('span', 'choiceLetter', choiceLetter(index));
+      letter.dataset.selectionTemplate = '';
+      label.append(radio, letter, body);
       if (disabled && Array.isArray(feedback?.correct_ids)) {
         const expected = feedback.correct_ids.includes(option.id);
         const chosen = radio.checked;
         if (expected || chosen) {
           label.dataset.answerTruth = String(expected);
           const marks = node('span', 'choiceFeedbackLabels');
+          marks.dataset.selectionTemplate = '';
           if (expected) marks.append(node('span', 'choiceFeedbackLabel', t('question.expectedOption')));
           if (chosen) marks.append(node('span', 'choiceFeedbackLabel', t('question.selectedOption')));
           label.append(marks);

@@ -1,4 +1,4 @@
-import { getLanguage, t } from './i18n.js?v=d205ed5ab11889d0';
+import { getLanguage, t } from './i18n.js?v=f13cf978ea6f0a3a';
 import {
   DEFAULT_COLLECTIONS,
   DEFAULT_DOMAINS,
@@ -8,7 +8,7 @@ import {
   localizedDescription,
   localizedSecondaryTitle,
   localizedTitle,
-} from './taxonomy.js?v=d205ed5ab11889d0';
+} from './taxonomy.js?v=f13cf978ea6f0a3a';
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -294,6 +294,15 @@ export function renderSubjectHome(subjects, {
   heading.append(axisNav);
   section.append(heading);
 
+  const downloads = element('section', 'subjectDownloads');
+  downloads.setAttribute('aria-labelledby', 'subjectDownloadsTitle');
+  const copy = element('div', 'subjectDownloadsCopy');
+  const downloadsTitle = element('h2', 'subjectDownloadsTitle', t('platform.downloads'));
+  downloadsTitle.id = 'subjectDownloadsTitle';
+  copy.append(downloadsTitle, element('p', 'subjectDownloadsDescription', t('platform.downloadsDescription')));
+  downloads.append(copy, link(t('platform.openDownloads'), new URL('./download.html', import.meta.url).href, 'subjectDownloadsLink'));
+  section.append(downloads);
+
   if (isCollections) {
     const axes = collectionsData?.axes?.length ? collectionsData.axes : DEFAULT_COLLECTIONS.axes;
     const collections = collectionsData?.collections || [];
@@ -341,6 +350,7 @@ export function renderSubjectHome(subjects, {
   arrow.setAttribute('aria-hidden', 'true');
   freeStudy.append(arrow);
   section.append(freeStudy);
+
   return section;
 }
 
@@ -376,7 +386,7 @@ export function applySubjectTheme(subject, { home = false } = {}) {
 }
 
 export function subjectLogo(subject) {
-  if (!subject) return new URL('./favicon.svg?v=d205ed5ab11889d0', import.meta.url).href;
+  if (!subject) return new URL('./favicon.svg?v=f13cf978ea6f0a3a', import.meta.url).href;
   const color = subjectPalette(subject.id)[subjectMarks[subject.id] ? '--link-color' : '--ma-navy'];
   const fontSize = (emblems[subject.id] || '').length > 1 ? '18' : '22';
   const fontWeight = (emblems[subject.id] || '').length > 1 ? ' font-weight="700"' : '';
