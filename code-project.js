@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=4db1a0aed4293321';
-import {codeEditor} from './code-workspace.js?v=4db1a0aed4293321';
-import {bindSplitDivider} from './tool-sidebar.js?v=4db1a0aed4293321';
+import {t} from './i18n.js?v=86b729dcb38750bf';
+import {codeEditor, javaPublicType} from './code-workspace.js?v=86b729dcb38750bf';
+import {bindSplitDivider} from './tool-sidebar.js?v=86b729dcb38750bf';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;
@@ -30,9 +30,7 @@ const extensions = {
 };
 export const fileLanguage = path => Object.hasOwn(extensions, path.split('.').at(-1).toLowerCase())
   ? extensions[path.split('.').at(-1).toLowerCase()] : 'text';
-export function javaPublicType(source) {
-  return /\bpublic\s+(?:(?:abstract|final|sealed|non-sealed)\s+)*(?:class|interface|enum|record)\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(source)?.[1];
-}
+export {javaPublicType};
 export function newCodeProject(path, source = '') {
   return {files: {[path]: source}, folders: [], tabs: [path], active: path, entry: path};
 }
@@ -274,11 +272,16 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
     entry.disabled = disabled || project.entry === project.active;
     closeTab.disabled = project.tabs.length === 1;
 
-    for (const [path, editor] of editors) editor.element.hidden = path !== project.active;
+    for (const [path, editor] of editors) {
+      const reveal = editor.element.hidden && path === project.active;
+      editor.element.hidden = path !== project.active;
+      if (reveal) editor.refreshAnalysis();
+    }
     if (!editors.has(project.active)) {
       const path = project.active;
       const editor = codeEditor(project.files[path], {language: path === project.entry && language ? language : fileLanguage(path),
-        maxLength: fileLimit, disabled});
+        maxLength: fileLimit, disabled, project: () => ({path, files: project.files,
+          release: Number(language?.match(/(?:17|25)$/)?.[0]), renameEntry: fixedEntry ? project.entry : null})});
       editor.input.addEventListener('input', () => {
         if (disabled || !Object.hasOwn(project.files, path)) return;
         const source = editor.value, previous = project.files[path];
