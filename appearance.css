@@ -1,0 +1,206 @@
+@import url("./notebook-colab.css?v=c18abd6dffc131a8");
+
+/* Shared site surfaces. The home page retains its own typography and subject accents. */
+:root {
+  color-scheme: light;
+  --ui-canvas: var(--colab-surface-container-low-color);
+  --ui-paper: var(--colab-primary-surface-color);
+  --ui-panel: var(--colab-surface-container-color);
+  --ui-hover: var(--colab-surface-container-high-color);
+  --ui-ink: var(--colab-primary-text-color);
+  --ui-muted: var(--colab-secondary-text-color);
+  --ui-rule: var(--colab-divider-color);
+  --ui-action: var(--colab-primary-color);
+  --ui-selected: var(--colab-primary-container-color);
+  --ui-selected-ink: var(--colab-on-primary-container-color);
+  --ui-font: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+button.themeToggle, .notebookScreen button.themeToggle {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  color: var(--ui-muted);
+  background: transparent;
+  cursor: pointer;
+}
+button.themeToggle::before {
+  content: "";
+  width: 21px;
+  height: 21px;
+  background: currentColor;
+  mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M20.6 14A9 9 0 0 1 10 3.4 9 9 0 1 0 20.6 14Z'/%3E%3C/svg%3E");
+}
+:root[data-theme="dark"] button.themeToggle::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5'/%3E%3C/svg%3E");
+}
+button.themeToggle:hover { background: var(--ui-hover); color: var(--ui-ink); }
+button.themeToggle:focus-visible { outline: 2px solid var(--ui-action); }
+.topBarContainer > .themeToggle { margin-inline-start: auto; }
+body:not(.learningFocus) .focusToolbar > .themeToggle { display: none; }
+.topBarContainer .userMenuHost { margin-left: 10px; flex-shrink: 0; }
+.masthead .themeToggle { margin-inline-start: auto; }
+main.intro > .themeToggle, [data-transfer] main > .themeToggle { float: right; margin: 0 0 8px 8px; }
+:root[data-theme="dark"] body[data-transfer] {
+  --migration-paper: var(--ui-canvas);
+  --migration-ink: var(--ui-ink);
+  --migration-link: var(--ui-action);
+  --migration-border: var(--ui-rule);
+  --migration-hover: var(--ui-selected);
+}
+.topBarContainer .mainNavigation {
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+.topBarContainer .mainNavigation > * { flex: none; white-space: nowrap; }
+@media (max-width: 1000px) {
+  body .topBarContainer { grid-template-columns: auto minmax(0, 1fr) auto; }
+  body .topBarContainer > .themeToggle { grid-column: 2; grid-row: 1; justify-self: end; }
+  body .topBarContainer .userMenuHost { margin-left: 0; }
+  body .topBarContainer .mainNavigation { justify-content: safe flex-end; scrollbar-width: none; }
+}
+@media (max-width: 540px) {
+  .masthead { gap: 8px; flex-wrap: wrap; padding-inline: 14px; }
+  .masthead .brand { font-size: 16px; gap: 5px; }
+  .masthead .brand img { width: 26px; height: 26px; }
+}
+@media (max-width: 355px) {
+  .topBarContainer .platformHomeLink { font-size: 16px; gap: 5px; }
+}
+
+/* Dark mode overrides the application palette, never source images, previews or drawings. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  background: var(--ui-canvas);
+  --ink: var(--ui-ink);
+  --rule: var(--ui-rule);
+  --paper: var(--ui-canvas);
+  --white: var(--ui-panel);
+  --accent: var(--ui-action);
+  --hover: var(--ui-selected);
+  --muted: var(--ui-muted);
+  --focus: var(--ui-action);
+}
+:root[data-theme="dark"] body {
+  --ma-ink: var(--ui-ink);
+  --ma-navy: var(--ui-ink);
+  --ma-blue: var(--ui-action);
+  --ma-border: var(--ui-rule);
+  --platform-paper: var(--ui-canvas);
+  --platform-ink: var(--ui-ink);
+  --platform-muted: var(--ui-muted);
+  --platform-rule: var(--ui-rule);
+  --muted: var(--ui-muted);
+  --subject-accent: var(--ui-action);
+  --subject-accent-soft: var(--ui-hover);
+  --link-color: var(--ui-action);
+  --link-hover: #d3e3fd;
+  --primary-text: var(--colab-on-primary-color);
+  --button-hover: #c2dbff;
+  --button-active: #d3e3fd;
+  --score-color: var(--ui-action);
+  --selection-border: var(--ui-action);
+  --control-border: var(--colab-bold-border-color);
+  --control-hover-border: var(--ui-action);
+  --muted-accent-border: var(--ui-rule);
+  --subtle-accent-border: var(--ui-rule);
+  --subtle-accent-background: var(--ui-hover);
+  --intro-background: var(--ui-panel);
+  --intro-border: var(--ui-rule);
+  --soft-blue: var(--ui-panel);
+  --answer-background: var(--ui-panel);
+  --answer-help-background: var(--ui-panel);
+  --green: #81d49d;
+  --red: var(--colab-error-color);
+  --amber: #ffce85;
+  --answer-true: var(--green);
+  --answer-false: var(--red);
+  --answer-true-background: #16352a;
+  --answer-false-background: #442626;
+  --panel: var(--ui-paper);
+  --line: var(--ui-rule);
+  --text: var(--ui-ink);
+  --reader-canvas: var(--ui-canvas);
+  --reader-paper: var(--ui-paper);
+  --reader-panel: var(--ui-panel);
+  --reader-ink: var(--ui-ink);
+  --reader-muted: var(--ui-muted);
+  --reader-line: var(--ui-rule);
+  --reader-link: var(--ui-action);
+  --reader-target: var(--ui-selected);
+  --reader-target-edge: var(--ui-action);
+  color: var(--ui-ink);
+  background: var(--ui-canvas);
+}
+:root[data-theme="dark"] body :is(.topRibbon, .catalogPanel, .userMenu, .userMenu > a, .userMenu > button,
+  .subjectCard, .collectionCard, .collectionItemCard, .courseChoice, .courseOverview, .courseUnit,
+  .portalTask, .portalEmpty, .portalMessage, .identityNotice, .historySidebar, .historyItem, .step,
+  .reviewHistory, .reviewMain, .contextLibrary, .guidePage, .readingMaterialList, .clipperLibraryItem,
+  .settingsSection, .settingsGroup, .settingsPanel, .accountPanel, .studentMetric, .studentFold,
+  .catalogCourse, .catalogSubject, .choiceOption, .answerInput, .answerBox, .secondaryButton,
+  .trainingQuestion, .questionCard, .qaThread, .chatEditor .cm-editor, dialog, select,
+  input:not([type="checkbox"],[type="radio"],[type="range"],[type="color"]), textarea:not(.inputarea)) {
+  color: var(--ui-ink);
+  background-color: var(--ui-paper);
+  border-color: var(--ui-rule);
+}
+:root[data-theme="dark"] body :is(.platformHomeLink, .portalLogo, .mainNavigation a, .catalogToggle,
+  .subjectName, .subjectCardTitle, .collectionTitle, .courseTitle, .taskTitle, .courseUnitHeading,
+  .settingsTitle, .formField, .guestDemoOption, .historyButton, .lessonTitle, .trainingSectionTitle,
+  .guidePage h2, .courseContent, .portalPageTitle, .readerView, .questionText, .readingTitle,
+  .catalogCourseTitle, .studentMetric strong, .studentTab[aria-selected="true"]) { color: var(--ui-ink); }
+:root[data-theme="dark"] body :is(.inputHint, .portalLoading, .portalMessage p, .taskDueAt, .reviewNextDue,
+  .reviewTopicTitle, .reviewProgress, .courseDescription, .courseAvailability, .portalEmpty, .historyDate,
+  .userMenuIdentity > span, .subjectDescription, .subjectSecondaryName, .subjectCardStatus, .formHint,
+  .settingsDescription, .studentTab, .studentProgress, .progressCaption, .eyebrow, .resetStatus) { color: var(--ui-muted); }
+:root[data-theme="dark"] body :is(.userAvatar, .mainNavigation .active, .catalogCourse[aria-pressed="true"],
+  .catalogToggle[aria-expanded="true"], .userMenu > a:hover, .userMenu > button:hover,
+  .secondaryButton:hover:not(:disabled), .historyItem:hover, .collectionFilterPill.active, .choiceOption:hover) {
+  background-color: var(--ui-hover);
+  color: var(--ui-action);
+}
+:root[data-theme="dark"] body :is(.primaryButton, .courseLearn):not(.notebookScreen *) {
+  background: var(--ui-action);
+  border-color: var(--ui-action);
+  color: var(--colab-on-primary-color);
+}
+:root[data-theme="dark"] body :is(.primaryButton, .courseLearn):hover:not(:disabled,.notebookScreen *) { background: var(--button-hover); }
+:root[data-theme="dark"] .notebookScreen .notebookPrompt textarea { background: transparent; }
+:root[data-theme="dark"] body :is(.userMenuIdentity, .appHeader, .lessonToolbar, .catalogOutlineBranch,
+  .courseUnitHeading, .readingQueueActions, .subjectDownloads, .courseTools, .settingsRow, .historySidebar > .historyButton) {
+  border-color: var(--ui-rule);
+}
+:root[data-theme="dark"] :is(.userMenu, dialog) { box-shadow: 0 10px 36px #0005; }
+:root[data-theme="dark"] .cm-editor .cm-cursor { border-color: var(--ui-ink); }
+:root[data-theme="dark"] ::placeholder { color: #acb2bd; opacity: 1; }
+body .questionTools { background: var(--ui-panel); border-color: var(--ui-rule); }
+body .questionToolStatus:empty { display: none; }
+body .pageTools .questionTools { gap: 5px; border-radius: 24px; }
+body .pageTools .questionToolButton { border-color: transparent; background: transparent; border-radius: 50%; color: var(--ui-muted); }
+body .pageTools .questionToolButton:hover { background: var(--ui-hover); color: var(--ui-action); }
+body .pageTools .questionToolButton[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-selected-ink); }
+:root[data-theme="dark"] body :is(.historyPanel, .historyDrawerToggle, .historyGroup, .profileForm,
+  .toolbarExtensionPanel, .voiceToolPanel, .questionToolStatus, .coursePopover, .sequenceTab,
+  .focusToolbar, .readingQueue, .catalogModeSwitch, .courseUnitBody, .portalTaskContent, .guideBody pre,
+  .helpButton, .questionHelp, .settingsCard, .trainingAudio, .answerForm, .paperCard) {
+  color: var(--ui-ink); background-color: var(--ui-paper); border-color: var(--ui-rule);
+}
+:root[data-theme="dark"] body :is(.coursePercent, .catalogModeButton,
+  .historyItem[aria-current="step"], .historyItem:disabled, .historyItem:disabled:has(.historyLock):hover) {
+  color: var(--ui-muted); background-color: var(--ui-panel); border-color: var(--ui-rule);
+}
+:root[data-theme="dark"] .appLayout::before { background: var(--ui-panel); border-color: var(--ui-rule); }
+:root[data-theme="dark"] body .historyItem[aria-current="step"] { color: var(--ui-selected-ink); background: var(--ui-selected); }
+:root[data-theme="dark"] body :is(.historyMark, .historyHint, .moduleStatus, .estimatedCompletion, .formHelp, .fieldHint, .catalogDomainHeading, .profileForm small) { color: var(--ui-muted); border-color: var(--ui-rule); }
+:root[data-theme="dark"] body :is(.contextLibrary, .trainingAudio) { --reading-paper: var(--ui-paper); --reading-error: var(--colab-error-color); }
+:root[data-theme="dark"] body :is(.questionToolButton, .toolbarExtensionPanel button) { border-color: var(--ui-rule); }
+@media (forced-colors: active) {
+  .themeToggle::before { forced-color-adjust: none; background: ButtonText; }
+}

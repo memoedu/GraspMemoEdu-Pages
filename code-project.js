@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=e9e6c00fb75ee2de';
-import {codeEditor, javaPublicType} from './code-workspace.js?v=e9e6c00fb75ee2de';
-import {bindSplitDivider} from './tool-sidebar.js?v=e9e6c00fb75ee2de';
+import {t} from './i18n.js?v=c18abd6dffc131a8';
+import {codeEditor, javaPublicType} from './code-workspace.js?v=c18abd6dffc131a8';
+import {bindSplitDivider} from './tool-sidebar.js?v=c18abd6dffc131a8';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;
@@ -121,6 +121,7 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
   canvas.append(editorArea);
   element.append(tabs, controls, canvas, feedback);
   const editors = new Map();
+  let runAction;
   const folded = new Set();
   let disabled = !editable;
   let inputForm;
@@ -280,7 +281,9 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
     if (!editors.has(project.active)) {
       const path = project.active;
       const editor = codeEditor(project.files[path], {language: path === project.entry && language ? language : fileLanguage(path),
-        maxLength: fileLimit, disabled, project: () => ({path, files: project.files,
+        maxLength: fileLimit, disabled, assistant: {name:path, run:() => runAction?.(),
+          allowed:value => sourceBytes({...project.files, [path]:value}) <= getTotalLimit()},
+        project: () => ({path, files: project.files,
           release: Number(language?.match(/(?:17|25)$/)?.[0]), renameEntry: fixedEntry ? project.entry : null})});
       editor.input.addEventListener('input', () => {
         if (disabled || !Object.hasOwn(project.files, path)) return;
@@ -306,6 +309,8 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
   return {
     element,
     project: () => structuredClone(project),
+    editorFor: path => editors.get(path),
+    bindRun(action) { runAction = action; },
     setDisabled(value) {
       if (disabled === value) return;
       disabled = value;

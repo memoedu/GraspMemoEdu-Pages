@@ -1,12 +1,13 @@
-import {t} from './i18n.js?v=e9e6c00fb75ee2de';
+import {t} from './i18n.js?v=c18abd6dffc131a8';
+import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=c18abd6dffc131a8';
 
-import {codeMarkup} from './code-syntax.js?v=e9e6c00fb75ee2de';
+import {codeMarkup} from './code-syntax.js?v=c18abd6dffc131a8';
 
 let editorRuntime, analyzeJava;
 const checkedShell = new Set(['git', 'bash', 'sh', 'shell', 'shellscript']);
 
 async function shellEditorAnalysis(source, signal) {
-  const {checkShellSyntax} = await import('./code-runner.js?v=e9e6c00fb75ee2de');
+  const {checkShellSyntax} = await import('./code-runner.js?v=c18abd6dffc131a8');
   const reported = /^\/syntax\.sh: line (\d+): (.+)$/m.exec(await checkShellSyntax(source, signal));
   if (!reported) return [];
   const lines = source.split('\n');
@@ -91,7 +92,8 @@ async function highlight(source, language) {
   }
 }
 
-export function codeEditor(source, {language, rows = 16, maxLength, disabled = false, inline = false, context, project, analysisLayout} = {}) {
+export function codeEditor(source, {language, rows = 16, maxLength, disabled = false, inline = false,
+  context, project, analysisLayout, assistant = {}} = {}) {
   const element = document.createElement(inline ? 'span' : 'div');
   element.className = 'programmingEditor';
   if (inline) element.classList.add('inlineCodeEditor');
@@ -152,11 +154,11 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   queueMicrotask(() => {
     if (!element.isConnected) return;
-    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=e9e6c00fb75ee2de');
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=c18abd6dffc131a8');
     void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 
-  return {
+  const api = {
     element, input,
     setBoundaryNavigation(callback) { navigateBoundary = callback; },
     get value() { return input.value; },
@@ -191,6 +193,8 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
     },
     remove() { destroy(); element.remove(); },
   };
+  if (assistant) attachEditorAssistant(api, {language:() => language || 'text', ...assistant});
+  return api;
 }
 
 export function codeDate(item) {
@@ -202,6 +206,34 @@ export async function mountCodeLibrary({root, request, node, control, link, isCu
   status.setAttribute('role', 'status');
   const list = node('div', 'personalCodeLibrary');
   const topics = new Map();
+  const filter = node('input', 'codeFilter');
+  filter.type = 'search';
+  filter.placeholder = t('code.searchSaved');
+  filter.setAttribute('aria-label', filter.placeholder);
+  const empty = node('p', 'inputHint', t('code.noMatches'));
+  empty.setAttribute('role', 'status');
+  empty.hidden = filter.hidden = true;
+  function filterSaved() {
+    filter.hidden = !topics.size;
+    const query = filter.value.trim().toLocaleLowerCase();
+    let matches = 0;
+    for (const {group, languages} of topics.values()) {
+      let count = 0;
+      for (const section of languages.values()) {
+        let visible = 0;
+        for (const entry of section.querySelectorAll('details')) {
+          entry.hidden = !entry.dataset.search.includes(query);
+          if (!entry.hidden) ++visible;
+        }
+        section.hidden = !visible;
+        count += visible;
+      }
+      group.hidden = !count;
+      matches += count;
+    }
+    empty.hidden = !topics.size || Boolean(matches);
+  }
+  filter.addEventListener('input', filterSaved);
   const more = control(t('code.moreVersions'), 'textButton', () => void load());
   let before;
   async function load() {
@@ -226,10 +258,26 @@ export async function mountCodeLibrary({root, request, node, control, link, isCu
           languages.set(item.language, section);
         }
         const details = node('details', 'personalCodeEntry');
-        details.append(node('summary', '', [item.question_title, codeDate(item)].filter(Boolean).join(' · ')),
-          node('pre', 'codeOutput', item.source));
-        for (const [path, source] of Object.entries(item.files || {})) {
-          details.append(node('h4', '', path), node('pre', 'codeOutput', source));
+        details.dataset.search = [item.title, item.question_title, item.language, ...Object.keys(item.files || {})]
+          .join(' ').toLocaleLowerCase();
+        details.append(node('summary', '', [item.question_title, codeDate(item)].filter(Boolean).join(' · ')));
+        for (const [path, source] of [['',item.source], ...Object.entries(item.files || {})]) {
+          const pre = node('pre', 'codeOutput');
+          const code = node('code', '', source);
+          pre.append(code);
+          details.append(pre);
+          attachSavedCode(pre, item.language, path);
+          details.addEventListener('toggle', async function enhance() {
+            if (!details.open) return;
+            details.removeEventListener('toggle', enhance);
+            try {
+              const markup = await codeMarkup(source, editorLanguage(item.language));
+              if (!markup || !isCurrent()) return;
+              const template = document.createElement('template');
+              template.innerHTML = markup;
+              if (template.content.textContent === source) code.replaceChildren(template.content);
+            } catch { /* The exact original is already visible. */ }
+          });
         }
         const subject = '#/subjects/' + encodeURIComponent(item.subject_id);
         const href = item.kind === 'topic' ? subject + '/topic/' + encodeURIComponent(item.topic_id)
@@ -238,6 +286,7 @@ export async function mountCodeLibrary({root, request, node, control, link, isCu
         details.append(link(t(item.kind === 'topic' ? 'code.openTopic' : 'code.openPractice'), href, 'textButton'));
         languages.get(item.language).append(details);
       }
+      filterSaved();
       before = data.before;
       more.hidden = !before;
       status.textContent = topics.size ? '' : t('code.noSavedCode');
@@ -247,6 +296,6 @@ export async function mountCodeLibrary({root, request, node, control, link, isCu
       more.hidden = false;
     } finally { more.disabled = false; }
   }
-  root.append(status, list, more);
+  root.append(filter, status, empty, list, more);
   await load();
 }

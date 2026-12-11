@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=e9e6c00fb75ee2de');
+@import url('./vendor/book-font/font.css?v=c18abd6dffc131a8');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -178,21 +178,21 @@
   color: var(--muted); overflow-wrap: anywhere;
   font-size: .75rem; font-family: var(--source-code-font);
 }
-:is(.sourceCodeBlock code, .programmingEditor) {
+:is(.sourceCodeBlock code, .programmingEditor, .personalCodeEntry) {
   --syntax-keyword: #a32944; --syntax-string: #145a32; --syntax-number: #125496;
   --syntax-symbol: #6342a1; --syntax-comment: #59636d; --syntax-argument: #75501f;
   --syntax-operator: #6c455e;
 }
-:is(.sourceCodeBlock, .programmingEditor) :is(.hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-meta,.hljs-deletion) { color: var(--syntax-keyword); }
-:is(.sourceCodeBlock, .programmingEditor) :is(.hljs-string,.hljs-regexp,.hljs-addition,.hljs-template-variable) { color: var(--syntax-string); }
-:is(.sourceCodeBlock, .programmingEditor) :is(.hljs-number,.hljs-attribute,.hljs-attr,.hljs-variable,.hljs-property,.hljs-char) { color: var(--syntax-number); }
-:is(.sourceCodeBlock, .programmingEditor) :is(.hljs-title,.hljs-type,.hljs-built_in,.hljs-selector-class,.hljs-selector-id,.hljs-symbol,.hljs-section,.hljs-name) { color: var(--syntax-symbol); }
-:is(.sourceCodeBlock, .programmingEditor) .hljs-params { color: var(--syntax-argument); }
-:is(.sourceCodeBlock, .programmingEditor) :is(.hljs-comment,.hljs-quote) { color: var(--syntax-comment); }
-:is(.sourceCodeBlock, .programmingEditor) :is(.hljs-punctuation,.hljs-meta.prompt_) { color: var(--syntax-comment); }
-:is(.sourceCodeBlock, .programmingEditor) .hljs-operator { color: var(--syntax-operator); }
-:is(.sourceCodeBlock, .programmingEditor) .hljs-emphasis { font-style: italic; }
-:is(.sourceCodeBlock, .programmingEditor) .hljs-strong { font-weight: 600; }
+:is(.sourceCodeBlock, .programmingEditor, .personalCodeEntry) :is(.hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-meta,.hljs-deletion) { color: var(--syntax-keyword); }
+:is(.sourceCodeBlock, .programmingEditor, .personalCodeEntry) :is(.hljs-string,.hljs-regexp,.hljs-addition,.hljs-template-variable) { color: var(--syntax-string); }
+:is(.sourceCodeBlock, .programmingEditor, .personalCodeEntry) :is(.hljs-number,.hljs-attribute,.hljs-attr,.hljs-variable,.hljs-property,.hljs-char) { color: var(--syntax-number); }
+:is(.sourceCodeBlock, .programmingEditor, .personalCodeEntry) :is(.hljs-title,.hljs-type,.hljs-built_in,.hljs-selector-class,.hljs-selector-id,.hljs-symbol,.hljs-section,.hljs-name) { color: var(--syntax-symbol); }
+:is(.sourceCodeBlock, .programmingEditor, .personalCodeEntry) .hljs-params { color: var(--syntax-argument); }
+:is(.sourceCodeBlock, .programmingEditor, .personalCodeEntry) :is(.hljs-comment,.hljs-quote) { color: var(--syntax-comment); }
+:is(.sourceCodeBlock, .programmingEditor, .personalCodeEntry) :is(.hljs-punctuation,.hljs-meta.prompt_) { color: var(--syntax-comment); }
+:is(.sourceCodeBlock, .programmingEditor, .personalCodeEntry) .hljs-operator { color: var(--syntax-operator); }
+:is(.sourceCodeBlock, .programmingEditor, .personalCodeEntry) .hljs-emphasis { font-style: italic; }
+:is(.sourceCodeBlock, .programmingEditor, .personalCodeEntry) .hljs-strong { font-weight: 600; }
 .sourceCodeBlock > pre {
   margin: 0; padding: .75rem .85rem; max-width: 100%; overflow-x: auto;
   white-space: pre; overflow-wrap: normal; tab-size: 4;

@@ -1,7 +1,7 @@
 /* Copyright Google LLC. Colaboratory build f2fc2c1c6f2d518e80008ada6e787769.
-   Selected declarations from v2/external/bundle.css. Scoped to the notebook workspace;
+   Selected declarations from v2/external/bundle.css. Palette shared across the site;
    obsolete browser prefixes and declarations for Google-specific elements are omitted. */
-.notebookScreen[data-theme="light"] {
+:root, .notebookScreen[data-theme="light"] {
   --colab-border-color: #c4c7c5;
   --colab-bold-border-color: #747775;
   --colab-divider-color: #e1e3e1;
@@ -21,7 +21,7 @@
   --colab-chrome-font-family: "Google Sans Text","Google Sans","Noto",sans-serif;
 }
 
-.notebookScreen[data-theme="dark"] {
+:root[data-theme="dark"], .notebookScreen[data-theme="dark"] {
   --colab-border-color: #444746;
   --colab-bold-border-color: #8e918f;
   --colab-divider-color: #444746;

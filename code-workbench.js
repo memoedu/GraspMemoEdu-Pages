@@ -1,7 +1,8 @@
-import {getLanguage, t} from './i18n.js?v=e9e6c00fb75ee2de';
-import {createToolSidebar} from './tool-sidebar.js?v=e9e6c00fb75ee2de';
+import {getLanguage, t} from './i18n.js?v=c18abd6dffc131a8';
+import {errorHelp} from './code-assistant.js?v=c18abd6dffc131a8';
+import {createToolSidebar} from './tool-sidebar.js?v=c18abd6dffc131a8';
 import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabs, fileLanguage, javaPublicType, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=e9e6c00fb75ee2de';
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=c18abd6dffc131a8';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -342,6 +343,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
     const controls = codeNode('div', 'codeProjectControls');
     const run = codeButton('code.run', () => void execute(false));
     const debug = codeButton('code.debugProject', () => void execute(true));
+    view.bindRun(() => run.click());
     controls.append(run, debug);
     const runtime = codeNode('div');
     runtime.append(stdin, controls, feedback, result);
@@ -357,7 +359,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=e9e6c00fb75ee2de'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=c18abd6dffc131a8'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');
@@ -371,7 +373,13 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
           if (runtime === 'java') latest.files = Object.fromEntries(Object.entries(latest.files).filter(([path]) => path.endsWith('.java')));
           next({...latest, trace});
         }, javaExecutor, {...project, trace}, () => {}, {stdin: () => input.value,
-          diagnostics: (text, snapshot) => codeDiagnostics(text, snapshot.files, view.goTo, snapshot.entry)});
+          diagnostics(text, snapshot) {
+            const links = codeDiagnostics(text, snapshot.files, view.goTo, snapshot.entry);
+            const ask = errorHelp(view.editorFor(snapshot.entry), text, snapshot.files[snapshot.entry]);
+            if (!links || !ask) return links || ask;
+            links.append(ask);
+            return links;
+          }});
       } catch {
         runnerPromise = undefined;
         feedback.textContent = t('code.runnerUnavailable');

@@ -1,7 +1,7 @@
-import {getLanguage, t} from './i18n.js?v=e9e6c00fb75ee2de';
-import {formulaAt, formulaSelector, selectionTemplate} from './clipper-selection.js?v=e9e6c00fb75ee2de';
-import {drawLineMarquee, marqueeHitsLine, measureLineBands, readingSelectionPage, wholeContentRange} from './content-lines.js?v=e9e6c00fb75ee2de';
-import {currentModal, toolbarAction} from './question-tools.js?v=e9e6c00fb75ee2de';
+import {getLanguage, t} from './i18n.js?v=c18abd6dffc131a8';
+import {formulaAt, formulaSelector, selectionTemplate} from './clipper-selection.js?v=c18abd6dffc131a8';
+import {drawLineMarquee, marqueeHitsLine, measureLineBands, readingSelectionPage, wholeContentRange} from './content-lines.js?v=c18abd6dffc131a8';
+import {currentModal, toolbarAction} from './question-tools.js?v=c18abd6dffc131a8';
 
 const roots = '#portalContent,#lessonContent,[data-learning-page]';
 const topicContent = '[data-help-block],[data-marking-key^="page/"][data-marking-route^="#/topic/"]';

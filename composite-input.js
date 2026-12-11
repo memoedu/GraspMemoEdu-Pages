@@ -1,9 +1,9 @@
 // Hallmark · component: composite-answer · genre: editorial · theme: existing learning UI
 // States: default, hover, focus, active, disabled, loading (parent), error, success.
-import {optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=e9e6c00fb75ee2de';
-import {answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=e9e6c00fb75ee2de';
-import {codeEditor} from './code-workspace.js?v=e9e6c00fb75ee2de';
-import {codeLanguage} from './shell-examples.js?v=e9e6c00fb75ee2de';
+import {optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=c18abd6dffc131a8';
+import {answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=c18abd6dffc131a8';
+import {codeEditor} from './code-workspace.js?v=c18abd6dffc131a8';
+import {codeLanguage} from './shell-examples.js?v=c18abd6dffc131a8';
 
 const node = (tag, cls, text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -178,8 +178,12 @@ export function bindPassageShortcut(field, formId, blanks) {
     blankGroups.set(field, blanks);
     editor?.setBoundaryNavigation(key => focusAdjacentBlank(field, key));
   }
-  (editor?.element ?? field).addEventListener('keydown',
-    event => answerShortcut(event, formId ?? field.form?.id, field.disabled));
+  // In an answer blank Ctrl+Enter belongs to the form. Handle it before the editor keymap.
+  (editor?.element ?? field).addEventListener('keydown', event => {
+    if (editor && event.target.closest('button')) return;
+    answerShortcut(event, formId ?? field.form?.id, field.disabled);
+    if (editor && event.defaultPrevented) event.stopPropagation();
+  }, Boolean(editor));
 }
 
 export function bindAnswerKeyboard(root, input, formId, {enterFromPage = false, choice = false} = {}) {
