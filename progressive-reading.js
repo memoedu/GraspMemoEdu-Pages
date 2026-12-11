@@ -1,21 +1,22 @@
-import {annotationChange} from './mark-history.js?v=8975515f5dc6e474';
-import {bindReadingSelectionPage} from './content-lines.js?v=8975515f5dc6e474';
+import {pairEditions} from './study-tools.js?v=f8d5aba76ef8d983';
+import {annotationChange} from './mark-history.js?v=f8d5aba76ef8d983';
+import {bindReadingSelectionPage} from './content-lines.js?v=f8d5aba76ef8d983';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=8975515f5dc6e474';
-import {getLanguage, t, translateMessage} from './i18n.js?v=8975515f5dc6e474';
-import {enhanceTopicContent} from './topic-content.js?v=8975515f5dc6e474';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=8975515f5dc6e474';
-import {setOptionContent} from './math-presentation.js?v=8975515f5dc6e474';
-import {referenceAnswer} from './self-assessment.js?v=8975515f5dc6e474';
-import {sourceAttributions} from './memory-chunk.js?v=8975515f5dc6e474';
-import {markablePage} from './content-report.js?v=8975515f5dc6e474';
-import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=8975515f5dc6e474';
-import {createVisibleContent} from './visible-content.js?v=8975515f5dc6e474';
-import {createToolSidebar} from './tool-sidebar.js?v=8975515f5dc6e474';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=8975515f5dc6e474';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=8975515f5dc6e474';
-import {toolbarExtension} from './question-tools.js?v=8975515f5dc6e474';
-import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=8975515f5dc6e474';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=f8d5aba76ef8d983';
+import {getLanguage, t, translateMessage} from './i18n.js?v=f8d5aba76ef8d983';
+import {enhanceTopicContent} from './topic-content.js?v=f8d5aba76ef8d983';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=f8d5aba76ef8d983';
+import {setOptionContent} from './math-presentation.js?v=f8d5aba76ef8d983';
+import {referenceAnswer} from './self-assessment.js?v=f8d5aba76ef8d983';
+import {sourceAttributions} from './memory-chunk.js?v=f8d5aba76ef8d983';
+import {markablePage} from './content-report.js?v=f8d5aba76ef8d983';
+import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=f8d5aba76ef8d983';
+import {createVisibleContent} from './visible-content.js?v=f8d5aba76ef8d983';
+import {createToolSidebar} from './tool-sidebar.js?v=f8d5aba76ef8d983';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=f8d5aba76ef8d983';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=f8d5aba76ef8d983';
+import {toolbarExtension} from './question-tools.js?v=f8d5aba76ef8d983';
+import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=f8d5aba76ef8d983';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -178,6 +179,7 @@ function asStatic(element) {
 function stem(html) {
   const body = node('div', 'courseContent');
   body.innerHTML = html || '';
+  if (body.querySelector('[data-notebook-topic]')) return body;
   enhanceTopicContent(body, undefined, {staticReading: true});
   return asStatic(body);
 }
@@ -229,6 +231,11 @@ function renderPage(item, topic, title, bookmark) {
       if (answer) article.append(markablePage(asStatic(answer), topic, item.id, 'reference'));
     }
     article.append(body);
+    if (item.original_html && item.original_html !== item.html) {
+      const original = markablePage(stem(item.original_html), topic, item.id, 'original');
+      article.append(original);
+      pairEditions(body, original);
+    }
     readingFields(article, item, {decorate: (_body, part, id) => markablePage(
       stem(part === 'example' ? item.example : item.footnotes.find(note => note.id === id)?.html),
       topic, item.id, part === 'example' ? 'example' : 'footnote:' + id)});
@@ -903,6 +910,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         const originalSection = readingSection(tx('原文', 'Original text'), original, {kind: 'readingOriginal'});
         originalSection.dataset.legacyMarkingWrapper = '';
         text.append(bodySection, originalSection);
+        pairEditions(bodySection, originalSection);
       }
       let reading = text;
       let sidebar;

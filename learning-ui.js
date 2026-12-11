@@ -1,18 +1,19 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=8975515f5dc6e474';
-import {t, learningTitle} from './i18n.js?v=8975515f5dc6e474';
-import {attachFormulaEditing} from './formula-input.js?v=8975515f5dc6e474';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=8975515f5dc6e474';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=8975515f5dc6e474';
-import {enhanceTopicContent} from './topic-content.js?v=8975515f5dc6e474';
-import {prepareMathContent} from './math-presentation.js?v=8975515f5dc6e474';
-import {sourceAttributions} from './memory-chunk.js?v=8975515f5dc6e474';
-import {mountPassageBlanks} from './composite-input.js?v=8975515f5dc6e474';
-import {placeContentActions} from './content-report.js?v=8975515f5dc6e474';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=8975515f5dc6e474';
-import {setQuestionTools} from './question-tools.js?v=8975515f5dc6e474';
-import {enableVoiceAnswer} from './voice-input.js?v=8975515f5dc6e474';
-import {mountAnswerConversion} from './answer-conversion.js?v=8975515f5dc6e474';
-import {fromWhiteboard} from './whiteboard-answer.js?v=8975515f5dc6e474';
+import {pairEditions} from './study-tools.js?v=f8d5aba76ef8d983';
+import {bindReadingSelectionPage} from './content-lines.js?v=f8d5aba76ef8d983';
+import {t, learningTitle} from './i18n.js?v=f8d5aba76ef8d983';
+import {attachFormulaEditing} from './formula-input.js?v=f8d5aba76ef8d983';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=f8d5aba76ef8d983';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=f8d5aba76ef8d983';
+import {enhanceTopicContent} from './topic-content.js?v=f8d5aba76ef8d983';
+import {prepareMathContent} from './math-presentation.js?v=f8d5aba76ef8d983';
+import {sourceAttributions} from './memory-chunk.js?v=f8d5aba76ef8d983';
+import {mountPassageBlanks} from './composite-input.js?v=f8d5aba76ef8d983';
+import {placeContentActions} from './content-report.js?v=f8d5aba76ef8d983';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=f8d5aba76ef8d983';
+import {setQuestionTools} from './question-tools.js?v=f8d5aba76ef8d983';
+import {enableVoiceAnswer} from './voice-input.js?v=f8d5aba76ef8d983';
+import {mountAnswerConversion} from './answer-conversion.js?v=f8d5aba76ef8d983';
+import {fromWhiteboard} from './whiteboard-answer.js?v=f8d5aba76ef8d983';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -74,7 +75,8 @@ export function readerHistorySteps(state, {includePreviews = false} = {}) {
 
 export function readerContent(html, references) {
   const body = node('div', 'courseContent'); body.innerHTML = html || '';
-  enhanceTopicContent(body, references); return body;
+  if (!body.querySelector('[data-notebook-topic]')) enhanceTopicContent(body, references);
+  return body;
 }
 
 // Revealed, self-rated and unattempted steps keep their source gaps without
@@ -214,6 +216,12 @@ export function renderReaderStep(target, step, {titleId = 'stepTitle', title = r
   placeContentActions(stem, actions);
   heading.append(actions);
   target.setAttribute('aria-labelledby', titleId); target.replaceChildren(heading, stem);
+  if (step.original_html && step.original_html !== step.html) {
+    const original = readerContent(step.original_html, references);
+    bindReadingSelectionPage(original, titleNode);
+    stem.after(original);
+    pairEditions(stem, original);
+  }
   const sectionHeading = readingSectionHeading(step.section); if (sectionHeading) target.prepend(sectionHeading);
   readingFields(target, step, {references, decorate});
   const attributions = sourceAttributions(step.source_attributions); if (attributions) target.append(attributions);
@@ -280,6 +288,7 @@ export function markHistoryLocked(control) {
 export function readerHistoryGroup({title, status = '', className = '', items = [], contentId} = {}) {
   const group = node('section', 'historyGroup'), heading = node('div', 'historyGroupHeader');
   if (contentId) group.dataset.contentId = contentId;
+  if (items.length === 1 && items[0].label === title) group.classList.add('singleHistoryItem');
   heading.append(node('span', 'moduleName', title), node('span', `historyStatus ${className}`.trim(), status)); group.append(heading);
   const box = node('div', 'historyItems');
   for (const item of items) {

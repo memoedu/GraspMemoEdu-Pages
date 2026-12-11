@@ -1,9 +1,9 @@
-import {notebookEditor} from './notebook-editor.js?v=8975515f5dc6e474';
-import {askModel, completeCode, reviewCode} from './code-assistant.js?v=8975515f5dc6e474';
-import {t} from './i18n.js?v=8975515f5dc6e474';
-import {renderSavedOutputs} from './notebook-output.js?v=8975515f5dc6e474';
+import {notebookEditor} from './notebook-editor.js?v=f8d5aba76ef8d983';
+import {askModel, completeCode, reviewCode} from './code-assistant.js?v=f8d5aba76ef8d983';
+import {t} from './i18n.js?v=f8d5aba76ef8d983';
+import {renderSavedOutputs} from './notebook-output.js?v=f8d5aba76ef8d983';
 import {decodeNotebook, downloadNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=8975515f5dc6e474';
+  sourceBytes} from './notebook-source.js?v=f8d5aba76ef8d983';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
@@ -90,11 +90,13 @@ async function library(root, request, isCurrent) {
   } catch (error) { notice.textContent = error.message; }
 }
 
-function openNotebook(root, request, data, isCurrent) {
+function openNotebook(root, request, data, isCurrent, embedded = null) {
+  const sourceQuery = embedded ? '?topic=' + encodeURIComponent(embedded.topic) : '?id=' + data.id;
+  const origin = embedded?.first ?? 0;
   const book = data.book ?? decodeNotebook(data.original);
   const originally = new Map(data.markdown.map(cell => [cell.index, cell]));
   const reading = data.reading && new Map(data.reading.map(cell => [cell.index, cell]));
-  let useReading = Boolean(reading);
+  let useReading = Boolean(reading) && (embedded?.reading ?? true);
   const suppliedLanguage = book.metadata?.kernelspec?.language ?? book.metadata?.language_info?.name;
   const editable = typeof suppliedLanguage === 'string' && suppliedLanguage ? suppliedLanguage : 'python';
   const python = editable.toLowerCase() === 'python';
@@ -146,7 +148,7 @@ function openNotebook(root, request, data, isCurrent) {
   function panel(panel, control, open) {
     panel.hidden = !open;
     control.setAttribute('aria-expanded', String(open));
-    if (open && narrow()) {
+    if (open && (embedded || narrow())) {
       if (panel === assistant) setOutline(false);
       else setAssistant(false);
     }
@@ -171,17 +173,18 @@ function openNotebook(root, request, data, isCurrent) {
     const query = find.value.trim().toLocaleLowerCase();
     for (const li of sections.children) li.hidden = !li.textContent.toLocaleLowerCase().includes(query);
   }
-  setOutline(!narrow());
-  setAssistant(!narrow());
+  setOutline(!embedded && !narrow());
+  setAssistant(!embedded && !narrow());
   const states = [];
-  const session = crypto.randomUUID().replaceAll('-', '');
-  let current, closed = false, running = false, resumed = false, expired = false, sending = false;
+  const runtime = embedded?.runtime ?? {session:crypto.randomUUID().replaceAll('-', ''), drafts:new Map(), outputs:new Map()};
+  const {session} = runtime;
+  let current, closed = false, running = false, resumed = Boolean(runtime.resumed), expired = false, sending = false;
   let completion, timer, draftVersion = 0, chatContext = [];
   const live = () => !closed && isCurrent();
   const owned = element => element.isConnected && live();
-  const changed = new Map();
-  const outputs = new Map();
-  document.title = data.name + ' · GraspMemoEdu';
+  const changed = runtime.drafts;
+  const outputs = runtime.outputs;
+  if (!embedded) document.title = data.name + ' · GraspMemoEdu';
   function revealAI() { setAssistant(true); prompt.focus(); }
 
   function cancelCompletion() {
@@ -196,7 +199,7 @@ function openNotebook(root, request, data, isCurrent) {
     cancelCompletion();
     current = state;
     state.element.classList.add('selected');
-    contextLabel.textContent = `单元格 ${state.index + 1} · ${editable}`;
+    contextLabel.textContent = `单元格 ${origin + state.index + 1} · ${editable}`;
     chatContext = [];
   }
   async function requestRun(source, reset = false) {
@@ -215,7 +218,7 @@ function openNotebook(root, request, data, isCurrent) {
       traceback: state.error.split('\n')});
     else if (result.stderr) saved.push({output_type: 'stream', name: 'stderr', text: result.stderr});
     if (result.value) saved.push({output_type: 'display_data', data: {'text/plain': result.value}, metadata: {}});
-    outputs.set(state.index, {source, saved});
+    outputs.set(origin + state.index, {source, saved});
     state.savedOutput?.setAttribute('hidden', '');
     if (state.error) state.result.append(button('请 AI 解释并修复', () =>
       void question(state, '请解释这个错误，并在适合时给出可运行的修复。', state.error, source)));
@@ -226,7 +229,7 @@ function openNotebook(root, request, data, isCurrent) {
     state.result.replaceChildren(node('p', 'notebookStatus', '正在运行…'));
     try {
       const result = await requestRun(source);
-      resumed = true;
+      resumed = runtime.resumed = true;
       if (!owned(state.element)) return false;
       renderRun(state, result, source);
       if (!result.failed && !state.result.childElementCount) state.result.append(node('p', 'notebookStatus', '运行完成'));
@@ -255,7 +258,7 @@ function openNotebook(root, request, data, isCurrent) {
     if (running) return;
     running = true;
     setRunButtons();
-    try { await requestRun('', true); resumed = expired = false; notice.textContent = '已重启 Python 内核。'; }
+    try { await requestRun('', true); resumed = runtime.resumed = expired = false; notice.textContent = '已重启 Python 内核。'; }
     catch (error) { notice.textContent = error.message; }
     finally { running = false; setRunButtons(); }
   }
@@ -270,7 +273,7 @@ function openNotebook(root, request, data, isCurrent) {
   function apply(state, original, replacement) {
     if (!live() || state.editor.value !== original) return false;
     state.editor.value = replacement;
-    changed.set(state.index, replacement);
+    changed.set(origin + state.index, replacement);
     ++draftVersion;
     return true;
   }
@@ -292,7 +295,7 @@ function openNotebook(root, request, data, isCurrent) {
         {role: 'user', content: text}, {role: 'assistant', content: result.answer.slice(0, 1500)}].slice(-6);
       if (typeof result.replacement === 'string' && result.replacement !== snapshot &&
           result.replacement.length <= 16_000 && snapshot.length <= 12_000) {
-        history.append(reviewCode({title: `查看单元格 ${state.index + 1} 的建议修改`, source:snapshot,
+        history.append(reviewCode({title: `查看单元格 ${origin + state.index + 1} 的建议修改`, source:snapshot,
           replacement:result.replacement, runnable:python, accept(execute) {
             if (execute && (running || expired)) { aiStatus.textContent = '请先恢复内核运行。'; return false; }
             if (!apply(state, snapshot, result.replacement)) { aiStatus.textContent = '代码已变化，请重新生成建议。'; return false; }
@@ -361,7 +364,7 @@ function openNotebook(root, request, data, isCurrent) {
     try {
       notice.textContent = '正在获取原始文件…';
       sourceTask ??= data.original ? Promise.resolve(data.original) :
-        request(notebookPath + '?id=' + data.id + '&view=source', {fresh:true, timeout:180_000}).then(result => result.original);
+        request(notebookPath + sourceQuery + '&view=source', {fresh:true, timeout:180_000}).then(result => result.original);
       const original = await sourceTask;
       if (!live()) return;
       if (asEdited) downloadEdited(decodeNotebook(original));
@@ -426,7 +429,18 @@ function openNotebook(root, request, data, isCurrent) {
   runIndicator.textContent = python ? 'Python 内核待运行' : editable;
   const footerAI = iconButton('✦', '打开代码助手', revealAI);
   footer.append(runIndicator, footerAI);
-  screen.append(header, actions, workspace, footer);
+  if (embedded) {
+    screen.classList.add('topicNotebook');
+    rail.remove();
+    editionToggle.remove();
+    actions.prepend(fileMenu);
+    runAll.textContent = '▷  运行本块';
+    if (!book.cells.some(cell => cell.cell_type === 'code')) {
+      actions.classList.add('notebookFileOnly');
+      for (const item of [runAll, resetButton, actions.querySelector('.notebookRuntime')]) item.hidden = true;
+    }
+    screen.append(actions, workspace);
+  } else screen.append(header, actions, workspace, footer);
   root.replaceChildren(screen);
 
   const headings = new Map();
@@ -442,7 +456,7 @@ function openNotebook(root, request, data, isCurrent) {
       pendingOutputLoads.get(target)?.();
       pendingOutputLoads.delete(target);
     }
-  }, {root:notebook, rootMargin:'160px'});
+  }, {root:embedded ? null : notebook, rootMargin:'160px'});
   function whenOutputVisible(target, load) {
     pendingOutputLoads.set(target, load);
     charts.observe(target);
@@ -459,8 +473,8 @@ function openNotebook(root, request, data, isCurrent) {
     const load = async () => {
       message.textContent = '正在加载保存的输出…';
       try {
-        const {outputs: saved} = await request(notebookPath + '?id=' + data.id +
-          '&view=output&output_cell=' + state.index, {fresh:true, timeout:180_000});
+        const {outputs: saved} = await request(notebookPath + sourceQuery +
+          '&view=output&output_cell=' + (origin + state.index), {fresh:true, timeout:180_000});
         if (!owned(pending) || pending.hidden) return;
         const wasOpen = pending.open;
         pending.remove();
@@ -478,7 +492,7 @@ function openNotebook(root, request, data, isCurrent) {
     if (!visible) return;
     sections.querySelector('[aria-current]')?.removeAttribute('aria-current');
     visible.target.outlineJump.setAttribute('aria-current', 'location');
-  }, {root: notebook, rootMargin: '0px 0px -58% 0px'});
+  }, {root: embedded ? null : notebook, rootMargin: '0px 0px -58% 0px'});
   const slug = text => text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s+/g, '-');
   function markdownCell(element, index, projection) {
     element.innerHTML = projection?.html ?? '';
@@ -502,6 +516,7 @@ function openNotebook(root, request, data, isCurrent) {
       });
       heading.outlineJump = jump;
       activeChapter.observe(heading);
+      row.dataset.index = String(index);
       row.append(jump);
       sections.append(row);
     }
@@ -511,9 +526,9 @@ function openNotebook(root, request, data, isCurrent) {
     }
   }
   for (const [index, cell] of book.cells.entries()) {
-    const source = joined(cell.source);
+    const source = changed.get(origin + index) ?? joined(cell.source);
     const element = node('section', 'notebookCell');
-    element.id = `notebook-cell-${index}`;
+    element.id = `notebook-cell-${origin + index}`;
     elements.push(element);
     if (cell.cell_type === 'markdown') {
       element.classList.add('notebookText');
@@ -543,15 +558,15 @@ function openNotebook(root, request, data, isCurrent) {
       }, true);
       editor.input.addEventListener('input', () => {
         select(state);
-        changed.set(index, editor.value);
+        changed.set(origin + index, editor.value);
         ++draftVersion;
         scheduleCompletion(state);
       });
-      if (cell.deferred_outputs) requestSavedOutput(state);
-      else {
-        renderSavedOutputs(element, cell.outputs, whenOutputVisible);
-        state.savedOutput = element.querySelector('.notebookSavedOutput');
-      }
+      const previous = outputs.get(origin + index);
+      if (previous?.source === source) renderSavedOutputs(element, previous.saved, whenOutputVisible);
+      else if (cell.deferred_outputs) requestSavedOutput(state);
+      else renderSavedOutputs(element, cell.outputs, whenOutputVisible);
+      state.savedOutput = element.querySelector('.notebookSavedOutput');
     } else element.append(node('pre', '', source));
     notebook.append(element);
   }
@@ -573,6 +588,7 @@ function openNotebook(root, request, data, isCurrent) {
     sections.replaceChildren();
     const projection = useReading ? reading : originally;
     for (const [index, cell] of projection) markdownCell(elements[index], index, cell);
+    if (embedded) screen.classList.toggle('notebookStartsWithHeading', chapterStarts[0]?.index === 0);
     for (const [offset, chapter] of chapterStarts.entries()) {
       chapter.end = chapterStarts.slice(offset + 1).find(next => next.level <= chapter.level)?.index ?? elements.length;
       if (chapter.end === chapter.index + 1) continue;
@@ -584,6 +600,24 @@ function openNotebook(root, request, data, isCurrent) {
       chapter.heading.prepend(chapter.control);
     }
     syncChapters();
+    for (const state of states) {
+      const item = node('li');
+      item.style.setProperty('--heading-level', 1);
+      const snippet = state.editor.value.trim().split('\n')[0].slice(0, 54);
+      const jump = button('[' + (origin + state.index + 1) + '] ' + snippet, () => {
+        for (const chapter of chapterStarts) {
+          if (state.index > chapter.index && state.index < chapter.end) chapter.collapsed = false;
+        }
+        syncChapters();
+        state.element.scrollIntoView({block: 'center'});
+        select(state);
+        state.editor.focus();
+        if (narrow()) setOutline(false);
+      });
+      item.append(jump);
+      const next = [...sections.children].find(row => Number(row.dataset.index) > state.index);
+      sections.insertBefore(item, next || null);
+    }
     outlineToggle.disabled = !sections.childElementCount;
     findToggle.disabled = outlineToggle.disabled;
     if (outlineToggle.disabled) setOutline(false);
@@ -600,6 +634,15 @@ function openNotebook(root, request, data, isCurrent) {
   });
   displayMarkdown();
   setRunButtons();
+  if (embedded) {
+    if (states.length) select(states[0]);
+    embedded.ready({
+      outline: () => { setOutline(contents.hidden); if (!contents.hidden) find.focus(); },
+      assistant: () => { if (assistant.hidden) revealAI(); else setAssistant(false); },
+      reading: enabled => { if (useReading !== enabled) editionToggle.click(); },
+      hasCode: states.length > 0,
+    });
+  }
   const dispose = () => {
     closed = true;
     document.removeEventListener('appearancechange', syncTheme);
@@ -608,10 +651,21 @@ function openNotebook(root, request, data, isCurrent) {
     activeChapter.disconnect();
     charts.disconnect();
     for (const state of states) state.editor.destroy?.();
-    if (resumed && !running) void requestRun('', true).catch(() => {});
+    if (!embedded && resumed && !running) void requestRun('', true).catch(() => {});
   };
   const observer = new MutationObserver(() => { if (!screen.isConnected) dispose(); });
-  observer.observe(root, {childList: true});
+  observer.observe(embedded ? document.body : root, {childList:true, subtree:Boolean(embedded)});
+}
+
+// Topic owns navigation and progress. Only the cells of its current reading block are mounted.
+export function mountNotebookBlock(root, data, request, embedded) {
+  const first = Number(root.dataset.first), end = Number(root.dataset.end);
+  if (!Number.isSafeInteger(first) || !Number.isSafeInteger(end) || first < data.range[0] ||
+      end > data.range[1] || first >= end || end > data.book.cells.length) throw Error('笔记本分块范围无效。');
+  const range = cells => cells.filter(c => c.index >= first && c.index < end)
+    .map(c => ({...c, index:c.index - first}));
+  openNotebook(root, request, {...data, book:{...data.book, cells:data.book.cells.slice(first, end)},
+    markdown:range(data.markdown), reading:range(data.reading)}, embedded.live, {...embedded, first});
 }
 
 export async function mountNotebooks({root, request, isCurrent, id}) {
