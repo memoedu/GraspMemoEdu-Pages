@@ -1,8 +1,9 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=e9e6c00fb75ee2de';
-import {t} from './i18n.js?v=e9e6c00fb75ee2de';
-import {prepareMathContent} from './math-presentation.js?v=e9e6c00fb75ee2de';
-import {mountInteractiveDemos} from './interactive-demo.js?v=e9e6c00fb75ee2de';
-import {mountCodeBlocks} from './code-blocks.js?v=e9e6c00fb75ee2de';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=c18abd6dffc131a8';
+import {t} from './i18n.js?v=c18abd6dffc131a8';
+import {prepareMathContent} from './math-presentation.js?v=c18abd6dffc131a8';
+import {mountInteractiveDemos} from './interactive-demo.js?v=c18abd6dffc131a8';
+import {mountCodeBlocks} from './code-blocks.js?v=c18abd6dffc131a8';
+import {attachSourceAssist} from './code-assistant.js?v=c18abd6dffc131a8';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -147,6 +148,7 @@ export function enhanceSourceContent(root, {staticReading = false, whenVisible, 
     }
   }
   mountCodeBlocks(root, {staticReading, whenVisible, signal});
+  attachSourceAssist(root);
   for (const table of root.querySelectorAll('table')) {
     if (table.closest('.sourceTable')) continue;
     const frame = document.createElement('div'); frame.className = 'sourceTable'; frame.tabIndex = 0;

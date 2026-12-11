@@ -1,0 +1,391 @@
+/* Hallmark · component: shared study navigation, code library, editors and assistance.
+   Interaction states follow the existing notebook surfaces and keyboard focus ring. */
+:root:has(body.freeStudyTheme) { --free-study-paper: var(--ui-canvas); background: var(--ui-canvas); }
+body.freeStudyTheme {
+  --free-study-card: var(--ui-paper);
+  --free-study-rule: var(--ui-rule);
+  --free-study-green: var(--ui-action);
+  --free-study-deep: var(--ui-ink);
+  --free-study-tint: var(--ui-panel);
+  --primary-text: var(--colab-on-primary-color);
+  --ma-ink: var(--ui-ink);
+  --muted: var(--ui-muted);
+  --control-border: var(--colab-border-color);
+  --subtle-accent-border: var(--ui-rule);
+  --selection-border: var(--ui-action);
+  --subtle-accent-background: var(--ui-panel);
+  --answer-background: var(--ui-paper);
+  --button-hover: var(--colab-on-primary-container-color);
+  color: var(--ui-ink);
+}
+body.freeStudyTheme:not(:has(.readerView)) { font-family: var(--ui-font); }
+/* Balance a Windows scrollbar inside the article, without moving the coordinate
+   origin used by fixed, draggable panels. */
+:root:has(body.learningFocus .readerView) { scrollbar-gutter: auto; }
+body.learningFocus .portalShell:has(.readerView) {
+  padding-inline-start: calc(var(--reader-focus-gutter) + 100vw - 100%);
+}
+body.freeStudyTheme .topRibbon {
+  background: var(--ui-canvas);
+  box-shadow: none;
+  border: none;
+}
+body.freeStudyTheme .platformHomeLink { border: 0; color: var(--ui-ink); padding-right: 0; }
+body.freeStudyTheme .topBarContainer { max-width: 1480px; }
+body.freeStudyTheme .mainNavigation {
+  align-self: center;
+  align-items: center;
+  gap: 3px;
+  height: 40px;
+  padding: 3px;
+  background: var(--ui-panel);
+  border-radius: 24px;
+  margin-inline-end: 12px;
+  scrollbar-width: none;
+}
+body.freeStudyTheme .mainNavigation :is(a, .catalogToggle) {
+  color: var(--ui-muted);
+  margin: 0;
+  min-height: 34px;
+  padding: 0 clamp(10px, 1.4vw, 21px);
+  border: none;
+  background: transparent;
+  border-radius: 20px;
+  font-size: 14px;
+  text-decoration: none;
+}
+body.freeStudyTheme .mainNavigation :is(a, .catalogToggle):hover { background: var(--ui-hover); }
+body.freeStudyTheme .mainNavigation :focus-visible { outline-offset: -2px; }
+body.freeStudyTheme .mainNavigation :is(a.active, .catalogToggle[aria-expanded="true"]) {
+  background: var(--ui-selected);
+  color: var(--ui-selected-ink);
+  font-weight: 600;
+}
+body.freeStudyTheme .catalogToggle::before {
+  content: "";
+  width: 15px;
+  height: 12px;
+  background: linear-gradient(currentColor 0 0) left center / 100% 1.5px no-repeat;
+  border-block: 1.5px solid currentColor;
+  margin-right: 7px;
+}
+body.freeStudyTheme .userAvatar { color: var(--ui-selected-ink); background: var(--ui-selected); }
+body.freeStudyTheme .userMenu { border-radius: 16px; overflow: clip; border-color: var(--ui-rule); box-shadow: 0 5px 24px #1b263b20; }
+body.freeStudyTheme:not(.learningFocus) .portalShell:not(:has(.readerView)) { margin-top: 20px; }
+body.freeStudyTheme .contextLibrary:has(.readingHomeActions) { padding: 20px 24px; }
+body.freeStudyTheme .contextLibrary:has(.readingHomeActions) h1 { font-size: 26px; font-weight: 500; }
+body.freeStudyTheme .readingHomeActions { margin-block: 14px 20px; }
+body.freeStudyTheme .trainingSectionTitle { font-size: 21px; font-weight: 550; }
+body.freeStudyTheme .coursePercent { color: var(--ui-selected-ink); background: var(--ui-selected); }
+body.freeStudyTheme .estimatedCompletion { border-color: var(--ui-rule); color: var(--ui-muted); }
+body.freeStudyTheme .pageTools { margin-top: 4px; }
+body.freeStudyTheme .pageTools .questionToolButton { width: 36px; height: 36px; flex-basis: 36px; }
+body.freeStudyTheme .pageTools .questionToolButton svg { width: 19px; height: 19px; }
+body.freeStudyTheme .pageTools .questionTools { border: none; }
+body.freeStudyTheme .portalPageTitle:not(.readerHeader *) {
+  color: var(--ui-ink);
+  font: 500 clamp(24px, 2.25vw, 32px)/1.4 var(--ui-font);
+  margin-block-end: 22px;
+}
+body.freeStudyTheme :is(.courseChoice, .courseOverview, .portalTask, .step, .guidePage, .contextLibrary:not(.readerView), .clipperLibraryItem, .portalEmpty) {
+  min-width: 0;
+  border-radius: 18px;
+  box-shadow: none;
+  background: var(--ui-paper);
+  border-color: var(--ui-rule);
+}
+body.freeStudyTheme .courseChoice h2 { font-weight: 550; overflow-wrap: anywhere; }
+body.freeStudyTheme .courseDescription { color: var(--ui-muted); }
+body.freeStudyTheme .portalEmpty {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  padding-block: 42px;
+  color: var(--ui-muted);
+}
+body.freeStudyTheme :is(.primaryButton, .secondaryButton):not(.notebookScreen *) {
+  border-radius: 20px;
+  padding: 8px 18px;
+  min-height: 36px;
+  text-decoration: none;
+  font: 500 14px/1.4 var(--ui-font);
+  text-align: center;
+}
+body.freeStudyTheme .primaryButton:not(.notebookScreen *) {
+  color: var(--colab-on-primary-color);
+  background: var(--ui-action);
+  border-color: transparent;
+}
+body.freeStudyTheme .secondaryButton:not(.notebookScreen *) {
+  border: 1px solid var(--colab-border-color);
+  color: var(--ui-action);
+  background: var(--ui-paper);
+}
+body.freeStudyTheme .secondaryButton:hover:not(:disabled,.notebookScreen *) { background: var(--ui-hover); }
+body.freeStudyTheme .primaryButton:hover:not(:disabled,.notebookScreen *) { filter: brightness(.92); }
+body.freeStudyTheme .catalogPanel {
+  max-height: calc(100dvh - var(--site-header-height) - 12px);
+  margin: auto;
+  width: min(1160px, calc(100% - 20px));
+  border: 1px solid var(--ui-rule);
+  border-radius: 22px;
+  box-shadow: 0 8px 32px #141e3026;
+}
+body.freeStudyTheme .catalogSubjects { gap: 4px; }
+body.freeStudyTheme .catalogModeSwitch { border-radius: 16px; border: none; background: var(--ui-panel); }
+body.freeStudyTheme .catalogModeButton { border-radius: 14px; color: var(--ui-muted); }
+body.freeStudyTheme .catalogModeButton[aria-pressed="true"],
+body.freeStudyTheme .catalogSubject[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-selected-ink); border-color: transparent; }
+body.freeStudyTheme .catalogSubject { border-radius: 12px; }
+body.freeStudyTheme .catalogCourse { border-radius: 12px; }
+body.freeStudyTheme .catalogDomainHeading { color: var(--ui-muted); }
+body.freeStudyTheme .readingHomeActions { display: flex; flex-wrap: wrap; gap: 8px; }
+body.freeStudyTheme .readingHomeActions > :is(a, button) {
+  padding: 7px 14px;
+  background: var(--ui-panel);
+  color: var(--ui-action);
+  border-radius: 18px;
+  border: none;
+}
+body.freeStudyTheme .readingHomeActions > :is(a, button):hover { background: var(--ui-hover); }
+body.freeStudyTheme .portalShell:has(> .codeLibraryTabs) { max-width: 1080px; }
+.codeLibraryTabs { display: flex; gap: 24px; border-bottom: 1px solid var(--ui-rule); }
+.codeLibraryTabs a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: -1px;
+  padding: 10px 4px 12px;
+  border-bottom: 3px solid transparent;
+  color: var(--ui-muted);
+  text-decoration: none;
+  font-size: 15px;
+}
+.codeLibraryTabs a::before, .notebookEntry::before, .codeAsk::before {
+  content: "";
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.8'%3E%3Cpath d='m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16'/%3E%3C/svg%3E");
+}
+.codeLibraryTabs a:last-child::before, .notebookEntry::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Crect x='5' y='3' width='15' height='18' rx='2'/%3E%3Cpath d='M3 7h4m-4 5h4m-4 5h4m4-9h5m-5 4h3'/%3E%3C/svg%3E");
+}
+.codeLibraryTabs a:is([aria-current],:hover) { color: var(--ui-action); }
+.codeLibraryTabs a[aria-current] { border-color: currentColor; font-weight: 600; }
+.codeLibraryPage { padding-block: 24px; min-width: 0; }
+.codeLibraryPage :is(.inputHint,.notebookStatus) { color: var(--ui-muted); font-size: 14px; margin-block: 16px; }
+.codeLibraryPage :is(.inputHint,.notebookStatus):empty { display: none; }
+.codeLibraryPage .notebookActions {
+  padding: 16px;
+  gap: 12px;
+  border-radius: 20px;
+  background: var(--ui-panel);
+}
+.codeLibraryPage :is(.notebookActions .answerInput,.codeFilter) {
+  min-width: 0;
+  flex: 1 1 260px;
+  min-height: 42px;
+  height: 42px;
+  width: 100%;
+  margin: 0;
+  font: 14px/1.5 var(--ui-font);
+  padding: 10px 16px;
+  border: 1px solid var(--ui-rule);
+  border-radius: 22px;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+}
+.codeFilter { max-width: 480px; }
+.codeLibraryPage .notebookFileInput { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.notebookFileInput + label { cursor: pointer; }
+.notebookFileInput:focus-visible + label { outline: 2px solid var(--ui-action); outline-offset: 2px; }
+.notebookFileInput:disabled + label { opacity: .5; cursor: wait; }
+.notebookLibrary { margin-block: 20px; }
+.notebookLibrary li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 16px 12px;
+  gap: 14px;
+  border-color: var(--ui-rule);
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+.notebookLibrary li:hover { background: var(--ui-hover); border-radius: 12px; }
+.notebookEntry { display: flex; align-items: center; gap: 14px; font-size: 16px; text-decoration: none; color: var(--ui-ink); }
+.notebookEntry::before { color: var(--ui-action); width: 22px; height: 22px; flex-basis: 22px; }
+.notebookEntry:hover { color: var(--ui-action); }
+.personalCodeLibrary { margin-block: 20px; grid-template-columns: minmax(0, 1fr); }
+.personalCodeGroup.courseChoice { min-height: auto; }
+.personalCodeLanguage h3 { font: 600 13px/1.5 var(--source-code-font); color: var(--ui-muted); margin: 0; }
+.personalCodeEntry { border-block-start: 1px solid var(--ui-rule); padding-top: 6px; }
+.personalCodeEntry summary { padding-block: 6px; color: var(--ui-ink); overflow-wrap: anywhere; }
+.personalCodeEntry summary:hover { color: var(--ui-action); }
+.savedCodeTools { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 12px 12px 0 0; background: var(--ui-panel); }
+.savedCodeTools span { margin-right: auto; color: var(--ui-muted); overflow-wrap: anywhere; }
+.savedCodeTools + pre.codeOutput { margin: 0 0 10px; padding: 14px; border-radius: 0 0 12px 12px; border: 1px solid var(--ui-rule); }
+
+/* Source, output, inline editors, multi-file projects and code questions. */
+body {
+  --source-code-background: var(--ui-paper);
+  --source-code-ink: var(--ui-ink);
+  --source-code-border: var(--colab-border-color);
+  --source-code-font: "Cascadia Code", Consolas, ui-monospace, monospace;
+}
+body .sourceCodeBlock {
+  border-color: var(--ui-rule);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+  background: var(--ui-paper);
+}
+body .sourceCodeBlock:focus-within { border-color: var(--colab-bold-border-color); }
+.sourceCodeBlock .sourceCodeHeader {
+  padding: 6px 10px;
+  gap: 3px 8px;
+  background: var(--ui-panel);
+  border-radius: 14px 14px 0 0;
+}
+.sourceCodeHeader .sourceCodeLanguage { color: var(--ui-muted); font-weight: 600; order: -2; margin-inline-end: auto; }
+.sourceCodeHeader .sourceCodeEditingActions { flex-basis: auto; justify-content: flex-start; }
+.sourceCodeHeader .sourceCodeActions { margin-inline-start: 0; }
+.sourceCodeHeader :is(.sourceCodeActions,.sourceCodeEditingActions) { align-items: center; min-width: 0; gap: 2px; }
+body .sourceCodeAction { border: 0; font: 500 13px/1.4 var(--ui-font); color: var(--ui-muted); border-radius: 16px; padding: 5px 9px; min-height: 30px; }
+body .sourceCodeAction:hover { color: var(--ui-ink); background: var(--ui-hover); }
+body .sourceCodeHeader .sourceCodeRun { display: inline-flex; gap: 6px; align-items: center; color: var(--ui-selected-ink); background: var(--ui-selected); }
+.sourceCodeRun::before { content: ""; width: 10px; height: 12px; background: currentColor; clip-path: polygon(10% 0,100% 50%,10% 100%); }
+body button.codeAsk { display: inline-flex; align-items: center; gap: 5px; color: var(--ui-action); }
+.codeAsk::before { width: 16px; flex-basis: 16px; height: 16px; mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10 2C9 9 8 10 1 12c7 1 8 3 9 10 2-7 3-9 10-10C13 10 12 9 10 2ZM19 0l-1.4 3.6L14 5l3.6 1.4L19 10l1.4-3.6L24 5l-3.6-1.4Z'/%3E%3C/svg%3E"); }
+body .sourceCodeEditor > .codeAsk, body .sourceCodeBlock:not(:has([data-output="stderr"]:not([hidden]))) .codeAskError { display: none; }
+body .sourceCodeBlock > pre, body .codeOutput, body .sourceCodeOutputGroup > pre.sourceCodeOutput {
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  font: 14px/1.65 var(--source-code-font);
+  max-width: 100%;
+  overflow: auto;
+  border-radius: 12px;
+}
+body .sourceCodeBlock > pre { padding: 14px 16px; }
+body .sourceCodeBlock .sourceCodeResult { border-color: var(--ui-rule); padding: 12px 16px; }
+body [data-output="stderr"] :is(.sourceCodeOutputLabel,pre.sourceCodeOutput) { color: var(--colab-error-color); }
+body :is(.sourceCodeStdin,.sourceCodeVersions,.codeProgramRuntime textarea,.codePathForm input) { border: 1px solid var(--ui-rule); border-radius: 10px; padding: 8px; }
+body .codeWorkbench {
+  --panel: var(--ui-paper);
+  --line: var(--ui-rule);
+  --text: var(--ui-ink);
+  --accent: var(--ui-action);
+  border: 1px solid var(--ui-rule);
+  border-radius: 20px;
+  box-shadow: 0 3px 16px #10172012;
+  font: 14px/1.5 var(--ui-font);
+}
+.codeWorkbench .codeWorkbenchHeader { padding: 10px 14px; background: var(--ui-panel); }
+.codeWorkbench .codeWorkbenchHeader h2 { font-weight: 550; }
+/* Saving removes the draft download button. Keep the editor split stationary. */
+.codeWorkbench .codeWorkbenchNotice { min-height: 32px; }
+.codeWorkbench :is(.codeProgramTabs,.codeFileTabs) { gap: 3px; padding-block: 6px; }
+.codeWorkbench :is(.codeProgramTabs,.codeFileTabs,.codeProjectControls,.codeWorkbenchHeader,.codeFileTree,.webCodeActions) button {
+  color: var(--ui-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 14px;
+  font: 500 13px/1.4 var(--ui-font);
+  padding: 6px 10px;
+  min-height: 30px;
+}
+.codeWorkbench :is(.codeProgramTabs,.codeFileTabs,.codeProjectControls,.codeWorkbenchHeader,.codeFileTree,.webCodeActions) button:hover:not(:disabled) { background: var(--ui-hover); }
+.codeWorkbench :is(.codeProgramTabs,.codeFileTabs,.codeFileTree) :is([aria-selected="true"],[aria-current="true"]) { background: var(--ui-selected); color: var(--ui-selected-ink); }
+.codeWorkbench .webCodeActions .primaryButton, .codeWorkbench .codeProgramRuntime .codeProjectControls > button:first-child { color: var(--colab-on-primary-color); background: var(--ui-action); }
+.codeWorkbench .codeFileTree { border-radius: 12px; padding: 5px; background: var(--ui-panel); }
+.codeWorkbench .codeFileTree button { border-radius: 8px; }
+.codeWorkbench .codeProgramRuntime .formField { color: var(--ui-muted); font-size: 13px; }
+.programmingEditor:not(.inlineCodeEditor,.sourceCodeEditor) { display: flex; flex-direction: column; align-items: stretch; }
+.programmingEditor > button.codeAsk { flex: none; align-self: flex-end; }
+.codeProjectEditors .programmingEditor > :is(.cm-editor, textarea) { flex: 1; min-height: 0; height: auto; }
+.programmingEditor > .cm-editor { border: 1px solid var(--ui-rule); border-radius: 12px; }
+.programmingEditor > .cm-editor.cm-focused { outline-color: var(--ui-action); outline-width: 1px; }
+body .inlineCodeEditor { position: relative; }
+body .inlineCodeEditor > .cm-editor { border: 0; border-radius: 0; }
+body .inlineCodeEditor > .codeAsk { position: absolute; right: 0; bottom: 100%; z-index: 2; padding: 0 3px; min-height: 20px; font-size: 0; background: var(--ui-panel); }
+body .inlineCodeEditor:not(:focus-within,:hover) > .codeAsk { display: none; }
+body .codeProgramRuntime :is(.cm-editor,textarea) { max-width: 100%; }
+:root[data-theme="dark"] :is(.sourceCodeBlock code,.programmingEditor,.personalCodeEntry) {
+  --syntax-keyword: #ff9ba9;
+  --syntax-string: #93dcb2;
+  --syntax-number: #9cc8ff;
+  --syntax-symbol: #cbb2ff;
+  --syntax-comment: #adb6c1;
+  --syntax-argument: #ffca87;
+  --syntax-operator: #edb6e0;
+}
+:root[data-theme="dark"] .programmingEditor :is(.codeVariable,.codeProperty,.codeDefinition,.codeSemantic.codeVariable,.codeSemantic.codeProperty) { color: var(--syntax-number); }
+:root[data-theme="dark"] .programmingEditor :is(.codeFunction,.codeParameter,.codeSemantic.codeParameter) { color: var(--syntax-symbol); }
+:root[data-theme="dark"] .programmingEditor .cm-content { caret-color: var(--ui-ink); }
+:root[data-theme="dark"] .programmingEditor .cm-panels { background: var(--ui-panel); color: var(--ui-ink); }
+
+/* The active editor keeps its dimensions. Questions open beside it, or below it on a phone. */
+.sharedCodeAssistant {
+  --notebook-muted: var(--ui-muted);
+  --notebook-rule: var(--ui-rule);
+  --notebook-focus: var(--ui-action);
+  --notebook-mono: var(--source-code-font);
+  position: fixed;
+  z-index: 60;
+  inset: calc(var(--site-header-height, 50px) + 12px) 12px 12px auto;
+  width: min(370px, 33vw);
+  padding: 12px 16px;
+  box-shadow: 0 6px 28px #10172026;
+  border: 1px solid var(--ui-rule);
+  color: var(--ui-ink);
+  font: 14px/1.6 var(--ui-font);
+}
+.sharedCodeAssistant .notebookIcon { color: var(--ui-action); border-radius: 50%; font-size: 18px; }
+.sharedCodeAssistant .notebookIcon:hover { background: var(--ui-hover); }
+.sharedCodeAssistant .notebookAssistantWelcome { gap: 8px; }
+.sharedCodeAssistant .notebookAssistantWelcome strong { font-size: 20px; margin-block-end: 10px; }
+.sharedCodeAssistant .notebookAssistantWelcome button { background: var(--ui-panel); color: var(--ui-action); }
+.sharedCodeAssistant .notebookPatch button { font-size: 13px; padding: 6px 10px; border-radius: 16px; margin: 5px 4px 4px 0; }
+.sharedCodeAssistant .notebookPatch pre, .codeCompletionPreview pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px; border-radius: 10px; background: var(--ui-panel); }
+.codeAssistantFeedback { min-width: 0; overflow: auto; max-height: 22dvh; }
+.sharedCodeAssistant .notebookPrompt textarea { max-height: 20dvh; }
+body:has(.toolSidebarDock[data-side="right"]:not([hidden]) .codeWorkbench, .codeWorkbenchFloat:not([hidden])) .sharedCodeAssistant { left: 12px; right: auto; }
+@media (min-width: 1100px) {
+  body:has(> .sharedCodeAssistant):not(.toolSidebarDockOpen):not(:has(.codeWorkbenchFloat:not([hidden]))) { padding-inline-end: min(394px, calc(33vw + 24px)); }
+}
+@media (max-width: 1000px) {
+  body.freeStudyTheme .mainNavigation { margin-inline: 0; justify-content: safe start; }
+}
+@media (max-width: 760px) {
+  body.freeStudyTheme .mainNavigation :is(a, .catalogToggle) { padding-inline: 12px; font-size: 13px; }
+  body.freeStudyTheme .catalogPanelContent { padding: 12px; gap: 12px; }
+  body .sharedCodeAssistant {
+    inset: auto 8px max(8px, env(safe-area-inset-bottom)) 8px;
+    width: auto;
+    height: min(54dvh, 520px);
+    border-radius: 20px;
+    padding: 8px 14px;
+    gap: 4px;
+  }
+  body:has(.toolSidebarDock[data-side="right"]:not([hidden]) .codeWorkbench, .codeWorkbenchFloat:not([hidden])) .sharedCodeAssistant { left: 8px; right: 8px; }
+  .sharedCodeAssistant .notebookPaneHeader { min-height: 32px; }
+  .sharedCodeAssistant .notebookAssistantWelcome { min-height: 100%; }
+  .sharedCodeAssistant .notebookAssistantWelcome strong { font-size: 16px; }
+  .sharedCodeAssistant .notebookPrompt textarea { min-height: 32px; height: 38px; }
+  .codeLibraryPage .notebookActions { padding: 12px; gap: 8px; }
+  .codeLibraryPage .notebookActions .answerInput { flex-basis: 100%; }
+  .notebookLibrary li { padding-inline: 4px; }
+  .notebookEntry { font-size: 14px; gap: 8px; }
+  .personalCodeGroup.courseChoice { padding: 14px; }
+  .codeWorkbench .codeWorkbenchHeader { gap: 3px; padding: 6px 8px; }
+  .sourceCodeHeader .sourceCodeEditingActions { order: 1; }
+  .sourceCodeHeader .sourceCodeActions { flex-wrap: wrap; }
+}
+@media (pointer: coarse) {
+  body .sourceCodeAction { min-height: 36px; }
+}
+@media print {
+  .themeToggle, .sharedCodeAssistant, .codeAsk, .savedCodeTools { display: none !important; }
+}

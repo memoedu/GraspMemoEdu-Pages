@@ -1,4 +1,4 @@
-import {codeEditor} from './code-workspace.js?v=e9e6c00fb75ee2de';
+import {codeEditor} from './code-workspace.js?v=c18abd6dffc131a8';
 
 let runtime;
 const themeName = theme => theme === 'dark' ? 'notebook-dark' : 'notebook-light';
@@ -82,17 +82,17 @@ export function notebookEditor(source, {language, theme, maxLength}) {
     if (destroyed || editor || fallback) return;
     if (!runtime) {
       globalThis.MonacoEnvironment ??= {
-        getWorker: () => new Worker(new URL('./vendor/notebook-editor/worker.js?v=e9e6c00fb75ee2de', import.meta.url), {type:'module'}),
+        getWorker: () => new Worker(new URL('./vendor/notebook-editor/worker.js?v=c18abd6dffc131a8', import.meta.url), {type:'module'}),
       };
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = new URL('./vendor/notebook-editor/editor.css?v=e9e6c00fb75ee2de', import.meta.url);
+      stylesheet.href = new URL('./vendor/notebook-editor/editor.css?v=c18abd6dffc131a8', import.meta.url);
       document.head.append(stylesheet);
       const loaded = new Promise((resolve, reject) => {
         stylesheet.addEventListener('load', resolve, {once:true});
         stylesheet.addEventListener('error', reject, {once:true});
       });
-      runtime = Promise.all([import('./vendor/notebook-editor/editor.js?v=e9e6c00fb75ee2de'), loaded]).then(([module]) => {
+      runtime = Promise.all([import('./vendor/notebook-editor/editor.js?v=c18abd6dffc131a8'), loaded]).then(([module]) => {
         module.editor.defineTheme('notebook-dark', {base:'vs-dark', inherit:true, rules:[],
           colors:{'editor.background':'#282a2c', 'editor.foreground':'#e3e3e3'}});
         module.editor.defineTheme('notebook-light', {base:'vs', inherit:true, rules:[],
@@ -107,7 +107,7 @@ export function notebookEditor(source, {language, theme, maxLength}) {
       if (destroyed || fallback || editor) return;
       const focused = document.activeElement === input;
       const {from,to} = selection();
-      fallback = codeEditor(input.value, {language, rows:input.rows, maxLength});
+      fallback = codeEditor(input.value, {language, rows:input.rows, maxLength, assistant:false});
       fallback.input.addEventListener('input', () => {
         input.value = fallback.value;
         input.dispatchEvent(new Event('input', {bubbles:true}));
