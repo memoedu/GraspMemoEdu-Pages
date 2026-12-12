@@ -327,14 +327,7 @@ button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke
 .courseContent code { font-family: Consolas, monospace; font-size: .93em; }
 .courseContent blockquote { border-left: 3px solid var(--control-border); margin: 18px 0; padding-left: 15px; color: #666; }
 .exampleExplanationHeader { font-size: 15px; font-weight: 700; color: var(--ma-navy); margin: 27px 0 20px; padding-top: 20px; border-top: 1px solid var(--ma-border); }
-/* An inline flex box keeps the formula baseline while allowing wide formulas to scroll. */
-:is(.mathInline:not(.answerMatrix), .literalMathViewport, .mjpage:not(.mjpage__block), mjx-container:not([display="true"])) {
-  display: inline-flex; max-inline-size: 100%; overflow-x: auto; vertical-align: baseline;
-}
-:is(.mathInline:not(.answerMatrix), .literalMathViewport, .mjpage:not(.mjpage__block), mjx-container:not([display="true"])) > * {
-  flex: none;
-}
-.mathInline > mjx-container:not([display="true"]) { display: block; max-inline-size: none; overflow: visible; }
+:is(.mjpage:not(.mjpage__block), mjx-container:not([display="true"])) { display: inline; }
 :is(.mathDisplay, .answerMatrix, .mjpage__block, mjx-container[display="true"]) {
   display: block; max-inline-size: 100%; margin: 1em 0; padding: .15em 0;
   text-align: center; overflow-x: auto; overflow-y: hidden;
@@ -354,11 +347,9 @@ button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke
 .matchingSlot, .matchingOption { max-width: 100%; }
 mjx-container[jax="SVG"] { direction: ltr; }
 :is(mjx-container[jax="SVG"], .mjpage) > svg { max-width: none; overflow: visible; }
-:is(mjx-container[jax="SVG"]:not([display="true"]), .mjpage:not(.mjpage__block)):has(> svg) {
-  display: inline; overflow: visible;
+:is(mjx-container[jax="SVG"]:not([display="true"]), .mjpage:not(.mjpage__block)) > svg {
+  max-inline-size: 100%; block-size: auto;
 }
-:is(mjx-container[jax="SVG"]:not([display="true"]), .mjpage:not(.mjpage__block)) > svg { max-width: 100%; }
-.mathInline > mjx-container[jax="SVG"] > svg { max-width: none; }
 :is(mjx-container[display="true"], .mjpage__block) > svg { display: block; margin-inline: auto; }
 mjx-container[jax="SVG"] text { font-family: "Microsoft YaHei", sans-serif; }
 .katex .katex-mathml { -webkit-user-select: none; user-select: none; }

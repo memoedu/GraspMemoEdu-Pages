@@ -1,5 +1,5 @@
-import {calculatorWorksheets} from './calculator-policy.js?v=aeb936da5073c7f7';
-import {openCalculator} from './calculator-panel.js?v=aeb936da5073c7f7';
+import {calculatorWorksheets} from './calculator-policy.js?v=c704df76e5b4d36b';
+import {openCalculator} from './calculator-panel.js?v=c704df76e5b4d36b';
 
 export const calculatorIcon = 'M5 3h14v18H5zM8 7h8M8 11h1m3 0h1m3 0h1m-9 4h1m3 0h1m3 0h1m-9 3h1m3 0h1m3 0h1';
 
