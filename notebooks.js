@@ -1,9 +1,9 @@
-import {notebookEditor} from './notebook-editor.js?v=10c5af5afcf7b91e';
-import {askModel, completeCode, reviewCode} from './code-assistant.js?v=10c5af5afcf7b91e';
-import {t} from './i18n.js?v=10c5af5afcf7b91e';
-import {renderSavedOutputs} from './notebook-output.js?v=10c5af5afcf7b91e';
-import {decodeNotebook, downloadNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=10c5af5afcf7b91e';
+import {notebookEditor} from './notebook-editor.js?v=291308b40e138e25';
+import {askModel, completeCode, reviewCode} from './code-assistant.js?v=291308b40e138e25';
+import {t} from './i18n.js?v=291308b40e138e25';
+import {renderSavedOutputs} from './notebook-output.js?v=291308b40e138e25';
+import {decodeNotebook, downloadNotebook, editedNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
+  sourceBytes} from './notebook-source.js?v=291308b40e138e25';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
@@ -378,13 +378,7 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
   const raw = button('下载原件', () => void downloadSource(false));
   const edited = button('下载编辑稿', () => void downloadSource(true));
   function downloadEdited(copy) {
-    for (const index of new Set([...changed.keys(), ...outputs.keys()])) {
-      const cell = copy.cells[index];
-      const run = outputs.get(index);
-      const source = changed.get(index) ?? joined(cell.source);
-      if (source === joined(cell.source) && run?.source !== source) continue;
-      Object.assign(cell, {source, outputs: run?.source === source ? run.saved : [], execution_count: null});
-    }
+    editedNotebook(copy, changed, outputs, embedded?.compatibleCells);
     downloadNotebook(JSON.stringify(copy, null, 1) + '\n', data.name.replace(/\.ipynb$/i, '-编辑.ipynb'));
   }
   const appearance = document.querySelector('.topRibbon [data-theme-toggle]')?.cloneNode(true) ?? node('button', 'themeToggle');
@@ -434,9 +428,14 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
     rail.remove();
     editionToggle.remove();
     actions.prepend(fileMenu);
+    if (embedded.compatibleCells) {
+      const save = button(t('code.compatibleNotebook'), () => void downloadSource(true));
+      save.title = t('code.compatibleNotebookHint');
+      fileMenu.after(save);
+    }
     runAll.textContent = '▷  运行本块';
     if (!book.cells.some(cell => cell.cell_type === 'code')) {
-      actions.classList.add('notebookFileOnly');
+      if (!embedded.compatibleCells) actions.classList.add('notebookFileOnly');
       for (const item of [runAll, resetButton, actions.querySelector('.notebookRuntime')]) item.hidden = true;
     }
     screen.append(actions, workspace);
@@ -665,7 +664,8 @@ export function mountNotebookBlock(root, data, request, embedded) {
   const range = cells => cells.filter(c => c.index >= first && c.index < end)
     .map(c => ({...c, index:c.index - first}));
   openNotebook(root, request, {...data, book:{...data.book, cells:data.book.cells.slice(first, end)},
-    markdown:range(data.markdown), reading:range(data.reading)}, embedded.live, {...embedded, first});
+    markdown:range(data.markdown), reading:range(data.reading)}, embedded.live,
+    {...embedded, first, compatibleCells:data.compatible_code ? data.book.cells : null});
 }
 
 export async function mountNotebooks({root, request, isCurrent, id}) {
