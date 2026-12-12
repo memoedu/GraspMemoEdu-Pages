@@ -1,13 +1,13 @@
-import {t} from './i18n.js?v=291308b40e138e25';
-import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=291308b40e138e25';
+import {t} from './i18n.js?v=1412d91c282ab1c2';
+import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=1412d91c282ab1c2';
 
-import {codeMarkup} from './code-syntax.js?v=291308b40e138e25';
+import {codeMarkup} from './code-syntax.js?v=1412d91c282ab1c2';
 
 let editorRuntime, analyzeJava;
 const checkedShell = new Set(['git', 'bash', 'sh', 'shell', 'shellscript']);
 
 async function shellEditorAnalysis(source, signal) {
-  const {checkShellSyntax} = await import('./code-runner.js?v=291308b40e138e25');
+  const {checkShellSyntax} = await import('./code-runner.js?v=1412d91c282ab1c2');
   const reported = /^\/syntax\.sh: line (\d+): (.+)$/m.exec(await checkShellSyntax(source, signal));
   if (!reported) return [];
   const lines = source.split('\n');
@@ -19,6 +19,52 @@ export function configureCodeAnalysis(analyzer) { analyzeJava = analyzer; }
 
 export function javaPublicType(source) {
   return /\bpublic\s+(?:(?:abstract|final|sealed|non-sealed)\s+)*(?:class|interface|enum|record)\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(source)?.[1];
+}
+
+function codeFromClipboard(source) {
+  const lines = source.split(/\r\n|\n|\r/);
+  const first = lines.findIndex(line => line.trim());
+  if (first < 0) return source;
+  const opening = /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(lines[first]);
+  if (!opening) return source;
+  const [, fence, info] = opening;
+  if (fence[0] === '`' && info.includes('`')) return source;
+  const closing = new RegExp(`^[ \\t]*${fence[0]}{${fence.length},}[ \\t]*$`);
+  const end = lines.findIndex((line, index) => index > first && closing.test(line));
+  if (end < 0 || lines.slice(end + 1).some(line => line.trim())) return source;
+  return lines.slice(first + 1, end).join('\n');
+}
+
+export function installCodePaste(host, input) {
+  const forwarded = new WeakSet();
+  host.addEventListener('paste', event => {
+    if (event.defaultPrevented || forwarded.has(event)) return;
+    const source = event.clipboardData?.getData('text/plain');
+    if (!source) return;
+    const code = codeFromClipboard(source);
+    if (code === source) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!code) return;
+
+    if (event.target === input) {
+      if (input.disabled || input.readOnly) return;
+      const {selectionStart: from, selectionEnd: to, maxLength, value} = input;
+      if (maxLength >= 0 && value.length - (to - from) + code.length > Math.max(maxLength, value.length)) return;
+      if (!document.execCommand('insertText', false, code)) {
+        input.setRangeText(code, from, to, 'end');
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+      }
+      return;
+    }
+
+    // Let CodeMirror and Monaco handle selection, paste limits and undo as usual.
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', code);
+    const paste = new ClipboardEvent('paste', {clipboardData, bubbles: true, cancelable: true, composed: true});
+    forwarded.add(paste);
+    event.target.dispatchEvent(paste);
+  }, {capture: true});
 }
 
 async function javaEditorAnalysis(source, language, project, analysisLayout, completion, signal) {
@@ -110,6 +156,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   input.disabled = disabled;
   if (maxLength) input.maxLength = maxLength;
   element.append(input);
+  installCodePaste(element, input);
   let surface, navigateBoundary, composing = false;
   const destroy = () => {
     surface?.destroy();
@@ -154,7 +201,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   queueMicrotask(() => {
     if (!element.isConnected) return;
-    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=291308b40e138e25');
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=1412d91c282ab1c2');
     void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 
