@@ -1,32 +1,32 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=ad964be0a16a58df';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=ad964be0a16a58df';
-import {localHyperskill} from './hyperskill.js?v=ad964be0a16a58df';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=ad964be0a16a58df';
-import {createLearningCache} from './learning-cache.js?v=ad964be0a16a58df';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=ad964be0a16a58df';
-import {helpableContent} from './content-report.js?v=ad964be0a16a58df';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=ad964be0a16a58df';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=ad964be0a16a58df';
-import {prerequisiteStudy} from './memory-chunk.js?v=ad964be0a16a58df';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=ad964be0a16a58df';
-import {learningHint} from './beginner-hints.js?v=ad964be0a16a58df';
-import {trainingNotebook} from './training-notebook.js?v=ad964be0a16a58df';
+import {t, translateMessage, getLanguage} from './i18n.js?v=10c5af5afcf7b91e';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=10c5af5afcf7b91e';
+import {localHyperskill} from './hyperskill.js?v=10c5af5afcf7b91e';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=10c5af5afcf7b91e';
+import {createLearningCache} from './learning-cache.js?v=10c5af5afcf7b91e';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=10c5af5afcf7b91e';
+import {helpableContent} from './content-report.js?v=10c5af5afcf7b91e';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=10c5af5afcf7b91e';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=10c5af5afcf7b91e';
+import {prerequisiteStudy} from './memory-chunk.js?v=10c5af5afcf7b91e';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=10c5af5afcf7b91e';
+import {learningHint} from './beginner-hints.js?v=10c5af5afcf7b91e';
+import {trainingNotebook} from './training-notebook.js?v=10c5af5afcf7b91e';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=ad964be0a16a58df';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=ad964be0a16a58df';
-import {errorHelp} from './code-assistant.js?v=ad964be0a16a58df';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=10c5af5afcf7b91e';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=10c5af5afcf7b91e';
+import {errorHelp} from './code-assistant.js?v=10c5af5afcf7b91e';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=ad964be0a16a58df';
-import {setQuestionTools} from './question-tools.js?v=ad964be0a16a58df';
-import {voiceAnswerPending} from './voice-input.js?v=ad964be0a16a58df';
-import {questionWhiteboard} from './whiteboard-answer.js?v=ad964be0a16a58df';
-import {checkpointWhiteboard} from './whiteboard.js?v=ad964be0a16a58df';
-import {rubberDuck} from './rubber-duck.js?v=ad964be0a16a58df';
+import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=10c5af5afcf7b91e';
+import {setQuestionTools} from './question-tools.js?v=10c5af5afcf7b91e';
+import {voiceAnswerPending} from './voice-input.js?v=10c5af5afcf7b91e';
+import {questionWhiteboard} from './whiteboard-answer.js?v=10c5af5afcf7b91e';
+import {checkpointWhiteboard} from './whiteboard.js?v=10c5af5afcf7b91e';
+import {rubberDuck} from './rubber-duck.js?v=10c5af5afcf7b91e';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -852,7 +852,7 @@ export function createTrainingView(bridge) {
     output.setAttribute('aria-live', 'polite');
     const run = button(t('training.codeRun'), 'secondaryButton', () => perform('run'));
     const submit = button(t('training.codeSubmit'), 'primaryButton', () => perform('submit'));
-    const saveVersion = button(t('code.saveVersion'), 'secondaryButton', () => void saveDraft());
+    const saveVersion = button(t('code.saveVersion'), 'secondaryButton codeExerciseSave', () => void saveDraft());
     const saveStatus = node('p', 'inputHint');
     saveStatus.setAttribute('role', 'status');
     actions.append(saveVersion, run, submit);
@@ -945,9 +945,9 @@ export function createTrainingView(bridge) {
           for (const field of ['stdout', 'stderr']) {
             if (result[field]) output.append(node('strong', '', t('code.' + field)), node('pre', 'codeOutput', result[field]));
           }
-          const location = codeDiagnostics(result.stderr, editor.project().files, editor.goTo, entry);
+          const location = codeDiagnostics(result.stderr, {...files, [entry]:source}, editor.goTo, entry);
           if (location) output.append(location);
-          const ask = errorHelp(editor.editorFor(entry), result.stderr, source);
+          const ask = errorHelp(editor.editorFor(entry), {error:result.stderr, source, files, entry, language, anchor:output});
           if (ask) output.append(ask);
         } else {
           const next = await post('code', payload, {timeout: 65000});

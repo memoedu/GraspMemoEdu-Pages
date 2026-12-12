@@ -1,12 +1,15 @@
-import {getLanguage, t} from './i18n.js?v=ad964be0a16a58df';
-import {errorHelp} from './code-assistant.js?v=ad964be0a16a58df';
-import {createToolSidebar} from './tool-sidebar.js?v=ad964be0a16a58df';
+import {getLanguage, t} from './i18n.js?v=10c5af5afcf7b91e';
+import {errorHelp} from './code-assistant.js?v=10c5af5afcf7b91e';
+import {createToolSidebar} from './tool-sidebar.js?v=10c5af5afcf7b91e';
 import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabs, fileLanguage, javaPublicType, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=ad964be0a16a58df';
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=10c5af5afcf7b91e';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
 const defaultFile = 'Main.java';
+const snippetWorkspace = '~snippets';
+const languageAliases = {js: 'javascript', mjs: 'javascript', ts: 'typescript', py: 'python',
+  'c++': 'cpp', cc: 'cpp', cxx: 'cpp', sh: 'bash', shell: 'bash', shellscript: 'bash'};
 const runLanguages = new Set(['java', 'python', 'javascript', 'typescript', 'c', 'cpp', 'html', 'css', 'bash']);
 const extensions = {java: 'java', python: 'py', javascript: 'js', typescript: 'ts',
   c: 'c', cpp: 'cpp', html: 'html', css: 'css', bash: 'sh'};
@@ -48,6 +51,17 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
   body.id = panel.id + '-body';
   expand.setAttribute('aria-controls', body.id);
   const add = codeButton('code.newProgram', () => addProgram());
+  const filesToggle = codeButton('code.toggleFiles', () => {
+    panel.toggleAttribute('data-files-collapsed');
+    labels();
+  });
+  filesToggle.classList.add('codeFilesToggle');
+  const optionsToggle = codeButton('code.hideOptions', () => {
+    panel.toggleAttribute('data-options-collapsed');
+    labels();
+  });
+  optionsToggle.classList.add('codeOptionsToggle');
+  for (const button of [filesToggle, optionsToggle]) button.setAttribute('aria-controls', body.id);
   const retry = codeButton('code.retry', () => {
     if (!session) return;
     if (session.conflict) void load(session, true);
@@ -64,12 +78,12 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
   const notice = codeNode('div', 'codeWorkbenchNotice');
   notice.hidden = true;
   notice.append(status, retry, download);
-  header.append(heading, expand, mode, sidebar.swap, closeButton);
+  header.append(heading, filesToggle, optionsToggle, expand, mode, sidebar.swap, closeButton);
   panel.setAttribute('role', 'region');
   panel.setAttribute('aria-label', t('code.workbench'));
   panel.append(header, tabs, notice, body);
   let opened = false, isFloating = false, editorExpanded = false;
-  let session, exercise, exerciseGroup, active, runnerPromise, cancelActiveRun;
+  let session, exercise, exerciseGroup, active, runnerPromise, cancelActiveRun, snippetRoute;
   const memory = new Map();
 
   function label(element, key) {
@@ -82,6 +96,10 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
     label(expand, editorExpanded ? 'code.restoreEditor' : 'code.expandEditor');
     expand.title = editorExpanded ? t('code.restoreEditorHint') : t('code.expandEditor');
     label(mode, isFloating ? 'code.dock' : 'code.float');
+    filesToggle.setAttribute('aria-pressed', String(!panel.hasAttribute('data-files-collapsed')));
+    const collapsed = panel.hasAttribute('data-options-collapsed');
+    label(optionsToggle, collapsed ? 'code.showOptions' : 'code.hideOptions');
+    optionsToggle.setAttribute('aria-expanded', String(!collapsed));
     label(add, 'code.newProgram'); label(retry, session?.conflict ? 'code.loadLatest' : 'code.retry');
     label(download, 'code.downloadDraft');
     const text = t('code.workbench');
@@ -360,7 +378,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=ad964be0a16a58df'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=10c5af5afcf7b91e'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');
@@ -376,7 +394,8 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
         }, javaExecutor, {...project, trace}, () => {}, {stdin: () => input.value,
           diagnostics(text, snapshot) {
             const links = codeDiagnostics(text, snapshot.files, view.goTo, snapshot.entry);
-            const ask = errorHelp(view.editorFor(snapshot.entry), text, snapshot.files[snapshot.entry]);
+            const {entry, files: {[snapshot.entry]: source, ...files}} = snapshot;
+            const ask = errorHelp(view.editorFor(entry), {error:text, source, files, entry, language:runtime, anchor:result});
             if (!links || !ask) return links || ask;
             links.append(ask);
             return links;
@@ -389,7 +408,9 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
   }
 
   function refresh() {
-    const actor = owner(), topic = context();
+    const actor = owner();
+    if (snippetRoute !== location.hash) snippetRoute = undefined;
+    const topic = context() || (snippetRoute !== undefined ? snippetWorkspace : null);
     const attached = binding => binding?.anchor.isConnected && binding.owner === actor?.key;
     const groupRemoved = exerciseGroup && !attached(exerciseGroup);
     if (groupRemoved) exerciseGroup = undefined;
@@ -439,36 +460,27 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       refresh();
     },
     async copy(topic, source, language) {
+      if (!context()) snippetRoute = location.hash;
       refresh();
-      if (topic && session?.id !== topic) return;
-      if (exercise && active === null && exercise.insert) {
-        show();
-        exercise.insert(source, language);
-        return;
-      }
-      if (!session) return;
-      active = session.document?.active;
+      if (!session || (topic && session.id !== topic && session.id !== snippetWorkspace)) return;
+      const pending = session;
+      active = pending.document?.active;
       show();
-      if (!session.ready) {
-        const pending = session;
-        await load(pending);
-        if (pending !== session || !pending.ready) return;
-      }
-      active = session.document.active;
+      if (!pending.ready) await load(pending);
+      if (pending !== session || !pending.ready || !opened) return;
+      // On a training page keep the exercise available in its own tab.
+      active = pending.document.active;
       render();
-      const runtime = /^java(?:17|25)$/.test(language) ? 'java' : fileLanguage('file.' + (extensions[language] || language));
-      const extension = extensions[runtime] || 'txt';
+      const originalLanguage = /^[a-z0-9_+#.-]{1,50}$/i.test(language || '') ? language.toLowerCase() : 'text';
+      const runtime = /^java(?:17|21|25)$/.test(originalLanguage) ? 'java' :
+        Object.hasOwn(languageAliases, originalLanguage) ? languageAliases[originalLanguage] : originalLanguage;
+      const extension = Object.hasOwn(extensions, runtime) ? extensions[runtime] :
+        /^[a-z][a-z0-9_-]{0,15}$/.test(runtime) && runtime !== 'text' ? runtime : 'txt';
       const start = currentProgram();
       const className = runtime === 'java' ? javaPublicType(source) : null;
       const makeEntry = runLanguages.has(runtime) && !start.files[start.entry].trim();
-      if (makeEntry && fileLanguage(start.entry) === runtime &&
-          (!className || start.entry.split('/').at(-1) === className + '.java') && projectView?.fillEmptyEntry(source)) return;
-      for (let number = 1; number <= 24; number++) {
-        const name = (className || 'snippet') + (number === 1 ? '' : number) + '.' + extension;
-        if (Object.hasOwn(start.files, name)) continue;
-        if (!projectView?.insertFile(name, source, makeEntry)) announce(session, 'code.sourceLimit');
-        return;
-      }
+      if (!projectView?.importFile((className || 'snippet') + '.' + extension, source, makeEntry, originalLanguage))
+        announce(session, 'code.sourceLimit');
     },
   };
   refresh();

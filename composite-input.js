@@ -1,9 +1,9 @@
 // Hallmark · component: composite-answer · genre: editorial · theme: existing learning UI
 // States: default, hover, focus, active, disabled, loading (parent), error, success.
-import {optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=ad964be0a16a58df';
-import {answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=ad964be0a16a58df';
-import {codeEditor} from './code-workspace.js?v=ad964be0a16a58df';
-import {codeLanguage} from './shell-examples.js?v=ad964be0a16a58df';
+import {optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=10c5af5afcf7b91e';
+import {answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=10c5af5afcf7b91e';
+import {codeEditor} from './code-workspace.js?v=10c5af5afcf7b91e';
+import {codeLanguage} from './shell-examples.js?v=10c5af5afcf7b91e';
 
 const node = (tag, cls, text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -299,7 +299,7 @@ export function mountPassageBlanks(container, controls, createField, {numbered =
     const source = context.closest('code'), pre = context.closest('pre');
     const language = source?.dataset.language || pre?.dataset.language
       || codeLanguage([...(source?.classList || []), ...(pre?.classList || [])]);
-    const code = source || pre ? {language, context: language ? undefined : (source || pre).textContent} : null;
+    const code = source || pre ? {language, context: (source || pre).textContent} : null;
     const field = createField(control, number, code);
     if (showNumbers) {
       const badge = navigate ? passageNumberButton(number, control.id, navigate) : node('span', 'passageBlankNumber', number);

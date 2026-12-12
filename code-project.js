@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=ad964be0a16a58df';
-import {codeEditor, javaPublicType} from './code-workspace.js?v=ad964be0a16a58df';
-import {bindSplitDivider} from './tool-sidebar.js?v=ad964be0a16a58df';
+import {t} from './i18n.js?v=10c5af5afcf7b91e';
+import {codeEditor, javaPublicType} from './code-workspace.js?v=10c5af5afcf7b91e';
+import {bindSplitDivider} from './tool-sidebar.js?v=10c5af5afcf7b91e';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;
@@ -179,6 +179,7 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
     const path = project.active;
     closeFile();
     delete project.files[path];
+    if (project.languages) delete project.languages[path];
     editors.get(path)?.remove();
     editors.delete(path);
     render();
@@ -238,6 +239,10 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
         if (previous !== path) {
           project.files[path] = project.files[previous];
           delete project.files[previous];
+          if (Object.hasOwn(project.languages ?? {}, previous)) {
+            project.languages[path] = project.languages[previous];
+            delete project.languages[previous];
+          }
           project.tabs[project.tabs.indexOf(previous)] = path;
           if (project.entry === previous) project.entry = path;
           editors.get(previous)?.remove();
@@ -280,11 +285,13 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
     }
     if (!editors.has(project.active)) {
       const path = project.active;
-      const editor = codeEditor(project.files[path], {language: path === project.entry && language ? language : fileLanguage(path),
-        maxLength: fileLimit, disabled, assistant: {name:path, run:() => runAction?.(),
+      const editorLanguage = (path === project.entry ? language : undefined) ??
+        (Object.hasOwn(project.languages ?? {}, path) ? project.languages[path] : fileLanguage(path));
+      const editor = codeEditor(project.files[path], {language: editorLanguage,
+        maxLength: fileLimit, disabled, assistant: {name:path, run:() => runAction?.(), cloze:editable,
           allowed:value => sourceBytes({...project.files, [path]:value}) <= getTotalLimit()},
         project: () => ({path, files: project.files,
-          release: Number(language?.match(/(?:17|25)$/)?.[0]), renameEntry: fixedEntry ? project.entry : null})});
+          release: Number(editorLanguage.match(/^java(17|21|25)$/)?.[1]), renameEntry: fixedEntry ? project.entry : null})});
       editor.input.addEventListener('input', () => {
         if (disabled || !Object.hasOwn(project.files, path)) return;
         const source = editor.value, previous = project.files[path];
@@ -318,18 +325,16 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
       for (const editor of editors.values()) editor.setDisabled(disabled);
       render();
     },
-    fillEmptyEntry(source) {
-      if (project.files[project.entry] || source.includes('\0') || sourceBytes(project.files) + sourceBytes({source}) > getTotalLimit())
-        return false;
-      project.files[project.entry] = source;
-      if (editors.has(project.entry)) editors.get(project.entry).value = source;
-      show(project.entry, false, true);
-      return true;
-    },
-    insertFile(path, source, makeEntry = false) {
-      if (source.includes('\0') || !validPath(path, 'file') || Object.keys(project.files).length >= maxFiles ||
-          sourceBytes(project.files) + sourceBytes({[path]: source}) > getTotalLimit()) return false;
+    importFile(filename, source, makeEntry, originalLanguage) {
+      if (disabled || source.includes('\0') || Object.keys(project.files).length >= maxFiles ||
+          sourceBytes(project.files) + sourceBytes({source}) > getTotalLimit()) return false;
+      let path = filename;
+      for (let number = 2; !validPath(path, 'file'); number++) {
+        if (number > 100) return false;
+        path = 'snippet-' + number + '/' + filename;
+      }
       project.files[path] = source;
+      (project.languages ??= {})[path] = originalLanguage;
       if (makeEntry) project.entry = path;
       show(path, false, true);
       return true;

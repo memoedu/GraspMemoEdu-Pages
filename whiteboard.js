@@ -1,11 +1,11 @@
-import {createToolSidebar} from './tool-sidebar.js?v=ad964be0a16a58df';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=ad964be0a16a58df';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=ad964be0a16a58df';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=ad964be0a16a58df';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=ad964be0a16a58df';
-import {whiteboardDocument} from './whiteboard-editor.js?v=ad964be0a16a58df';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=ad964be0a16a58df';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=ad964be0a16a58df';
+import {createToolSidebar} from './tool-sidebar.js?v=10c5af5afcf7b91e';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=10c5af5afcf7b91e';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=10c5af5afcf7b91e';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=10c5af5afcf7b91e';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=10c5af5afcf7b91e';
+import {whiteboardDocument} from './whiteboard-editor.js?v=10c5af5afcf7b91e';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=10c5af5afcf7b91e';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=10c5af5afcf7b91e';
 
 const boards = new WeakMap();
 const work = new Map();
