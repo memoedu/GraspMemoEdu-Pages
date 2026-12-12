@@ -117,6 +117,7 @@ export const staticMessages = {
   "history.expand": ["展开学习记录", "Expand learning history"],
   "history.navigation": ["学习页面与模块进度", "Learning pages and module progress"],
   "history.locked": ["尚未解锁", "Locked"],
+  "history.latestUnlocked": ["最新解锁", "Latest unlocked"],
   "history.loading": ["正在读取学习记录…", "Loading learning history…"],
   "lesson.feedback": ["内容反馈", "Content feedback"],
   "lesson.topic": ["主题", "Topic"],

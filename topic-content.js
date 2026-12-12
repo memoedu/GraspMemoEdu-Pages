@@ -1,9 +1,9 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=c704df76e5b4d36b';
-import {t} from './i18n.js?v=c704df76e5b4d36b';
-import {prepareMathContent} from './math-presentation.js?v=c704df76e5b4d36b';
-import {mountInteractiveDemos} from './interactive-demo.js?v=c704df76e5b4d36b';
-import {mountCodeBlocks} from './code-blocks.js?v=c704df76e5b4d36b';
-import {attachSourceAssist} from './code-assistant.js?v=c704df76e5b4d36b';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=8fe8416854c9c3be';
+import {t} from './i18n.js?v=8fe8416854c9c3be';
+import {prepareMathContent} from './math-presentation.js?v=8fe8416854c9c3be';
+import {mountInteractiveDemos} from './interactive-demo.js?v=8fe8416854c9c3be';
+import {mountCodeBlocks} from './code-blocks.js?v=8fe8416854c9c3be';
+import {attachSourceAssist} from './code-assistant.js?v=8fe8416854c9c3be';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
