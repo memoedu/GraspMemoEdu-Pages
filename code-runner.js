@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=dabe0db2070b93bc';
+import {t} from './i18n.js?v=d766cac22bd17375';
 
-const workerURL = new URL('./vendor/code-blocks/runner.js?v=dabe0db2070b93bc', import.meta.url);
+const workerURL = new URL('./vendor/code-blocks/runner.js?v=d766cac22bd17375', import.meta.url);
 // Cold starts include the worker script and up to two 30 s integrity-checked downloads.
 // Keep the separate compilation and program execution deadlines below.
 const runtimeLoadTimeout = 75_000;
