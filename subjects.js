@@ -1,4 +1,4 @@
-import { getLanguage, t } from './i18n.js?v=08d67ca5361946d0';
+import { getLanguage, t } from './i18n.js?v=88b6f07d34260552';
 import {
   DEFAULT_COLLECTIONS,
   DEFAULT_DOMAINS,
@@ -8,7 +8,7 @@ import {
   localizedDescription,
   localizedSecondaryTitle,
   localizedTitle,
-} from './taxonomy.js?v=08d67ca5361946d0';
+} from './taxonomy.js?v=88b6f07d34260552';
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -370,7 +370,7 @@ export function applySubjectTheme(subject, { home = false } = {}) {
 }
 
 export function subjectLogo(subject) {
-  if (!subject) return new URL('./favicon.svg?v=08d67ca5361946d0', import.meta.url).href;
+  if (!subject) return new URL('./favicon.svg?v=88b6f07d34260552', import.meta.url).href;
   const color = subjectPalette(subject.id)[subjectMarks[subject.id] ? '--link-color' : '--ma-navy'];
   const fontSize = (emblems[subject.id] || '').length > 1 ? '18' : '22';
   const fontWeight = (emblems[subject.id] || '').length > 1 ? ' font-weight="700"' : '';

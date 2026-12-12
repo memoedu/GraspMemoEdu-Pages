@@ -1,8 +1,8 @@
-import {getLanguage, t} from './i18n.js?v=08d67ca5361946d0';
-import {errorHelp} from './code-assistant.js?v=08d67ca5361946d0';
-import {createToolSidebar} from './tool-sidebar.js?v=08d67ca5361946d0';
+import {getLanguage, t} from './i18n.js?v=88b6f07d34260552';
+import {errorHelp} from './code-assistant.js?v=88b6f07d34260552';
+import {createToolSidebar} from './tool-sidebar.js?v=88b6f07d34260552';
 import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabs, fileLanguage, javaPublicType, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=08d67ca5361946d0';
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=88b6f07d34260552';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -90,7 +90,8 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       tabs.setAttribute('aria-label', t('code.programTabs')); sidebar.refreshLabels();
     }
     const expanded = String(opened);
-    if (button.getAttribute('aria-expanded') !== expanded) button.setAttribute('aria-expanded', expanded);
+    // aria-expanded belongs to the toolbar extension menu.
+    if (button.getAttribute('aria-pressed') !== expanded) button.setAttribute('aria-pressed', expanded);
   }
 
   function setEditorExpanded(value) {
@@ -359,7 +360,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=08d67ca5361946d0'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=88b6f07d34260552'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');

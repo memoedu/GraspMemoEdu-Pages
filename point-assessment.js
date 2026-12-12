@@ -1,7 +1,7 @@
 // Hallmark · component: answer feedback · theme: existing learning UI.
 // Read-only states: submitted item results and point results; absent results stay absent.
 // Shared feedback for optional item-to-point assessment. Content labels stay authored.
-import {t} from './i18n.js?v=08d67ca5361946d0';
+import {t} from './i18n.js?v=88b6f07d34260552';
 
 // Server-produced display evidence also covers questions without point mappings.
 export function answerAssessment(source) {
@@ -17,6 +17,7 @@ export function answerAssessment(source) {
 // An unknown key must never become a learner-facing label or an invented result.
 export function assessmentItemLabels(interaction) {
   const labels = new Map(), kind = interaction?.type;
+  if (kind === 'git_graph') return new Map(interaction.steps.map((step, i) => [step.id, (i + 1) + '. ' + step.command]));
   const rows = kind === 'matching' ? [...(interaction.left || []), ...(interaction.fixed_side === 'right' ? interaction.right || [] : [])]
     : interaction?.[{composite: 'controls', fill_blank: 'blanks', true_false: 'statements'}[kind]];
   for (const [index, row] of (Array.isArray(rows) ? rows : []).entries()) {
@@ -31,7 +32,7 @@ export function assessmentItemLabels(interaction) {
 }
 
 export function pointAssessment(result, interaction) {
-  const points = Array.isArray(result?.points) ? result.points : [];
+  const points = Array.isArray(result?.points) ? result.points.filter(point => point.correct !== null) : [];
   const labels = assessmentItemLabels(interaction);
   const results = new Map((Array.isArray(result?.items) ? result.items : [])
     .filter(item => typeof item?.correct === 'boolean').map(item => [item.id, item.correct]));

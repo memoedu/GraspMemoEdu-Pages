@@ -1,7 +1,7 @@
-import {ct, contextError} from './context-library-messages.js?v=08d67ca5361946d0';
-import {sourceAttributions} from './memory-chunk.js?v=08d67ca5361946d0';
-import {markablePage, readingPageToggle} from './content-report.js?v=08d67ca5361946d0';
-import {downloadText, readingMarkdown} from './study-export.js?v=08d67ca5361946d0';
+import {ct, contextError} from './context-library-messages.js?v=88b6f07d34260552';
+import {sourceAttributions} from './memory-chunk.js?v=88b6f07d34260552';
+import {markablePage, readingPageToggle} from './content-report.js?v=88b6f07d34260552';
+import {downloadText, readingMarkdown} from './study-export.js?v=88b6f07d34260552';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;

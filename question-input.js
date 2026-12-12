@@ -1,11 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=08d67ca5361946d0';
-import {t} from './i18n.js?v=08d67ca5361946d0';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=08d67ca5361946d0';
-import {kanaInputOptions} from './kana-input.js?v=08d67ca5361946d0';
-import {setOptionContent} from './math-presentation.js?v=08d67ca5361946d0';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=08d67ca5361946d0';
-import {enhanceSourceContent} from './topic-content.js?v=08d67ca5361946d0';
-import {orderingInput} from './ordering-input.js?v=08d67ca5361946d0';
+import {assessmentInput} from './assessment-input.js?v=88b6f07d34260552';
+import {t} from './i18n.js?v=88b6f07d34260552';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=88b6f07d34260552';
+import {kanaInputOptions} from './kana-input.js?v=88b6f07d34260552';
+import {setOptionContent} from './math-presentation.js?v=88b6f07d34260552';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=88b6f07d34260552';
+import {enhanceSourceContent} from './topic-content.js?v=88b6f07d34260552';
+import {orderingInput} from './ordering-input.js?v=88b6f07d34260552';
+import {gitGraphInput} from './git-graph-input.js?v=88b6f07d34260552';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -30,6 +31,7 @@ export function choiceTypeField(spec) {
 // The serialized answer uses the existing draft, retry and idempotency path.
 // This component receives presentation metadata only, never answer keys.
 export function questionInput(spec, {id, value = '', stem, disabled = false, formId, feedback, assessment} = {}) {
+  if (spec.type === 'git_graph') return gitGraphInput(spec, {id,value,disabled,formId,assessment});
   if (['template_fields', 'table_choice', 'code'].includes(spec.type)) return assessmentInput(spec, {value, disabled, formId});
   if (spec.type === 'composite') return compositeInput(spec, {id, value, stem, disabled, formId, feedback, assessment});
   if (spec.type === 'sorting' || spec.type === 'parsons') return orderingInput(spec, {id, value, disabled, formId});
