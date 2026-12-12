@@ -1,5 +1,5 @@
-import {basedLogKey, constants, expressionCompletions, keypad, keyCompletions, permitsBasedLog, permitsConstant, permitsKey} from './calculator-policy.js?v=1412d91c282ab1c2';
-import {setInputCompletions} from './autocomplete.js?v=1412d91c282ab1c2';
+import {basedLogKey, constants, expressionCompletions, keypad, keyCompletions, permitsBasedLog, permitsConstant, permitsKey} from './calculator-policy.js?v=dabe0db2070b93bc';
+import {setInputCompletions} from './autocomplete.js?v=dabe0db2070b93bc';
 
 const element = (tag, cls = '', text) => {
   const node = document.createElement(tag);

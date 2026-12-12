@@ -1,7 +1,7 @@
-import {t} from './i18n.js?v=1412d91c282ab1c2';
-import {setOptionContent} from './math-presentation.js?v=1412d91c282ab1c2';
-import {enhanceSourceContent} from './topic-content.js?v=1412d91c282ab1c2';
-import {answerShortcut, bindAnswerKeyboard} from './composite-input.js?v=1412d91c282ab1c2';
+import {t} from './i18n.js?v=dabe0db2070b93bc';
+import {setOptionContent} from './math-presentation.js?v=dabe0db2070b93bc';
+import {enhanceSourceContent} from './topic-content.js?v=dabe0db2070b93bc';
+import {answerShortcut, bindAnswerKeyboard} from './composite-input.js?v=dabe0db2070b93bc';
 
 const MAX_LEVEL = 10;
 const node = (tag, className, text) => {
