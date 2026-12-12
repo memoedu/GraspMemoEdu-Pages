@@ -1,8 +1,8 @@
-import {joined} from './notebook-source.js?v=dabe0db2070b93bc';
+import {joined} from './notebook-source.js?v=40487d517405b44d';
 
 const raster = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 const plotMime = 'application/vnd.plotly.v1+json';
-const plotScript = new URL('./vendor/notebook-output/plotly-strict.min.js?v=dabe0db2070b93bc', import.meta.url);
+const plotScript = new URL('./vendor/notebook-output/plotly-strict.min.js?v=40487d517405b44d', import.meta.url);
 
 function pre(text, className = '') {
   const element = document.createElement('pre');
