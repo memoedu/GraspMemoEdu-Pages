@@ -276,6 +276,13 @@ button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke
 .historyLock { display: inline-block; position: relative; width: 9px; height: 7px; margin-inline-start: 8px; border: 1px solid currentColor; border-radius: 2px; opacity: .8; }
 .historyLock::before { content: ''; position: absolute; width: 5px; height: 5px; inset: -5px 1px auto; border: 1px solid currentColor; border-bottom: 0; border-radius: 4px 4px 0 0; }
 .historyItem:disabled:has(.historyLock):hover { border-color: transparent; background: #f8f8f8; }
+.historyPageIcons { display: inline-flex; gap: 5px; margin-inline-start: 6px; vertical-align: middle; }
+:not([aria-current="step"]) > .historyPageIcons:has(> [data-history-icon="reading"]:only-child) { display: none; }
+.historyPageIcon { display: inline-flex; }
+.historyPageIcon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.historyPageIcon[data-history-icon="read"] { color: var(--green); }
+:not([aria-current="step"]) > .historyPageIcons > [data-history-icon="reading"],
+[aria-current="step"] > .historyPageIcons > [data-history-icon="read"] { display: none; }
 .historyItem .historyMark { display: inline-block; margin-left: 5px; font-size: 10px; color: #808080; }
 .historyHint { font-size: 11px; color: #858585; margin: 8px 0 1px; }
 .reviewNotice { display: flex; justify-content: space-between; align-items: center; gap: 15px; color: #626262; font-size: 12px; margin: 0 0 10px; padding: 8px 12px; background: #f7f8fa; border-radius: 3px; }
