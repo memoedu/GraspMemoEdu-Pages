@@ -1,32 +1,32 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=08d67ca5361946d0';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=08d67ca5361946d0';
-import {localHyperskill} from './hyperskill.js?v=08d67ca5361946d0';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=08d67ca5361946d0';
-import {createLearningCache} from './learning-cache.js?v=08d67ca5361946d0';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=08d67ca5361946d0';
-import {helpableContent} from './content-report.js?v=08d67ca5361946d0';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=08d67ca5361946d0';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=08d67ca5361946d0';
-import {prerequisiteStudy} from './memory-chunk.js?v=08d67ca5361946d0';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=08d67ca5361946d0';
-import {learningHint} from './beginner-hints.js?v=08d67ca5361946d0';
-import {trainingNotebook} from './training-notebook.js?v=08d67ca5361946d0';
+import {t, translateMessage, getLanguage} from './i18n.js?v=aeb936da5073c7f7';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=aeb936da5073c7f7';
+import {localHyperskill} from './hyperskill.js?v=aeb936da5073c7f7';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=aeb936da5073c7f7';
+import {createLearningCache} from './learning-cache.js?v=aeb936da5073c7f7';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=aeb936da5073c7f7';
+import {helpableContent} from './content-report.js?v=aeb936da5073c7f7';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=aeb936da5073c7f7';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=aeb936da5073c7f7';
+import {prerequisiteStudy} from './memory-chunk.js?v=aeb936da5073c7f7';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=aeb936da5073c7f7';
+import {learningHint} from './beginner-hints.js?v=aeb936da5073c7f7';
+import {trainingNotebook} from './training-notebook.js?v=aeb936da5073c7f7';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=08d67ca5361946d0';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=08d67ca5361946d0';
-import {errorHelp} from './code-assistant.js?v=08d67ca5361946d0';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=aeb936da5073c7f7';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=aeb936da5073c7f7';
+import {errorHelp} from './code-assistant.js?v=aeb936da5073c7f7';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=08d67ca5361946d0';
-import {setQuestionTools} from './question-tools.js?v=08d67ca5361946d0';
-import {voiceAnswerPending} from './voice-input.js?v=08d67ca5361946d0';
-import {questionWhiteboard} from './whiteboard-answer.js?v=08d67ca5361946d0';
-import {checkpointWhiteboard} from './whiteboard.js?v=08d67ca5361946d0';
-import {rubberDuck} from './rubber-duck.js?v=08d67ca5361946d0';
+import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=aeb936da5073c7f7';
+import {setQuestionTools} from './question-tools.js?v=aeb936da5073c7f7';
+import {voiceAnswerPending} from './voice-input.js?v=aeb936da5073c7f7';
+import {questionWhiteboard} from './whiteboard-answer.js?v=aeb936da5073c7f7';
+import {checkpointWhiteboard} from './whiteboard.js?v=aeb936da5073c7f7';
+import {rubberDuck} from './rubber-duck.js?v=aeb936da5073c7f7';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -833,6 +833,7 @@ export function createTrainingView(bridge) {
     const {bank_id, group_id, question_id} = state;
     const language = state.assessment.code.language;
     const java = /^java(?:17|25)?$/.test(language);
+    const python = language === 'python3';
     const signedIn = getAccess()?.role === 'account';
     const disabled = !state.can_submit || !signedIn || state.read_only || state.phase !== 'answer' || Boolean(state.retry);
     const codeKey = 'code:' + JSON.stringify([bank_id, group_id, question_id, language]);
@@ -844,7 +845,7 @@ export function createTrainingView(bridge) {
     main.append(anchor);
     const stdin = node('textarea', 'answerInput'); stdin.rows = 2; stdin.maxLength = 4096;
     stdin.dataset.autocomplete = 'off';
-    stdin.value = read('draft', stdinKey) ?? (java ? spec?.samples?.[0]?.[0] ?? '' : '');
+    stdin.value = read('draft', stdinKey) ?? (java || python ? spec?.samples?.[0]?.[0] ?? '' : '');
     const label = node('label', 'formField', t('code.stdin')); label.append(stdin);
     const editorHost = node('div', 'codeExerciseEditor');
     const actions = node('div', 'webCodeActions'), output = node('section', 'webCodeOutput');
@@ -861,7 +862,7 @@ export function createTrainingView(bridge) {
     if (state.read_only) runtime.append(node('p', 'inputHint', t('training.questionReadOnly')));
     box.append(codeProgramLayout(editorHost, runtime));
     let busy = false, editor;
-    const entry = java ? 'Main.java' : language === 'git' ? 'git.txt' : 'main.sh';
+    const entry = java ? 'Main.java' : python ? 'main.py' : language === 'git' ? 'git.txt' : 'main.sh';
     const template = spec?.templates?.[language] ?? '';
     const limit = spec?.limits?.[language];
     if (limit) runtime.prepend(node('p', 'inputHint', t('code.exerciseLimits', {time: limit.time, memory: limit.memory})));
@@ -875,7 +876,7 @@ export function createTrainingView(bridge) {
         project.active = saved.active;
       }
       project.folders = saved.folders || [];
-      editor = mountCodeProject({document: project, language, multiple: java, fixedEntry: true,
+      editor = mountCodeProject({document: project, language: python ? 'python' : language, multiple: java, fixedEntry: true,
         maxFiles: 24, fileLimit: 16_000, totalLimit: 16_000, editable: !disabled,
         onChange(value) {
           const {source, files} = payloadFor(value);
