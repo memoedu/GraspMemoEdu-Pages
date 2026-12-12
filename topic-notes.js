@@ -1,8 +1,8 @@
-import {questionToolTransitionPending} from './question-tools.js?v=8fe8416854c9c3be';
-import {createToolSidebar} from './tool-sidebar.js?v=8fe8416854c9c3be';
-import {getLanguage} from './i18n.js?v=8fe8416854c9c3be';
-import {outlineFrame, topicCutColorEnabled, topicCutColorPreference} from './outline-frame.js?v=8fe8416854c9c3be';
-import {noteAsset} from './topic-note-media.js?v=8fe8416854c9c3be';
+import {questionToolTransitionPending} from './question-tools.js?v=ad964be0a16a58df';
+import {createToolSidebar} from './tool-sidebar.js?v=ad964be0a16a58df';
+import {getLanguage} from './i18n.js?v=ad964be0a16a58df';
+import {outlineFrame, topicCutColorEnabled, topicCutColorPreference} from './outline-frame.js?v=ad964be0a16a58df';
+import {noteAsset} from './topic-note-media.js?v=ad964be0a16a58df';
 
 const say = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading/topic-notes';

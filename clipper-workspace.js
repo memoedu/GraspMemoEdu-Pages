@@ -1,5 +1,5 @@
-import {clipText as tx, openClipperPopup} from './clipper.js?v=8fe8416854c9c3be';
-import {mountFloating, pauseClipperRecording, prepareClipperFrame, replayRecording, warmFloating} from './clipper-host.js?v=8fe8416854c9c3be';
+import {clipText as tx, openClipperPopup} from './clipper.js?v=ad964be0a16a58df';
+import {mountFloating, pauseClipperRecording, prepareClipperFrame, replayRecording, warmFloating} from './clipper-host.js?v=ad964be0a16a58df';
 
 const title = () => tx('零碎知识简藏', 'Knowledge Clipper');
 const toolName = {

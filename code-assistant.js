@@ -1,4 +1,4 @@
-import {getLanguage, t} from './i18n.js?v=8fe8416854c9c3be';
+import {getLanguage, t} from './i18n.js?v=ad964be0a16a58df';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const editors = new WeakMap();

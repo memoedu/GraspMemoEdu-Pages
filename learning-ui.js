@@ -1,19 +1,19 @@
-import {pairEditions} from './study-tools.js?v=8fe8416854c9c3be';
-import {bindReadingSelectionPage} from './content-lines.js?v=8fe8416854c9c3be';
-import {t, learningTitle} from './i18n.js?v=8fe8416854c9c3be';
-import {attachFormulaEditing} from './formula-input.js?v=8fe8416854c9c3be';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=8fe8416854c9c3be';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=8fe8416854c9c3be';
-import {enhanceTopicContent} from './topic-content.js?v=8fe8416854c9c3be';
-import {prepareMathContent} from './math-presentation.js?v=8fe8416854c9c3be';
-import {sourceAttributions} from './memory-chunk.js?v=8fe8416854c9c3be';
-import {mountPassageBlanks} from './composite-input.js?v=8fe8416854c9c3be';
-import {placeContentActions} from './content-report.js?v=8fe8416854c9c3be';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=8fe8416854c9c3be';
-import {setQuestionTools} from './question-tools.js?v=8fe8416854c9c3be';
-import {enableVoiceAnswer} from './voice-input.js?v=8fe8416854c9c3be';
-import {mountAnswerConversion} from './answer-conversion.js?v=8fe8416854c9c3be';
-import {fromWhiteboard} from './whiteboard-answer.js?v=8fe8416854c9c3be';
+import {pairEditions} from './study-tools.js?v=ad964be0a16a58df';
+import {bindReadingSelectionPage} from './content-lines.js?v=ad964be0a16a58df';
+import {t, learningTitle} from './i18n.js?v=ad964be0a16a58df';
+import {attachFormulaEditing} from './formula-input.js?v=ad964be0a16a58df';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=ad964be0a16a58df';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=ad964be0a16a58df';
+import {enhanceTopicContent} from './topic-content.js?v=ad964be0a16a58df';
+import {prepareMathContent} from './math-presentation.js?v=ad964be0a16a58df';
+import {sourceAttributions} from './memory-chunk.js?v=ad964be0a16a58df';
+import {mountPassageBlanks} from './composite-input.js?v=ad964be0a16a58df';
+import {placeContentActions} from './content-report.js?v=ad964be0a16a58df';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=ad964be0a16a58df';
+import {setQuestionTools} from './question-tools.js?v=ad964be0a16a58df';
+import {enableVoiceAnswer} from './voice-input.js?v=ad964be0a16a58df';
+import {mountAnswerConversion} from './answer-conversion.js?v=ad964be0a16a58df';
+import {fromWhiteboard} from './whiteboard-answer.js?v=ad964be0a16a58df';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -504,14 +504,15 @@ export function answerEditor(step, stem, value, {formId = 'answerForm', inputId 
   }
   const label = node(structured ? 'p' : 'label', 'answerLabel', t('你的答案')); label.htmlFor = inputId; label.dataset.selectionTemplate = '';
   const input = control?.input || node('textarea', 'answerInput');
-  input.id = inputId; input.name = 'answer'; input.rows = 3; input.maxLength = step.max_answer_length ?? (step.interaction?.version === 2 ? 16384 : 2000);
+  const gitGraph = step.interaction?.type === 'git_graph';
+  input.id = inputId; input.name = 'answer'; input.rows = 3; input.maxLength = step.max_answer_length ?? (gitGraph || step.interaction?.version === 2 ? 16384 : 2000);
   input.spellcheck = false; input.autocomplete = 'off';
   if (!control) input.value = value;
   const error = node('p', 'inputError', t(step.interaction?.type === 'choice' ? 'question.choiceRequired' : structured ? 'question.itemsRequired' : '请先填写答案。'));
   error.id = inputId === 'answerInput' ? 'answerError' : `${inputId}Error`; error.hidden = true; error.dataset.selectionTemplate = '';
   const bottom = node('div', 'answerBottom');
   const hint = node('p', 'inputHint beginnerDescription');
-  const hintText = node('span', 'beginnerOnly', t(step.interaction?.type === 'choice' ? 'question.choiceHint' : step.interaction?.grading === 'exact' ? 'question.exactHint'
+  const hintText = node('span', 'beginnerOnly', gitGraph ? '' : t(step.interaction?.type === 'choice' ? 'question.choiceHint' : step.interaction?.grading === 'exact' ? 'question.exactHint'
     : step.interaction?.grading === 'semantic' ? 'question.semanticHint'
     : structured && step.interaction.type !== 'fill_blank' ? 'question.completeHint'
     : '只要描述清楚正确答案的形式即可，表达方式不限，夹杂口语也没关系。Ctrl + Enter 提交。'));
