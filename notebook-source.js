@@ -13,6 +13,24 @@ export function decodeNotebook(original) {
   return JSON.parse(new TextDecoder().decode(sourceBytes(original)));
 }
 
+// Start from the full projected notebook even when only one block was opened.
+// Personal edits take precedence. Never attach a result to different code.
+export function editedNotebook(copy, drafts, outputs, compatibleCells) {
+  if (compatibleCells) {
+    copy.metadata ??= {};
+    delete copy.metadata.widgets;
+    copy.metadata.kernelspec = {name:'python3', language:'python', display_name:'Python 3'};
+  }
+  copy.cells.forEach((cell, index) => {
+    if (cell.cell_type !== 'code') return;
+    const run = outputs.get(index);
+    const source = drafts.get(index) ?? joined(compatibleCells?.[index]?.source ?? cell.source);
+    if (!compatibleCells && source === joined(cell.source) && run?.source !== source) return;
+    Object.assign(cell, {source, outputs: run?.source === source ? run.saved : [], execution_count: null});
+  });
+  return copy;
+}
+
 function encodeBytes(bytes) {
   if (bytes.toBase64) return bytes.toBase64();
   let binary = '';
