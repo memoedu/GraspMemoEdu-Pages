@@ -1,38 +1,38 @@
-import { t, getLanguage, translateMessage, applyStaticTranslations, learningTitle } from "./i18n.js?v=88b6f07d34260552";
-import {answerReady} from './question-input.js?v=88b6f07d34260552';
-import {reportableContent, visibleContentTopics} from './content-report.js?v=88b6f07d34260552';
-import {startPresence} from './presence.js?v=88b6f07d34260552';
-import {createLearningCache} from './learning-cache.js?v=88b6f07d34260552';
-import {createReadCache, createContentCache, createValidationCache, readLifetime, contentPath, contentKey} from './response-cache.js?v=88b6f07d34260552';
+import { t, getLanguage, translateMessage, applyStaticTranslations, learningTitle } from "./i18n.js?v=ad964be0a16a58df";
+import {answerReady} from './question-input.js?v=ad964be0a16a58df';
+import {reportableContent, visibleContentTopics} from './content-report.js?v=ad964be0a16a58df';
+import {startPresence} from './presence.js?v=ad964be0a16a58df';
+import {createLearningCache} from './learning-cache.js?v=ad964be0a16a58df';
+import {createReadCache, createContentCache, createValidationCache, readLifetime, contentPath, contentKey} from './response-cache.js?v=ad964be0a16a58df';
 
-import {installContentProcessing} from './reading-workbench.js?v=88b6f07d34260552';
-import {answerEditor, readerContent, readerStepTitle as sharedReaderStepTitle, readingBlockTitle, readingSectionTitle, historyContentKey, markHistoryLocked, readerHistorySteps, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, readerDrawerState, topicProgress, topicHistory, readingSectionHistory} from './learning-ui.js?v=88b6f07d34260552';
-import {canCheckAnswer, isCourseSelfRating, selfAssessment, showAnswerButton} from './self-assessment.js?v=88b6f07d34260552';
-import {mountTopicBacklinks, focusContentNode} from './topic-content.js?v=88b6f07d34260552';
-import {configureCodeAnalysis} from './code-workspace.js?v=88b6f07d34260552';
-import {installCodeWorkbench} from './code-workbench.js?v=88b6f07d34260552';
-import {installGitTool} from './git-tool.js?v=88b6f07d34260552';
-import {configureJavaExamples, configurePersonalCode} from './code-blocks.js?v=88b6f07d34260552';
-import {configureCodeAssistant} from './code-assistant.js?v=88b6f07d34260552';
-import {renderSourceReader} from './learning-ui.js?v=88b6f07d34260552';
-import {lessonTaskLabel, readingSectionHeading} from './learning-ui.js?v=88b6f07d34260552';
-import {createTrainingView} from './training.js?v=88b6f07d34260552';
-import {clearLearningHint, learningHint, practiceHint} from './beginner-hints.js?v=88b6f07d34260552';
-import {pendingFocusNext} from './focus-mode.js?v=88b6f07d34260552';
-import {installStudyTools} from './study-tools.js?v=88b6f07d34260552';
-import {installToolbars, setQuestionTools, toolbarAction, toolbarExtension} from './question-tools.js?v=88b6f07d34260552';
-import {installClipper} from './clipper.js?v=88b6f07d34260552';
-import {installReadingSelection} from './clipper-lines.js?v=88b6f07d34260552';
-import {configureWhiteboardTutor} from './whiteboard-tutor.js?v=88b6f07d34260552';
-import {installTopicNavigation} from './topic-sync-navigation.js?v=88b6f07d34260552';
-import {installSelectableMath} from './math-presentation.js?v=88b6f07d34260552';
-import {installAutocomplete} from './autocomplete.js?v=88b6f07d34260552';
-import {expressionCompletions} from './calculator-policy.js?v=88b6f07d34260552';
-import {installVoiceInput, refreshVoiceInput, voiceAnswerPending} from './voice-input.js?v=88b6f07d34260552';
-import {installAnswerConversion, setAnswerCommandInputEnabled} from './answer-conversion.js?v=88b6f07d34260552';
-import {questionWhiteboard} from './whiteboard-answer.js?v=88b6f07d34260552';
-import {parsePlatformRoute} from './subjects.js?v=88b6f07d34260552';
-import {progressiveReadingEnabled} from './progressive-reading.js?v=88b6f07d34260552';
+import {installContentProcessing} from './reading-workbench.js?v=ad964be0a16a58df';
+import {answerEditor, readerContent, readerStepTitle as sharedReaderStepTitle, readingBlockTitle, readingSectionTitle, historyContentKey, appendHistoryPageIcons, markHistoryLocked, readerHistorySteps, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, readerDrawerState, topicProgress, topicHistory, readingSectionHistory} from './learning-ui.js?v=ad964be0a16a58df';
+import {canCheckAnswer, isCourseSelfRating, selfAssessment, showAnswerButton} from './self-assessment.js?v=ad964be0a16a58df';
+import {mountTopicBacklinks, focusContentNode} from './topic-content.js?v=ad964be0a16a58df';
+import {configureCodeAnalysis} from './code-workspace.js?v=ad964be0a16a58df';
+import {installCodeWorkbench} from './code-workbench.js?v=ad964be0a16a58df';
+import {installGitTool} from './git-tool.js?v=ad964be0a16a58df';
+import {configureJavaExamples, configurePersonalCode} from './code-blocks.js?v=ad964be0a16a58df';
+import {configureCodeAssistant} from './code-assistant.js?v=ad964be0a16a58df';
+import {renderSourceReader} from './learning-ui.js?v=ad964be0a16a58df';
+import {lessonTaskLabel, readingSectionHeading} from './learning-ui.js?v=ad964be0a16a58df';
+import {createTrainingView} from './training.js?v=ad964be0a16a58df';
+import {clearLearningHint, learningHint, practiceHint} from './beginner-hints.js?v=ad964be0a16a58df';
+import {pendingFocusNext} from './focus-mode.js?v=ad964be0a16a58df';
+import {installStudyTools} from './study-tools.js?v=ad964be0a16a58df';
+import {installToolbars, setQuestionTools, toolbarAction, toolbarExtension} from './question-tools.js?v=ad964be0a16a58df';
+import {installClipper} from './clipper.js?v=ad964be0a16a58df';
+import {installReadingSelection} from './clipper-lines.js?v=ad964be0a16a58df';
+import {configureWhiteboardTutor} from './whiteboard-tutor.js?v=ad964be0a16a58df';
+import {installTopicNavigation} from './topic-sync-navigation.js?v=ad964be0a16a58df';
+import {installSelectableMath} from './math-presentation.js?v=ad964be0a16a58df';
+import {installAutocomplete} from './autocomplete.js?v=ad964be0a16a58df';
+import {expressionCompletions} from './calculator-policy.js?v=ad964be0a16a58df';
+import {installVoiceInput, refreshVoiceInput, voiceAnswerPending} from './voice-input.js?v=ad964be0a16a58df';
+import {installAnswerConversion, setAnswerCommandInputEnabled} from './answer-conversion.js?v=ad964be0a16a58df';
+import {questionWhiteboard} from './whiteboard-answer.js?v=ad964be0a16a58df';
+import {parsePlatformRoute} from './subjects.js?v=ad964be0a16a58df';
+import {progressiveReadingEnabled} from './progressive-reading.js?v=ad964be0a16a58df';
 
 let topicTraining = null, topicTrainingKey = null;
 let topicPracticePage = null;
@@ -176,8 +176,7 @@ const can = (feature) => Boolean(access?.features?.includes(feature));
 const identityFailure = (error) => error.status === 401 && ["identity_required", "invalid_identity", "identity_expired"].includes(error.code);
 const permissionFailure = (error) => error.status === 403 && ["feature_forbidden", "topic_forbidden", "course_forbidden"].includes(error.code);
 const stepById = (snapshot, id) => snapshot?.steps?.find(step => step.id === id)
-  || snapshot?.guidance_history?.find(step => step.id === id)
-  || snapshot?.reading_previews?.find(step => step.id === id);
+  || snapshot?.guidance_history?.find(step => step.id === id);
 const selectedStep = () => stepById(state, state?.current_step_id)
   || state?.steps?.find((step) => step.current)
   || state?.steps?.find((step) => step.id === state.active_step_id);
@@ -702,7 +701,7 @@ async function recoverIdentity(error) {
 function refreshMarking() {
   if (marking) { marking.refresh(); return; }
   if (!markingToggle || markingLoad || !markingIdentity()) return;
-  markingLoad = import('./content-marking.js?v=88b6f07d34260552').then(({installContentMarking}) => {
+  markingLoad = import('./content-marking.js?v=ad964be0a16a58df').then(({installContentMarking}) => {
     marking = installContentMarking({request, toggle: markingToggle, extension: markingExtension,
       identity: markingIdentity, scope: () => `${apiBase}:${identityGeneration}`, origin: () => apiBase || location.origin,
       appearance: () => readingAppearance, readingSelection,
@@ -866,8 +865,7 @@ function syncAnswerClock(forcePause = false) {
 }
 
 function bankProgress(snapshot) {
-  return [...snapshot.steps, ...(snapshot.reading_previews || [])]
-    .map(step => [step.bank_completed, step.practice?.ready, step.practice?.completed_ids]);
+  return snapshot.steps.map(step => [step.bank_completed, step.practice?.ready, step.practice?.completed_ids]);
 }
 
 function applyState(next, { force = false, followProgress = false, announceChange = false, deferRender = false } = {}) {
@@ -884,9 +882,7 @@ function applyState(next, { force = false, followProgress = false, announceChang
   const accessChanged = next.access && JSON.stringify(next.access) !== JSON.stringify(access);
   if (next.access) setLearnerAccess(next.access);
   if (localStep) {
-    const previous = stepById(state, localStep);
-    const page = stepById(next, localStep) || (localStep.startsWith('reading-preview:') &&
-      previous && readerHistorySteps(next).find(step => historyContentKey(step) === historyContentKey(previous)));
+    const page = stepById(next, localStep);
     if (followProgress || next.course_version !== state?.course_version || !can('review_history')
         || !page?.unlocked || page.id === next.active_step_id) localStep = null;
     else {
@@ -1331,7 +1327,7 @@ function renderHistory() {
     const pages = state.blocks || [];
     const index = sourceReadingIndex();
     const group = readerHistoryGroup({items: pages.map((page, i) => ({
-      label: sharedReaderStepTitle(page), selected: i === index, onSelect: () => {
+      label: sharedReaderStepTitle(page), selected: i === index, pageIcons: {}, onSelect: () => {
         if (narrowLayout.matches) setHistoryOpen(false);
         showSourcePage(i);
         $('sourceReadingTitle')?.focus();
@@ -1340,7 +1336,7 @@ function renderHistory() {
     target.replaceChildren(group.items);
     return;
   }
-  const available = readerHistorySteps(state, {includePreviews: true});
+  const available = readerHistorySteps(state);
   const byContent = new Map();
   for (const step of available) {
     const key = historyContentKey(step);
@@ -1364,8 +1360,7 @@ function renderHistory() {
     if (page.kind === 'bank_practice' && (page.practice?.pages?.length || item.pages?.length)) {
       return practiceHistoryGroup(page, page.practice?.pages || item.pages);
     }
-    const status = !page.unlocked || page.phase === 'available' ? ''
-      : page.kind === 'introduction' ? t(page.phase === 'completed' ? '已读' : '阅读中')
+    const status = !page.unlocked || page.kind === 'introduction' ? ''
       : t(page.bank_completed || page.phase === 'completed' ? '已完成' : '学习中');
     return historyGroup(readerStepTitle(page), status, pages);
   };
@@ -1375,7 +1370,7 @@ function renderHistory() {
   if (state.learning_sections) {
     const availableById = new Map(available.map(step => [step.id, step]));
     nodes.push(...topicHistory(state.learning_sections, {
-      showPlan: true, records: state.atomic_history, currentIntroduction: state.introduction_id,
+      showPlan: true, markActive: false, records: state.atomic_history, currentIntroduction: state.introduction_id,
       card: record => {
         const step = availableById.get(record.id);
         const row = historyButton(record.title || t('atomic.cardNumber', {number: state.atomic_history.indexOf(record) + 1}), step);
@@ -1384,7 +1379,7 @@ function renderHistory() {
       },
       introduction: section => {
         const page = getPages(introductions.get(section.id) || {...section, kind: 'introduction'})[0];
-        return historyButton(readerStepTitle(page), page, 'topicHistoryIntroduction');
+        return historyButton(readerStepTitle(page), page, 'topicHistoryIntroduction', section.read);
       },
       modules: section => plan.filter(item => section.module_ids.includes(item.id)
         || section.bank_question_ids?.includes(item.id)).map(item => pageGroup(item, getPages(item))),
@@ -1407,34 +1402,34 @@ function renderHistory() {
     nodes.push(...plan.map(item => pageGroup(item, getPages(item))));
   } else {
     const guidance = byContent.get('introduction:') || (plan.length ? getPages(plan[0]) : []);
-    if (guidance.length) nodes.push(historyGroup(t('Introduction'),
-      state.introduction_read ? t('已读') : guidance.some(step => step.unlocked && step.phase !== 'available') ? t('阅读中') : '', guidance));
+    if (guidance.length) nodes.push(historyGroup(t('Introduction'), '', guidance));
     for (const module of modules.values()) nodes.push(moduleGroup(module, getPages({kind: 'example', id: module.id})));
   }
   const completion = available.filter(step => step.kind === 'completion');
   if (completion.length) nodes.push(completionHistoryGroup(completion));
   target.replaceChildren(...nodes);
+  syncHistorySelection();
 }
 
-function historyButton(label, page, className = '') {
+function historyButton(label, page, className = '', read = false) {
   const unlocked = Boolean(page?.unlocked);
   const row = button(label, `historyItem ${className}`, () => selectStep(page?.id), !unlocked || actionBusy);
   row.dataset.historyAvailable = String(unlocked);
   if (page?.id) row.dataset.historyId = page.id;
-  if (unlocked && page.id === state.current_step_id) row.setAttribute('aria-current', 'step');
-  if (!unlocked) markHistoryLocked(row);
+  if (unlocked) appendHistoryPageIcons(row, {read, latest: page.id === state.active_step_id});
+  else markHistoryLocked(row);
   return row;
 }
 
 function practiceHistoryGroup(step, pages) {
   const completed = new Set(step.practice?.completed_ids);
-  const group = readerHistoryGroup({title: readerStepTitle(step),
+  const group = readerHistoryGroup({title: readerStepTitle(step), latest: step.unlocked && step.id === state.active_step_id,
     status: step.phase === 'completed' ? t('已完成') : step.active ? t('学习中') : '',
     items: pages.map(page => {
       const key = page.kind + ':' + page.id;
       return {label: page.kind === 'introduction' ? readingBlockTitle(page) : learningTitle(page.title),
         onSelect: () => selectStep(step.id, key), disabled: actionBusy || !step.unlocked, locked: !step.unlocked,
-        selected: step.unlocked && state.current_step_id === step.id && topicPracticePage === key,
+        pageIcons: {},
         dataset: {historyAvailable: String(step.unlocked), ...(step.id ? {historyId: step.id} : {}), practicePage: key},
         marks: completed.has(page.id) ? [t('已完成')] : []};
     })});
@@ -1474,17 +1469,18 @@ function historyGroup(title, status, steps, className = "", currentAttempt = nul
         label = t('reader.practiceNumber', {number: getLanguage() === 'en' ? practiceNumber : ordinal});
       }
       const marks = [];
-      if (step.unlocked && step.id === state.active_step_id && readingStatus() !== 'completed') marks.push(t('当前'));
-      else if (step.unlocked && currentAttempt && step.attempt_id !== currentAttempt && step.kind !== 'introduction') marks.push(t('reader.historyAttempt', {attempt: attempts.indexOf(step.attempt_id) + 1}));
+      const latest = step.id === state.active_step_id;
+      if (step.unlocked && !latest && currentAttempt && step.attempt_id !== currentAttempt && step.kind !== 'introduction') marks.push(t('reader.historyAttempt', {attempt: attempts.indexOf(step.attempt_id) + 1}));
       return {label, onSelect: () => selectStep(step.id), disabled: actionBusy || !step.unlocked,
-        selected: step.unlocked && step.id === state.current_step_id, locked: !step.unlocked,
+        locked: !step.unlocked,
+        pageIcons: {latest, read: step.kind === 'introduction' && step.phase === 'completed'},
         dataset: {historyAvailable: String(step.unlocked), ...(step.id ? {historyId: step.id} : {})}, marks};
     })}).group;
 }
 function selectStep(id, practicePage = null) {
   if (actionBusy || pauseBusy) return;
-  const page = readerHistorySteps(state, {includePreviews: true}).find(step => step.id === id);
-  if (!page) return;
+  const page = id && stepById(state, id);
+  if (!page?.unlocked || !page.visited) return;
   if (!allowFeature("review_history")) return;
   if (narrowLayout.matches) setHistoryOpen(false);
   if (practicePage) topicPracticePage = practicePage;
@@ -1508,7 +1504,7 @@ function selectStep(id, practicePage = null) {
 
 function syncHistorySelection() {
   for (const row of $('historyPanel').querySelectorAll('[data-history-id]')) {
-    if (row.dataset.historyId === state.current_step_id &&
+    if (row.dataset.historyAvailable !== 'false' && row.dataset.historyId === state.current_step_id &&
         (!row.dataset.practicePage || row.dataset.practicePage === topicPracticePage)) {
       row.setAttribute('aria-current', 'step');
     } else {
@@ -1527,7 +1523,7 @@ function renderReview(step) {
   const target = $("reviewNotice");
   target.hidden = !step || step.id === state.active_step_id;
   target.replaceChildren();
-  if (!target.hidden) target.append(el("span", "", t(step.id.startsWith('reading-preview:') ? 'reader.browsing' : '正在回看已学内容')),
+  if (!target.hidden) target.append(el("span", "", t('正在回看已学内容')),
     button(t("返回当前步骤"), "textButton", () => selectStep(state.active_step_id), actionBusy));
 }
 
@@ -2155,7 +2151,7 @@ const refreshNotes = () => {
   }
 };
 function readyNotes() {
-  return notesLauncher ??= import('./topic-notes.js?v=88b6f07d34260552').then(({installTopicNotes}) => {
+  return notesLauncher ??= import('./topic-notes.js?v=ad964be0a16a58df').then(({installTopicNotes}) => {
     // A note belongs to the signed-in account and Topic even when the lesson view restarts.
     topicNotes = installTopicNotes({button: notesButton,
       request: (path, options) => request(path, {...options, identityOperation: true}),
@@ -2212,7 +2208,7 @@ installToolbars($('pageTools'), installVoiceInput({canUse: () => !identityProble
   clipper.extension, topicNavigation.tools, markingExtension.item, notesButton, readingSelection.toggle, processingTool,
   () => identityGeneration, gitTool.item, installStudyTools(codeServices));
 installAnswerConversion(request);
-const { initPortal } = await import("./portal.js?v=88b6f07d34260552");
+const { initPortal } = await import("./portal.js?v=ad964be0a16a58df");
 startPresence({getAccess: () => identityProblem ? null : access, request, getTopics: visibleContentTopics});
 portal = initPortal({
   fetchGuideAsset: async (url, subjectId) => {

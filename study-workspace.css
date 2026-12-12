@@ -561,7 +561,7 @@ body.studyWorkspace.topicPage .singleHistoryItem .historyGroupHeader {
 }
 body.studyWorkspace.topicPage .singleHistoryItem .moduleName { display: none; }
 body.studyWorkspace.topicPage .singleHistoryItem .historyItems { padding: 2px 0; }
-body.studyWorkspace.topicPage .singleHistoryItem:has(.historyStatus:not(:empty)) .historyItem {
+body.studyWorkspace.topicPage .singleHistoryItem:has(> .historyGroupHeader :is(.historyStatus:not(:empty), .historyPageIcons)) .historyItem {
   padding-inline-end: 5em;
 }
 body.studyWorkspace.topicPage .singleHistoryItem .historyItem { line-height: 1.55; font-size: 13px; }

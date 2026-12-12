@@ -1,19 +1,19 @@
-import {pairEditions} from './study-tools.js?v=88b6f07d34260552';
-import {bindReadingSelectionPage} from './content-lines.js?v=88b6f07d34260552';
-import {t, learningTitle} from './i18n.js?v=88b6f07d34260552';
-import {attachFormulaEditing} from './formula-input.js?v=88b6f07d34260552';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=88b6f07d34260552';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=88b6f07d34260552';
-import {enhanceTopicContent} from './topic-content.js?v=88b6f07d34260552';
-import {prepareMathContent} from './math-presentation.js?v=88b6f07d34260552';
-import {sourceAttributions} from './memory-chunk.js?v=88b6f07d34260552';
-import {mountPassageBlanks} from './composite-input.js?v=88b6f07d34260552';
-import {placeContentActions} from './content-report.js?v=88b6f07d34260552';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=88b6f07d34260552';
-import {setQuestionTools} from './question-tools.js?v=88b6f07d34260552';
-import {enableVoiceAnswer} from './voice-input.js?v=88b6f07d34260552';
-import {mountAnswerConversion} from './answer-conversion.js?v=88b6f07d34260552';
-import {fromWhiteboard} from './whiteboard-answer.js?v=88b6f07d34260552';
+import {pairEditions} from './study-tools.js?v=ad964be0a16a58df';
+import {bindReadingSelectionPage} from './content-lines.js?v=ad964be0a16a58df';
+import {t, learningTitle} from './i18n.js?v=ad964be0a16a58df';
+import {attachFormulaEditing} from './formula-input.js?v=ad964be0a16a58df';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=ad964be0a16a58df';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=ad964be0a16a58df';
+import {enhanceTopicContent} from './topic-content.js?v=ad964be0a16a58df';
+import {prepareMathContent} from './math-presentation.js?v=ad964be0a16a58df';
+import {sourceAttributions} from './memory-chunk.js?v=ad964be0a16a58df';
+import {mountPassageBlanks} from './composite-input.js?v=ad964be0a16a58df';
+import {placeContentActions} from './content-report.js?v=ad964be0a16a58df';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=ad964be0a16a58df';
+import {setQuestionTools} from './question-tools.js?v=ad964be0a16a58df';
+import {enableVoiceAnswer} from './voice-input.js?v=ad964be0a16a58df';
+import {mountAnswerConversion} from './answer-conversion.js?v=ad964be0a16a58df';
+import {fromWhiteboard} from './whiteboard-answer.js?v=ad964be0a16a58df';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -55,10 +55,9 @@ export function historyContentKey(step) {
   return `${step.kind}:${step.module_id || ''}`;
 }
 
-export function readerHistorySteps(state, {includePreviews = false} = {}) {
+export function readerHistorySteps(state) {
   const visited = [...(state?.steps || []), ...(state?.guidance_history || [])]
     .filter(step => step.visited && step.unlocked);
-  if (includePreviews) visited.push(...(state?.reading_previews || []));
   if (state?.topic_format_version === 2) {
     if (!state.content_order?.length) return visited;
     const positions = new Map(state.content_order.map((section, index) => [`${section.kind}:${section.id}`, index]));
@@ -285,11 +284,42 @@ export function markHistoryLocked(control) {
   control.append(icon);
 }
 
-export function readerHistoryGroup({title, status = '', className = '', items = [], contentId} = {}) {
+const historyIconPaths = {
+  read: 'M4 12l5 5L20 6',
+  reading: 'M12 6C9.7 4.4 6.8 4 3 5v13c3.8-1 6.7-.6 9 1 2.3-1.6 5.2-2 9-1V5c-3.8-1-6.7-.6-9 1zm0 0v13',
+  latest: 'M5 21V4m0 1c4-4 9 4 15 0v10c-6 4-11-4-15 0',
+};
+
+export function appendHistoryPageIcons(control, {read = false, latest = false, reading = true} = {}) {
+  const icons = node('span', 'historyPageIcons');
+  const add = (kind, labelKey) => {
+    const label = t(labelKey);
+    const icon = node('span', 'historyPageIcon');
+    icon.dataset.historyIcon = kind;
+    icon.setAttribute('role', 'img');
+    icon.setAttribute('aria-label', label);
+    icon.title = label;
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(svg.namespaceURI, 'path');
+    path.setAttribute('d', historyIconPaths[kind]);
+    svg.append(path);
+    icon.append(svg);
+    icons.append(icon);
+  };
+  if (read) add('read', '已读');
+  if (reading) add('reading', '阅读中');
+  if (latest) add('latest', 'history.latestUnlocked');
+  if (icons.childElementCount) control.append(icons);
+}
+
+export function readerHistoryGroup({title, status = '', className = '', items = [], contentId, latest = false} = {}) {
   const group = node('section', 'historyGroup'), heading = node('div', 'historyGroupHeader');
   if (contentId) group.dataset.contentId = contentId;
   if (items.length === 1 && items[0].label === title) group.classList.add('singleHistoryItem');
   heading.append(node('span', 'moduleName', title), node('span', `historyStatus ${className}`.trim(), status)); group.append(heading);
+  if (latest) appendHistoryPageIcons(heading, {latest, reading: false});
   const box = node('div', 'historyItems');
   for (const item of items) {
     const control = action(item.label, `historyItem ${item.className || ''}`.trim(), item.onSelect, item.disabled);
@@ -297,6 +327,7 @@ export function readerHistoryGroup({title, status = '', className = '', items = 
     if (item.selected) control.setAttribute('aria-current', 'step');
     for (const mark of item.marks || []) control.append(node('span', 'historyMark', mark));
     if (item.locked) markHistoryLocked(control);
+    else if (item.pageIcons) appendHistoryPageIcons(control, item.pageIcons);
     box.append(control);
   }
   if (items.length) group.append(box);
@@ -393,11 +424,11 @@ export function atomicRoundProgress(question) {
 // Compact section metadata supplies hierarchy; callers retain navigation and
 // permission checks. One record may belong to multiple chunks (bundled cards).
 export function topicHistory(sections, {records = [], currentIntroduction, currentChunk, introduction,
-  card, modules = () => [], showPlan = false} = {}) {
+  card, modules = () => [], showPlan = false, markActive = true, markChunk} = {}) {
   const cardRow = record => {
     const row = card(record);
     if (record.active) {
-      row.append(' ', node('span', 'historyMark', t('当前')));
+      if (markActive) row.append(' ', node('span', 'historyMark', t('当前')));
       return row;
     }
     const status = record.memory_status || (record.mastered ? 'mastered' : 'unmastered');
@@ -416,7 +447,9 @@ export function topicHistory(sections, {records = [], currentIntroduction, curre
       const children = related.filter(record => record.point_ids.some(id => chunk.point_ids.includes(id)));
       if (!chunk.seen && chunk.id !== currentChunk && !children.length) continue;
       const chunkGroup = node('section', 'topicHistoryChunk'); chunkGroup.dataset.chunkId = chunk.id;
-      chunkGroup.append(node('h3', '', chunk.title));
+      const heading = node('h3', '', chunk.title);
+      markChunk?.(heading, chunk);
+      chunkGroup.append(heading);
       const items = node('div', 'topicHistoryCards');
       for (const record of children) { grouped.add(record.id); items.append(cardRow(record)); }
       chunkGroup.append(items); group.append(chunkGroup);
