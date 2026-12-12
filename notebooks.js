@@ -1,9 +1,9 @@
-import {notebookEditor} from './notebook-editor.js?v=82d1bc5363a56ea3';
-import {askModel, completeCode, reviewCode} from './code-assistant.js?v=82d1bc5363a56ea3';
-import {t} from './i18n.js?v=82d1bc5363a56ea3';
-import {renderSavedOutputs} from './notebook-output.js?v=82d1bc5363a56ea3';
+import {notebookEditor} from './notebook-editor.js?v=291308b40e138e25';
+import {askModel, completeCode, reviewCode} from './code-assistant.js?v=291308b40e138e25';
+import {t} from './i18n.js?v=291308b40e138e25';
+import {renderSavedOutputs} from './notebook-output.js?v=291308b40e138e25';
 import {decodeNotebook, downloadNotebook, editedNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=82d1bc5363a56ea3';
+  sourceBytes} from './notebook-source.js?v=291308b40e138e25';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);

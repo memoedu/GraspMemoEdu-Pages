@@ -407,6 +407,9 @@ body .codeWorkbench {
 .codeWorkbench .codeFileTree button { border-radius: 8px; }
 .codeWorkbench .codeProgramRuntime .formField { color: var(--ui-muted); font-size: 13px; }
 .programmingEditor:not(.inlineCodeEditor,.sourceCodeEditor) { display: flex; flex-direction: column; align-items: stretch; }
+.codeEditorTools { display: flex; flex: none; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: end; }
+.codeEditorTools [aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-selected-ink); }
+.codeClozeStatus:empty { display: none; }
 .programmingEditor > button.codeAsk { flex: none; align-self: flex-end; }
 .codeProjectEditors .programmingEditor > :is(.cm-editor, textarea) { flex: 1; min-height: 0; height: auto; }
 .programmingEditor > .cm-editor { border: 1px solid var(--ui-rule); border-radius: 12px; }

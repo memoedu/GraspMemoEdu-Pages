@@ -1,10 +1,11 @@
-import {t} from './i18n.js?v=82d1bc5363a56ea3';
-import {mountMermaid} from './vendor/mermaid/index.js?v=82d1bc5363a56ea3';
-import {codeLanguage, shellExample} from './shell-examples.js?v=82d1bc5363a56ea3';
-import {codeMarkup} from './code-syntax.js?v=82d1bc5363a56ea3';
-import {codeDate, codeEditor} from './code-workspace.js?v=82d1bc5363a56ea3';
-import {copyIntoCodeWorkbench} from './code-workbench.js?v=82d1bc5363a56ea3';
-import {verifiedCodeRuns} from './code-run-verifications.js?v=82d1bc5363a56ea3';
+import {t} from './i18n.js?v=291308b40e138e25';
+import {mountMermaid} from './vendor/mermaid/index.js?v=291308b40e138e25';
+import {codeLanguage, shellExample} from './shell-examples.js?v=291308b40e138e25';
+import {codeMarkup} from './code-syntax.js?v=291308b40e138e25';
+import {codeDate, codeEditor} from './code-workspace.js?v=291308b40e138e25';
+import {rememberSourceRun} from './code-assistant.js?v=291308b40e138e25';
+import {copyIntoCodeWorkbench} from './code-workbench.js?v=291308b40e138e25';
+import {verifiedCodeRuns} from './code-run-verifications.js?v=291308b40e138e25';
 
 const browserLanguages = new Map([
   ['javascript', 'javascript'], ['js', 'javascript'], ['mjs', 'javascript'],
@@ -34,7 +35,7 @@ function hasRunInput(runtime, source) {
 export async function planCodeRun(runtime, source) {
   if (!hasRunInput(runtime, source)) return null;
   const module = ['java', 'c', 'cpp'].includes(runtime)
-    ? await import('./code-completion.js?v=82d1bc5363a56ea3') : undefined;
+    ? await import('./code-completion.js?v=291308b40e138e25') : undefined;
   const completion = module?.codeCompletion(runtime);
   const type = completion?.classify(source) || 'as-written';
   const complete = (input, selected) => input.length <= 48_000 && selected !== 'as-written'
@@ -283,7 +284,7 @@ function personalControls({block, header, pre, source, language, status, start, 
 let runnerModule;
 async function loadRunner() {
   try {
-    return await (runnerModule ??= import('./code-runner.js?v=82d1bc5363a56ea3'));
+    return await (runnerModule ??= import('./code-runner.js?v=291308b40e138e25'));
   } catch (error) {
     runnerModule = undefined;
     throw error;
@@ -328,7 +329,9 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     status.setAttribute('role', 'status');
     status.dataset.contentActions = '';
     let current = () => ({source, node: code || pre});
-    if (!staticReading) copyAction(actions, () => current(), status);
+    let workspaceTopic;
+    copyAction(actions, () => current(), status);
+    action(actions, 'code.sendToWorkbench', () => copyIntoCodeWorkbench(workspaceTopic, current().source, language));
     const {example, runtime, source: runSource} = codeRunCandidate(language, source, pre.dataset.shellExample);
     const shell = example?.shell;
     if (example?.kind === 'ambiguous') status.textContent = t('code.commandAmbiguous');
@@ -347,7 +350,10 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
         return;
       }
       const program = active === source ? plan.program : plan.complete(input, activeType);
-      return runExample(block, activeExample, () => execute(program));
+      return runExample(block, activeExample, () => {
+        rememberSourceRun(block, active);
+        execute(program);
+      });
     }
     let run, setEditing;
     async function addRun() {
@@ -377,12 +383,12 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     if (!staticReading && shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
       action(actions, 'code.terminal', () => runExample(block, example, async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=82d1bc5363a56ea3');
+          const terminal = await import('./code-terminal.js?v=291308b40e138e25');
           await terminal.sendToTerminal(block, shell, runSource, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
       })).classList.add('sourceCodeTerminal');
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=82d1bc5363a56ea3');
+        const terminal = await import('./code-terminal.js?v=291308b40e138e25');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));
@@ -394,15 +400,10 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     pre.setAttribute('aria-label', t('code.source', {language: displayed || ''}).trim());
     if ((code || displayed) && example?.kind !== 'output' && !/^(?:output\d*|no-highlight)$/.test(language || '')) {
       codeBlocks.set(block, {source, language: language || 'text', enable(blockKey, topicId) {
-        if (staticReading) {
-          copyAction(actions, () => current(), status);
-        }
-        const sendToWorkbench = action(actions, 'code.sendToWorkbench',
-          () => copyIntoCodeWorkbench(topicId, current().source, language));
+        workspaceTopic = topicId;
         const setPersonalEditing = personalControls({block, header, pre, source, language: language || 'text', status, getCurrent: () => current(),
           sourceChanged, analysisLayout: input => plan?.editorSource?.(input, activeType), start: getter => { current = getter; }}, blockKey, topicId);
         setEditing = enabled => {
-          sendToWorkbench.hidden = !enabled;
           setPersonalEditing(enabled);
         };
         setEditing(Boolean(run));

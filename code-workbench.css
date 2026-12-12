@@ -101,6 +101,16 @@
   .codeWorkbenchHeader > :not(.codeEditorExpand), .codeProgramTabs, .codeWorkbenchNotice,
   .codeFileTree, .codePaneDivider, .codeProjectControls, .codePathForm, .codeProgramRuntime
 ) { display: none; }
+.codeWorkbench:not(:has(.codeWorkbenchBody > :not([hidden]) .codeFileTree)) .codeFilesToggle { display: none; }
+.codeWorkbench[data-files-collapsed] .codeProjectCanvas > :is(.codeFileTree, .codePaneDivider) { display: none; }
+.codeWorkbench[data-files-collapsed] .codeProjectCanvas { grid-template-columns: minmax(0, 1fr); }
+.codeWorkbench[data-options-collapsed] :is(
+  .codeWorkbenchHeader > :not(.codeOptionsToggle, .codeFilesToggle, .codeEditorExpand, :last-child),
+  .codeProgramTabs, .codeFileTabs, .codeProject > .codeProjectControls, .codeEditorTools,
+  .codePathForm, .codeExerciseSave
+) { display: none; }
+.codeWorkbench[data-options-collapsed] .codeWorkbenchHeader { justify-content: end; }
+.codeWorkbench[data-editor-expanded] .codeEditorTools { display: none; }
 .codeWorkbench[data-editor-expanded] .codeProgramLayout { grid-template-rows: minmax(0, 1fr); }
 .codeWorkbench[data-editor-expanded] .codeProjectCanvas { grid-template-columns: minmax(0, 1fr); }
 .codeWorkbench[data-editor-expanded] .codeWorkbenchHeader { justify-content: end; }

@@ -1,12 +1,12 @@
-import {getLanguage} from './i18n.js?v=82d1bc5363a56ea3';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=82d1bc5363a56ea3';
+import {getLanguage} from './i18n.js?v=291308b40e138e25';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=291308b40e138e25';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
 const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
-const readingStyle = new URL('./clipper.css?v=82d1bc5363a56ea3', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=291308b40e138e25', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -132,6 +132,32 @@ export function prepareClipperFrame() {
   return frame;
 }
 
+let clozeFrame;
+export async function splitClipperCloze(source, {from, to}) {
+  clozeFrame ??= new Promise((resolve, reject) => {
+    const frame = createFrame();
+    frame.hidden = true;
+    const failed = () => {
+      frame.remove();
+      reject(new Error(tx('挖空工具加载失败，请重试。', 'The cloze tool could not load. Try again.')));
+    };
+    frame.addEventListener('load', () => {
+      clearTimeout(timer);
+      const split = frame.contentWindow?.knowledgeClipperSplitCloze;
+      if (split) resolve(split);
+      else failed();
+    }, {once: true});
+    const timer = setTimeout(failed, 15000);
+    document.body.append(frame);
+  }).catch(error => { clozeFrame = undefined; throw error; });
+  try {
+    return await (await clozeFrame)(source, from, to - from);
+  } catch (error) {
+    throw new Error(String(error.message || error).split('\n')[0]
+      .replace(/^System\.IO\.InvalidDataException: /, ''));
+  }
+}
+
 export async function mountFloating(session,{request,identity,preferences,language}){
   const {background, earlySpeech, report} = session;
   const owner=identity(), epoch=session.kind==='read'?++latestPlayback:latestPlayback;
@@ -210,7 +236,7 @@ export async function mountFloating(session,{request,identity,preferences,langua
       options:{action:session.kind,source,values:session.source.originalExcerpt?{...prefs.values,quickExcerpt:true}:prefs.values,
         model:source.tutor && !savedId && material.images.length ? prefs.imageModel : prefs.model,
         imageModel:prefs.imageModel,defaults:defaults.rules,overrides:prefs.rules,savedId,background,
-        tutorTask:source.tutorTask}},
+        tutorTask:source.tutorTask, dialogue: savedId ? undefined : session.source.dialogue}},
       frameUrl.origin,[pair.port2]);
   };
   frame.addEventListener('load', connect);
