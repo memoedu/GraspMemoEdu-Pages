@@ -1,12 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=291308b40e138e25';
-import {t} from './i18n.js?v=291308b40e138e25';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=291308b40e138e25';
-import {kanaInputOptions} from './kana-input.js?v=291308b40e138e25';
-import {setOptionContent} from './math-presentation.js?v=291308b40e138e25';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=291308b40e138e25';
-import {enhanceSourceContent} from './topic-content.js?v=291308b40e138e25';
-import {orderingInput} from './ordering-input.js?v=291308b40e138e25';
-import {gitGraphInput} from './git-graph-input.js?v=291308b40e138e25';
+import {assessmentInput} from './assessment-input.js?v=1412d91c282ab1c2';
+import {t} from './i18n.js?v=1412d91c282ab1c2';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=1412d91c282ab1c2';
+import {kanaInputOptions} from './kana-input.js?v=1412d91c282ab1c2';
+import {setOptionContent} from './math-presentation.js?v=1412d91c282ab1c2';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=1412d91c282ab1c2';
+import {enhanceSourceContent} from './topic-content.js?v=1412d91c282ab1c2';
+import {orderingInput} from './ordering-input.js?v=1412d91c282ab1c2';
+import {gitGraphInput} from './git-graph-input.js?v=1412d91c282ab1c2';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
