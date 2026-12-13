@@ -1,11 +1,11 @@
-import {t} from './i18n.js?v=30e069fe6ed0c233';
-import {mountMermaid} from './vendor/mermaid/index.js?v=30e069fe6ed0c233';
-import {codeLanguage, shellExample} from './shell-examples.js?v=30e069fe6ed0c233';
-import {codeMarkup} from './code-syntax.js?v=30e069fe6ed0c233';
-import {codeDate, codeEditor} from './code-workspace.js?v=30e069fe6ed0c233';
-import {rememberSourceRun} from './code-assistant.js?v=30e069fe6ed0c233';
-import {copyIntoCodeWorkbench} from './code-workbench.js?v=30e069fe6ed0c233';
-import {verifiedCodeRuns} from './code-run-verifications.js?v=30e069fe6ed0c233';
+import {t} from './i18n.js?v=2e9595b76e06027f';
+import {mountMermaid} from './vendor/mermaid/index.js?v=2e9595b76e06027f';
+import {codeLanguage, shellExample} from './shell-examples.js?v=2e9595b76e06027f';
+import {codeMarkup} from './code-syntax.js?v=2e9595b76e06027f';
+import {codeDate, codeEditor} from './code-workspace.js?v=2e9595b76e06027f';
+import {fenced, rememberSourceRun} from './code-assistant.js?v=2e9595b76e06027f';
+import {copyIntoCodeWorkbench} from './code-workbench.js?v=2e9595b76e06027f';
+import {verifiedCodeRuns} from './code-run-verifications.js?v=2e9595b76e06027f';
 
 const browserLanguages = new Map([
   ['javascript', 'javascript'], ['js', 'javascript'], ['mjs', 'javascript'],
@@ -35,7 +35,7 @@ function hasRunInput(runtime, source) {
 export async function planCodeRun(runtime, source) {
   if (!hasRunInput(runtime, source)) return null;
   const module = ['java', 'c', 'cpp'].includes(runtime)
-    ? await import('./code-completion.js?v=30e069fe6ed0c233') : undefined;
+    ? await import('./code-completion.js?v=2e9595b76e06027f') : undefined;
   const completion = module?.codeCompletion(runtime);
   const type = completion?.classify(source) || 'as-written';
   const complete = (input, selected) => input.length <= 48_000 && selected !== 'as-written'
@@ -70,11 +70,11 @@ function action(parent, label, handler) {
   return button;
 }
 
-function copyAction(parent, current, status) {
+function copyAction(parent, current, status, language) {
   action(parent, 'code.copy', async () => {
     const {source, node} = current();
     try {
-      await navigator.clipboard.writeText(source);
+      await navigator.clipboard.writeText(fenced(source, language));
       status.textContent = t('code.copied');
     } catch {
       if (node instanceof HTMLTextAreaElement || typeof node.select === 'function') {
@@ -284,7 +284,7 @@ function personalControls({block, header, pre, source, language, status, start, 
 let runnerModule;
 async function loadRunner() {
   try {
-    return await (runnerModule ??= import('./code-runner.js?v=30e069fe6ed0c233'));
+    return await (runnerModule ??= import('./code-runner.js?v=2e9595b76e06027f'));
   } catch (error) {
     runnerModule = undefined;
     throw error;
@@ -330,7 +330,7 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     status.dataset.contentActions = '';
     let current = () => ({source, node: code || pre});
     let workspaceTopic;
-    copyAction(actions, () => current(), status);
+    copyAction(actions, () => current(), status, displayed);
     action(actions, 'code.sendToWorkbench', () => copyIntoCodeWorkbench(workspaceTopic, current().source, language));
     const {example, runtime, source: runSource} = codeRunCandidate(language, source, pre.dataset.shellExample);
     const shell = example?.shell;
@@ -383,12 +383,12 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     if (!staticReading && shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
       action(actions, 'code.terminal', () => runExample(block, example, async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=30e069fe6ed0c233');
+          const terminal = await import('./code-terminal.js?v=2e9595b76e06027f');
           await terminal.sendToTerminal(block, shell, runSource, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
       })).classList.add('sourceCodeTerminal');
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=30e069fe6ed0c233');
+        const terminal = await import('./code-terminal.js?v=2e9595b76e06027f');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));
@@ -428,7 +428,7 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
       const status = element('span', 'sourceCodeStatus');
       status.setAttribute('role', 'status');
       status.dataset.contentActions = '';
-      copyAction(controls, () => ({source: source.textContent, node: source}), status);
+      copyAction(controls, () => ({source: source.textContent, node: source}), status, 'mermaid');
       controls.append(status);
       source.parentElement.before(controls);
     }

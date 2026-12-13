@@ -1,11 +1,11 @@
-import {pendingFocusNext} from './focus-mode.js?v=30e069fe6ed0c233';
-import {getLanguage} from './i18n.js?v=30e069fe6ed0c233';
-import {learningSelectionBlock} from './content-report.js?v=30e069fe6ed0c233';
-import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange, selectionTemplate} from './clipper-selection.js?v=30e069fe6ed0c233';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=30e069fe6ed0c233';
-import {clipperAcquisition, textClipperActions} from './clipper-acquisition.js?v=30e069fe6ed0c233';
-import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=30e069fe6ed0c233';
-import {selectionActions} from './selection-actions.js?v=30e069fe6ed0c233';
+import {pendingFocusNext} from './focus-mode.js?v=2e9595b76e06027f';
+import {getLanguage} from './i18n.js?v=2e9595b76e06027f';
+import {learningSelectionBlock} from './content-report.js?v=2e9595b76e06027f';
+import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange, selectionTemplate} from './clipper-selection.js?v=2e9595b76e06027f';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=2e9595b76e06027f';
+import {clipperAcquisition, textClipperActions} from './clipper-acquisition.js?v=2e9595b76e06027f';
+import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=2e9595b76e06027f';
+import {selectionActions} from './selection-actions.js?v=2e9595b76e06027f';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -203,7 +203,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   }
 
   function preload() {
-    workspaceModule ??= import('./clipper-workspace.js?v=30e069fe6ed0c233').catch(error => { workspaceModule = null; throw error; });
+    workspaceModule ??= import('./clipper-workspace.js?v=2e9595b76e06027f').catch(error => { workspaceModule = null; throw error; });
     return workspaceModule.then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
@@ -328,13 +328,24 @@ export function installClipper({request, identity, markedRange, readingSelection
   });
   actions.addEventListener('focusout', queueSelection);
   window.addEventListener('copy', event => {
-    if (event.defaultPrevented || !event.clipboardData || elementOf(event.target)?.closest(EDITING) || currentModal()) return;
-    const source = capture() || captureHeld() || readingSelection.capture();
-    if (!source || !source.root.isConnected || source.root.closest('[hidden],[inert]')) return;
-    const material = captureClipboard(source.ranges || [source.range], source.root, {knownContent: Boolean(source.ranges)});
-    if (!material) return;
+    if (event.defaultPrevented || !event.clipboardData ||
+        elementOf(event.target)?.closest('input,textarea,select,[contenteditable="true"]')) return;
+    const native = getSelection();
+    const range = native?.rangeCount && !native.isCollapsed ? native.getRangeAt(0) : null;
+    const code = range && elementOf(range.commonAncestorContainer)?.closest('pre,code');
+    let material;
+    if (code) {
+      // Saved versions and code previews can live outside the lesson or in a dialog.
+      material = {text: range.toString()};
+    } else {
+      if (currentModal() || elementOf(event.target)?.closest('dialog')) return;
+      const source = capture() || captureHeld() || readingSelection.capture();
+      if (!source || !source.root.isConnected || source.root.closest('[hidden],[inert]')) return;
+      material = captureClipboard(source.ranges || [source.range], source.root, {knownContent: Boolean(source.ranges)});
+      if (!material) return;
+    }
     event.clipboardData.setData('text/plain', material.text);
-    event.clipboardData.setData('text/html', material.content.innerHTML);
+    if (material.content) event.clipboardData.setData('text/html', material.content.innerHTML);
     event.preventDefault();
     // A later copy listener can overwrite this event's clipboard with rendered glyphs.
     event.stopImmediatePropagation();
