@@ -22,7 +22,7 @@ export function contentKey(path) {
   if (['state', 'choose', 'continue', 'select', 'reveal', 'skip', 'submit'].includes(name)
       || name.startsWith('submissions/') || name.startsWith('review/')) {
     const scope = new URLSearchParams();
-    for (const key of ['subject_id', 'topic_id']) if (params.has(key)) scope.set(key, params.get(key));
+    for (const key of ['subject_id', 'topic_id', 'course_id']) if (params.has(key)) scope.set(key, params.get(key));
     return (name.startsWith('review/') ? 'review' : 'state') + '?' + scope;
   }
   params.sort();
