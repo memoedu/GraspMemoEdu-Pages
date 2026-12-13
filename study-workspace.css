@@ -459,6 +459,37 @@ body .codeProgramRuntime :is(.cm-editor,textarea) { max-width: 100%; }
   color: var(--ui-ink);
   font: 14px/1.6 var(--ui-font);
 }
+.sharedCodeAssistant { grid-template-columns: minmax(0, 1fr); }
+.sharedCodeAssistant .notebookContext { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sharedCodeAssistant .conversation-tabs { display: flex; gap: 6px; min-width: 0; }
+.sharedCodeAssistant .clipperTabs {
+  flex: 1; min-width: 0; gap: 6px; padding: 2px 2px 6px; border: 0;
+}
+.sharedCodeAssistant .conversation-tab { display: flex; flex-shrink: 0; }
+.sharedCodeAssistant .clipperTabs:has(> :nth-child(2):last-child) .conversation-tab {
+  flex: 1 1 0; min-width: 0;
+}
+.sharedCodeAssistant .clipperTabs:has(> :nth-child(2):last-child) [role=tab] {
+  flex: 1; min-width: 0; max-width: none;
+}
+.sharedCodeAssistant .conversation-tabs button {
+  flex: none; align-self: flex-start; min-height: 32px; border-radius: 5px; padding: 4px 8px;
+  font: 12px/1.4 var(--ui-font); color: var(--ui-ink); background: var(--ui-panel);
+  border: 1px solid var(--ui-rule); cursor: pointer;
+}
+.sharedCodeAssistant .conversation-tabs [role=tab] {
+  overflow: hidden; text-overflow: ellipsis; max-width: min(165px, 42vw);
+}
+.sharedCodeAssistant .conversation-tabs [role=tab]:not(:only-child) { border-radius: 5px 0 0 5px; border-right: none; }
+.sharedCodeAssistant .conversation-tabs .close-conversation-tab { border-radius: 0 5px 5px 0; min-width: 28px; }
+.sharedCodeAssistant .conversation-tabs button:hover,
+.sharedCodeAssistant .conversation-tab:has([aria-selected=true]) button {
+  background: var(--ui-hover); color: var(--ui-action); border-color: var(--ui-action);
+}
+.sharedCodeAssistant .conversation-tabs button:focus-visible { outline: 2px solid var(--ui-action); }
+.sharedCodeAssistant .codeSnapshot { margin-bottom: 8px; }
+.sharedCodeAssistant .codeSnapshot summary { cursor: pointer; color: var(--ui-action); }
+.sharedCodeAssistant .codeSnapshot pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .sharedCodeAssistant .notebookIcon { color: var(--ui-action); border-radius: 50%; font-size: 18px; }
 .sharedCodeAssistant .notebookIcon:hover { background: var(--ui-hover); }
 .sharedCodeAssistant .notebookAssistantWelcome { gap: 8px; }

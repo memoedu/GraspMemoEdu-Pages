@@ -1,10 +1,10 @@
-import {getLanguage, t} from './i18n.js?v=64ade050c6f0b8e2';
+import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=880d156d2189877e';
+import {getLanguage, t} from './i18n.js?v=880d156d2189877e';
 
-import {codeConversation, splitClipperCloze} from './clipper-host.js?v=64ade050c6f0b8e2';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=880d156d2189877e';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const editors = new WeakMap();
-const histories = new WeakMap();
 const sourceRuns = new WeakMap();
 
 export function rememberSourceRun(block, source) { sourceRuns.set(block, source); }
@@ -57,7 +57,7 @@ function action(text, click, className = 'sourceCodeAction') {
   button.addEventListener('click', click);
   return button;
 }
-export function reviewCode({title, source, replacement, accept, runnable}) {
+export function reviewCode({title, source, replacement, accept, runnable, discard}) {
   const patch = node('section', 'notebookPatch');
   const review = node('details');
   review.append(node('summary', '', title),
@@ -68,8 +68,12 @@ export function reviewCode({title, source, replacement, accept, runnable}) {
   }
   patch.append(review, action(label('接受修改', 'Apply changes'), () => apply(false), 'secondaryButton'));
   if (runnable) patch.append(action(label('接受并运行', 'Apply and run'), () => apply(true), 'primaryButton'));
-  patch.append(action(label('舍弃', 'Discard'), () => patch.remove(), 'secondaryButton'));
+  patch.append(action(label('舍弃', 'Discard'), () => { discard?.(); patch.remove(); }, 'secondaryButton'));
   return patch;
+}
+
+function cardSnapshot(source, language, route) {
+  return {id:crypto.randomUUID(), source:fenced(source.slice(0, 12000), language), route};
 }
 
 export function dialogueCards(thread, title, status, live) {
@@ -97,29 +101,62 @@ export function dialogueCards(thread, title, status, live) {
   refresh();
   function record(turn, response, source, language) {
     thread.dialogue.push(turn, response);
-    thread.snapshot = {id:crypto.randomUUID(), source:fenced(source.slice(0, 12000), language),
-      route:service.sourceRoute()};
+    thread.snapshot = cardSnapshot(source, language, service.sourceRoute());
     refresh();
   }
   return {cards, record, refresh};
 }
 
-function launch(target, trigger, failure) {
+let opening = 0;
+export function hasCodeHistory(notify) {
+  const book = topicThreads(service?.account() && service.historyKey?.(), service?.identity(), notify);
+  return Boolean(book?.threads.some(item => item.dialogue.length || item.waiting));
+}
+
+export function openCodeHistory(trigger) { void launch(null, trigger); }
+
+async function launch(target, trigger, failure) {
   if (!service?.account()) { service?.login(); return; }
-  if (active?.target === target && active.live()) {
+  const ticket = ++opening;
+  const {identity, request} = service;
+  const owner = identity(), key = service.historyKey?.();
+  const book = topicThreads(key, owner) || (target && temporaryThreads(target, owner));
+  if (!book) return;
+  await book.ready;
+  if (ticket !== opening || !trigger.isConnected || owner !== identity() || !service.account() ||
+      key !== service.historyKey?.()) return;
+  if (active?.live() && (!target || (active.target === target && active.bound()))) {
     if (failure) void active.explain(failure);
     else active.prompt.focus();
     return;
   }
   active?.close(false);
-  const {identity, request} = service;
-  const owner = identity();
-  const existing = histories.get(target);
-  const thread = existing?.owner === owner ? existing : {owner, dialogue: []};
-  const {dialogue} = thread;
-  histories.set(target, thread);
+  const editor = target?.editor;
+  const anchor = failure?.anchor || target?.element;
+  const language = target?.language();
+  const pageTitle = [...document.querySelectorAll('[data-learning-page] .stepTitle')].find(title => !title.closest('[hidden]'));
+  const name = [anchor?.closest('.codeExercise')?.dataset.questionTitle || pageTitle?.textContent,
+    target?.name || language].filter(Boolean).join(' · ');
+  function start() {
+    const item = newThread(book, name, language);
+    target.binding ??= {};
+    item.binding = target.binding;
+    target.thread = item;
+    return item;
+  }
+  const hasTurns = item => item && (item.dialogue.length || item.waiting);
+  const latest = () => hasTurns(book.selected) ? book.selected : book.threads.findLast(hasTurns);
+  let thread = latest();
+  if (target) thread = book.threads.includes(target.thread) && target.thread.language === language ? target.thread : start();
+  if (!thread) return;
+  book.selected = thread;
   const abort = new AbortController();
   const {signal} = abort;
+  const live = () => !signal.aborted && owner === identity() && service.account() && key === service.historyKey?.();
+  let detached = false;
+  const attached = () => !detached && anchor?.isConnected && !anchor.closest('[hidden]') && language === target.language();
+  const bound = () => attached() && target.thread === thread;
+  const writable = () => bound() && editor && !editor.input.disabled;
   const pane = node('aside', 'notebookAssistant sharedCodeAssistant');
   pane.setAttribute('aria-label', label('代码助手', 'Code assistant'));
   pane.dataset.contentActions = '';
@@ -133,8 +170,6 @@ function launch(target, trigger, failure) {
   const prompt = node('textarea');
   prompt.maxLength = 1800;
   prompt.rows = 2;
-  prompt.placeholder = label('询问当前代码', 'Ask about this code');
-  prompt.setAttribute('aria-label', prompt.placeholder);
   const send = node('button', 'notebookIcon', '➤');
   send.type = 'submit';
   send.setAttribute('aria-label', label('发送', 'Send'));
@@ -143,17 +178,84 @@ function launch(target, trigger, failure) {
   const toggle = node('input');
   toggle.type = 'checkbox';
   opt.prepend(toggle);
-  const language = target.language();
-  const editor = target.editor;
-  const writable = () => editor && !editor.input.disabled;
-  opt.hidden = !writable();
-  const anchor = failure?.anchor || target.element;
-  const live = () => !signal.aborted && owner === identity() && service.account() && anchor.isConnected &&
-    !anchor.closest('[hidden]') && language === target.language();
-  const observer = new MutationObserver(() => { if (!live()) close(false); });
+  const context = node('div', 'codeAssistantContext');
+  const caption = node('p', 'notebookContext');
+  const warning = node('p', 'notebookStatus');
+  const tabs = book.key && conversationTabs({book, select, create:() => {
+    if (attached()) { select(start()); prompt.focus(); }
+  }, label, action, node, panel:history});
+  if (tabs) context.append(tabs.strip);
+  context.append(caption, warning);
   let timer, completion, acceptSuggestion;
-  const showTurn = codeConversation(history);
-  const {cards, record, refresh} = dialogueCards(thread, target.name || label('代码助手', 'Code assistant'), status, live);
+  const observer = new MutationObserver(() => {
+    if (!live()) return close(false);
+    if (anchor && !detached && !attached()) {
+      detached = true;
+      const previous = latest();
+      if (!book.key || !previous) return close(false);
+      select(previous, false);
+    }
+  });
+  const showConversation = codeConversation(history);
+  const snapshots = node('div');
+  history.append(snapshots);
+  function showSnapshot(message, index) {
+    const number = Math.floor(index / 2) + 1 + ' · ';
+    if (message.role === 'user') {
+      const details = node('details', 'codeSnapshot');
+      details.append(node('summary', '', number + label('提问时的代码', 'Code at the time')),
+        node('pre', '', message.text === message.display ? message.source : message.text));
+      snapshots.append(details);
+    }
+    if (!message.replacement) return;
+    const {source, replacement} = message;
+    if (writable() && replacement.length <= limit && !message.truncated && !message.discarded) {
+      const item = thread;
+      snapshots.append(reviewCode({title:number + label('查看建议修改', 'Review changes'), source, replacement,
+        accept: execute => item === thread && apply(source, replacement, execute), runnable:Boolean(target.run),
+        discard: () => { message.discarded = true; }}));
+    } else {
+      const details = node('details', 'codeSnapshot');
+      details.append(node('summary', '', number + label('建议代码', 'Suggested code')), node('pre', '', replacement));
+      snapshots.append(details);
+    }
+  }
+  function select(item, focus = true) {
+    cancel();
+    thread.draft = prompt.value;
+    thread = book.selected = item;
+    prompt.value = thread.draft || '';
+    if (attached() && thread.binding && thread.binding === target.binding) target.thread = thread;
+    render(focus);
+  }
+  function render(focus = false) {
+    tabs?.render(focus);
+    if (tabs) tabs.add.hidden = !attached();
+    const current = bound(), {dialogue, waiting} = thread;
+    caption.textContent = current ? thread.name :
+      label('历史快照 · ', 'Snapshot · ') + thread.name;
+    caption.title = caption.textContent;
+    warning.hidden = !book.unavailable;
+    if (book.unavailable) warning.textContent = label('浏览器无法保存历史，刷新后可能丢失。', 'Local history unavailable. Refreshing may lose this chat.');
+    opt.hidden = !writable();
+    if (opt.hidden) toggle.checked = false;
+    const selected = thread;
+    const {cards} = dialogueCards(selected, selected.name, status, () => live() && thread === selected);
+    if (waiting) cards.disabled = true;
+    cardSlot.replaceChildren(cards);
+    send.disabled = Boolean(waiting);
+    form.hidden = !current && !dialogue.length;
+    prompt.placeholder = current ? label('询问当前代码', 'Ask about this code') :
+      label('追问这份历史代码', 'Ask about this snapshot');
+    prompt.setAttribute('aria-label', prompt.placeholder);
+    status.textContent = waiting ? label('正在回答…', 'Thinking…') : thread.error || '';
+    showConversation(waiting ? [...dialogue, waiting] : dialogue);
+    snapshots.replaceChildren();
+    dialogue.forEach(showSnapshot);
+    if (!waiting && !dialogue.length && current) snapshots.append(welcome);
+    history.scrollTop = history.scrollHeight;
+  }
+  const cardSlot = node('span');
   const suggestion = node('div', 'codeCompletionPreview');
   function cancel() {
     clearTimeout(timer);
@@ -163,6 +265,8 @@ function launch(target, trigger, failure) {
   }
   function close(restore = true) {
     cancel();
+    thread.draft = prompt.value;
+    if (book.key) book.threads = book.threads.filter(item => hasTurns(item) || item.draft);
     observer.disconnect();
     abort.abort();
     pane.remove();
@@ -186,53 +290,58 @@ function launch(target, trigger, failure) {
     return true;
   }
   async function ask(text, snapshot) {
+    const item = thread;
     if (!live() || !text.trim()) return;
-    if (send.disabled) {
-      if (snapshot) await pending;
-      else return;
-      if (!live()) return;
-      if (send.disabled) return ask(text, snapshot);
+    if (item.waiting) {
+      if (snapshot) {
+        await item.pending;
+        if (item === thread && bound()) return ask(text, snapshot);
+      }
+      return;
     }
-    const source = snapshot?.source ?? target.source();
-    const selection = !snapshot && editor?.selection();
+    const current = bound();
+    if (!current && (snapshot || !item.dialogue.length)) return;
+    const source = snapshot?.source ?? (current ? target.source() : item.dialogue.at(-1).source);
+    const selection = current && !snapshot && editor?.selection();
     const selected = selection && source.slice(selection.from, selection.to);
+    const language = item.language;
     const context = {language, question:text, code:snapshot ? source : source.slice(0,12000),
       error:snapshot?.error || ''};
     if (snapshot?.files) context.files = snapshot.files;
     if (selected) context.selected = selected.slice(0,3000);
-    const turn = {role:'user', display:text, text:snapshot
+    const route = current ? service.sourceRoute() : item.snapshot.route;
+    const turn = {role:'user', display:text, source:context.code, text:snapshot
       ? [text, fenced(source, language), snapshot.error, ...Object.entries(snapshot.files || {})
         .map(([name, code]) => name + '\n' + fenced(code, ''))].join('\n\n') : text};
-    welcome.remove();
     cancel();
-    send.disabled = cards.disabled = true;
-    showTurn(turn);
-    status.textContent = label('正在回答…', 'Thinking…');
-    const previous = dialogue.slice(-6).map(({role, text}) => ({role, content:text}));
-    const current = askModel(request, 'ask', context, previous, signal);
-    pending = current.catch(() => {});
+    item.waiting = turn;
+    item.error = '';
+    render();
+    const previous = item.dialogue.slice(-6).map(({role, text}) => ({role, content:text}));
+    let done;
+    item.pending = new Promise(resolve => { done = resolve; });
     try {
-      const response = await current;
+      const response = await askModel(request, 'ask', context, previous, signal);
       if (!live()) return;
       if (typeof response.answer !== 'string' || !response.answer.trim()) throw Error(label('回答格式有误，请重试。', 'Invalid answer. Try again.'));
-      const replacement = response.replacement;
-      const responseTurn = {role:'assistant', display:response.answer, text: response.answer +
-        (typeof replacement === 'string' && replacement.trim() && replacement !== source ? '\n\n' + fenced(replacement, language) : '')};
-      record(turn, responseTurn, source, language);
-      showTurn(responseTurn);
-      if (writable() && typeof replacement === 'string' && replacement.trim() && source !== replacement &&
-          replacement.length <= limit && source.length <= 12000) {
-        history.append(reviewCode({title:label('查看建议修改', 'Review changes'), source, replacement,
-          accept: execute => apply(source, replacement, execute), runnable:Boolean(target.run)}));
-      } else if (typeof replacement === 'string' && replacement !== source && replacement.trim()) {
-        history.append(node('pre', '', replacement));
+      const edit = response.replacement;
+      const replacement = typeof edit === 'string' && edit.trim() && edit !== source ? edit : null;
+      const answer = {role:'assistant', display:response.answer, source:context.code,
+        truncated:source !== context.code, replacement, text:response.answer + (replacement ? '\n\n' + fenced(replacement, language) : '')};
+      item.snapshot = cardSnapshot(source, language, route);
+      await recordExchange(book, item, turn, answer);
+    } catch (error) {
+      if (live()) item.error = error.message;
+    } finally {
+      delete item.waiting;
+      done();
+      delete item.pending;
+      if (live()) {
+        if (item === thread) render();
+        else tabs?.render();
       }
-      status.textContent = '';
-      history.scrollTop = history.scrollHeight;
-    } catch (error) { if (live()) status.textContent = error.message; }
-    finally { send.disabled = false; refresh(); }
+    }
   }
-  let pending;
   function schedule() {
     cancel();
     if (!toggle.checked || !writable() || !live() || send.disabled) return;
@@ -284,20 +393,20 @@ function launch(target, trigger, failure) {
   pane.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } });
   const dismiss = action('×', () => close(), 'notebookIcon');
   dismiss.setAttribute('aria-label', label('关闭代码助手', 'Close code assistant'));
-  header.append(node('h2', '', label('代码助手', 'Code assistant')), cards, dismiss);
+  header.append(node('h2', '', label('代码助手', 'Code assistant')), cardSlot, dismiss);
   welcome.append(node('strong', '', label('我可以帮你读懂代码', 'How can I help?')),
     action(label('解释这段代码', 'Explain this code'), () => void ask(label('请逐步解释这段代码。', 'Explain this code step by step.'))));
   if (writable()) welcome.append(action(label('检查并改进', 'Review and improve'), () => void ask(label('检查代码并给出修改建议。', 'Review this code and suggest improvements.'))));
-  if (!dialogue.length) history.append(welcome);
+  prompt.value = thread.draft || '';
   const bar = node('div', 'codeAssistantFeedback');
   bar.append(suggestion, status);
-  pane.append(header, node('p', 'notebookContext', target.name || language), history, bar, form, opt);
+  pane.append(header, context, history, bar, form, opt);
   document.body.append(pane);
-  dialogue.forEach(showTurn);
+  render();
   const explain = snapshot => ask(label('解释这个错误并给出修复建议。', 'Explain this error and suggest a fix.'), snapshot);
-  active = {target, live, prompt, close, explain};
+  active = {target, live, bound, prompt, close, explain};
   observer.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['hidden']});
-  window.addEventListener('hashchange', () => close(false), {signal});
+  window.addEventListener('hashchange', () => { if (!book.key || !live()) close(false); }, {signal});
   if (failure) void explain(failure);
   else prompt.focus();
 }
