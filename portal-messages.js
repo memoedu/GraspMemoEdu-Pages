@@ -1005,6 +1005,34 @@ export const portalMessages = {
     "切换后立即生效，仅改变界面文字，不改变课程内容。",
     "Changes apply immediately to interface text only. Course content stays unchanged."
   ],
+  "graph.title": ["知识图谱", "Knowledge map"],
+  "graph.external": ["课程外先修", "Outside prerequisites"],
+  "graph.groups": ["题组", "Question groups"],
+  "graph.other": ["其他 Topic", "Other topics"],
+  "graph.readOnly": ["只读", "Read only"],
+  "graph.available": ["可学习", "Ready to learn"],
+  "graph.dependency": ["先修关系", "Prerequisite"],
+  "graph.points": ["记忆点先修", "Memory prerequisites"],
+  "graph.sources": ["全部来源", "All sources"],
+  "graph.all": ["全图", "Full map"],
+  "graph.resultsEmpty": ["没有匹配的 Topic", "No matching topics"],
+  "graph.facts": ["{nodes} 个节点 · {regions} 个分区", "{nodes} nodes · {regions} sections"],
+  "graph.find": ["查找节点", "Find a node"],
+  "graph.placeholder": ["标题、来源或编号", "Title, source or ID"],
+  "graph.sectionHeading": ["路线图分区", "Map sections"],
+  "graph.rail": ["分区与节点关系", "Sections and node relationships"],
+  "graph.mini": ["缩略图定位，键盘激活显示全图", "Locate on the minimap or use the keyboard to show the full map"],
+  "graph.sourceFilter": ["按来源筛选", "Filter by source"],
+  "graph.relations": ["节点关系", "Node relationships"],
+  "graph.legend": ["图例", "Legend"],
+  "graph.zoom": ["缩放", "Zoom"],
+  "graph.zoomOut": ["缩小", "Zoom out"],
+  "graph.zoomIn": ["放大", "Zoom in"],
+  "graph.zoomLevel": ["缩放比例", "Zoom level"],
+  "graph.pan": ["拖动平移 · 滚轮或双指缩放", "Drag to pan · Scroll or pinch to zoom"],
+  "graph.node": ["课程 Topic", "Course topic"],
+  "graph.group": ["练习题组", "Question group"],
+  "graph.notStarted": ["未开始", "Not started"],
   "graph.empty": [
     "暂无图谱节点。",
     "No graph nodes."
@@ -1022,8 +1050,8 @@ export const portalMessages = {
     "Select node"
   ],
   "graph.diagram": [
-    "由下向上的前置关系图",
-    "Learning prerequisites, bottom to top"
+    "知识图谱。方向键平移，正负键缩放，数字 0 显示全图。",
+    "Knowledge map. Pan with the arrow keys, zoom with plus or minus and press 0 to show the full map."
   ],
   "graph.pending": [
     "教学内容未导入",
