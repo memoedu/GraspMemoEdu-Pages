@@ -1,10 +1,10 @@
-import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=52e0fed7e67ed840';
-import {getLanguage, t} from './i18n.js?v=52e0fed7e67ed840';
+import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=30e069fe6ed0c233';
+import {getLanguage, t} from './i18n.js?v=30e069fe6ed0c233';
 
-import {markMergeChoice, markMergeActions} from './mark-history.js?v=52e0fed7e67ed840';
-import {codeConversation, splitClipperCloze} from './clipper-host.js?v=52e0fed7e67ed840';
+import {markMergeChoice, markMergeActions} from './mark-history.js?v=30e069fe6ed0c233';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=30e069fe6ed0c233';
 
-import {visibleQuestionText, voiceContext} from './voice-context.js?v=52e0fed7e67ed840';
+import {visibleQuestionText, voiceContext} from './voice-context.js?v=30e069fe6ed0c233';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const editors = new WeakMap();

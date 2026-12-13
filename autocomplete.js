@@ -1,6 +1,6 @@
-import {Editor, Textcomplete, caretCoordinates} from './vendor/calculator/completion.mjs?v=52e0fed7e67ed840';
-import {formulaToken, matchesCompletion, nativeFormulaSample} from './formula-catalog.js?v=52e0fed7e67ed840';
-import previews from './vendor/formula/previews.mjs?v=52e0fed7e67ed840';
+import {Editor, Textcomplete, caretCoordinates} from './vendor/calculator/completion.mjs?v=30e069fe6ed0c233';
+import {formulaToken, matchesCompletion, nativeFormulaSample} from './formula-catalog.js?v=30e069fe6ed0c233';
+import previews from './vendor/formula/previews.mjs?v=30e069fe6ed0c233';
 
 export const autocompleteGroups = ['calculator', 'answer', 'other'];
 const preferenceKey = 'graspmemoedu:autocomplete';
@@ -100,7 +100,7 @@ export function installAutocomplete(defaultCandidates) {
     },
     replace: () => '', // Textcomplete locates the replacement range; insert the literal candidate in the native field.
     template(candidate) {
-      const preview = candidate.preview || (!source?.whole && candidate.value && previews[nativeFormulaSample(candidate.value)]);
+      const preview = candidate.preview || (!candidate.plain && !source?.whole && candidate.value && previews[nativeFormulaSample(candidate.value)]);
       return preview ? '<span class="completionFormula" role="img" aria-label="' + escape(candidate.label) + '">'
         + preview + '</span>' : escape(candidate.label);
     },
