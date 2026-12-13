@@ -1,4 +1,4 @@
-import { portalMessages } from './portal-messages.js?v=1aa91e5a9485b3db';
+import { portalMessages } from './portal-messages.js?v=8b6d054668ceed86';
 // One dependency-free renderer for the website and self-contained local previews.
 export function renderCourseGraph(target, graph, {language = 'zh', onOpenTopic, onOpenNode, bindProcessingTarget} = {}) {
   const t = key => portalMessages[key][language === 'en' ? 1 : 0];
@@ -128,7 +128,13 @@ export function renderCourseGraph(target, graph, {language = 'zh', onOpenTopic, 
   search.addEventListener('keydown', event => { if (event.key === 'Enter' && matches.options.length > 1) select(matches.options[1].value, true); });
   matches.addEventListener('change', () => select(matches.value, true)); updateMatches();
   const zoomLabel = el('span', 'cgZoom', '100%');
-  const scale = value => { zoom = Math.max(0.25, Math.min(2, value)); svg.setAttribute('width', width * zoom); svg.setAttribute('height', height * zoom); zoomLabel.textContent = Math.round(zoom * 100) + '%'; };
+  const scale = value => {
+    const center = (viewport.scrollLeft + viewport.clientWidth / 2) / zoom;
+    zoom = Math.max(0.25, Math.min(2, value));
+    svg.setAttribute('width', width * zoom); svg.setAttribute('height', height * zoom);
+    viewport.scrollLeft = center * zoom - viewport.clientWidth / 2;
+    zoomLabel.textContent = Math.round(zoom * 100) + '%';
+  };
   toolbar.append(search, matches);
   for (const [label, action] of [['−', () => scale(zoom - 0.15)], ['+', () => scale(zoom + 0.15)],
     [t('graph.fit'), () => scale((viewport.clientWidth - 24) / width)],
@@ -136,4 +142,7 @@ export function renderCourseGraph(target, graph, {language = 'zh', onOpenTopic, 
     const button = el('button', '', label); button.type = 'button'; button.onclick = action; toolbar.append(button);
   }
   toolbar.append(zoomLabel); viewport.append(svg); target.append(toolbar, viewport, details); select('');
+  // Sparse top rows can start several screens to the right of the SVG origin.
+  const top = rows[rows.length - 1];
+  viewport.scrollLeft = positions.get(top[Math.floor(top.length / 2)].topic_id).x - viewport.clientWidth / 2;
 }
