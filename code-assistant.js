@@ -1,6 +1,6 @@
-import {getLanguage, t} from './i18n.js?v=e70014e6da0a4823';
+import {getLanguage, t} from './i18n.js?v=3843778b0344ead3';
 
-import {splitClipperCloze} from './clipper-host.js?v=e70014e6da0a4823';
+import {splitClipperCloze} from './clipper-host.js?v=3843778b0344ead3';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const editors = new WeakMap();
