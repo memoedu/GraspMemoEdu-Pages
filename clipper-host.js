@@ -1,12 +1,12 @@
-import {getLanguage} from './i18n.js?v=3843778b0344ead3';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=3843778b0344ead3';
+import {getLanguage} from './i18n.js?v=64ade050c6f0b8e2';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=64ade050c6f0b8e2';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
 const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
-const readingStyle = new URL('./clipper.css?v=3843778b0344ead3', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=64ade050c6f0b8e2', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -42,6 +42,89 @@ function styleReadingFrame(frame, panel) {
     doc.querySelectorAll('iframe').forEach(styleEditor);
   }
 }
+// Each assistant owns its own host. The same packaged thread renders both the study
+// editor and code conversations, without exposing editor controls or sharing listeners.
+export function codeConversation(container) {
+  const messages = [], listeners = new Set(), draftId = crypto.randomUUID();
+  let host;
+  function publish() {
+    const data = {draftId, study:true, messages, total:messages.length, cards:[], models:[], types:[],
+      attachments:[], proposals:[], exportStatus:{}, input:'', busy:false, status:''};
+    listeners.forEach(receive => receive({data}));
+  }
+  function mount() {
+    host = createFrame();
+    host.className = 'codeChatHost';
+    host.title = tx('代码助手对话', 'Code conversation');
+    host.addEventListener('load', connect, {once:true});
+    container.prepend(host);
+  }
+  function connect() {
+    const doc = host.contentDocument;
+    doc.body.style.cssText = 'display:block;margin:0;padding:0';
+    host.contentWindow.knowledgeClipperEditor = {
+      addEventListener: (_, fn) => listeners.add(fn),
+      removeEventListener: (_, fn) => listeners.delete(fn),
+      postMessage: message => { if (message.command === 'ready') publish(); },
+    };
+    const frame = doc.createElement('iframe');
+    frame.title = host.title;
+    frame.style.cssText = 'display:block;width:100%;height:100vh;border:0';
+    frame.addEventListener('load', () => {
+      styleReadingFrame(frame, container);
+      const inner = frame.contentDocument;
+      inner.documentElement.classList.add('codeChatThread');
+      const resize = new ResizeObserver(() => {
+        const height = inner.querySelector('.viewport')?.offsetHeight;
+        if (!height) return;
+        const follow = container.scrollHeight - container.clientHeight - container.scrollTop < 60;
+        host.style.height = height + 'px';
+        if (follow) container.scrollTop = container.scrollHeight;
+      });
+      resize.observe(inner.body);
+      inner.addEventListener('keydown', event => {
+        if (event.key === 'Escape') container.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
+      });
+    });
+    frame.src = chatUrl;
+    doc.body.replaceChildren(frame);
+  }
+  return ({role, display, text}) => {
+    const raw = display || text;
+    // Normalize bracket math only outside fenced and inline code.
+    const displayText = raw.replace(/(`+|~{3,})[\s\S]*?\1|\\\((.+?)\\\)|\\\[([\s\S]+?)\\\]/g,
+      (all, code, inline, block) => code ? all : inline ? '$' + inline + '$' : '\n$$\n' + block + '\n$$\n');
+    messages.push({id:crypto.randomUUID(), role, parts:[{kind:'text', text:raw, displayText}],
+      status:'completed', typeId:'fast-answer', createdAt:new Date().toISOString()});
+    if (!host) mount();
+    else publish();
+  };
+}
+
+// Populate a new editor through the shared editing commands. Reopening a local
+// draft must preserve subsequent edits, added cards and export receipts.
+async function seedCards(frame, owner, source, live) {
+  const editor = frame.contentWindow.knowledgeClipperEditor;
+  let view;
+  const receive = event => { if (event.data?.draftId) view = event.data; };
+  editor.addEventListener('message', receive);
+  try {
+    await editor.postMessage({command:'ready'});
+    for (const [index, card] of source.cards.entries()) {
+      if (!live()) return;
+      if (index) await editor.postMessage({command:'addCard'});
+      await editor.postMessage({command:'editCard', cardId:view.cards[index].id,
+        typeId:card.type_id, front:card.front, back:card.back});
+      if (view.cards[index].front !== card.front || view.cards[index].back !== card.back) {
+        throw new Error(tx('卡片载入失败，请从队列重新打开。', 'Reopen this draft from the queue.'));
+      }
+    }
+    const db = await archive(owner);
+    try { await db.put('meta', 'queue:' + source.id, view.draftId); }
+    finally { db.close(); }
+  } finally { editor.removeEventListener('message', receive); }
+}
+
 async function archive(owner){const {localArchive}=await import(new URL('storage.js',base));return localArchive(owner);}
 async function play(owner,key,enabled=true){
   const db=await archive(owner);
@@ -164,7 +247,16 @@ export async function mountFloating(session,{request,identity,preferences,langua
   const live=()=>!!owner&&identity()===owner&&!session.closed;
   if(!live())return;
   let prefs, defaults, material, source, prepareFirstQuestion;
-  const startup = Promise.all([warmFloating(request, preferences), collect(session.source)])
+  let seed = session.source.cards?.length > 0;
+  async function localDraft() {
+    if (!seed) return;
+    const db = await archive(owner);
+    try {
+      const id = await db.get('meta', 'queue:' + session.source.id);
+      if (id && await db.get('sessions', id)) { savedId = id; seed = false; }
+    } finally { db.close(); }
+  }
+  const startup = Promise.all([warmFloating(request, preferences), collect(session.source), localDraft()])
     .then(([[settings, rules], captured]) => {
       prefs = settings; defaults = rules; material = captured; source = material.source;
       prepareFirstQuestion = Boolean(source.tutor);
@@ -232,6 +324,19 @@ export async function mountFloating(session,{request,identity,preferences,langua
       try{const result=await operation(data.op,data.input);if(live())port.postMessage({id:data.id,result});}
       catch(e){if(live())port.postMessage({id:data.id,error:e.message});}
     };
+    if (seed) {
+      const editor = frame.contentWindow.knowledgeClipperEditor;
+      const initialize = ({data}) => {
+        if (!data?.draftId || data.busy || !data.cards?.length) return;
+        editor.removeEventListener('message', initialize);
+        seed = false;
+        frame.inert = true;
+        seedCards(frame, owner, session.source, live).catch(error => {
+          if (live()) frame.contentDocument.querySelector('#notice').textContent = error.message;
+        }).finally(() => { frame.inert = false; });
+      };
+      editor.addEventListener('message', initialize);
+    }
     frame.contentWindow.postMessage({kind:'knowledge-clipper:open',owner,language:language(),images:savedId?[]:material.images,
       options:{action:session.kind,source,values:session.source.originalExcerpt?{...prefs.values,quickExcerpt:true}:prefs.values,
         model:source.tutor && !savedId && material.images.length ? prefs.imageModel : prefs.model,

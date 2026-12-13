@@ -555,3 +555,20 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 .flashcardManualForm:not([hidden]) { display: grid; gap: .65rem; }
 .flashcardManualForm label { display: grid; gap: .25rem; }
 .flashcardManualForm textarea { width: 100%; resize: vertical; }
+
+.codeChatHost { border: 0; width: 100%; height: 80px; display: block; }
+.notebookConversation {
+  --clipper-surface: var(--ui-surface, var(--paper, white));
+  --clipper-line: var(--ui-rule);
+  --clipper-accent: var(--ui-action);
+  --clipper-tint: var(--ui-hover);
+}
+.codeChatThread :is(#root > header, .cards, .selectors, .rule-tools, .composer, .conversation-tabs) { display: none; }
+.codeChatThread :is(body, #root, .workspace, .conversation, .conversation-panel, .thread, .viewport) {
+  display: block; height: auto; min-height: 0; max-height: none; overflow: visible;
+}
+.codeChatThread .viewport { padding: .5rem .2rem; }
+.codeChatThread .message { margin-bottom: .8rem; }
+.codeChatThread .message-body { font-size: 1rem; line-height: 1.6; }
+.codeChatThread { --canvas: var(--reader-tint); --muted: var(--reader-ink); }
+.codeChatThread .message-body pre { white-space: pre; overflow-wrap: normal; }

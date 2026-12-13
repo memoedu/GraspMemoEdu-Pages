@@ -1,9 +1,10 @@
-import {notebookEditor} from './notebook-editor.js?v=3843778b0344ead3';
-import {askModel, completeCode, reviewCode} from './code-assistant.js?v=3843778b0344ead3';
-import {t} from './i18n.js?v=3843778b0344ead3';
-import {renderSavedOutputs} from './notebook-output.js?v=3843778b0344ead3';
+import {notebookEditor} from './notebook-editor.js?v=64ade050c6f0b8e2';
+import {codeConversation} from './clipper-host.js?v=64ade050c6f0b8e2';
+import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=64ade050c6f0b8e2';
+import {t} from './i18n.js?v=64ade050c6f0b8e2';
+import {renderSavedOutputs} from './notebook-output.js?v=64ade050c6f0b8e2';
 import {decodeNotebook, downloadNotebook, editedNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=3843778b0344ead3';
+  sourceBytes} from './notebook-source.js?v=64ade050c6f0b8e2';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
@@ -162,7 +163,9 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
     setOutline(false);
     outlineToggle.focus();
   }));
-  assistantHeader.append(node('h2', '', '代码助手'), iconButton('×', '关闭代码助手', () => {
+  const showTurn = codeConversation(history);
+  const {cards, record, refresh} = dialogueCards({dialogue:[]}, data.name, aiStatus, () => owned(assistant));
+  assistantHeader.append(node('h2', '', '代码助手'), cards, iconButton('×', '关闭代码助手', () => {
     setAssistant(false);
     aiToggle.focus();
   }));
@@ -282,15 +285,20 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
     select(state);
     setAssistant(true);
     welcome.remove();
-    sending = send.disabled = true;
+    sending = send.disabled = cards.disabled = true;
     aiStatus.textContent = '正在回答…';
-    history.append(node('p', 'notebookQuestion', text));
+    const turn = {role:'user', display:text, text:[text, fenced(snapshot.slice(0, 12000), editable), error].filter(Boolean).join('\n\n')};
+    showTurn(turn);
     try {
       const context = {language: editable, question: text, code: snapshot.slice(0, 12_000), error: error.slice(0, 6000)};
       const result = await askModel(request, 'ask', context, chatContext);
       if (!owned(assistant)) return;
-      if (typeof result.answer !== 'string') throw new Error('AI 回答格式有误。');
-      history.append(node('p', 'notebookAnswer', result.answer));
+      if (typeof result.answer !== 'string' || !result.answer.trim()) throw new Error('AI 回答格式有误。');
+      const replacement = result.replacement;
+      const response = {role:'assistant', display:result.answer, text:result.answer +
+        (typeof replacement === 'string' && replacement.trim() && replacement !== snapshot ? '\n\n' + fenced(replacement, editable) : '')};
+      record(turn, response, snapshot, editable);
+      showTurn(response);
       if (current === state) chatContext = [...chatContext,
         {role: 'user', content: text}, {role: 'assistant', content: result.answer.slice(0, 1500)}].slice(-6);
       if (typeof result.replacement === 'string' && result.replacement !== snapshot &&
@@ -306,7 +314,7 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
       aiStatus.textContent = '';
       history.scrollTop = history.scrollHeight;
     } catch (error) { aiStatus.textContent = live() ? error.message : ''; }
-    finally { sending = send.disabled = false; }
+    finally { sending = send.disabled = false; refresh(); }
   }
   function scheduleCompletion(state) {
     cancelCompletion();
