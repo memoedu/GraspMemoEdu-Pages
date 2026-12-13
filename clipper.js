@@ -1,11 +1,11 @@
-import {pendingFocusNext} from './focus-mode.js?v=e82226e166d3bd76';
-import {getLanguage} from './i18n.js?v=e82226e166d3bd76';
-import {learningSelectionBlock} from './content-report.js?v=e82226e166d3bd76';
-import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange, selectionTemplate} from './clipper-selection.js?v=e82226e166d3bd76';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=e82226e166d3bd76';
-import {clipperAcquisition} from './clipper-acquisition.js?v=e82226e166d3bd76';
-import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=e82226e166d3bd76';
-import {selectionActions} from './selection-actions.js?v=e82226e166d3bd76';
+import {pendingFocusNext} from './focus-mode.js?v=3843778b0344ead3';
+import {getLanguage} from './i18n.js?v=3843778b0344ead3';
+import {learningSelectionBlock} from './content-report.js?v=3843778b0344ead3';
+import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange, selectionTemplate} from './clipper-selection.js?v=3843778b0344ead3';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=3843778b0344ead3';
+import {clipperAcquisition, textClipperActions} from './clipper-acquisition.js?v=3843778b0344ead3';
+import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=3843778b0344ead3';
+import {selectionActions} from './selection-actions.js?v=3843778b0344ead3';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -170,9 +170,16 @@ export function installClipper({request, identity, markedRange, readingSelection
     renderActions();
   }
 
+  function captureHeld() {
+    if (!getSelection()?.isCollapsed) return null;
+    const ranges = markedRange?.();
+    const first = ranges?.length && captureRange(ranges[0]);
+    return first && {...first, ranges, anchor: ranges.at(-1), held: true};
+  }
+
   function positionSelection() {
     const rect = selection && !currentModal() && (selection.ranges ? selection.anchor?.getBoundingClientRect() : selection.range.getBoundingClientRect());
-    surface.place(rect, Boolean(selection?.ranges));
+    surface.place(rect, Boolean(selection?.ranges && !selection.held));
     feedback.place();
   }
 
@@ -182,7 +189,7 @@ export function installClipper({request, identity, markedRange, readingSelection
     else {
       const native = capture();
       if (native || imageSelection) readingSelection.clear();
-      const next = native || imageSelection || readingSelection.capture();
+      const next = native || imageSelection || readingSelection.capture() || captureHeld();
       if (next || selection?.ranges || !actions.contains(document.activeElement)) selection = next;
       if (next && prefs?.workflow[next.image ? 'image' : 'text'].some(entry => prefs.values[entry.quickSetting])) app?.prepare();
     }
@@ -196,7 +203,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   }
 
   function preload() {
-    workspaceModule ??= import('./clipper-workspace.js?v=e82226e166d3bd76').catch(error => { workspaceModule = null; throw error; });
+    workspaceModule ??= import('./clipper-workspace.js?v=3843778b0344ead3').catch(error => { workspaceModule = null; throw error; });
     return workspaceModule.then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
@@ -205,8 +212,10 @@ export function installClipper({request, identity, markedRange, readingSelection
 
   function renderActions(){
     const image=!!selection?.image;
-    const definitions = !enabled || !prefs || image && !prefs.values.clipboardImageDotEnabled ?
-      [] : prefs.workflow[image ? 'image' : 'text'];
+    // Text actions are available locally. Only execution needs the account's quick-action settings.
+    const definitions = !enabled ? [] : image ?
+      (prefs?.values.clipboardImageDotEnabled ? prefs.workflow.image : []) :
+      (prefs?.workflow.text ?? textClipperActions);
     const signature=definitions.map(d=>d.id).join(',')+getLanguage();
     if(actions.dataset.signature===signature)return;
     actions.dataset.signature=signature;
@@ -320,11 +329,9 @@ export function installClipper({request, identity, markedRange, readingSelection
   actions.addEventListener('focusout', queueSelection);
   window.addEventListener('copy', event => {
     if (event.defaultPrevented || !event.clipboardData || elementOf(event.target)?.closest(EDITING) || currentModal()) return;
-    const held = getSelection()?.isCollapsed && markedRange?.();
-    const first = held?.length && captureRange(held[0]);
-    const source = capture() || (first && {...first, ranges: held}) || readingSelection.capture();
+    const source = capture() || captureHeld() || readingSelection.capture();
     if (!source || !source.root.isConnected || source.root.closest('[hidden],[inert]')) return;
-    const material = captureClipboard(source.ranges || [source.range], source.root, {knownContent: Boolean(held || source.ranges)});
+    const material = captureClipboard(source.ranges || [source.range], source.root, {knownContent: Boolean(source.ranges)});
     if (!material) return;
     event.clipboardData.setData('text/plain', material.text);
     event.clipboardData.setData('text/html', material.content.innerHTML);
@@ -334,6 +341,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   }, {capture: true});
   document.addEventListener('selectionchange', queueSelection);
   document.addEventListener('reading-selection-change', queueSelection);
+  document.addEventListener('marking-selection-released', queueSelection);
   document.addEventListener('pointerover', event => { hover = event.target; }, true);
   document.addEventListener('pointerdown', event => {
     if (!feedback.contains(event.target) && !event.target.closest('[data-selection-actions]')) clearFeedback();
