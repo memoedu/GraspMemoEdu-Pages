@@ -1,4 +1,4 @@
-import {expressionCompletions} from './calculator-policy.js?v=d8d5fafc8296e697';
+import {expressionCompletions} from './calculator-policy.js?v=e70014e6da0a4823';
 
 export const formulaToken = /(\\?[\p{L}_][\p{L}\p{M}\p{Nd}_₀-₉⁰¹²³⁴⁵⁶⁷⁸⁹]*|[+−*×/÷^!(),.π√=\-])$/iu;
 
