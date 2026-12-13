@@ -1,5 +1,6 @@
-import {toolbarAction} from './question-tools.js?v=e98b5d741d12a148';
-import {getLanguage} from './i18n.js?v=e98b5d741d12a148';
+import {hasCodeHistory, openCodeHistory} from './code-assistant.js?v=52e0fed7e67ed840';
+import {toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=52e0fed7e67ed840';
+import {getLanguage} from './i18n.js?v=52e0fed7e67ed840';
 
 const text = (zh, en) => getLanguage() === 'en' ? en : zh;
 const show = (item, visible) => { if (item.hidden === visible) item.hidden = !visible; };
@@ -42,7 +43,13 @@ export function installStudyTools({request, identity, account}) {
   edition.replaceChildren(caption);
   const outline = toolbarAction('code-outline', 'M4 5h15M4 11h6M4 17h4m12-1a4 4 0 1 1-8 0 4 4 0 0 1 8 0zm-1 3 3 3');
   const assistant = toolbarAction('code-assistant', 'M10 3q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9zm9-1v6m-3-3h6');
-  group.append(edition, outline, assistant);
+  const historyMenu = toolbarExtension(assistant, (panel, hide) => {
+    panel.replaceChildren(toolbarExtensionItem(text('对话历史', 'Conversation history'), () => {
+      hide(true);
+      openCodeHistory(assistant);
+    }));
+  }, {available:() => hasCodeHistory(), openOnFocus:false, clickToOpen:false});
+  group.append(edition, outline, historyMenu.item);
   const mounted = new WeakMap();
   const runtimes = new Map();
   let owner, workspace, frame, useReading = true, selected, directory;
@@ -60,7 +67,7 @@ export function installStudyTools({request, identity, account}) {
     }
     const loading = workspace;
     try {
-      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=e98b5d741d12a148'), loading.task]);
+      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=52e0fed7e67ed840'), loading.task]);
       if (!live()) { mounted.delete(root); return; }
       if (!runtimes.has(data.id)) runtimes.set(data.id, {
         session:crypto.randomUUID().replaceAll('-', ''), drafts:new Map(), outputs:new Map(),
@@ -79,10 +86,10 @@ export function installStudyTools({request, identity, account}) {
       root.prepend(retry);
     }
   }
-  function content() {
+  function content(history = false) {
     const primary = [...document.querySelectorAll('#stepCard, .readerView, .sourceReading')].find(visible);
     return primary ?? [...document.querySelectorAll('[data-learning-page]')].find(item => visible(item) &&
-      item.querySelector('.courseContent, .codeAsk, [data-notebook-topic]'));
+      (history || item.querySelector('.courseContent, .codeAsk, [data-notebook-topic]')));
   }
   function editors(root) {
     return [...root.querySelectorAll('.codeAsk:not(.codeAskError)')].filter(visible);
@@ -99,7 +106,8 @@ export function installStudyTools({request, identity, account}) {
       runtimes.clear();
       useReading = true;
     }
-    const root = content();
+    const history = hasCodeHistory(schedule);
+    const root = content(history);
     if (directory && (!root || !root.contains(directory.anchor) || !directory.isConnected)) {
       directory.remove();
       directory = null;
@@ -119,7 +127,8 @@ export function installStudyTools({request, identity, account}) {
     const active = mounted.get(current(root));
     const ordinary = editors(root);
     show(outline, Boolean(active || ordinary.length));
-    show(assistant, Boolean(active?.hasCode || ordinary.length));
+    show(historyMenu.item, Boolean(active?.hasCode || ordinary.length || history));
+    if (!history) historyMenu.hide();
     if (edition.disabled === paired) edition.disabled = !paired;
     edition.setAttribute('aria-pressed', String(paired && useReading));
     const tag = !paired ? text('单', '1') : useReading ? text('中', 'ZH') : text('原', 'A');
@@ -131,13 +140,16 @@ export function installStudyTools({request, identity, account}) {
   }
   edition.onclick = () => { useReading = !useReading; schedule(); };
   assistant.onclick = () => {
-    const root = content();
+    const history = hasCodeHistory();
+    const root = content(history);
     if (!root) return;
+    historyMenu.hide(true);
     const block = mounted.get(current(root));
     if (block?.hasCode) { block.assistant(); return; }
     const candidates = editors(root);
     const nearest = selected?.closest('.sourceCodeBlock, .programmingEditor')?.querySelector('.codeAsk');
-    (candidates.includes(nearest) ? nearest : candidates[0])?.click();
+    if (candidates.length) (candidates.includes(nearest) ? nearest : candidates[0]).click();
+    else if (history) openCodeHistory(assistant);
   };
   outline.onclick = () => {
     const root = content();

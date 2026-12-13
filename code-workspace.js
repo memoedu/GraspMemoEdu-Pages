@@ -1,13 +1,13 @@
-import {t} from './i18n.js?v=e98b5d741d12a148';
-import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=e98b5d741d12a148';
+import {t} from './i18n.js?v=52e0fed7e67ed840';
+import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=52e0fed7e67ed840';
 
-import {codeMarkup} from './code-syntax.js?v=e98b5d741d12a148';
+import {codeMarkup} from './code-syntax.js?v=52e0fed7e67ed840';
 
 let editorRuntime, analyzeJava;
 const checkedShell = new Set(['git', 'bash', 'sh', 'shell', 'shellscript']);
 
 async function shellEditorAnalysis(source, signal) {
-  const {checkShellSyntax} = await import('./code-runner.js?v=e98b5d741d12a148');
+  const {checkShellSyntax} = await import('./code-runner.js?v=52e0fed7e67ed840');
   const reported = /^\/syntax\.sh: line (\d+): (.+)$/m.exec(await checkShellSyntax(source, signal));
   if (!reported) return [];
   const lines = source.split('\n');
@@ -157,7 +157,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   if (maxLength) input.maxLength = maxLength;
   element.append(input);
   installCodePaste(element, input);
-  let surface, navigateBoundary, composing = false;
+  let surface, navigateBoundary, marks, composing = false;
   const destroy = () => {
     surface?.destroy();
     surface = undefined;
@@ -190,6 +190,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
         input.dispatchEvent(new Event('input', {bubbles: true}));
       },
     });
+    if (marks) surface.setMarks(marks);
     if (focused) {
       surface.select(input.selectionStart, input.selectionEnd, input.selectionDirection);
       surface.focus();
@@ -201,7 +202,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   queueMicrotask(() => {
     if (!element.isConnected) return;
-    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=e98b5d741d12a148');
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=52e0fed7e67ed840');
     void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 
@@ -218,6 +219,11 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
       surface?.setLanguage(editorLanguage(language));
     },
     refreshAnalysis() { surface?.refreshAnalysis(); },
+    setMarks(ranges) {
+      marks = ranges;
+      input.readOnly = Boolean(ranges);
+      surface?.setMarks(ranges);
+    },
     setDisabled(value) {
       input.disabled = value;
       surface?.setDisabled(value);

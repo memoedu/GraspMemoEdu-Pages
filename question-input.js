@@ -1,12 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=e98b5d741d12a148';
-import {t} from './i18n.js?v=e98b5d741d12a148';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=e98b5d741d12a148';
-import {kanaInputOptions} from './kana-input.js?v=e98b5d741d12a148';
-import {setOptionContent} from './math-presentation.js?v=e98b5d741d12a148';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=e98b5d741d12a148';
-import {enhanceSourceContent} from './topic-content.js?v=e98b5d741d12a148';
-import {orderingInput} from './ordering-input.js?v=e98b5d741d12a148';
-import {gitGraphInput} from './git-graph-input.js?v=e98b5d741d12a148';
+import {assessmentInput} from './assessment-input.js?v=52e0fed7e67ed840';
+import {t} from './i18n.js?v=52e0fed7e67ed840';
+import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=52e0fed7e67ed840';
+import {kanaInputOptions} from './kana-input.js?v=52e0fed7e67ed840';
+import {setOptionContent} from './math-presentation.js?v=52e0fed7e67ed840';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=52e0fed7e67ed840';
+import {enhanceSourceContent} from './topic-content.js?v=52e0fed7e67ed840';
+import {orderingInput} from './ordering-input.js?v=52e0fed7e67ed840';
+import {gitGraphInput} from './git-graph-input.js?v=52e0fed7e67ed840';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -90,7 +90,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
         : (typeof previous[item.id] === 'string' ? previous[item.id] : '')]));
     }
   };
-  const complete = () => input.value.length <= 2000 && (spec.type === 'matching'
+  const complete = () => input.value.length <= (spec.answer_limit ?? 2000) && (spec.type === 'matching'
     ? values.every(pair => pair.left && pair.right)
     : spec.type === 'choice' ? (spec.multiple ? values.selected.length > 0 : spec.options.some(item => item.id === values.selected))
     : Object.values(values).every(v => spec.type === 'true_false' ? typeof v === 'boolean' : Boolean(v.trim())));

@@ -1,12 +1,13 @@
-import {getLanguage, t} from './i18n.js?v=e98b5d741d12a148';
+import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=52e0fed7e67ed840';
+import {getLanguage, t} from './i18n.js?v=52e0fed7e67ed840';
 
-import {codeConversation, splitClipperCloze} from './clipper-host.js?v=e98b5d741d12a148';
+import {markMergeChoice, markMergeActions} from './mark-history.js?v=52e0fed7e67ed840';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=52e0fed7e67ed840';
 
-import {visibleQuestionText, voiceContext} from './voice-context.js?v=e98b5d741d12a148';
+import {visibleQuestionText, voiceContext} from './voice-context.js?v=52e0fed7e67ed840';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const editors = new WeakMap();
-const histories = new WeakMap();
 const sourceRuns = new WeakMap();
 const problems = new WeakMap();
 
@@ -106,7 +107,7 @@ function action(text, click, className = 'sourceCodeAction') {
   button.addEventListener('click', click);
   return button;
 }
-export function reviewCode({title, source, replacement, accept, runnable}) {
+export function reviewCode({title, source, replacement, accept, runnable, discard}) {
   const patch = node('section', 'notebookPatch');
   const review = node('details');
   review.append(node('summary', '', title),
@@ -117,8 +118,12 @@ export function reviewCode({title, source, replacement, accept, runnable}) {
   }
   patch.append(review, action(label('接受修改', 'Apply changes'), () => apply(false), 'secondaryButton'));
   if (runnable) patch.append(action(label('接受并运行', 'Apply and run'), () => apply(true), 'primaryButton'));
-  patch.append(action(label('舍弃', 'Discard'), () => patch.remove(), 'secondaryButton'));
+  patch.append(action(label('舍弃', 'Discard'), () => { discard?.(); patch.remove(); }, 'secondaryButton'));
   return patch;
+}
+
+function cardSnapshot(source, language, route) {
+  return {id:crypto.randomUUID(), source:fenced(source.slice(0, 12000), language), route};
 }
 
 export function dialogueCards(thread, title, status, live) {
@@ -146,29 +151,62 @@ export function dialogueCards(thread, title, status, live) {
   refresh();
   function record(turn, response, source, language) {
     thread.dialogue.push(turn, response);
-    thread.snapshot = {id:crypto.randomUUID(), source:fenced(source.slice(0, 12000), language),
-      route:service.sourceRoute()};
+    thread.snapshot = cardSnapshot(source, language, service.sourceRoute());
     refresh();
   }
   return {cards, record, refresh};
 }
 
-function launch(target, trigger, failure) {
+let opening = 0;
+export function hasCodeHistory(notify) {
+  const book = topicThreads(service?.account() && service.historyKey?.(), service?.identity(), notify);
+  return Boolean(book?.threads.some(item => item.dialogue.length || item.waiting));
+}
+
+export function openCodeHistory(trigger) { void launch(null, trigger); }
+
+async function launch(target, trigger, failure) {
   if (!service?.account()) { service?.login(); return; }
-  if (active?.target === target && active.live()) {
+  const ticket = ++opening;
+  const {identity, request} = service;
+  const owner = identity(), key = service.historyKey?.();
+  const book = topicThreads(key, owner) || (target && temporaryThreads(target, owner));
+  if (!book) return;
+  await book.ready;
+  if (ticket !== opening || !trigger.isConnected || owner !== identity() || !service.account() ||
+      key !== service.historyKey?.()) return;
+  if (active?.live() && (!target || (active.target === target && active.bound()))) {
     if (failure) void active.explain(failure);
     else active.prompt.focus();
     return;
   }
   active?.close(false);
-  const {identity, request} = service;
-  const owner = identity();
-  const existing = histories.get(target);
-  const thread = existing?.owner === owner ? existing : {owner, dialogue: []};
-  const {dialogue} = thread;
-  histories.set(target, thread);
+  const editor = target?.editor;
+  const anchor = failure?.anchor || target?.element;
+  const language = target?.language();
+  const pageTitle = [...document.querySelectorAll('[data-learning-page] .stepTitle')].find(title => !title.closest('[hidden]'));
+  const name = [anchor?.closest('.codeExercise')?.dataset.questionTitle || pageTitle?.textContent,
+    target?.name || language].filter(Boolean).join(' · ');
+  function start() {
+    const item = newThread(book, name, language);
+    target.binding ??= {};
+    item.binding = target.binding;
+    target.thread = item;
+    return item;
+  }
+  const hasTurns = item => item && (item.dialogue.length || item.waiting);
+  const latest = () => hasTurns(book.selected) ? book.selected : book.threads.findLast(hasTurns);
+  let thread = latest();
+  if (target) thread = book.threads.includes(target.thread) && target.thread.language === language ? target.thread : start();
+  if (!thread) return;
+  book.selected = thread;
   const abort = new AbortController();
   const {signal} = abort;
+  const live = () => !signal.aborted && owner === identity() && service.account() && key === service.historyKey?.();
+  let detached = false;
+  const attached = () => !detached && anchor?.isConnected && !anchor.closest('[hidden]') && language === target.language();
+  const bound = () => attached() && target.thread === thread;
+  const writable = () => bound() && editor && !editor.input.disabled && !editor.input.readOnly;
   const pane = node('aside', 'notebookAssistant sharedCodeAssistant');
   pane.setAttribute('aria-label', label('代码助手', 'Code assistant'));
   pane.dataset.contentActions = '';
@@ -182,30 +220,95 @@ function launch(target, trigger, failure) {
   const prompt = node('textarea');
   prompt.maxLength = 1800;
   prompt.rows = 2;
-  prompt.placeholder = label('询问当前代码', 'Ask about this code');
-  prompt.setAttribute('aria-label', prompt.placeholder);
   const send = node('button', 'notebookIcon', '➤');
   send.type = 'submit';
   send.setAttribute('aria-label', label('发送', 'Send'));
   form.append(prompt, send);
-  const statement = problemStatement(target.element);
+  const statement = target && problemStatement(target.element);
   const opt = node('label', 'notebookCompletionOpt', statement
     ? label('AI 自动补全（发送当前代码和题面）', 'AI completion (shares code and problem)')
     : label('AI 自动补全（发送当前代码）', 'AI completion (shares current code)'));
   const toggle = node('input');
   toggle.type = 'checkbox';
   opt.prepend(toggle);
-  const language = target.language();
-  const editor = target.editor;
-  const writable = () => editor && !editor.input.disabled;
-  opt.hidden = !writable();
-  const anchor = failure?.anchor || target.element;
-  const live = () => !signal.aborted && owner === identity() && service.account() && anchor.isConnected &&
-    !anchor.closest('[hidden]') && language === target.language();
-  const observer = new MutationObserver(() => { if (!live()) close(false); });
+  const context = node('div', 'codeAssistantContext');
+  const caption = node('p', 'notebookContext');
+  const warning = node('p', 'notebookStatus');
+  const tabs = book.key && conversationTabs({book, select, create:() => {
+    if (attached()) { select(start()); prompt.focus(); }
+  }, label, action, node, panel:history});
+  if (tabs) context.append(tabs.strip);
+  context.append(caption, warning);
   let timer, completion, acceptSuggestion;
-  const showTurn = codeConversation(history);
-  const {cards, record, refresh} = dialogueCards(thread, target.name || label('代码助手', 'Code assistant'), status, live);
+  const observer = new MutationObserver(() => {
+    if (!live()) return close(false);
+    if (anchor && !detached && !attached()) {
+      detached = true;
+      const previous = latest();
+      if (!book.key || !previous) return close(false);
+      select(previous, false);
+    }
+  });
+  const showConversation = codeConversation(history);
+  const snapshots = node('div');
+  history.append(snapshots);
+  function showSnapshot(message, index) {
+    const number = Math.floor(index / 2) + 1 + ' · ';
+    if (message.role === 'user') {
+      const details = node('details', 'codeSnapshot');
+      details.append(node('summary', '', number + label('提问时的代码', 'Code at the time')),
+        node('pre', '', message.text === message.display ? message.source : message.text));
+      snapshots.append(details);
+    }
+    if (!message.replacement) return;
+    const {source, replacement} = message;
+    if (writable() && replacement.length <= limit && !message.truncated && !message.discarded) {
+      const item = thread;
+      snapshots.append(reviewCode({title:number + label('查看建议修改', 'Review changes'), source, replacement,
+        accept: execute => item === thread && apply(source, replacement, execute), runnable:Boolean(target.run),
+        discard: () => { message.discarded = true; }}));
+    } else {
+      const details = node('details', 'codeSnapshot');
+      details.append(node('summary', '', number + label('建议代码', 'Suggested code')), node('pre', '', replacement));
+      snapshots.append(details);
+    }
+  }
+  function select(item, focus = true) {
+    cancel();
+    thread.draft = prompt.value;
+    thread = book.selected = item;
+    prompt.value = thread.draft || '';
+    if (attached() && thread.binding && thread.binding === target.binding) target.thread = thread;
+    render(focus);
+  }
+  function render(focus = false) {
+    tabs?.render(focus);
+    if (tabs) tabs.add.hidden = !attached();
+    const current = bound(), {dialogue, waiting} = thread;
+    caption.textContent = current ? thread.name :
+      label('历史快照 · ', 'Snapshot · ') + thread.name;
+    caption.title = caption.textContent;
+    warning.hidden = !book.unavailable;
+    if (book.unavailable) warning.textContent = label('浏览器无法保存历史，刷新后可能丢失。', 'Local history unavailable. Refreshing may lose this chat.');
+    opt.hidden = !writable();
+    if (opt.hidden) toggle.checked = false;
+    const selected = thread;
+    const {cards} = dialogueCards(selected, selected.name, status, () => live() && thread === selected);
+    if (waiting) cards.disabled = true;
+    cardSlot.replaceChildren(cards);
+    send.disabled = Boolean(waiting);
+    form.hidden = !current && !dialogue.length;
+    prompt.placeholder = current ? label('询问当前代码', 'Ask about this code') :
+      label('追问这份历史代码', 'Ask about this snapshot');
+    prompt.setAttribute('aria-label', prompt.placeholder);
+    status.textContent = waiting ? label('正在回答…', 'Thinking…') : thread.error || '';
+    showConversation(waiting ? [...dialogue, waiting] : dialogue);
+    snapshots.replaceChildren();
+    dialogue.forEach(showSnapshot);
+    if (!waiting && !dialogue.length && current) snapshots.append(welcome);
+    history.scrollTop = history.scrollHeight;
+  }
+  const cardSlot = node('span');
   const suggestion = node('div', 'codeCompletionPreview');
   function cancel() {
     clearTimeout(timer);
@@ -215,6 +318,8 @@ function launch(target, trigger, failure) {
   }
   function close(restore = true) {
     cancel();
+    thread.draft = prompt.value;
+    if (book.key) book.threads = book.threads.filter(item => hasTurns(item) || item.draft);
     observer.disconnect();
     abort.abort();
     pane.remove();
@@ -238,52 +343,58 @@ function launch(target, trigger, failure) {
     return true;
   }
   async function ask(text, snapshot) {
+    const item = thread;
     if (!live() || !text.trim()) return;
-    if (send.disabled) {
-      if (snapshot) await pending;
-      else return;
-      if (!live()) return;
-      if (send.disabled) return ask(text, snapshot);
+    if (item.waiting) {
+      if (snapshot) {
+        await item.pending;
+        if (item === thread && bound()) return ask(text, snapshot);
+      }
+      return;
     }
-    const source = snapshot?.source ?? target.source();
-    const selection = !snapshot && editor?.selection();
+    const current = bound();
+    if (!current && (snapshot || !item.dialogue.length)) return;
+    const source = snapshot?.source ?? (current ? target.source() : item.dialogue.at(-1).source);
+    const selection = current && !snapshot && editor?.selection();
     const selected = selection && source.slice(selection.from, selection.to);
-    const context = {language, problemStatement:statement, question:text, code:snapshot ? source : source.slice(0,12000),
+    const language = item.language;
+    const context = {language, problemStatement:current ? statement : item.snapshot.problemStatement, question:text, code:snapshot ? source : source.slice(0,12000),
       error:snapshot?.error || ''};
     if (snapshot?.files) context.files = snapshot.files;
     if (selected) context.selected = selected.slice(0,3000);
-    const turn = {role:'user', display:text, text:snapshot
+    const route = current ? service.sourceRoute() : item.snapshot.route;
+    const turn = {role:'user', display:text, source:context.code, text:snapshot
       ? [text, fenced(source, language), snapshot.error, ...Object.entries(snapshot.files || {})
         .map(([name, code]) => name + '\n' + fenced(code, ''))].join('\n\n') : text};
-    welcome.remove();
     cancel();
-    send.disabled = cards.disabled = true;
-    showTurn(turn);
-    status.textContent = label('正在回答…', 'Thinking…');
-    const previous = dialogue.slice(-6).map(({role, text}) => ({role, content:text}));
-    const current = askModel(request, 'ask', context, previous, signal);
-    pending = current.catch(() => {});
+    item.waiting = turn;
+    item.error = '';
+    render();
+    const previous = item.dialogue.slice(-6).map(({role, text}) => ({role, content:text}));
+    let done;
+    item.pending = new Promise(resolve => { done = resolve; });
     try {
-      const response = await current;
+      const response = await askModel(request, 'ask', context, previous, signal);
       if (!live()) return;
-      const replacement = response.replacement;
-      const responseTurn = {role:'assistant', display:response.answer, text: response.answer +
-        (typeof replacement === 'string' && replacement.trim() && replacement !== source ? '\n\n' + fenced(replacement, language) : '')};
-      record(turn, responseTurn, source, language);
-      showTurn(responseTurn);
-      if (writable() && typeof replacement === 'string' && replacement.trim() && source !== replacement &&
-          replacement.length <= limit && source.length <= 12000) {
-        history.append(reviewCode({title:label('查看建议修改', 'Review changes'), source, replacement,
-          accept: execute => apply(source, replacement, execute), runnable:Boolean(target.run)}));
-      } else if (typeof replacement === 'string' && replacement !== source && replacement.trim()) {
-        history.append(node('pre', '', replacement));
+      const edit = response.replacement;
+      const replacement = typeof edit === 'string' && edit.trim() && edit !== source ? edit : null;
+      const answer = {role:'assistant', display:response.answer, source:context.code,
+        truncated:source !== context.code, replacement, text:response.answer + (replacement ? '\n\n' + fenced(replacement, language) : '')};
+      item.snapshot = cardSnapshot(source, language, route);
+      if (context.problemStatement) item.snapshot.problemStatement = context.problemStatement;
+      await recordExchange(book, item, turn, answer);
+    } catch (error) {
+      if (live()) item.error = error.message;
+    } finally {
+      delete item.waiting;
+      done();
+      delete item.pending;
+      if (live()) {
+        if (item === thread) render();
+        else tabs?.render();
       }
-      status.textContent = '';
-      history.scrollTop = history.scrollHeight;
-    } catch (error) { if (live()) status.textContent = error.message; }
-    finally { send.disabled = false; refresh(); }
+    }
   }
-  let pending;
   function schedule() {
     cancel();
     if (!toggle.checked || !writable() || !live() || send.disabled) return;
@@ -336,20 +447,20 @@ function launch(target, trigger, failure) {
   pane.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } });
   const dismiss = action('×', () => close(), 'notebookIcon');
   dismiss.setAttribute('aria-label', label('关闭代码助手', 'Close code assistant'));
-  header.append(node('h2', '', label('代码助手', 'Code assistant')), cards, dismiss);
+  header.append(node('h2', '', label('代码助手', 'Code assistant')), cardSlot, dismiss);
   welcome.append(node('strong', '', label('我可以帮你读懂代码', 'How can I help?')),
     action(label('解释这段代码', 'Explain this code'), () => void ask(label('请逐步解释这段代码。', 'Explain this code step by step.'))));
   if (writable()) welcome.append(action(label('检查并改进', 'Review and improve'), () => void ask(label('检查代码并给出修改建议。', 'Review this code and suggest improvements.'))));
-  if (!dialogue.length) history.append(welcome);
+  prompt.value = thread.draft || '';
   const bar = node('div', 'codeAssistantFeedback');
   bar.append(suggestion, status);
-  pane.append(header, node('p', 'notebookContext', target.name || language), history, bar, form, opt);
+  pane.append(header, context, history, bar, form, opt);
   document.body.append(pane);
-  dialogue.forEach(showTurn);
+  render();
   const explain = snapshot => ask(label('解释这个错误并给出修复建议。', 'Explain this error and suggest a fix.'), snapshot);
-  active = {target, live, prompt, close, explain};
+  active = {target, live, bound, prompt, close, explain};
   observer.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['hidden']});
-  window.addEventListener('hashchange', () => close(false), {signal});
+  window.addEventListener('hashchange', () => { if (!book.key || !live()) close(false); }, {signal});
   if (failure) void explain(failure);
   else prompt.focus();
 }
@@ -360,48 +471,202 @@ function askButton(target) {
   return button;
 }
 
+// Ranges use the editor's UTF-16 offsets. A group is one review card, even
+// when other, unmarked code separates its blanks.
+function addCloze(ranges, {from, to}) {
+  const hits = ranges.filter(r => r.from <= to && from <= r.to);
+  if (hits.some(r => r.from <= from && r.to >= to)) return ranges;
+  const groups = new Set(hits.map(r => r.group));
+  const group = hits.length ? hits[0].group : ranges.some(r => r.group != null) ? from : null;
+  const combined = {from: Math.min(from, ...hits.map(r => r.from)), to: Math.max(to, ...hits.map(r => r.to)), group};
+  return ranges.filter(r => !hits.includes(r)).map(r => groups.has(r.group) ? {...r, group} : r)
+    .concat(combined).sort((a, b) => a.from - b.from);
+}
+
+async function clozeParts(source, ranges) {
+  const groups = [...new Set(ranges.map(r => r.group))];
+  const gaps = [];
+  let cursor = 0;
+  for (const range of ranges) {
+    const {before, answer} = await splitClipperCloze(source, range);
+    gaps.push({before: before.slice(cursor), answer, group: groups.indexOf(range.group)});
+    cursor = range.to;
+  }
+  const [first, ...more] = gaps;
+  return {before: first.before, answer: first.answer, after: source.slice(cursor), ...(more.length ? {more} : {})};
+}
+
 function attachCloze(editor, target, tools) {
   const status = node('span', 'inputHint codeClozeStatus');
   status.setAttribute('role', 'status');
-  let enabled = false, busy = false, pending;
-  const toggle = action(t('code.cloze'), () => {
+  const menu = node('div', 'contentMarkActions contentMarkMenu');
+  const toggle = action(t('code.cloze'), start);
+  const cancel = action(t('code.cancelCloze'), () => finish());
+  const separate = action(t('code.splitCloze'), () => change(ranges.map(r => ({...r, group: r.from}))));
+  const merge = action(t('code.mergeCloze'), mergeSelected);
+  const create = action(t('code.createCloze'), save);
+  tools.append(toggle, separate, merge, create, cancel, status, menu);
+  // Until the first explicit grouping, all gaps share one card but remain
+  // individually selectable for a partial merge.
+  const keyOf = r => r.group ?? r.from;
+  const chosen = new Set();
+  let session, pending, busy = false, ranges = [], undo = [], redo = [];
+  const count = () => new Set(ranges.map(r => r.group)).size;
+  const current = () => session && session.owner === service.identity() && service.account() &&
+    editor.element.isConnected && session.source === editor.value && session.language === target.language();
+  function paint(message) {
+    menu.hidden = true;
+    toggle.hidden = Boolean(session);
+    cancel.hidden = create.hidden = !session;
+    separate.hidden = count() === ranges.length;
+    merge.hidden = count() < 2 && !chosen.size;
+    merge.disabled = busy || chosen.size === 1;
+    create.disabled = busy || !ranges.length;
+    cancel.disabled = separate.disabled = busy;
+    status.textContent = message ?? (!session ? '' : ranges.length
+      ? t('code.clozeCount', {blanks:ranges.length, cards:count()}) : t('code.selectCloze'));
+    if (session || editor.input.readOnly) editor.setMarks(session ? ranges.map((r, index) =>
+      ({from:r.from, to:r.to, index, classes: chosen.has(keyOf(r)) ? 'contentMarkCode-merge' : 'contentMarkCode-card'})) : null);
+  }
+  function finish(message) {
+    session?.events.abort();
+    session = pending = undefined;
+    ranges = [];
+    undo = [];
+    redo = [];
+    chosen.clear();
+    paint(message);
+  }
+  function change(next) {
+    if (busy || !session || next === ranges) return;
+    if (next.length > 20) return paint(t('code.clozeCountLimit'));
+    if (next.some(r => r.to - r.from > 2000)) return paint(t('code.clozeLimit'));
+    undo.push(ranges);
+    redo = [];
+    chosen.clear();
+    ranges = next;
+    paint();
+    editor.focus();
+  }
+  function history(back) {
+    const stack = back ? undo : redo;
+    if (busy || !stack.length) return;
+    (back ? redo : undo).push(ranges);
+    ranges = stack.pop();
+    chosen.clear();
+    editor.selectRange(editor.selection().to);
+    paint();
+  }
+  function capture() {
+    if (busy || !session) return;
+    if (!current()) return finish();
+    const range = editor.selection();
+    if (!session.source.slice(range.from, range.to).trim()) return;
+    change(addCloze(ranges, range));
+  }
+  function choose(group) {
+    if (chosen.has(group)) chosen.delete(group);
+    else chosen.add(group);
+    paint();
+    editor.focus();
+  }
+  function mergeSelected() {
+    const group = chosen.size ? chosen.values().next().value : keyOf(ranges[0]);
+    change(ranges.map(r => ({...r, group: !chosen.size || chosen.has(keyOf(r)) ? group : keyOf(r)})));
+  }
+  function start() {
     if (!service.account()) { service.login(); return; }
-    enabled = !enabled;
-    toggle.setAttribute('aria-pressed', String(enabled));
-    create.hidden = !enabled;
-    status.textContent = enabled ? t('code.selectCloze') : '';
-    if (enabled) editor.focus();
-  });
-  toggle.setAttribute('aria-pressed', 'false');
-  const create = action(t('code.createCloze'), async () => {
-    if (busy || editor.input.disabled || !service.account()) return;
-    const source = editor.value, range = editor.selection();
-    if (!source.slice(range.from, range.to).trim()) { status.textContent = t('code.selectCloze'); return; }
-    if (range.to - range.from > 2000) { status.textContent = t('code.clozeLimit'); return; }
-    const owner = service.identity(), language = target.language();
-    const current = () => owner === service.identity() && service.account() && editor.element.isConnected;
-    busy = toggle.disabled = create.disabled = true;
-    status.textContent = t('code.savingCloze');
+    if (editor.input.disabled || session) return;
+    if (new TextEncoder().encode(editor.value).length > 48000) {
+      return paint(label('挖空的代码文件不能超过 48,000 字节。', 'Cloze files must be at most 48,000 bytes.'));
+    }
+    session = {source:editor.value, language:target.language(), owner:service.identity(), events:new AbortController()};
+    const {signal} = session.events;
+
+    editor.element.addEventListener('pointerdown', event => {
+      if (!menu.contains(event.target)) menu.hidden = true;
+      if (busy || event.button !== 0 || tools.contains(event.target)) return;
+      const mark = event.target.closest('[data-mark-index]');
+      if (event.altKey && mark) {
+        event.preventDefault();
+        choose(keyOf(ranges[mark.dataset.markIndex]));
+      } else {
+        window.addEventListener('pointerup', release => {
+          if (event.pointerId === release.pointerId) queueMicrotask(() => {
+            capture();
+            if (session && !busy && release.pointerType === 'mouse') editor.selectRange(editor.selection().to);
+          });
+        }, {signal, once:true});
+      }
+    }, {signal, capture:true});
+    editor.element.addEventListener('focusout', event => {
+      if (!editor.element.contains(event.relatedTarget)) menu.hidden = true;
+    }, {signal});
+    editor.element.addEventListener('contextmenu', event => {
+      const mark = event.target.closest('[data-mark-index]');
+      if (!mark || busy) return;
+      event.preventDefault();
+      const range = ranges[mark.dataset.markIndex];
+      const button = (name, run) => action(name, run, '');
+      menu.replaceChildren(button(label('清除挖空', 'Clear cloze'), () => change(ranges.filter(r => r !== range))),
+        markMergeChoice({button, text:label, label:t('code.cloze'), chosen:chosen.has(keyOf(range)),
+          choose:() => choose(keyOf(range))}),
+        ...markMergeActions({button, text:label, count:chosen.size, merge:mergeSelected,
+          cancel() { chosen.clear(); paint(); }}));
+      menu.hidden = false;
+      menu.style.left = Math.max(4, Math.min(event.clientX, innerWidth - menu.offsetWidth - 4)) + 'px';
+      menu.style.top = Math.max(4, Math.min(event.clientY, innerHeight - menu.offsetHeight - 4)) + 'px';
+    }, {signal});
+    editor.element.addEventListener('keydown', event => {
+      if (event.isComposing || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && ['z','y'].includes(key)) {
+        event.preventDefault();
+        event.stopPropagation();
+        history(key === 'z' && !event.shiftKey);
+      } else if (key === 'escape' && !busy) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (chosen.size || !menu.hidden) { chosen.clear(); paint(); }
+        else finish();
+      }
+    }, {signal, capture:true});
+    editor.element.addEventListener('keyup', event => {
+      if (event.key === 'Alt' && !busy) {
+        if (chosen.size > 1) mergeSelected();
+        else if (chosen.size) { chosen.clear(); paint(); }
+      }
+      else if (event.key === 'Shift' || (!event.shiftKey && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a')) capture();
+    }, {signal});
+    editor.input.addEventListener('input', () => queueMicrotask(() => { if (!current()) finish(); }), {signal});
+    paint();
+    editor.selectRange(editor.selection().to);
+  }
+  async function save() {
+    if (busy || editor.input.disabled) return;
+    if (!current()) return finish();
+    if (!ranges.length) return;
+    const {source, language} = session;
+    if (pending?.ranges !== ranges) pending = {ranges, id:crypto.randomUUID(),
+      source:{title:target.name || t('code.clozeTitle'), route:location.hash.slice(0, 1020)}};
+    busy = true;
+    paint(t('code.savingCloze'));
     try {
-      const same = pending?.source === source && pending.from === range.from && pending.to === range.to &&
-        pending.owner === owner && pending.language === language;
-      if (!same) pending = {id: crypto.randomUUID(), source, ...range, owner, language};
-      const parts = await splitClipperCloze(source, range);
+      const parts = await clozeParts(source, ranges);
       if (!current()) return;
-      await service.request('clipper/items', {method: 'POST', body: {
-        kind: 'code-cloze', id: pending.id, language, ...parts,
-        source: {title: target.name || t('code.clozeTitle'), route: location.hash.slice(0, 1020)},
+      await service.request('clipper/items', {method:'POST', body:{
+        kind:'code-cloze', id:pending.id, language, ...parts,
+        source:pending.source,
       }});
-      if (!current()) return;
-      enabled = false;
-      toggle.setAttribute('aria-pressed', 'false');
-      create.hidden = true;
-      status.textContent = t('code.clozeSaved');
-    } catch (error) { if (current()) status.textContent = error.message; }
-    finally { busy = toggle.disabled = create.disabled = false; }
-  });
-  create.hidden = true;
-  tools.append(toggle, create, status);
+      if (current()) finish(t('code.clozeSaved'));
+    } catch (error) {
+      if (current()) { busy = false; paint(error.message); }
+    } finally {
+      busy = false;
+      if (session && !current()) finish();
+    }
+  }
+  paint();
 }
 
 export function attachEditorAssistant(editor, {language, run, name, allowed, cloze}) {
