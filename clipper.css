@@ -62,9 +62,9 @@
   --content-mark-muted: #777;
 }
 ::highlight(content-mark-highlight) { background-color: var(--content-mark-yellow); color: var(--content-mark-ink); }
-::highlight(content-mark-card) { text-decoration: underline dashed var(--link-color) 2px; text-underline-offset: 6px; }
+.contentMarkCode-card, ::highlight(content-mark-card) { text-decoration: underline dashed var(--link-color) 2px; text-underline-offset: 6px; }
 ::highlight(content-mark-delete) { color: var(--content-mark-muted); }
-::highlight(content-mark-merge) { text-decoration: underline solid var(--link-color) 2px; text-underline-offset: 3px; }
+.contentMarkCode-merge, ::highlight(content-mark-merge) { text-decoration: underline solid var(--link-color) 2px; text-underline-offset: 3px; }
 .contentMarkFormula-highlight { background: var(--content-mark-yellow); color: var(--content-mark-ink); }
 .contentMarkFormula-card { border-bottom: 2px dashed var(--link-color); }
 .contentMarkFormula-delete { opacity: .45; }
