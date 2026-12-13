@@ -1,4 +1,4 @@
-import { getLanguage, t } from './i18n.js?v=7386b8264a78bc45';
+import { getLanguage, t } from './i18n.js?v=1aa91e5a9485b3db';
 import {
   DEFAULT_COLLECTIONS,
   DEFAULT_DOMAINS,
@@ -8,7 +8,7 @@ import {
   localizedDescription,
   localizedSecondaryTitle,
   localizedTitle,
-} from './taxonomy.js?v=7386b8264a78bc45';
+} from './taxonomy.js?v=1aa91e5a9485b3db';
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -140,7 +140,7 @@ const subjectMarks = {
 
 export const subjectLabel = subject => (getLanguage() === 'en' && subject.title_en) || subject.title;
 
-export function subjectHref(subjectId, path = '/courses') {
+export function subjectHref(subjectId, path = '/home') {
   const suffix = path.startsWith('/') ? path : '/' + path;
   return '#/subjects/' + encodeURIComponent(subjectId) + suffix;
 }
@@ -190,13 +190,13 @@ export function parsePlatformRoute(hash = '#/') {
   const match = path.match(/^\/subjects\/([^/]+)(\/.*)?$/);
   if (match) {
     const subjectId = decode(match[1]);
-    const localPath = !match[2] || match[2] === '/' ? '/courses' : match[2];
+    const localPath = !match[2] || match[2] === '/' ? '/home' : match[2];
     if (/^\/(qa|help-requests)(\/|$)/.test(localPath)) {
       const globalPath = localPath.replace('/help-requests', '/qa');
       return {subjectId: null, path: globalPath, params, canonicalHash: '#' + globalPath + search};
     }
     return { subjectId, path: localPath, params,
-      ...(!match[2] || match[2] === '/' ? { canonicalHash: subjectHref(subjectId, '/courses') + search } : {}) };
+      ...(!match[2] || match[2] === '/' ? { canonicalHash: subjectHref(subjectId) + search } : {}) };
   }
   if (/^\/(?:learn|courses|guide)(?:\/|$)/.test(path) || /^\/(?:topic|review)\//.test(path)) {
     return { subjectId: 'math', path, params, canonicalHash: subjectHref('math', path) + search };
@@ -370,7 +370,7 @@ export function applySubjectTheme(subject, { home = false } = {}) {
 }
 
 export function subjectLogo(subject) {
-  if (!subject) return new URL('./favicon.svg?v=7386b8264a78bc45', import.meta.url).href;
+  if (!subject) return new URL('./favicon.svg?v=1aa91e5a9485b3db', import.meta.url).href;
   const color = subjectPalette(subject.id)[subjectMarks[subject.id] ? '--link-color' : '--ma-navy'];
   const fontSize = (emblems[subject.id] || '').length > 1 ? '18' : '22';
   const fontWeight = (emblems[subject.id] || '').length > 1 ? ' font-weight="700"' : '';
