@@ -1,6 +1,6 @@
-import {appendCatalogOutline} from './catalog-outline.js?v=7386b8264a78bc45';
-import {createOutlineExpansion} from './task-tree.js?v=7386b8264a78bc45';
-import {t} from './i18n.js?v=7386b8264a78bc45';
+import {appendCatalogOutline} from './catalog-outline.js?v=1aa91e5a9485b3db';
+import {createOutlineExpansion} from './task-tree.js?v=1aa91e5a9485b3db';
+import {t} from './i18n.js?v=1aa91e5a9485b3db';
 
 const node = (tag, className) => {
   const element = document.createElement(tag); element.className = className; return element;
@@ -33,10 +33,17 @@ export function createWorkspaceLocations(parseRoute) {
   const locations = new Map(), sidebarScrolls = new Map();
   const key = (subject, section) => `${subject}:${section}`;
   return {
-    remember(hash, sidebarScroll) {
+    remember(hash, sidebarScroll, origin) {
       const route = parseRoute(hash), section = workspaceSection(route);
-      if (!section) return;
-      locations.set(key(route.subjectId, section), hash);
+      if (!section || route.params.has('workspace') || origin?.workspace) return;
+      let destination = hash;
+      // The reader keeps its course and section in history.state, not the public URL.
+      if (origin?.course && origin.page === hash.split('?')[0]) {
+        route.params.set('course', origin.course);
+        if (origin.root) route.params.set('root', origin.root);
+        destination = origin.page + '?' + route.params;
+      }
+      locations.set(key(route.subjectId, section), destination);
       if (sidebarScroll !== undefined) sidebarScrolls.set(hash, sidebarScroll);
     },
     href(subject, section, fallback) { return locations.get(key(subject, section)) || fallback; },
