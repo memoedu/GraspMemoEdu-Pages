@@ -1,6 +1,9 @@
 export const portalMessages = {
   'nav.independentStudy': ['自由学习', 'Independent study'],
   'catalog.filterEntries': ['筛选标题、学科或章节', 'Filter by title, subject or chapter'],
+  'catalog.outline': ['子课程目录', 'Sub-courses'],
+  'catalog.outlineItem': ['{count} 项', '{count} item'],
+  'catalog.outlineItems': ['{count} 项', '{count} items'],
   'catalog.matchCount': ['找到 {count} 项，共 {total} 项', '{count} of {total} entries'],
   'catalog.noMatch': ['没有匹配的内容，试试其他关键词。', 'No matches. Try another keyword.'],
   'code.saved': ['保存的代码', 'Saved code'],
