@@ -1,7 +1,7 @@
-import {refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=b72e6f38d66cf40f';
-import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=b72e6f38d66cf40f';
-import {getLanguage} from './i18n.js?v=b72e6f38d66cf40f';
-import previews from './vendor/formula/previews.mjs?v=b72e6f38d66cf40f';
+import {refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=7386b8264a78bc45';
+import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=7386b8264a78bc45';
+import {getLanguage} from './i18n.js?v=7386b8264a78bc45';
+import previews from './vendor/formula/previews.mjs?v=7386b8264a78bc45';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 const style = 'formulaSourceHidden';
@@ -41,7 +41,7 @@ export function focusAnswerFormula(input) {
 }
 
 function load() {
-  runtime ||= import('./vendor/formula/editor.mjs?v=b72e6f38d66cf40f').catch(error => { runtime = null; throw error; });
+  runtime ||= import('./vendor/formula/editor.mjs?v=7386b8264a78bc45').catch(error => { runtime = null; throw error; });
   return runtime;
 }
 
@@ -64,17 +64,18 @@ function replaceTyped(input, from, to, value, cursor, end = cursor) {
   }
 }
 
-function pairAnswerInput(input, literal) {
+function pairAnswerInput(input, literal, mode) {
   const pairs = {'(': ')', '[': ']', '{': '}'};
   let emptyScript = -1;
   let literalScript;
+  mode.addEventListener('change', () => { emptyScript = -1; literalScript = null; });
   input.addEventListener('pointerdown', () => { literalScript = null; });
   input.addEventListener('blur', () => { literalScript = null; });
   input.addEventListener('keydown', event => {
     if (literalScript && ['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Tab', 'Escape'].includes(event.key)) literalScript = null;
   });
   input.addEventListener('beforeinput', event => {
-    if (!event.cancelable || event.isComposing || input.readOnly || input.disabled) return;
+    if (!mode.checked || !event.cancelable || event.isComposing || input.readOnly || input.disabled) return;
     const from = input.selectionStart, to = input.selectionEnd;
     const key = event.data, source = input.value, previous = source[from - 1], next = source[to];
     if (event.inputType === 'deleteContentBackward' && from === to && previous && pairs[previous] === next) {
@@ -145,19 +146,23 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
   host.dataset.formulaSurface = '';
   host.hidden = true;
   after.after(host);
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'textButton formulaInputButton';
-  button.textContent = local('插入公式', 'Insert formula');
-  if (launch) host.after(button);
+  const mode = document.createElement('input');
+  mode.type = 'checkbox';
+  mode.defaultChecked = true;
+  const modeLabel = document.createElement('label');
+  modeLabel.className = 'formulaMode';
+  modeLabel.append(mode, local('公式模式', 'Formula mode'));
+  if (launch) host.after(modeLabel);
 
-  const enabled = () => !(input.disabled || input.readOnly || source === input && input.hidden);
+  const editable = () => !(input.disabled || input.readOnly || source === input && input.hidden);
+  const enabled = () => mode.checked && editable();
   let editor, pending, disposed = false, sending = false, attributeObserver, detachSource;
   const events = new AbortController();
   const directAnswer = group === 'answer' && source === input;
-  if (directAnswer && !paired.has(input)) { pairAnswerInput(input, literal); paired.add(input); }
+  if (directAnswer && !paired.has(input)) { pairAnswerInput(input, literal, mode); paired.add(input); }
   let revision = 0, composing = false;
-  button.disabled = !enabled();
+  mode.disabled = !editable();
+  modeLabel.hidden = source === input && input.hidden;
   const controller = {
     field: input,
     anchor(element) {
@@ -168,8 +173,8 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
     selection: () => controller.visible ? editor.sourceSelection() : null,
     focusAt: (offset, end) => editor?.focusSource(offset, end),
     sync() {
-      button.disabled = !enabled();
-      if (source === input) button.hidden = input.hidden;
+      mode.disabled = !editable();
+      if (source === input) modeLabel.hidden = input.hidden;
       if (!editor || sending) return;
       editor.setDisabled();
       editor.replaceSource(input.value);
@@ -188,13 +193,13 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
       editor?.destroy();
       source.classList.remove(style);
       host.remove();
-      button.remove();
+      modeLabel.remove();
     },
     async insertFormula(latex, sourceSelection) {
       const selection = source === input && !controller.visible ? [input.selectionStart, input.selectionEnd] : sourceSelection;
       const value = input.value;
       const surface = await open();
-      if (!surface || value !== input.value) return;
+      if (!surface || surface !== editor || value !== input.value) return;
       if (selection && selection[0] !== null) surface.insertAt(...selection, latex);
       else surface.insertFormula(latex);
     },
@@ -227,10 +232,10 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
     if (disposed || !enabled()) return null;
     if (editor) return editor;
     if (pending) return pending;
-    pending = (async () => {
+    const opening = (async () => {
       try {
         const {createFormulaEditor, answerMathSpans} = await load();
-        if (disposed || !input.isConnected || !enabled()) return null;
+        if (pending !== opening || disposed || !input.isConnected || !enabled()) return null;
         const label = input.labels?.[0]?.textContent || input.getAttribute('aria-label') || local('公式与文字', 'Formulas and text');
         const surface = await createFormulaEditor(host, {
           label, value: () => input.value, enabled, maxLength: () => input.maxLength < 0 ? Infinity : input.maxLength,
@@ -239,7 +244,8 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
           refresh: refreshCompletionSurface, formula: local('公式', 'Formula'),
           fraction: local('改为分式', 'Set as a fraction'), operator: local('修正运算符排版', 'Format the operator'),
         });
-        if (disposed || !input.isConnected || !enabled() || composing || detectInitialBare && !answerMathSpans(input.value).length) {
+        if (pending !== opening || disposed || !input.isConnected || !enabled() || composing
+          || detectInitialBare && !answerMathSpans(input.value).length) {
           surface.destroy(); return null;
         }
         editor = surface;
@@ -254,8 +260,9 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
       } catch {
         // Dismiss the enhancement on an asset failure and retain the native draft.
         return null;
-      } finally { pending = null; }
+      } finally { if (pending === opening) pending = null; }
     })();
+    pending = opening;
     return pending;
   }
 
@@ -276,15 +283,26 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
       const previous = document.activeElement;
       const offset = source === input ? input.selectionEnd : readSource?.()?.to ?? text.length;
       const surface = await open(true);
-      if (current !== revision || !surface || disposed) return;
+      if (current !== revision || !surface || surface !== editor || disposed) return;
       if (focused && (document.activeElement === previous || document.activeElement === document.body)) {
         surface.focusTyped(text, offset);
       }
     } catch { /* Native editing remains available when the enhancement cannot load. */ }
   }
 
-  button.addEventListener('pointerdown', event => event.preventDefault());
-  button.addEventListener('click', () => { void controller.insertFormula(); });
+  mode.addEventListener('change', () => {
+    revision++;
+    if (mode.checked) { void showTypedFormula(); return; }
+    pending = null;
+    const focused = document.activeElement;
+    if (focused === input || host.contains(focused)) refreshCompletionSurface(focused);
+    const selection = editor?.sourceSelection();
+    editor?.destroy();
+    editor = null;
+    host.hidden = true;
+    source.classList.remove(style);
+    if (selection && source === input) input.setSelectionRange(selection.from, selection.to);
+  }, {signal: events.signal});
   attributeObserver = new MutationObserver(() => controller.sync());
   attributeObserver.observe(input, {attributes: true, attributeFilter: ['disabled', 'readonly', 'hidden']});
   if (sourceField) detachSource = setCompletionSurface(sourceField, group, () => {
@@ -300,11 +318,11 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
   });
   // Keep native form events, draft persistence, and existing shortcuts intact.
   if (source === input) {
-    setInputCompletions(input, () => choices, {match: formulaToken, apply(candidate, from, to) {
+    setInputCompletions(input, () => enabled() ? choices : [], {match: formulaToken, apply(candidate, from, to) {
       const pinned = input.value;
       const cursor = input.selectionEnd;
       void open().then(surface => {
-        if (surface && input.value === pinned && input.selectionStart === cursor && input.selectionEnd === cursor
+        if (surface && surface === editor && input.value === pinned && input.selectionStart === cursor && input.selectionEnd === cursor
           && input.isConnected && enabled()) surface.insertAt(from, to, candidate.latex);
       });
       return true;
