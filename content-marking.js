@@ -1,16 +1,16 @@
-import {clipText as tx} from './clipper.js?v=880d156d2189877e';
-import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=880d156d2189877e';
-import {prepareMathContent} from './math-presentation.js?v=880d156d2189877e';
-import {createReadingToolWindow} from './clipper-workspace.js?v=880d156d2189877e';
-import {currentModal, toolbarExtensionItem} from './question-tools.js?v=880d156d2189877e';
-import {selectionActions} from './selection-actions.js?v=880d156d2189877e';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedPageContext, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=880d156d2189877e';
-import {annotationChange} from './mark-history.js?v=880d156d2189877e';
-import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=880d156d2189877e';
-import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=880d156d2189877e';
-import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=880d156d2189877e';
-import {getLanguage} from './i18n.js?v=880d156d2189877e';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=880d156d2189877e';
+import {clipText as tx} from './clipper.js?v=49fdb73da065b8b0';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=49fdb73da065b8b0';
+import {prepareMathContent} from './math-presentation.js?v=49fdb73da065b8b0';
+import {createReadingToolWindow} from './clipper-workspace.js?v=49fdb73da065b8b0';
+import {currentModal, toolbarExtensionItem} from './question-tools.js?v=49fdb73da065b8b0';
+import {selectionActions} from './selection-actions.js?v=49fdb73da065b8b0';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedPageContext, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=49fdb73da065b8b0';
+import {annotationChange, markMergeChoice, markMergeActions} from './mark-history.js?v=49fdb73da065b8b0';
+import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=49fdb73da065b8b0';
+import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=49fdb73da065b8b0';
+import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=49fdb73da065b8b0';
+import {getLanguage} from './i18n.js?v=49fdb73da065b8b0';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=49fdb73da065b8b0';
 
 const CARD_QUEUE = 'clipper/flashcard-queue';
 const cardQueueHref = mark => '#/free-study/reading?' + new URLSearchParams({cards: '1', card: mark});
@@ -339,7 +339,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
     const onAccount = connection;
     uploading.add(version);
     try {
-      const {captureMarkedImages} = await import('./clipper-host.js?v=880d156d2189877e');
+      const {captureMarkedImages} = await import('./clipper-host.js?v=49fdb73da065b8b0');
       const images = await captureMarkedImages(entry.images);
       if (scope() !== onAccount) return;
       await request(CARD_QUEUE, {method: 'POST', body: {action: 'images', mark, version, images, context}});
@@ -1002,24 +1002,17 @@ export function installContentMarking({request, identity, scope, origin, toggle,
         });
       });
       if (!complete) return [clear];
-      const chosen = mergeIds.has(item.id);
-      const select = button((chosen ? tx('移出合并 ', 'Remove from merge ') : tx('加入合并 ', 'Select to merge ')) + labels(item.kind), () => {
-        hideMenu();
-        chooseForMerge(entry);
-      });
-      select.setAttribute('aria-pressed', String(chosen));
-      select.disabled = merging;
-      return [clear, select];
+      return [clear, markMergeChoice({button, text: tx, label: labels(item.kind), chosen: mergeIds.has(item.id),
+        busy: merging, choose() { hideMenu(); chooseForMerge(entry); }})];
     });
     if (mergeIds.size) {
-      const commit = button(tx(`合并所选标记（${mergeIds.size}）`, `Merge selected marks (${mergeIds.size})`), () => void mergeSelected());
-      commit.disabled = merging || mergeIds.size < 2;
-      controls.push(commit, button(tx('取消合并', 'Cancel merge'), () => {
-        hideMenu();
-        mergeIds.clear();
-        paint();
-        showStatus('');
-      }));
+      controls.push(...markMergeActions({button, text: tx, count: mergeIds.size, busy: merging,
+        merge: () => void mergeSelected(), cancel() {
+          hideMenu();
+          mergeIds.clear();
+          paint();
+          showStatus('');
+        }}));
     }
     if (queueGesture) releaseGesture();
     showMenu(event.clientX, event.clientY, controls, hits.find(({item}) => item.kind === 'highlight')?.item);

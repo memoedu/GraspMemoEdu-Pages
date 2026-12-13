@@ -1,7 +1,8 @@
-import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=880d156d2189877e';
-import {getLanguage, t} from './i18n.js?v=880d156d2189877e';
+import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=49fdb73da065b8b0';
+import {getLanguage, t} from './i18n.js?v=49fdb73da065b8b0';
 
-import {codeConversation, splitClipperCloze} from './clipper-host.js?v=880d156d2189877e';
+import {markMergeChoice, markMergeActions} from './mark-history.js?v=49fdb73da065b8b0';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=49fdb73da065b8b0';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const editors = new WeakMap();
@@ -156,7 +157,7 @@ async function launch(target, trigger, failure) {
   let detached = false;
   const attached = () => !detached && anchor?.isConnected && !anchor.closest('[hidden]') && language === target.language();
   const bound = () => attached() && target.thread === thread;
-  const writable = () => bound() && editor && !editor.input.disabled;
+  const writable = () => bound() && editor && !editor.input.disabled && !editor.input.readOnly;
   const pane = node('aside', 'notebookAssistant sharedCodeAssistant');
   pane.setAttribute('aria-label', label('代码助手', 'Code assistant'));
   pane.dataset.contentActions = '';
@@ -417,48 +418,202 @@ function askButton(target) {
   return button;
 }
 
+// Ranges use the editor's UTF-16 offsets. A group is one review card, even
+// when other, unmarked code separates its blanks.
+function addCloze(ranges, {from, to}) {
+  const hits = ranges.filter(r => r.from <= to && from <= r.to);
+  if (hits.some(r => r.from <= from && r.to >= to)) return ranges;
+  const groups = new Set(hits.map(r => r.group));
+  const group = hits.length ? hits[0].group : ranges.some(r => r.group != null) ? from : null;
+  const combined = {from: Math.min(from, ...hits.map(r => r.from)), to: Math.max(to, ...hits.map(r => r.to)), group};
+  return ranges.filter(r => !hits.includes(r)).map(r => groups.has(r.group) ? {...r, group} : r)
+    .concat(combined).sort((a, b) => a.from - b.from);
+}
+
+async function clozeParts(source, ranges) {
+  const groups = [...new Set(ranges.map(r => r.group))];
+  const gaps = [];
+  let cursor = 0;
+  for (const range of ranges) {
+    const {before, answer} = await splitClipperCloze(source, range);
+    gaps.push({before: before.slice(cursor), answer, group: groups.indexOf(range.group)});
+    cursor = range.to;
+  }
+  const [first, ...more] = gaps;
+  return {before: first.before, answer: first.answer, after: source.slice(cursor), ...(more.length ? {more} : {})};
+}
+
 function attachCloze(editor, target, tools) {
   const status = node('span', 'inputHint codeClozeStatus');
   status.setAttribute('role', 'status');
-  let enabled = false, busy = false, pending;
-  const toggle = action(t('code.cloze'), () => {
+  const menu = node('div', 'contentMarkActions contentMarkMenu');
+  const toggle = action(t('code.cloze'), start);
+  const cancel = action(t('code.cancelCloze'), () => finish());
+  const separate = action(t('code.splitCloze'), () => change(ranges.map(r => ({...r, group: r.from}))));
+  const merge = action(t('code.mergeCloze'), mergeSelected);
+  const create = action(t('code.createCloze'), save);
+  tools.append(toggle, separate, merge, create, cancel, status, menu);
+  // Until the first explicit grouping, all gaps share one card but remain
+  // individually selectable for a partial merge.
+  const keyOf = r => r.group ?? r.from;
+  const chosen = new Set();
+  let session, pending, busy = false, ranges = [], undo = [], redo = [];
+  const count = () => new Set(ranges.map(r => r.group)).size;
+  const current = () => session && session.owner === service.identity() && service.account() &&
+    editor.element.isConnected && session.source === editor.value && session.language === target.language();
+  function paint(message) {
+    menu.hidden = true;
+    toggle.hidden = Boolean(session);
+    cancel.hidden = create.hidden = !session;
+    separate.hidden = count() === ranges.length;
+    merge.hidden = count() < 2 && !chosen.size;
+    merge.disabled = busy || chosen.size === 1;
+    create.disabled = busy || !ranges.length;
+    cancel.disabled = separate.disabled = busy;
+    status.textContent = message ?? (!session ? '' : ranges.length
+      ? t('code.clozeCount', {blanks:ranges.length, cards:count()}) : t('code.selectCloze'));
+    if (session || editor.input.readOnly) editor.setMarks(session ? ranges.map((r, index) =>
+      ({from:r.from, to:r.to, index, classes: chosen.has(keyOf(r)) ? 'contentMarkCode-merge' : 'contentMarkCode-card'})) : null);
+  }
+  function finish(message) {
+    session?.events.abort();
+    session = pending = undefined;
+    ranges = [];
+    undo = [];
+    redo = [];
+    chosen.clear();
+    paint(message);
+  }
+  function change(next) {
+    if (busy || !session || next === ranges) return;
+    if (next.length > 20) return paint(t('code.clozeCountLimit'));
+    if (next.some(r => r.to - r.from > 2000)) return paint(t('code.clozeLimit'));
+    undo.push(ranges);
+    redo = [];
+    chosen.clear();
+    ranges = next;
+    paint();
+    editor.focus();
+  }
+  function history(back) {
+    const stack = back ? undo : redo;
+    if (busy || !stack.length) return;
+    (back ? redo : undo).push(ranges);
+    ranges = stack.pop();
+    chosen.clear();
+    editor.selectRange(editor.selection().to);
+    paint();
+  }
+  function capture() {
+    if (busy || !session) return;
+    if (!current()) return finish();
+    const range = editor.selection();
+    if (!session.source.slice(range.from, range.to).trim()) return;
+    change(addCloze(ranges, range));
+  }
+  function choose(group) {
+    if (chosen.has(group)) chosen.delete(group);
+    else chosen.add(group);
+    paint();
+    editor.focus();
+  }
+  function mergeSelected() {
+    const group = chosen.size ? chosen.values().next().value : keyOf(ranges[0]);
+    change(ranges.map(r => ({...r, group: !chosen.size || chosen.has(keyOf(r)) ? group : keyOf(r)})));
+  }
+  function start() {
     if (!service.account()) { service.login(); return; }
-    enabled = !enabled;
-    toggle.setAttribute('aria-pressed', String(enabled));
-    create.hidden = !enabled;
-    status.textContent = enabled ? t('code.selectCloze') : '';
-    if (enabled) editor.focus();
-  });
-  toggle.setAttribute('aria-pressed', 'false');
-  const create = action(t('code.createCloze'), async () => {
-    if (busy || editor.input.disabled || !service.account()) return;
-    const source = editor.value, range = editor.selection();
-    if (!source.slice(range.from, range.to).trim()) { status.textContent = t('code.selectCloze'); return; }
-    if (range.to - range.from > 2000) { status.textContent = t('code.clozeLimit'); return; }
-    const owner = service.identity(), language = target.language();
-    const current = () => owner === service.identity() && service.account() && editor.element.isConnected;
-    busy = toggle.disabled = create.disabled = true;
-    status.textContent = t('code.savingCloze');
+    if (editor.input.disabled || session) return;
+    if (new TextEncoder().encode(editor.value).length > 48000) {
+      return paint(label('挖空的代码文件不能超过 48,000 字节。', 'Cloze files must be at most 48,000 bytes.'));
+    }
+    session = {source:editor.value, language:target.language(), owner:service.identity(), events:new AbortController()};
+    const {signal} = session.events;
+
+    editor.element.addEventListener('pointerdown', event => {
+      if (!menu.contains(event.target)) menu.hidden = true;
+      if (busy || event.button !== 0 || tools.contains(event.target)) return;
+      const mark = event.target.closest('[data-mark-index]');
+      if (event.altKey && mark) {
+        event.preventDefault();
+        choose(keyOf(ranges[mark.dataset.markIndex]));
+      } else {
+        window.addEventListener('pointerup', release => {
+          if (event.pointerId === release.pointerId) queueMicrotask(() => {
+            capture();
+            if (session && !busy && release.pointerType === 'mouse') editor.selectRange(editor.selection().to);
+          });
+        }, {signal, once:true});
+      }
+    }, {signal, capture:true});
+    editor.element.addEventListener('focusout', event => {
+      if (!editor.element.contains(event.relatedTarget)) menu.hidden = true;
+    }, {signal});
+    editor.element.addEventListener('contextmenu', event => {
+      const mark = event.target.closest('[data-mark-index]');
+      if (!mark || busy) return;
+      event.preventDefault();
+      const range = ranges[mark.dataset.markIndex];
+      const button = (name, run) => action(name, run, '');
+      menu.replaceChildren(button(label('清除挖空', 'Clear cloze'), () => change(ranges.filter(r => r !== range))),
+        markMergeChoice({button, text:label, label:t('code.cloze'), chosen:chosen.has(keyOf(range)),
+          choose:() => choose(keyOf(range))}),
+        ...markMergeActions({button, text:label, count:chosen.size, merge:mergeSelected,
+          cancel() { chosen.clear(); paint(); }}));
+      menu.hidden = false;
+      menu.style.left = Math.max(4, Math.min(event.clientX, innerWidth - menu.offsetWidth - 4)) + 'px';
+      menu.style.top = Math.max(4, Math.min(event.clientY, innerHeight - menu.offsetHeight - 4)) + 'px';
+    }, {signal});
+    editor.element.addEventListener('keydown', event => {
+      if (event.isComposing || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if ((event.ctrlKey || event.metaKey) && ['z','y'].includes(key)) {
+        event.preventDefault();
+        event.stopPropagation();
+        history(key === 'z' && !event.shiftKey);
+      } else if (key === 'escape' && !busy) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (chosen.size || !menu.hidden) { chosen.clear(); paint(); }
+        else finish();
+      }
+    }, {signal, capture:true});
+    editor.element.addEventListener('keyup', event => {
+      if (event.key === 'Alt' && !busy) {
+        if (chosen.size > 1) mergeSelected();
+        else if (chosen.size) { chosen.clear(); paint(); }
+      }
+      else if (event.key === 'Shift' || (!event.shiftKey && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a')) capture();
+    }, {signal});
+    editor.input.addEventListener('input', () => queueMicrotask(() => { if (!current()) finish(); }), {signal});
+    paint();
+    editor.selectRange(editor.selection().to);
+  }
+  async function save() {
+    if (busy || editor.input.disabled) return;
+    if (!current()) return finish();
+    if (!ranges.length) return;
+    const {source, language} = session;
+    if (pending?.ranges !== ranges) pending = {ranges, id:crypto.randomUUID(),
+      source:{title:target.name || t('code.clozeTitle'), route:location.hash.slice(0, 1020)}};
+    busy = true;
+    paint(t('code.savingCloze'));
     try {
-      const same = pending?.source === source && pending.from === range.from && pending.to === range.to &&
-        pending.owner === owner && pending.language === language;
-      if (!same) pending = {id: crypto.randomUUID(), source, ...range, owner, language};
-      const parts = await splitClipperCloze(source, range);
+      const parts = await clozeParts(source, ranges);
       if (!current()) return;
-      await service.request('clipper/items', {method: 'POST', body: {
-        kind: 'code-cloze', id: pending.id, language, ...parts,
-        source: {title: target.name || t('code.clozeTitle'), route: location.hash.slice(0, 1020)},
+      await service.request('clipper/items', {method:'POST', body:{
+        kind:'code-cloze', id:pending.id, language, ...parts,
+        source:pending.source,
       }});
-      if (!current()) return;
-      enabled = false;
-      toggle.setAttribute('aria-pressed', 'false');
-      create.hidden = true;
-      status.textContent = t('code.clozeSaved');
-    } catch (error) { if (current()) status.textContent = error.message; }
-    finally { busy = toggle.disabled = create.disabled = false; }
-  });
-  create.hidden = true;
-  tools.append(toggle, create, status);
+      if (current()) finish(t('code.clozeSaved'));
+    } catch (error) {
+      if (current()) { busy = false; paint(error.message); }
+    } finally {
+      busy = false;
+      if (session && !current()) finish();
+    }
+  }
+  paint();
 }
 
 export function attachEditorAssistant(editor, {language, run, name, allowed, cloze}) {

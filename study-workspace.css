@@ -420,6 +420,9 @@ body .codeWorkbench {
 .codeEditorTools { display: flex; flex: none; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: end; }
 .codeEditorTools [aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-selected-ink); }
 .codeClozeStatus:empty { display: none; }
+.codeEditorTools .codeClozeStatus { font-size: 12px; margin: 0 4px; }
+.codeEditorTools .sourceCodeAction:disabled { cursor: default; }
+.codeEditorTools .contentMarkMenu { max-width: calc(100vw - 8px); z-index: 80; }
 .programmingEditor > button.codeAsk { flex: none; align-self: flex-end; }
 .codeProjectEditors .programmingEditor > :is(.cm-editor, textarea) { flex: 1; min-height: 0; height: auto; }
 .programmingEditor > .cm-editor { border: 1px solid var(--ui-rule); border-radius: 12px; }
