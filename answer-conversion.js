@@ -1,6 +1,6 @@
-import {setVoiceContext, voiceContext} from './voice-context.js?v=49fdb73da065b8b0';
-import {getLanguage} from './i18n.js?v=49fdb73da065b8b0';
-import {attachLiteralAnswer} from './formula-input.js?v=49fdb73da065b8b0';
+import {setVoiceContext, voiceContext} from './voice-context.js?v=769d21e7fe3d86a4';
+import {getLanguage} from './i18n.js?v=769d21e7fe3d86a4';
+import {attachLiteralAnswer} from './formula-input.js?v=769d21e7fe3d86a4';
 
 const targets = new WeakMap();
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
@@ -268,7 +268,7 @@ export function mountAnswerConversion(form, input, spec, {topic = false, questio
   field.rows = 2; field.maxLength = Math.max(4000, input.maxLength); field.spellcheck = false; field.autocomplete = 'off';
   label.append(field);
   attachLiteralAnswer(field);
-  if (spec?.type === 'text' && spec.grading === 'exact') attachLiteralAnswer(input);
+  if (spec?.type === 'text' && spec.grading === 'exact') attachLiteralAnswer(input, {launch: true});
   const button = document.createElement('button'), status = document.createElement('span');
   button.type = 'button'; button.className = 'secondaryButton';
   button.textContent = local('转换', 'Convert'); button.title = 'Ctrl+Enter';

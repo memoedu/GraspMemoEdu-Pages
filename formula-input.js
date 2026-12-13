@@ -1,14 +1,13 @@
-import {refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=49fdb73da065b8b0';
-import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=49fdb73da065b8b0';
-import {getLanguage} from './i18n.js?v=49fdb73da065b8b0';
-import previews from './vendor/formula/previews.mjs?v=49fdb73da065b8b0';
+import {refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=769d21e7fe3d86a4';
+import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=769d21e7fe3d86a4';
+import {getLanguage} from './i18n.js?v=769d21e7fe3d86a4';
+import previews from './vendor/formula/previews.mjs?v=769d21e7fe3d86a4';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 const style = 'formulaSourceHidden';
 const active = new Set();
 const hosts = new WeakMap();
 const sourceAnchors = new WeakMap();
-const paired = new WeakSet();
 let runtime, observer;
 const choices = formulaTemplates.filter(item => previews[item.sample]).map(item => ({
   ...item, value: item.sample, preview: previews[item.sample],
@@ -41,7 +40,7 @@ export function focusAnswerFormula(input) {
 }
 
 function load() {
-  runtime ||= import('./vendor/formula/editor.mjs?v=49fdb73da065b8b0').catch(error => { runtime = null; throw error; });
+  runtime ||= import('./vendor/formula/editor.mjs?v=769d21e7fe3d86a4').catch(error => { runtime = null; throw error; });
   return runtime;
 }
 
@@ -64,18 +63,66 @@ function replaceTyped(input, from, to, value, cursor, end = cursor) {
   }
 }
 
-function pairAnswerInput(input, literal, mode) {
+// Unmarked answers have no declared language. Offer common keywords and
+// identifiers from this draft without sending the text to a code runner.
+const codeWords = ('return if else for while break continue switch case default do try catch finally throw throws ' +
+  'print println printf len input range import from with as and or not True False None self lambda yield pass ' +
+  'class interface extends implements public private protected static final new void int double float long boolean ' +
+  'String System this super null true false package const let var function async await export console log def elif in').split(' ');
+
+function codeCandidates(input, term) {
+  if (!/^[\p{ID_Start}_]/u.test(term)) return [];
+  const cursor = input.selectionEnd;
+  const prefix = term.toLowerCase();
+  const words = new Set();
+  for (const match of input.value.matchAll(/[\p{ID_Start}_]\p{ID_Continue}*/gu)) {
+    if (match.index > cursor || match.index + match[0].length < cursor) words.add(match[0]);
+  }
+  for (const word of codeWords) words.add(word);
+  return [...words].filter(word => word !== term && word.toLowerCase().startsWith(prefix))
+    .map(value => ({label: value, value, plain: true}));
+}
+
+export function completionModes(answer = true) {
+  function option(text) {
+    const label = document.createElement('label');
+    label.className = 'formulaMode';
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    label.append(checkbox, text);
+    return {label, checkbox};
+  }
+  const {label, checkbox: math} = option(answer ? local('数学模式', 'Math mode') : local('公式模式', 'Formula mode'));
+  math.defaultChecked = true;
+  if (!answer) return {element: label, math};
+  const {label: codeLabel, checkbox: code} = option(local('代码模式', 'Code mode'));
+  const element = document.createElement('div');
+  element.className = 'answerModes';
+  element.setAttribute('role', 'group');
+  element.setAttribute('aria-label', local('补全模式', 'Completion mode'));
+  element.append(label, codeLabel);
+  // These checkboxes are preferences, not answer choices. Keep Enter from submitting the form.
+  element.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.ctrlKey && !event.metaKey) event.preventDefault();
+  });
+  element.addEventListener('change', ({target}) => {
+    if (target.checked) (target === math ? code : math).checked = false;
+  });
+  return {element, math, code};
+}
+
+function pairAnswerInput(input, literal, {math, element}, signal) {
   const pairs = {'(': ')', '[': ']', '{': '}'};
   let emptyScript = -1;
   let literalScript;
-  mode.addEventListener('change', () => { emptyScript = -1; literalScript = null; });
-  input.addEventListener('pointerdown', () => { literalScript = null; });
-  input.addEventListener('blur', () => { literalScript = null; });
+  element.addEventListener('change', () => { emptyScript = -1; literalScript = null; }, {signal});
+  input.addEventListener('pointerdown', () => { literalScript = null; }, {signal});
+  input.addEventListener('blur', () => { literalScript = null; }, {signal});
   input.addEventListener('keydown', event => {
     if (literalScript && ['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Tab', 'Escape'].includes(event.key)) literalScript = null;
-  });
+  }, {signal});
   input.addEventListener('beforeinput', event => {
-    if (!mode.checked || !event.cancelable || event.isComposing || input.readOnly || input.disabled) return;
+    if (!math.checked || !event.cancelable || event.isComposing || input.readOnly || input.disabled) return;
     const from = input.selectionStart, to = input.selectionEnd;
     const key = event.data, source = input.value, previous = source[from - 1], next = source[to];
     if (event.inputType === 'deleteContentBackward' && from === to && previous && pairs[previous] === next) {
@@ -124,14 +171,14 @@ function pairAnswerInput(input, literal, mode) {
     event.preventDefault();
     replaceTyped(input, from, to, open + selected + close, from + open.length, from + open.length + selected.length);
     emptyScript = script && !selected ? from + open.length : -1;
-  });
+  }, {signal});
 }
 
-export function attachLiteralAnswer(input) {
+export function attachLiteralAnswer(input, {launch = false, modes} = {}) {
   let controller;
   const mount = () => {
     if (controller?.connected() || !input.isConnected || input.readOnly || input.disabled) return;
-    controller = attachFormulaEditing(input, {group: 'answer', literal: true, launch: false});
+    controller = attachFormulaEditing(input, {group: 'answer', literal: true, launch, modes});
   };
   input.addEventListener('focus', mount);
   input.addEventListener('input', mount);
@@ -139,30 +186,31 @@ export function attachLiteralAnswer(input) {
 }
 
 export function attachFormulaEditing(input, {group = 'other', source = input, after = source, launch = true,
-  onValue, sourceField, readSource, voiceAnchor, literal = false} = {}) {
+  onValue, sourceField, readSource, voiceAnchor, literal = false, modes} = {}) {
   if (input.readOnly) return null;
   const host = document.createElement('div');
   host.className = 'formulaInput';
   host.dataset.formulaSurface = '';
   host.hidden = true;
   after.after(host);
-  const mode = document.createElement('input');
-  mode.type = 'checkbox';
-  mode.defaultChecked = true;
-  const modeLabel = document.createElement('label');
-  modeLabel.className = 'formulaMode';
-  modeLabel.append(mode, local('公式模式', 'Formula mode'));
-  if (launch) host.after(modeLabel);
+  const directAnswer = group === 'answer' && source === input;
+  modes ??= completionModes(directAnswer && launch);
+  const {element: controls, math: mode, code} = modes;
+  if (launch) host.after(controls);
 
   const editable = () => !(input.disabled || input.readOnly || source === input && input.hidden);
   const enabled = () => mode.checked && editable();
   let editor, pending, disposed = false, sending = false, attributeObserver, detachSource;
   const events = new AbortController();
-  const directAnswer = group === 'answer' && source === input;
-  if (directAnswer && !paired.has(input)) { pairAnswerInput(input, literal, mode); paired.add(input); }
+  if (directAnswer) pairAnswerInput(input, literal, modes, events.signal);
   let revision = 0, composing = false;
-  mode.disabled = !editable();
-  modeLabel.hidden = source === input && input.hidden;
+  function syncControls() {
+    if (!launch) return;
+    mode.disabled = !editable();
+    if (code) code.disabled = mode.disabled;
+    controls.hidden = source === input && input.hidden;
+  }
+  syncControls();
   const controller = {
     field: input,
     anchor(element) {
@@ -173,8 +221,7 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
     selection: () => controller.visible ? editor.sourceSelection() : null,
     focusAt: (offset, end) => editor?.focusSource(offset, end),
     sync() {
-      mode.disabled = !editable();
-      if (source === input) modeLabel.hidden = input.hidden;
+      syncControls();
       if (!editor || sending) return;
       editor.setDisabled();
       editor.replaceSource(input.value);
@@ -193,7 +240,7 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
       editor?.destroy();
       source.classList.remove(style);
       host.remove();
-      modeLabel.remove();
+      if (launch) controls.remove();
     },
     async insertFormula(latex, sourceSelection) {
       const selection = source === input && !controller.visible ? [input.selectionStart, input.selectionEnd] : sourceSelection;
@@ -290,7 +337,7 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
     } catch { /* Native editing remains available when the enhancement cannot load. */ }
   }
 
-  mode.addEventListener('change', () => {
+  controls.addEventListener('change', () => {
     revision++;
     if (mode.checked) { void showTypedFormula(); return; }
     pending = null;
@@ -318,7 +365,11 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
   });
   // Keep native form events, draft persistence, and existing shortcuts intact.
   if (source === input) {
-    setInputCompletions(input, () => enabled() ? choices : [], {match: formulaToken, apply(candidate, from, to) {
+    setInputCompletions(input, term => {
+      if (code?.checked && editable()) return codeCandidates(input, term);
+      return enabled() ? choices : [];
+    }, {match: formulaToken, apply(candidate, from, to) {
+      if (candidate.plain) return false;
       const pinned = input.value;
       const cursor = input.selectionEnd;
       void open().then(surface => {
