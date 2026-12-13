@@ -1,12 +1,12 @@
-import {getLanguage} from './i18n.js?v=64ade050c6f0b8e2';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=64ade050c6f0b8e2';
+import {getLanguage} from './i18n.js?v=880d156d2189877e';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=880d156d2189877e';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
 const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
-const readingStyle = new URL('./clipper.css?v=64ade050c6f0b8e2', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=880d156d2189877e', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -48,7 +48,7 @@ export function codeConversation(container) {
   const messages = [], listeners = new Set(), draftId = crypto.randomUUID();
   let host;
   function publish() {
-    const data = {draftId, study:true, messages, total:messages.length, cards:[], models:[], types:[],
+    const data = {draftId, study:true, messages:[...messages], total:messages.length, cards:[], models:[], types:[],
       attachments:[], proposals:[], exportStatus:{}, input:'', busy:false, status:''};
     listeners.forEach(receive => receive({data}));
   }
@@ -89,15 +89,26 @@ export function codeConversation(container) {
     frame.src = chatUrl;
     doc.body.replaceChildren(frame);
   }
-  return ({role, display, text}) => {
+  function message({role, display, text}) {
     const raw = display || text;
     // Normalize bracket math only outside fenced and inline code.
     const displayText = raw.replace(/(`+|~{3,})[\s\S]*?\1|\\\((.+?)\\\)|\\\[([\s\S]+?)\\\]/g,
       (all, code, inline, block) => code ? all : inline ? '$' + inline + '$' : '\n$$\n' + block + '\n$$\n');
-    messages.push({id:crypto.randomUUID(), role, parts:[{kind:'text', text:raw, displayText}],
-      status:'completed', typeId:'fast-answer', createdAt:new Date().toISOString()});
-    if (!host) mount();
-    else publish();
+    return {id:crypto.randomUUID(), role, parts:[{kind:'text', text:raw, displayText}],
+      status:'completed', typeId:'fast-answer', createdAt:new Date().toISOString()};
+  }
+  // Notebooks append one turn. A thread switch replaces the whole transcript
+  // in one update, keeping the chat iframe and its listeners intact.
+  return turn => {
+    if (Array.isArray(turn)) {
+      messages.length = 0;
+      for (const entry of turn) messages.push(message(entry));
+    } else messages.push(message(turn));
+    if (!host && messages.length) mount();
+    else if (host) {
+      host.hidden = !messages.length;
+      publish();
+    }
   };
 }
 
