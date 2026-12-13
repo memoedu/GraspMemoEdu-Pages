@@ -1,10 +1,10 @@
-import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=30e069fe6ed0c233';
-import {getLanguage, t} from './i18n.js?v=30e069fe6ed0c233';
+import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=2e9595b76e06027f';
+import {getLanguage, t} from './i18n.js?v=2e9595b76e06027f';
 
-import {markMergeChoice, markMergeActions} from './mark-history.js?v=30e069fe6ed0c233';
-import {codeConversation, splitClipperCloze} from './clipper-host.js?v=30e069fe6ed0c233';
+import {markMergeChoice, markMergeActions} from './mark-history.js?v=2e9595b76e06027f';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=2e9595b76e06027f';
 
-import {visibleQuestionText, voiceContext} from './voice-context.js?v=30e069fe6ed0c233';
+import {visibleQuestionText, voiceContext} from './voice-context.js?v=2e9595b76e06027f';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const editors = new WeakMap();
@@ -34,8 +34,10 @@ function problemStatement(element) {
 
 export function rememberSourceRun(block, source) { sourceRuns.set(block, source); }
 
-export function fenced(source, language) {
-  const fence = '`'.repeat(Math.max(3, ...Array.from(source.matchAll(/`+/g), match => match[0].length + 1)));
+export function fenced(source, language = '') {
+  let width = 3;
+  for (const match of source.matchAll(/`{3,}/g)) width = Math.max(width, match[0].length + 1);
+  const fence = '`'.repeat(width);
   return fence + language + '\n' + source + '\n' + fence;
 }
 let service, active;
@@ -742,7 +744,7 @@ export function attachSavedCode(pre, language, name) {
   const target = {element:pre, language:() => language, name, source:() => pre.textContent};
   const tools = node('div', 'savedCodeTools');
   const copy = action(t('code.copy'), async () => {
-    try { await navigator.clipboard.writeText(pre.textContent); copy.textContent = label('已复制', 'Copied'); }
+    try { await navigator.clipboard.writeText(fenced(pre.textContent, language)); copy.textContent = label('已复制', 'Copied'); }
     catch { copy.textContent = label('复制失败', 'Copy failed'); }
   });
   const openCode = action(t('code.sendToWorkbench'), () => service.openCode(target.source(), language));
