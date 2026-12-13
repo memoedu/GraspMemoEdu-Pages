@@ -1,6 +1,6 @@
-import {getLanguage, t} from './i18n.js?v=3843778b0344ead3';
+import {getLanguage, t} from './i18n.js?v=64ade050c6f0b8e2';
 
-import {splitClipperCloze} from './clipper-host.js?v=3843778b0344ead3';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=64ade050c6f0b8e2';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const editors = new WeakMap();
@@ -9,7 +9,7 @@ const sourceRuns = new WeakMap();
 
 export function rememberSourceRun(block, source) { sourceRuns.set(block, source); }
 
-function fenced(source, language) {
+export function fenced(source, language) {
   const fence = '`'.repeat(Math.max(3, ...Array.from(source.matchAll(/`+/g), match => match[0].length + 1)));
   return fence + language + '\n' + source + '\n' + fence;
 }
@@ -72,6 +72,38 @@ export function reviewCode({title, source, replacement, accept, runnable}) {
   return patch;
 }
 
+export function dialogueCards(thread, title, status, live) {
+  const cards = action(label('制卡', 'Make cards'), async () => {
+    if (!live() || cards.disabled) return;
+    const snapshot = thread.snapshot;
+    snapshot.pending = cards.disabled = true;
+    status.textContent = label('正在加入制卡队列…', 'Adding to the flashcard queue…');
+    try {
+      await service.request('clipper/flashcard-queue', {method:'POST', body:{
+        action:'dialogue', id:snapshot.id, title:title.slice(0, 400), route:snapshot.route,
+        text:snapshot.source, dialogue:thread.dialogue.map(({role, text}) => ({role, text})),
+      }});
+      snapshot.queued = true;
+      if (live() && thread.snapshot === snapshot) {
+        status.textContent = label('已加入制卡队列，可稍后查看卡片。', 'Added to the flashcard queue for review.');
+      }
+    } catch (error) {
+      if (live() && thread.snapshot === snapshot) { status.textContent = error.message; cards.disabled = false; }
+    } finally {
+      snapshot.pending = false;
+    }
+  });
+  const refresh = () => { cards.disabled = !thread.snapshot || Boolean(thread.snapshot.queued || thread.snapshot.pending); };
+  refresh();
+  function record(turn, response, source, language) {
+    thread.dialogue.push(turn, response);
+    thread.snapshot = {id:crypto.randomUUID(), source:fenced(source.slice(0, 12000), language),
+      route:service.sourceRoute()};
+    refresh();
+  }
+  return {cards, record, refresh};
+}
+
 function launch(target, trigger, failure) {
   if (!service?.account()) { service?.login(); return; }
   if (active?.target === target && active.live()) {
@@ -120,22 +152,8 @@ function launch(target, trigger, failure) {
     !anchor.closest('[hidden]') && language === target.language();
   const observer = new MutationObserver(() => { if (!live()) close(false); });
   let timer, completion, acceptSuggestion;
-  function showTurn(message) {
-    history.append(node('p', message.role === 'user' ? 'notebookQuestion' : 'notebookAnswer',
-      message.display || message.text));
-  }
-  function renderDialogue() { for (const turn of dialogue) showTurn(turn); }
-  const cards = action(label('制卡', 'Make cards'), async () => {
-    if (!live() || !dialogue.length || cards.disabled) return;
-    const archived = dialogue.map(({role, text}) => ({role, text}));
-    cards.disabled = true;
-    try {
-      await service.openCards({text: thread.source,
-        title: target.name || label('代码助手', 'Code assistant'), dialogue: archived});
-    } catch (error) { if (live()) status.textContent = error.message; }
-    finally { cards.disabled = false; }
-  });
-  cards.disabled = !dialogue.length;
+  const showTurn = codeConversation(history);
+  const {cards, record, refresh} = dialogueCards(thread, target.name || label('代码助手', 'Code assistant'), status, live);
   const suggestion = node('div', 'codeCompletionPreview');
   function cancel() {
     clearTimeout(timer);
@@ -187,7 +205,7 @@ function launch(target, trigger, failure) {
         .map(([name, code]) => name + '\n' + fenced(code, ''))].join('\n\n') : text};
     welcome.remove();
     cancel();
-    send.disabled = true;
+    send.disabled = cards.disabled = true;
     showTurn(turn);
     status.textContent = label('正在回答…', 'Thinking…');
     const previous = dialogue.slice(-6).map(({role, text}) => ({role, content:text}));
@@ -196,14 +214,12 @@ function launch(target, trigger, failure) {
     try {
       const response = await current;
       if (!live()) return;
-      if (typeof response.answer !== 'string') throw Error(label('回答格式有误，请重试。', 'Invalid answer. Try again.'));
+      if (typeof response.answer !== 'string' || !response.answer.trim()) throw Error(label('回答格式有误，请重试。', 'Invalid answer. Try again.'));
       const replacement = response.replacement;
       const responseTurn = {role:'assistant', display:response.answer, text: response.answer +
         (typeof replacement === 'string' && replacement.trim() && replacement !== source ? '\n\n' + fenced(replacement, language) : '')};
-      thread.source = fenced(source.slice(0, 12000), language);
-      dialogue.push(turn, responseTurn);
+      record(turn, responseTurn, source, language);
       showTurn(responseTurn);
-      cards.disabled = false;
       if (writable() && typeof replacement === 'string' && replacement.trim() && source !== replacement &&
           replacement.length <= limit && source.length <= 12000) {
         history.append(reviewCode({title:label('查看建议修改', 'Review changes'), source, replacement,
@@ -214,7 +230,7 @@ function launch(target, trigger, failure) {
       status.textContent = '';
       history.scrollTop = history.scrollHeight;
     } catch (error) { if (live()) status.textContent = error.message; }
-    finally { send.disabled = false; }
+    finally { send.disabled = false; refresh(); }
   }
   let pending;
   function schedule() {
@@ -272,12 +288,12 @@ function launch(target, trigger, failure) {
   welcome.append(node('strong', '', label('我可以帮你读懂代码', 'How can I help?')),
     action(label('解释这段代码', 'Explain this code'), () => void ask(label('请逐步解释这段代码。', 'Explain this code step by step.'))));
   if (writable()) welcome.append(action(label('检查并改进', 'Review and improve'), () => void ask(label('检查代码并给出修改建议。', 'Review this code and suggest improvements.'))));
-  if (dialogue.length) renderDialogue();
-  else history.append(welcome);
+  if (!dialogue.length) history.append(welcome);
   const bar = node('div', 'codeAssistantFeedback');
   bar.append(suggestion, status);
   pane.append(header, node('p', 'notebookContext', target.name || language), history, bar, form, opt);
   document.body.append(pane);
+  dialogue.forEach(showTurn);
   const explain = snapshot => ask(label('解释这个错误并给出修复建议。', 'Explain this error and suggest a fix.'), snapshot);
   active = {target, live, prompt, close, explain};
   observer.observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['hidden']});
