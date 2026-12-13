@@ -67,6 +67,7 @@ export const trainingMessages = {
   'training.selfSetting': ['启用高阶学习者作答', 'Enable advanced learner answering'],
   'training.selfHint': ['问答题留空时可显示答案，再自行选择熟练度；输入答案仍由系统校对。', 'For open questions, leave the answer empty to reveal it and rate yourself, or enter an answer for checking.'],
   'training.redo': ['提前复习', 'Review early'],
+  'training.openEditor': ['打开代码编辑器', 'Open code editor'],
   'training.history': ['作答记录', 'Answer history'],
   'training.historyEmpty': ['暂无作答记录。', 'No answer history yet.'],
   'training.more': ['加载更早记录', 'Load earlier records'],

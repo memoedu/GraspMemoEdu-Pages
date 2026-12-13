@@ -79,6 +79,12 @@ body.learningFocus.historyDrawerOpen:not(.portalModalOpen) { overflow: visible; 
   padding-block: var(--focus-gutter) max(var(--focus-gutter), env(safe-area-inset-bottom));
 }
 
+.learningFocus .dashboardLayout {
+  inline-size: 100%;
+  max-inline-size: 1070px;
+  margin-inline: auto;
+}
+
 .learningFocus :is(.atomicLayout, .reviewLayout) {
   display: block;
   margin: auto 0;
