@@ -1,7 +1,7 @@
-import {getLanguage} from './i18n.js?v=2e9595b76e06027f';
-import {diagram,mountGitLab} from './git-lab.js?v=2e9595b76e06027f';
-import {gitStep} from './git-model.js?v=2e9595b76e06027f';
-import {editGraph} from './git-drawing.js?v=2e9595b76e06027f';
+import {getLanguage} from './i18n.js?v=3343f1168b62b7b8';
+import {diagram,mountGitLab} from './git-lab.js?v=3343f1168b62b7b8';
+import {gitStep} from './git-model.js?v=3343f1168b62b7b8';
+import {editGraph} from './git-drawing.js?v=3343f1168b62b7b8';
 
 const tx = (zh,en)=>getLanguage()==='en'?en:zh;
 function node(tag,text,cls) {
