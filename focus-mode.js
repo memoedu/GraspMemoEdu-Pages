@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=dacee6e6650dc391';
+import {t} from './i18n.js?v=d8d5fafc8296e697';
 
 const fullscreenExitPreference = 'graspmemoedu:focus-exit-with-fullscreen';
 let exitWithFullscreen = false;
@@ -14,9 +14,8 @@ export function setFocusExitWithFullscreen(enabled) {
   catch { /* Keep the preference for this page session. */ }
 }
 
-export function focusReaderRoute({path, params}) {
-  return /^\/(?:topic\/[^/]+|review\/[^/]+\/[^/]+)$/.test(path)
-    || (/^\/banks\/[^/]+\/[^/]+$/.test(path) && params.get('review') !== '1' && params.get('card') !== '1');
+export function focusReaderRoute({path}) {
+  return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
 }
 
 export function freeReadingFocusRoute({path, params}) {
