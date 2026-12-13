@@ -7,6 +7,12 @@
   min-inline-size: 0;
   max-inline-size: 100%;
 }
+.answerModes {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25em;
+}
+.answerModes[hidden] { display: none; }
 .formulaMode, .answerForm .formulaMode {
   display: flex;
   align-items: center;

@@ -1,12 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=49fdb73da065b8b0';
-import {t} from './i18n.js?v=49fdb73da065b8b0';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=49fdb73da065b8b0';
-import {kanaInputOptions} from './kana-input.js?v=49fdb73da065b8b0';
-import {setOptionContent} from './math-presentation.js?v=49fdb73da065b8b0';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=49fdb73da065b8b0';
-import {enhanceSourceContent} from './topic-content.js?v=49fdb73da065b8b0';
-import {orderingInput} from './ordering-input.js?v=49fdb73da065b8b0';
-import {gitGraphInput} from './git-graph-input.js?v=49fdb73da065b8b0';
+import {assessmentInput} from './assessment-input.js?v=769d21e7fe3d86a4';
+import {t} from './i18n.js?v=769d21e7fe3d86a4';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=769d21e7fe3d86a4';
+import {kanaInputOptions} from './kana-input.js?v=769d21e7fe3d86a4';
+import {setOptionContent} from './math-presentation.js?v=769d21e7fe3d86a4';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=769d21e7fe3d86a4';
+import {enhanceSourceContent} from './topic-content.js?v=769d21e7fe3d86a4';
+import {orderingInput} from './ordering-input.js?v=769d21e7fe3d86a4';
+import {gitGraphInput} from './git-graph-input.js?v=769d21e7fe3d86a4';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -46,6 +46,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) event.preventDefault();
     answerShortcut(event, formId, disabled);
   });
+  let modes;
   let values = parse(value), emitting = false, selected = null, passageFields = [];
   const presentation = passagePresentation(spec);
   const split = preparePassageWorkspace(stem, spec);
@@ -276,11 +277,13 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       bindPassageShortcut(field, formId, () => passageFields.map(item => item.field));
       return field;
     }, gapOptions);
-    if (!disabled) {
+    if (!disabled && passageFields.some(item => !item.code)) {
+      modes = completionModes();
+      root.append(modes.element);
       for (const {field, code} of passageFields) {
         if (code) continue;
-        if (spec.grading === 'semantic') attachFormulaEditing(field, {group: 'answer', launch: false});
-        else attachLiteralAnswer(field);
+        if (spec.grading === 'semantic') attachFormulaEditing(field, {group: 'answer', launch: false, modes});
+        else attachLiteralAnswer(field, {modes});
       }
     }
     syncPassage();
@@ -316,6 +319,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
     setDisabled: value => {
       if (disabled === value) return;
       disabled = value; input.disabled = value;
+      if (modes) modes.math.disabled = modes.code.disabled = value;
       if (spec.type === 'matching') {
         selected = null;
         renderMatching();
