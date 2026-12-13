@@ -7,10 +7,8 @@ const domains = {
   functions: /函数|映射|function/i, sequences: /数列|递推|sequence|recurrence/i,
 };
 
-export function setVoiceContext(element, question, style = 'mixed') {
-  if (!element) return;
-  contexts.delete(element);
-  if (!question) return;
+// Read the supplied front before the UI adds controls, feedback or answers.
+export function visibleQuestionText(question, math = []) {
   const template = document.createElement('template');
   const parts = [question, ...(question.multi_step?.steps || [])];
   template.innerHTML = parts.map(part => typeof part.html === 'string' ? part.html : '').join('<br>');
@@ -20,15 +18,23 @@ export function setVoiceContext(element, question, style = 'mixed') {
     if (styled.style.display === 'none' || styled.style.visibility === 'hidden') styled.remove();
   }
   for (const details of shown.querySelectorAll('details:not([open])')) details.replaceWith(details.querySelector('summary')?.textContent || '');
-  const math = [];
   for (const node of shown.querySelectorAll('[data-tex],[data-math-source],math')) {
     const tex = node.getAttribute('data-tex') || node.getAttribute('data-math-source') ||
       node.querySelector('annotation[encoding="application/x-tex"]')?.textContent;
     if (tex) { math.push(tex); node.replaceWith(' \\(' + tex + '\\) '); }
   }
   for (const image of shown.querySelectorAll('img')) image.replaceWith(image.alt || '');
-  for (const block of shown.querySelectorAll('p,li,br,div,tr,h1,h2,h3,h4')) block.after('\n');
-  const stem = (parts.some(part => part.html) ? shown.textContent : question.question || '').replace(/[^\S\n]+/g, ' ').replace(/\n\s*\n/g, '\n').trim();
+  for (const cell of shown.querySelectorAll('td,th')) cell.after('\t');
+  for (const block of shown.querySelectorAll('p,li,br,div,tr,h1,h2,h3,h4,pre')) block.after('\n');
+  return parts.some(part => part.html) ? shown.textContent : question.question || '';
+}
+
+export function setVoiceContext(element, question, style = 'mixed') {
+  if (!element) return;
+  contexts.delete(element);
+  if (!question) return;
+  const math = [];
+  const stem = visibleQuestionText(question, math).replace(/[^\S\n]+/g, ' ').replace(/\n\s*\n/g, '\n').trim();
   for (const match of stem.matchAll(/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]|\$\$([\s\S]*?)\$\$|\$([^$\n]+)\$/g)) {
     math.push(match.slice(1).find(Boolean) || '');
   }

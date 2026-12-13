@@ -1,10 +1,10 @@
-import {notebookEditor} from './notebook-editor.js?v=64ade050c6f0b8e2';
-import {codeConversation} from './clipper-host.js?v=64ade050c6f0b8e2';
-import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=64ade050c6f0b8e2';
-import {t} from './i18n.js?v=64ade050c6f0b8e2';
-import {renderSavedOutputs} from './notebook-output.js?v=64ade050c6f0b8e2';
+import {notebookEditor} from './notebook-editor.js?v=e98b5d741d12a148';
+import {codeConversation} from './clipper-host.js?v=e98b5d741d12a148';
+import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=e98b5d741d12a148';
+import {t} from './i18n.js?v=e98b5d741d12a148';
+import {renderSavedOutputs} from './notebook-output.js?v=e98b5d741d12a148';
 import {decodeNotebook, downloadNotebook, editedNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=64ade050c6f0b8e2';
+  sourceBytes} from './notebook-source.js?v=e98b5d741d12a148';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
@@ -293,7 +293,6 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
       const context = {language: editable, question: text, code: snapshot.slice(0, 12_000), error: error.slice(0, 6000)};
       const result = await askModel(request, 'ask', context, chatContext);
       if (!owned(assistant)) return;
-      if (typeof result.answer !== 'string' || !result.answer.trim()) throw new Error('AI 回答格式有误。');
       const replacement = result.replacement;
       const response = {role:'assistant', display:result.answer, text:result.answer +
         (typeof replacement === 'string' && replacement.trim() && replacement !== snapshot ? '\n\n' + fenced(replacement, editable) : '')};
