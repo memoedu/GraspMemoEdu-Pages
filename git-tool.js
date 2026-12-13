@@ -1,6 +1,6 @@
-import {toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=d8d5fafc8296e697';
-import {createToolSidebar} from './tool-sidebar.js?v=d8d5fafc8296e697';
-import {getLanguage} from './i18n.js?v=d8d5fafc8296e697';
+import {toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=e82226e166d3bd76';
+import {createToolSidebar} from './tool-sidebar.js?v=e82226e166d3bd76';
+import {getLanguage} from './i18n.js?v=e82226e166d3bd76';
 
 const tx = (zh,en) => getLanguage() === 'en' ? en : zh;
 
@@ -62,7 +62,7 @@ export function installGitTool(button, context) {
     panel.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     sidebar.show(true);
     try {
-      const {mountGitLab} = await import('./git-lab.js?v=d8d5fafc8296e697');
+      const {mountGitLab} = await import('./git-lab.js?v=e82226e166d3bd76');
       if (request !== ticket || current !== context()) return;
       mountGitLab(content,{tx,pageCode});
       content.querySelector('textarea').focus({preventScroll:true});

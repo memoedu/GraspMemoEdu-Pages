@@ -1,18 +1,4 @@
-import {t} from './i18n.js?v=d8d5fafc8296e697';
-
-const fullscreenExitPreference = 'graspmemoedu:focus-exit-with-fullscreen';
-let exitWithFullscreen = false;
-
-export function focusExitWithFullscreen() {
-  try { return localStorage.getItem(fullscreenExitPreference) === 'on'; }
-  catch { return exitWithFullscreen; }
-}
-
-export function setFocusExitWithFullscreen(enabled) {
-  exitWithFullscreen = enabled;
-  try { localStorage.setItem(fullscreenExitPreference, enabled ? 'on' : 'off'); }
-  catch { /* Keep the preference for this page session. */ }
-}
+import {t} from './i18n.js?v=e82226e166d3bd76';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
@@ -35,12 +21,59 @@ export function pendingFocusNext() {
   return nextLocation === location.href;
 }
 
+function setupFullscreen(button, notice) {
+  const surface = document.documentElement;
+  const active = () => document.fullscreenElement === surface;
+  const supported = () => document.fullscreenEnabled && typeof surface.requestFullscreen === 'function';
+  let available = false, requesting = false, failure = '';
+
+  function render() {
+    button.hidden = !supported() && !active();
+    button.disabled = requesting;
+    button.dataset.i18n = active() ? 'focus.exitFullscreen' : 'focus.fullscreen';
+    button.textContent = t(button.dataset.i18n);
+    notice.textContent = failure ? t(failure) : '';
+    notice.hidden = !failure;
+  }
+  async function change(enter) {
+    if (requesting || (enter ? !available || !supported() : !active())) return;
+    requesting = true;
+    failure = '';
+    render();
+    try {
+      if (enter) await surface.requestFullscreen({navigationUI: 'hide'});
+      else await document.exitFullscreen();
+    } catch {
+      if (available) failure = enter ? 'focus.fullscreenFailed' : 'focus.exitFullscreenFailed';
+    } finally {
+      requesting = false;
+      render();
+    }
+    // Navigation can finish while the browser is still handling an entry request.
+    if (enter && !available && active()) await change(false);
+  }
+  document.addEventListener('fullscreenchange', () => {
+    failure = '';
+    render();
+  });
+  window.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || !active()
+        || document.querySelector('dialog[open], :popover-open')) return;
+    void change(false);
+  });
+  button.addEventListener('click', () => change(!active()));
+  return visible => {
+    available = visible;
+    failure = '';
+    if (!visible && active()) void change(false);
+    render();
+  };
+}
+
 export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, nextHref, locationChanged, modeChanged, appearance}) {
   let enabled = false, reading = false, pending = null;
-  let nativeActive = false, requesting = false, fullscreenFailed = false;
-  const surface = document.documentElement;
+  const showFullscreen = setupFullscreen(fullscreen, fullscreenNotice);
   const readerView = () => reading ? document.querySelector('#portalContent .readerView') : null;
-  const canFullscreen = () => document.fullscreenEnabled && typeof surface.requestFullscreen === 'function';
   const render = () => {
     if (document.body.classList.contains('learningFocus') !== enabled) {
       document.body.classList.toggle('learningFocus', enabled);
@@ -48,13 +81,6 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     }
     toggle.textContent = t(enabled ? 'focus.exit' : 'focus.enter');
     toggle.setAttribute('aria-pressed', String(enabled));
-    const hideFullscreen = !enabled || nativeActive || !canFullscreen();
-    if (hideFullscreen && document.activeElement === fullscreen && !toolbar.hidden) toggle.focus({preventScroll: true});
-    fullscreen.hidden = hideFullscreen;
-    fullscreen.disabled = requesting;
-    const message = !canFullscreen() ? t('focus.fullscreenUnavailable') : fullscreenFailed ? t('focus.fullscreenFailed') : '';
-    if (fullscreenNotice.textContent !== message) fullscreenNotice.textContent = message;
-    fullscreenNotice.hidden = !enabled || !message || (reading && !canFullscreen());
     appearance.focus(enabled && !toolbar.hidden ? readerView() : null);
   };
   function readerHref(href, active = enabled) {
@@ -97,7 +123,6 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     const restorePosition = appearance.position(readerView());
     enabled = active;
     pending = null;
-    fullscreenFailed = false;
     history.replaceState(history.state, '', readerHref(location.hash));
     locationChanged();
     for (const link of document.querySelectorAll('.lessonProgressLinks a[href], a[data-reader-page][href]')) {
@@ -107,55 +132,13 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     restorePosition?.();
     syncActions();
   }
-  function closeFullscreen() {
-    if (nativeActive && document.fullscreenElement === surface) {
-      void document.exitFullscreen().then(syncNativeFullscreen, () => {});
-    }
-  }
-  function syncNativeFullscreen() {
-    const active = document.fullscreenElement === surface;
-    if (active === nativeActive) return;
-    nativeActive = active;
-    if (!active && enabled && focusExitWithFullscreen()) setEnabled(false);
-    else if (active && !enabled) closeFullscreen();
-    else render();
-  }
-  async function openFullscreen() {
-    if (!enabled || requesting || !canFullscreen() || document.fullscreenElement === surface) return;
-    requesting = true;
-    fullscreenFailed = false;
-    render();
-    try {
-      await surface.requestFullscreen({navigationUI: 'hide'});
-      syncNativeFullscreen();
-    } catch {
-      fullscreenFailed = enabled;
-    } finally {
-      requesting = false;
-      render();
-    }
-  }
-  document.addEventListener('fullscreenchange', syncNativeFullscreen, true);
-  window.addEventListener('resize', syncNativeFullscreen);
-  window.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || event.defaultPrevented || !enabled || !nativeActive
-        || document.querySelector('dialog[open], :popover-open')) return;
-    closeFullscreen();
-  });
-  toggle.addEventListener('click', () => {
-    setEnabled(!enabled);
-    if (enabled) void openFullscreen();
-    else closeFullscreen();
-  });
-  fullscreen.addEventListener('click', openFullscreen);
+  toggle.addEventListener('click', () => setEnabled(!enabled));
   function show(visible, reader = false) {
     reading = reader && visible;
     toolbar.hidden = !visible;
     appearance.show(reader);
-    if (!visible) {
-      enabled = false;
-      closeFullscreen();
-    }
+    showFullscreen(visible);
+    if (!visible) enabled = false;
     render();
     if (visible) syncActions();
   }
@@ -164,10 +147,11 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
       nextLocation = undefined;
       reading = false;
       pending = null;
-      enabled = Boolean(route && (focusReaderRoute(route) || freeReadingFocusRoute(route)) && route.params.get('focus') === '1');
+      const supported = Boolean(route && (focusReaderRoute(route) || freeReadingFocusRoute(route)));
+      enabled = supported && route.params.get('focus') === '1';
       appearance.show(false);
       if (!continuing) toolbar.hidden = true;
-      if (!enabled) closeFullscreen();
+      showFullscreen(supported);
       render();
     },
     show,
