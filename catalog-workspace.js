@@ -1,5 +1,6 @@
-import {appendCatalogOutline} from './catalog-outline.js?v=40487d517405b44d';
-import {t} from './i18n.js?v=40487d517405b44d';
+import {appendCatalogOutline} from './catalog-outline.js?v=b72e6f38d66cf40f';
+import {createOutlineExpansion} from './task-tree.js?v=b72e6f38d66cf40f';
+import {t} from './i18n.js?v=b72e6f38d66cf40f';
 
 const node = (tag, className) => {
   const element = document.createElement(tag); element.className = className; return element;
@@ -60,9 +61,18 @@ export function catalogView({title, entries, renderEntry, expanded, keyPrefix, e
   label.textContent = title;
   heading.append(label);
   const grid = node('div', 'courseGrid');
+  let beforeSearch = null;
+  // Native toggle events are asynchronous. Don't persist search results, even
+  // if the user follows a match and leaves the directory without clearing it.
+  const outlineState = expanded && {
+    get: key => expanded.get(key),
+    set(key, open) {
+      if (!beforeSearch && open !== (expanded.get(key) ?? false)) expanded.set(key, open);
+    },
+  };
   const rows = entries.map(entry => {
     const card = renderEntry(entry);
-    appendCatalogOutline(card, entry, renderEntry, {expanded, keyPrefix});
+    appendCatalogOutline(card, entry, renderEntry, {expanded: outlineState, keyPrefix});
     grid.append(card);
     const text = [entry.title, entry.subject_title, entry.description].filter(Boolean).join(' ').toLocaleLowerCase();
     const outline = [...card.querySelectorAll('.catalogOutlineRow')].map(row =>
@@ -70,32 +80,55 @@ export function catalogView({title, entries, renderEntry, expanded, keyPrefix, e
     return {card, text, outline};
   });
   if (!rows.length && empty) grid.append(empty());
-  if (rows.length > 1 || entries.some(entry => entry.outline?.length)) {
+  const hasOutline = entries.some(entry => entry.outline?.length);
+  if (rows.length > 1 || hasOutline) {
+    const controls = node('div', 'studyCatalogControls');
+    const expansion = hasOutline ? createOutlineExpansion(grid) : null;
     const filter = node('input', 'studyFilter');
     filter.type = 'search';
     filter.placeholder = t('catalog.filterEntries');
     filter.setAttribute('aria-label', filter.placeholder);
+    controls.append(filter);
+    if (expansion) controls.append(expansion.button);
     const result = node('p', 'studyFilterResult');
     result.setAttribute('role', 'status');
     result.hidden = true;
     function updateFilter() {
       const query = filter.value.trim().toLocaleLowerCase();
+      if (query && expansion && !beforeSearch) {
+        beforeSearch = new Map([...grid.querySelectorAll('.catalogOutline details')].map(group => [group, group.open]));
+      }
+      const reveal = new Set();
       let count = 0, total = 0;
       for (const {card, text, outline} of rows) {
         // Prerequisites own `hidden`. Clearing a search must never unlock a card.
-        const match = text.includes(query) || outline.some(item => !item.row.hidden && item.text.includes(query));
+        let match = text.includes(query);
+        if (query && !card.hidden) {
+          for (const item of outline) {
+            if (!item.text.includes(query) || item.row.closest('[hidden]')) continue;
+            match = true;
+            for (let parent = item.row.parentElement; parent !== card; parent = parent.parentElement) {
+              if (parent.tagName === 'DETAILS') reveal.add(parent);
+            }
+          }
+        }
         card.toggleAttribute('data-filtered', !match);
         if (card.hidden) continue;
         total++;
         if (match) count++;
       }
+      if (beforeSearch) {
+        for (const [group, open] of beforeSearch) group.open = open || reveal.has(group);
+        if (!query) beforeSearch = null;
+      }
+      expansion?.sync();
       result.hidden = !query;
       result.textContent = count ? t('catalog.matchCount', {count, total}) : t('catalog.noMatch');
     }
     filter.addEventListener('input', updateFilter);
     const visibility = new MutationObserver(updateFilter);
     visibility.observe(grid, {subtree: true, attributes: true, attributeFilter: ['hidden']});
-    heading.append(filter, result);
+    heading.append(controls, result);
   }
   return {heading, grid};
 }
