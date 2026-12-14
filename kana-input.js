@@ -282,7 +282,7 @@ export function kanaInputOptions(root, t) {
       candidates.append(button);
     }
   }
-  return {attach(field) {
+  return {attach(field, enabled = () => true) {
     let composing = false;
     function convert(flushTerminalN = false) {
       if (composing || !live.checked || field.disabled || field.readOnly) return;
@@ -297,6 +297,7 @@ export function kanaInputOptions(root, t) {
     field.addEventListener('compositionend', () => { composing = false; show(field); });
     field.addEventListener('focus', () => show(field));
     field.addEventListener('input', event => {
+      if (!enabled()) { candidates.replaceChildren(); return; }
       if (!composing && !event.isComposing) { convert(); show(field); }
     });
     field.addEventListener('blur', () => {

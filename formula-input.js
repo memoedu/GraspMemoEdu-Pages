@@ -1,7 +1,8 @@
-import {refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=1e7cee3afba1f534';
-import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=1e7cee3afba1f534';
-import {getLanguage} from './i18n.js?v=1e7cee3afba1f534';
-import previews from './vendor/formula/previews.mjs?v=1e7cee3afba1f534';
+import {autocompleteEnabled, refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=bb894b7f7287f80d';
+import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=bb894b7f7287f80d';
+import {codeEditor} from './code-workspace.js?v=bb894b7f7287f80d';
+import {getLanguage} from './i18n.js?v=bb894b7f7287f80d';
+import previews from './vendor/formula/previews.mjs?v=bb894b7f7287f80d';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 const style = 'formulaSourceHidden';
@@ -32,6 +33,10 @@ export function answerFormulaSelection(target) {
   return selection ? {field: controller.field, ...selection} : null;
 }
 
+export function answerCodeEditor(input) {
+  return hosts.get(input.nextElementSibling)?.codeEditor;
+}
+
 export function focusAnswerFormula(input) {
   const controller = hosts.get(input.nextElementSibling);
   if (!controller?.visible) return false;
@@ -40,7 +45,7 @@ export function focusAnswerFormula(input) {
 }
 
 function load() {
-  runtime ||= import('./vendor/formula/editor.mjs?v=1e7cee3afba1f534').catch(error => { runtime = null; throw error; });
+  runtime ||= import('./vendor/formula/editor.mjs?v=bb894b7f7287f80d').catch(error => { runtime = null; throw error; });
   return runtime;
 }
 
@@ -61,26 +66,6 @@ function replaceTyped(input, from, to, value, cursor, end = cursor) {
     input.setSelectionRange(cursor, end);
     refreshCompletionSurface(input);
   }
-}
-
-// Unmarked answers have no declared language. Offer common keywords and
-// identifiers from this draft without sending the text to a code runner.
-const codeWords = ('return if else for while break continue switch case default do try catch finally throw throws ' +
-  'print println printf len input range import from with as and or not True False None self lambda yield pass ' +
-  'class interface extends implements public private protected static final new void int double float long boolean ' +
-  'String System this super null true false package const let var function async await export console log def elif in').split(' ');
-
-function codeCandidates(input, term) {
-  if (!/^[\p{ID_Start}_]/u.test(term)) return [];
-  const cursor = input.selectionEnd;
-  const prefix = term.toLowerCase();
-  const words = new Set();
-  for (const match of input.value.matchAll(/[\p{ID_Start}_]\p{ID_Continue}*/gu)) {
-    if (match.index > cursor || match.index + match[0].length < cursor) words.add(match[0]);
-  }
-  for (const word of codeWords) words.add(word);
-  return [...words].filter(word => word !== term && word.toLowerCase().startsWith(prefix))
-    .map(value => ({label: value, value, plain: true}));
 }
 
 export function completionModes(answer = true) {
@@ -200,7 +185,7 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
 
   const editable = () => !(input.disabled || input.readOnly || source === input && input.hidden);
   const enabled = () => mode.checked && editable();
-  let editor, pending, disposed = false, sending = false, attributeObserver, detachSource;
+  let editor, codeSurface, pending, disposed = false, sending = false, attributeObserver, detachSource;
   const events = new AbortController();
   if (directAnswer) pairAnswerInput(input, literal, modes, events.signal);
   let revision = 0, composing = false;
@@ -213,6 +198,7 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
   syncControls();
   const controller = {
     field: input,
+    get codeEditor() { return codeSurface; },
     anchor(element) {
       if (!editor || host.hidden || !enabled()) return null;
       return {field: input, surface: host, ...editor.anchor(element)};
@@ -222,6 +208,12 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
     focusAt: (offset, end) => editor?.focusSource(offset, end),
     sync() {
       syncControls();
+      if (codeSurface) {
+        codeSurface.element.hidden = input.hidden;
+        codeSurface.setDisabled(input.disabled || input.readOnly);
+        codeSurface.value = input.value;
+        return;
+      }
       if (!editor || sending) return;
       editor.setDisabled();
       editor.replaceSource(input.value);
@@ -237,6 +229,7 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
       active.delete(controller);
       attributeObserver?.disconnect();
       detachSource?.();
+      codeSurface?.remove();
       editor?.destroy();
       source.classList.remove(style);
       host.remove();
@@ -337,8 +330,34 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
     } catch { /* Native editing remains available when the enhancement cannot load. */ }
   }
 
+  function openCode() {
+    const inline = input.classList.contains('passageBlankField');
+    const surface = codeSurface = codeEditor(input.value, {
+      inline, rows: input.rows || 1, maxLength: input.maxLength >= 0 ? input.maxLength : undefined,
+      disabled: !editable(), assistant: false, activateOnTyping: autocompleteEnabled(group),
+      selection: [input.selectionStart, input.selectionEnd],
+    });
+    const label = input.getAttribute('aria-label') || input.labels?.[0]?.textContent;
+    if (label) surface.input.setAttribute('aria-label', label);
+    surface.input.addEventListener('input', () => reflect(surface.value));
+    surface.element.addEventListener('keydown', event => {
+      forwardSubmit(event);
+      if (event.defaultPrevented) event.stopPropagation();
+    }, true);
+    surface.setBoundaryNavigation(key => modes.navigate?.(input, key));
+    host.after(surface.element);
+    source.classList.add(style);
+  }
+
   controls.addEventListener('change', () => {
     revision++;
+    if (codeSurface) {
+      const {from, to} = codeSurface.selection();
+      codeSurface.remove();
+      codeSurface = null;
+      source.classList.remove(style);
+      input.setSelectionRange(from, to);
+    }
     if (mode.checked) { void showTypedFormula(); return; }
     pending = null;
     const focused = document.activeElement;
@@ -349,6 +368,7 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
     host.hidden = true;
     source.classList.remove(style);
     if (selection && source === input) input.setSelectionRange(selection.from, selection.to);
+    if (code?.checked) openCode();
   }, {signal: events.signal});
   attributeObserver = new MutationObserver(() => controller.sync());
   attributeObserver.observe(input, {attributes: true, attributeFilter: ['disabled', 'readonly', 'hidden']});
@@ -365,11 +385,7 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
   });
   // Keep native form events, draft persistence, and existing shortcuts intact.
   if (source === input) {
-    setInputCompletions(input, term => {
-      if (code?.checked && editable()) return codeCandidates(input, term);
-      return enabled() ? choices : [];
-    }, {match: formulaToken, apply(candidate, from, to) {
-      if (candidate.plain) return false;
+    setInputCompletions(input, () => enabled() ? choices : [], {match: formulaToken, apply(candidate, from, to) {
       const pinned = input.value;
       const cursor = input.selectionEnd;
       void open().then(surface => {
@@ -380,11 +396,16 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
     }});
     input.addEventListener('focus', () => { void load().catch(() => {}); }, {once: true, signal: events.signal});
   }
-  input.addEventListener('input', event => { void showTypedFormula(event); }, {signal: events.signal});
+  input.addEventListener('input', event => {
+    if (sending) return;
+    if (codeSurface) codeSurface.value = input.value;
+    else void showTypedFormula(event);
+  }, {signal: events.signal});
   input.addEventListener('compositionstart', () => { composing = true; revision++; }, {signal: events.signal});
   input.addEventListener('compositionend', () => { composing = false; void showTypedFormula(); }, {signal: events.signal});
   input.addEventListener('invalid', event => {
-    if (controller.visible) { event.preventDefault(); editor.root.focus(); }
+    if (codeSurface) { event.preventDefault(); codeSurface.focus(); }
+    else if (controller.visible) { event.preventDefault(); editor.root.focus(); }
   }, {signal: events.signal});
   queueMicrotask(() => {
     if (input.isConnected) {

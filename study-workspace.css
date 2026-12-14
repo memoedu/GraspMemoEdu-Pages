@@ -507,7 +507,6 @@ body .codeProgramRuntime :is(.cm-editor,textarea) { max-width: 100%; }
 .sharedCodeAssistant .notebookPatch button { font-size: 13px; padding: 6px 10px; border-radius: 16px; margin: 5px 4px 4px 0; }
 .sharedCodeAssistant .notebookPatch pre, .codeCompletionPreview pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 10px; border-radius: 10px; background: var(--ui-panel); }
 .codeAssistantFeedback { min-width: 0; overflow: auto; max-height: 22dvh; }
-.sharedCodeAssistant .notebookPrompt textarea { max-height: 20dvh; }
 body:has(.toolSidebarDock[data-side="right"]:not([hidden]) .codeWorkbench, .codeWorkbenchFloat:not([hidden])) .sharedCodeAssistant { left: 12px; right: auto; }
 @media (min-width: 1100px) {
   body:has(> .sharedCodeAssistant):not(.toolSidebarDockOpen):not(:has(.codeWorkbenchFloat:not([hidden]))) { padding-inline-end: min(394px, calc(33vw + 24px)); }
@@ -551,7 +550,6 @@ body:has(.toolSidebarDock[data-side="right"]:not([hidden]) .codeWorkbench, .code
   .sharedCodeAssistant .notebookPaneHeader { min-height: 32px; }
   .sharedCodeAssistant .notebookAssistantWelcome { min-height: 100%; }
   .sharedCodeAssistant .notebookAssistantWelcome strong { font-size: 16px; }
-  .sharedCodeAssistant .notebookPrompt textarea { min-height: 32px; height: 38px; }
   .codeLibraryPage .notebookActions { padding: 12px; gap: 8px; }
   .codeLibraryPage .notebookActions .answerInput { flex-basis: 100%; }
   .notebookLibrary li { padding-inline: 4px; }

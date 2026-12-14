@@ -1,10 +1,10 @@
-import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=1e7cee3afba1f534';
-import {getLanguage, t} from './i18n.js?v=1e7cee3afba1f534';
+import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=bb894b7f7287f80d';
+import {getLanguage, t} from './i18n.js?v=bb894b7f7287f80d';
 
-import {markMergeChoice, markMergeActions} from './mark-history.js?v=1e7cee3afba1f534';
-import {codeConversation, splitClipperCloze} from './clipper-host.js?v=1e7cee3afba1f534';
+import {markMergeChoice, markMergeActions} from './mark-history.js?v=bb894b7f7287f80d';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=bb894b7f7287f80d';
 
-import {visibleQuestionText, voiceContext} from './voice-context.js?v=1e7cee3afba1f534';
+import {visibleQuestionText, voiceContext} from './voice-context.js?v=bb894b7f7287f80d';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const editors = new WeakMap();
@@ -223,14 +223,6 @@ async function launch(target, trigger, failure) {
   const welcome = node('div', 'notebookAssistantWelcome');
   const status = node('p', 'notebookStatus');
   status.setAttribute('role', 'status');
-  const form = node('form', 'notebookPrompt');
-  const prompt = node('textarea');
-  prompt.maxLength = 1800;
-  prompt.rows = 2;
-  const send = node('button', 'notebookIcon', '➤');
-  send.type = 'submit';
-  send.setAttribute('aria-label', label('发送', 'Send'));
-  form.append(prompt, send);
   const statement = target && problemStatement(target.element);
   const opt = node('label', 'notebookCompletionOpt', statement
     ? label('AI 自动补全（发送当前代码和题面）', 'AI completion (shares code and problem)')
@@ -256,8 +248,8 @@ async function launch(target, trigger, failure) {
       select(previous, false);
     }
   });
-  const showConversation = codeConversation(history);
-  const snapshots = node('div');
+  const prompt = codeConversation(history, text => { void ask(text); });
+  const snapshots = node('div', 'codeAttachments');
   history.append(snapshots);
   function showSnapshot(message, index) {
     const number = Math.floor(index / 2) + 1 + ' · ';
@@ -282,9 +274,7 @@ async function launch(target, trigger, failure) {
   }
   function select(item, focus = true) {
     cancel();
-    thread.draft = prompt.value;
     thread = book.selected = item;
-    prompt.value = thread.draft || '';
     if (attached() && thread.binding && thread.binding === target.binding) target.thread = thread;
     render(focus);
   }
@@ -303,17 +293,14 @@ async function launch(target, trigger, failure) {
     const {cards} = dialogueCards(selected, selected.name, status, () => live() && thread === selected);
     if (waiting) cards.disabled = true;
     cardSlot.replaceChildren(cards);
-    send.disabled = Boolean(waiting);
-    form.hidden = !current && !dialogue.length;
-    prompt.placeholder = target?.reading ? label('询问所选内容', 'Ask about the selection') : current ? label('询问当前代码', 'Ask about this code') :
+    const placeholder = target?.reading ? label('询问所选内容', 'Ask about the selection') : current ? label('询问当前代码', 'Ask about this code') :
       label('追问这份历史代码', 'Ask about this snapshot');
-    prompt.setAttribute('aria-label', prompt.placeholder);
-    status.textContent = waiting ? label('正在回答…', 'Thinking…') : thread.error || '';
-    showConversation(waiting ? [...dialogue, waiting] : dialogue);
+    status.textContent = thread.error || '';
+    prompt.render(thread, placeholder);
     snapshots.replaceChildren();
     dialogue.forEach(showSnapshot);
     if (!waiting && !dialogue.length && current) snapshots.append(welcome);
-    history.scrollTop = history.scrollHeight;
+    snapshots.scrollTop = snapshots.scrollHeight;
   }
   const cardSlot = node('span');
   const suggestion = node('div', 'codeCompletionPreview');
@@ -325,7 +312,6 @@ async function launch(target, trigger, failure) {
   }
   function close(restore = true) {
     cancel();
-    thread.draft = prompt.value;
     if (book.key) book.threads = book.threads.filter(item => hasTurns(item) || item.draft);
     observer.disconnect();
     abort.abort();
@@ -405,7 +391,7 @@ async function launch(target, trigger, failure) {
   }
   function schedule() {
     cancel();
-    if (!toggle.checked || !writable() || !live() || send.disabled) return;
+    if (!toggle.checked || !writable() || !live() || thread.waiting) return;
     timer = setTimeout(async () => {
       const source = editor.value, range = editor.selection();
       if (!source.trim() || range.from !== range.to || !live() || !editor.element.contains(document.activeElement)) return;
@@ -440,18 +426,6 @@ async function launch(target, trigger, failure) {
       event.stopImmediatePropagation();
     }
   }, {capture:true, signal});
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    if (send.disabled || !prompt.value.trim()) return;
-    void ask(prompt.value);
-    prompt.value = '';
-  });
-  prompt.addEventListener('keydown', event => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
-      event.preventDefault();
-      form.requestSubmit();
-    }
-  });
   pane.addEventListener('keydown', event => { if (event.key === 'Escape') { event.stopPropagation(); close(); } });
   const dismiss = action('×', () => close(), 'notebookIcon');
   dismiss.setAttribute('aria-label', label('关闭代码助手', 'Close code assistant'));
@@ -467,10 +441,9 @@ async function launch(target, trigger, failure) {
   } else welcome.append(node('strong', '', label('我可以帮你读懂代码', 'How can I help?')),
     action(label('解释这段代码', 'Explain this code'), () => void ask(label('请逐步解释这段代码。', 'Explain this code step by step.'))));
   if (writable()) welcome.append(action(label('检查并改进', 'Review and improve'), () => void ask(label('检查代码并给出修改建议。', 'Review this code and suggest improvements.'))));
-  prompt.value = thread.draft || '';
   const bar = node('div', 'codeAssistantFeedback');
   bar.append(suggestion, status);
-  pane.append(header, context, history, bar, form, opt);
+  pane.append(header, context, bar, history, opt);
   document.body.append(pane);
   render();
   const explain = snapshot => ask(label('解释这个错误并给出修复建议。', 'Explain this error and suggest a fix.'), snapshot);

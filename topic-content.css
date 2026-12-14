@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=1e7cee3afba1f534');
+@import url('./vendor/book-font/font.css?v=bb894b7f7287f80d');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -70,7 +70,7 @@
 .introductionUpdateNotice { padding: .75rem 1rem; border-left: 3px solid #806449; background: #faf7f1; }
 
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 */
-.sourceReading, .sourceCodeBlock, .programmingEditor, .clipperWorkspace [data-structured-quote] {
+.sourceReading, .sourceCodeBlock, .programmingEditor, body > div > .cm-tooltip-autocomplete, .clipperWorkspace [data-structured-quote] {
   --source-code-font: Consolas, "Cascadia Mono", "Courier New", monospace;
   --source-code-background: var(--answer-background);
   --source-code-border: var(--ma-border);
@@ -404,12 +404,15 @@
 .programmingEditor .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
   background: color-mix(in srgb, var(--ma-blue) 34%, var(--source-code-background));
 }
-.programmingEditor .cm-tooltip, body > .cm-tooltip.cm-tooltip-autocomplete {
+.programmingEditor .cm-tooltip, body > div > .cm-tooltip.cm-tooltip-autocomplete {
   color: var(--source-code-ink); background: var(--source-code-background);
   border-color: var(--source-code-border);
 }
+.programmingEditor .cm-tooltip-autocomplete, body > div > .cm-tooltip-autocomplete {
+  font: .9rem/1.6 var(--source-code-font);
+}
 .programmingEditor .cm-tooltip-autocomplete li[aria-selected="true"],
-body > .cm-tooltip-autocomplete li[aria-selected="true"] {
+body > div > .cm-tooltip-autocomplete li[aria-selected="true"] {
   color: var(--source-code-ink);
   background: color-mix(in srgb, var(--ma-blue) 18%, var(--source-code-background));
 }
@@ -428,14 +431,13 @@ body > .cm-tooltip-autocomplete li[aria-selected="true"] {
 .inlineCodeEditor {
   display: inline-block;
   width: calc(var(--code-blank-width, 6ch) + .6em);
-  font: inherit;
-  font-family: var(--source-code-font);
+  font: .9rem/1.6 var(--source-code-font);
 }
 .courseContent pre .inlineCodeEditor { max-width: none; }
-.inlineCodeEditor > .cm-editor { font: inherit; border: 0; background: transparent; }
+.inlineCodeEditor > .cm-editor { border: 0; }
 .inlineCodeEditor .cm-scroller { min-height: 1.45em; }
 .inlineCodeEditor .cm-content { padding-block: .15em; }
-.inlineCodeEditor > textarea.passageBlankField:not([hidden]) {
+.inlineCodeEditor > textarea:not([hidden]) {
   display: block; box-sizing: border-box; width: 100%; min-height: 1.45em;
   font: inherit; resize: none; white-space: pre; tab-size: 4;
 }
