@@ -463,6 +463,12 @@ body .codeProgramRuntime :is(.cm-editor,textarea) { max-width: 100%; }
   font: 14px/1.6 var(--ui-font);
 }
 .sharedCodeAssistant { grid-template-columns: minmax(0, 1fr); }
+.portalShell:has(> .projectReader) { max-width: none; margin: 0; padding: 0; }
+.projectReader { display:block; border:0; width:100%; height:calc(100dvh - var(--site-header-height, 60px)); }
+.projectReaderLink { display:inline-block; margin-bottom:12px; }
+.readerSelection { white-space:pre-wrap; overflow-wrap:anywhere; text-align:left; max-height:8rem; overflow:auto; }
+.sharedCodeAssistant .notebookAssistantWelcome:has(.readerSelection) { gap:8px; grid-template-columns:minmax(0,1fr); }
+.sharedCodeAssistant .notebookAssistantWelcome:has(.readerSelection) button { white-space:normal; max-width:100%; }
 .sharedCodeAssistant .notebookContext { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sharedCodeAssistant .conversation-tabs { display: flex; gap: 6px; min-width: 0; }
 .sharedCodeAssistant .clipperTabs {

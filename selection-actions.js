@@ -18,6 +18,10 @@ export function selectionActions(name, order, className = 'clipperActions', canS
   layer.insertBefore(element, next?.element ?? null);
   return {
     element,
+    clear() {
+      surface.rect = null;
+      layout();
+    },
     place(rect, alignRight = false) {
       surface.rect = rect;
       surface.alignRight = alignRight;
