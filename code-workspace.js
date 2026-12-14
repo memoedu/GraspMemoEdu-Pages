@@ -1,13 +1,13 @@
-import {t} from './i18n.js?v=07529a4fe7ea6cbe';
-import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=07529a4fe7ea6cbe';
+import {t} from './i18n.js?v=1e7cee3afba1f534';
+import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=1e7cee3afba1f534';
 
-import {codeMarkup} from './code-syntax.js?v=07529a4fe7ea6cbe';
+import {codeMarkup} from './code-syntax.js?v=1e7cee3afba1f534';
 
 let editorRuntime, analyzeJava;
 const checkedShell = new Set(['git', 'bash', 'sh', 'shell', 'shellscript']);
 
 async function shellEditorAnalysis(source, signal) {
-  const {checkShellSyntax} = await import('./code-runner.js?v=07529a4fe7ea6cbe');
+  const {checkShellSyntax} = await import('./code-runner.js?v=1e7cee3afba1f534');
   const reported = /^\/syntax\.sh: line (\d+): (.+)$/m.exec(await checkShellSyntax(source, signal));
   if (!reported) return [];
   const lines = source.split('\n');
@@ -124,7 +124,9 @@ const mountedEditors = new Set();
 function editorLanguage(language) {
   const name = language?.trim().toLowerCase().replace(/^language-/, '') || '';
   if (/^java(?:17|21|25)$/.test(name)) return 'java';
-  return name;
+  const aliases = {md: 'markdown', yml: 'yaml', rs: 'rust', golang: 'go', htm: 'html', hpp: 'cpp',
+    h: 'c', mts: 'typescript', cts: 'typescript', webmanifest: 'json', geojson: 'json'};
+  return Object.hasOwn(aliases, name) ? aliases[name] : name;
 }
 
 async function highlight(source, language) {
@@ -213,7 +215,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   queueMicrotask(() => {
     if (!element.isConnected) return;
-    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=07529a4fe7ea6cbe');
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=1e7cee3afba1f534');
     void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 
