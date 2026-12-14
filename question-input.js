@@ -1,12 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=464516f24ff0bc78';
-import {t} from './i18n.js?v=464516f24ff0bc78';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=464516f24ff0bc78';
-import {kanaInputOptions} from './kana-input.js?v=464516f24ff0bc78';
-import {setOptionContent} from './math-presentation.js?v=464516f24ff0bc78';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=464516f24ff0bc78';
-import {enhanceSourceContent} from './topic-content.js?v=464516f24ff0bc78';
-import {orderingInput} from './ordering-input.js?v=464516f24ff0bc78';
-import {gitGraphInput} from './git-graph-input.js?v=464516f24ff0bc78';
+import {assessmentInput} from './assessment-input.js?v=b5017256a8fabc01';
+import {t} from './i18n.js?v=b5017256a8fabc01';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=b5017256a8fabc01';
+import {kanaInputOptions} from './kana-input.js?v=b5017256a8fabc01';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=b5017256a8fabc01';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=b5017256a8fabc01';
+import {enhanceSourceContent} from './topic-content.js?v=b5017256a8fabc01';
+import {orderingInput} from './ordering-input.js?v=b5017256a8fabc01';
+import {gitGraphInput} from './git-graph-input.js?v=b5017256a8fabc01';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -57,7 +57,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       if (spec.type === 'matching') {
         const side = spec.fixed_side, other = side === 'left' ? 'right' : 'left';
         const pair = values.find(pair => pair[side] === key);
-        field.textContent = spec[other].find(option => option.id === pair?.[other])?.text || '';
+        field.textContent = optionLabel(spec[other].find(option => option.id === pair?.[other])?.text);
         syncPassageField(field, disabled ? results.get(key) : undefined); continue;
       }
       field.value = spec.type === 'choice' ? values.selected || '' : values[key] || '';
