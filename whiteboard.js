@@ -1,11 +1,11 @@
-import {createToolSidebar} from './tool-sidebar.js?v=eee4c869e42b34a5';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=eee4c869e42b34a5';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=eee4c869e42b34a5';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=eee4c869e42b34a5';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=eee4c869e42b34a5';
-import {whiteboardDocument} from './whiteboard-editor.js?v=eee4c869e42b34a5';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=eee4c869e42b34a5';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=eee4c869e42b34a5';
+import {createToolSidebar} from './tool-sidebar.js?v=f5e4bbf2d2cfae02';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=f5e4bbf2d2cfae02';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=f5e4bbf2d2cfae02';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=f5e4bbf2d2cfae02';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=f5e4bbf2d2cfae02';
+import {whiteboardDocument} from './whiteboard-editor.js?v=f5e4bbf2d2cfae02';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=f5e4bbf2d2cfae02';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=f5e4bbf2d2cfae02';
 
 const boards = new WeakMap();
 const work = new Map();
@@ -24,7 +24,8 @@ async function releasedEditor(overlay = false) {
     editorCheckedAt = Date.now();
     editorRequest = refreshEditor().catch(() => {}).finally(() => { editorRequest = undefined; });
   }
-  await editorRequest;
+  // The annotation layer must be writable even while a remote update is pending.
+  if (!overlay) await editorRequest;
   return overlay && !editorHtml.includes(overlayCapability) ? whiteboardDocument : editorHtml;
 }
 

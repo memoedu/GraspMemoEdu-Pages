@@ -1,4 +1,4 @@
-import {escapedAt, mathSpans} from './math-syntax.js?v=eee4c869e42b34a5';
+import {escapedAt, mathSpans} from './math-syntax.js?v=f5e4bbf2d2cfae02';
 
 const namespace = 'http://www.w3.org/1998/Math/MathML';
 const greek = /[Α-Ωα-ω]/;
@@ -85,7 +85,7 @@ const archivedSources = new WeakMap();
 let fragmentNumber = 0, renderer, svgGlyphLookup;
 
 function loadRenderer() {
-  renderer ||= import('./vendor/formula/editor.mjs?v=eee4c869e42b34a5').catch(error => { renderer = null; throw error; });
+  renderer ||= import('./vendor/formula/editor.mjs?v=f5e4bbf2d2cfae02').catch(error => { renderer = null; throw error; });
   return renderer;
 }
 
@@ -146,7 +146,7 @@ function scopeGlyphs(root) {
 async function identifyArchivedPaths(math, hashes) {
   const paths = [...math.querySelectorAll('svg [data-mml-node="math"] path[d]:not([d=""],[data-c])')];
   if (!paths.length || !globalThis.crypto?.subtle) return;
-  svgGlyphLookup ||= import('./vendor/mathjax-svg-glyphs/index.mjs?v=eee4c869e42b34a5').catch(error => {
+  svgGlyphLookup ||= import('./vendor/mathjax-svg-glyphs/index.mjs?v=f5e4bbf2d2cfae02').catch(error => {
     svgGlyphLookup = null;
     throw error;
   });
