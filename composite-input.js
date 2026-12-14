@@ -1,9 +1,10 @@
 // Hallmark · component: composite-answer · genre: editorial · theme: existing learning UI
 // States: default, hover, focus, active, disabled, loading (parent), error, success.
-import {optionLabel, optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=b5017256a8fabc01';
-import {answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=b5017256a8fabc01';
-import {codeEditor} from './code-workspace.js?v=b5017256a8fabc01';
-import {codeLanguage} from './shell-examples.js?v=b5017256a8fabc01';
+import {optionLabel, optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=07529a4fe7ea6cbe';
+import {answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=07529a4fe7ea6cbe';
+import {codeEditor} from './code-workspace.js?v=07529a4fe7ea6cbe';
+import {renderQuestionOption} from './topic-content.js?v=07529a4fe7ea6cbe';
+import {codeLanguage} from './shell-examples.js?v=07529a4fe7ea6cbe';
 
 const node = (tag, cls, text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -456,7 +457,10 @@ export function compositeInput(spec, {id, value = '', stem, disabled = false, fo
       }
       if (field.dataset.controlId) field.disabled = !enabled(field.dataset.controlId);
     }
-    for (const group of root.querySelectorAll('fieldset')) if (group.dataset.controlId) group.disabled = !enabled(group.dataset.controlId);
+    // A disabled fieldset would also disable the code tools in review.
+    for (const group of root.querySelectorAll('fieldset')) {
+      if (group.dataset.controlId) group.disabled = !enabled(group.dataset.controlId) && !group.querySelector('.sourceCodeActions');
+    }
   };
   const changed = (control, value) => {
     if (!enabled(control.id)) return;
@@ -518,7 +522,7 @@ export function compositeInput(spec, {id, value = '', stem, disabled = false, fo
               choice.dataset.answerTruth = String(answerIds.includes(option.id));
             if (formId) radio.setAttribute('form', formId);
             const content = node('span', 'choiceBody');
-            setOptionContent(content, option);
+            renderQuestionOption(content, option);
             radio.addEventListener('change', () => { if (radio.checked) changed(control, option.id); });
             choice.append(radio, node('span', 'choiceLetter', String.fromCharCode(65 + optionIndex)), content); list.append(choice);
           });

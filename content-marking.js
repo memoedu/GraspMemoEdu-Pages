@@ -1,16 +1,16 @@
-import {clipText as tx} from './clipper.js?v=b5017256a8fabc01';
-import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=b5017256a8fabc01';
-import {prepareMathContent} from './math-presentation.js?v=b5017256a8fabc01';
-import {createReadingToolWindow} from './clipper-workspace.js?v=b5017256a8fabc01';
-import {currentModal, toolbarExtensionItem} from './question-tools.js?v=b5017256a8fabc01';
-import {selectionActions} from './selection-actions.js?v=b5017256a8fabc01';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedPageContext, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=b5017256a8fabc01';
-import {annotationChange, markMergeChoice, markMergeActions} from './mark-history.js?v=b5017256a8fabc01';
-import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=b5017256a8fabc01';
-import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=b5017256a8fabc01';
-import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=b5017256a8fabc01';
-import {getLanguage} from './i18n.js?v=b5017256a8fabc01';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=b5017256a8fabc01';
+import {clipText as tx} from './clipper.js?v=07529a4fe7ea6cbe';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=07529a4fe7ea6cbe';
+import {prepareMathContent} from './math-presentation.js?v=07529a4fe7ea6cbe';
+import {createReadingToolWindow} from './clipper-workspace.js?v=07529a4fe7ea6cbe';
+import {currentModal, toolbarExtensionItem} from './question-tools.js?v=07529a4fe7ea6cbe';
+import {selectionActions} from './selection-actions.js?v=07529a4fe7ea6cbe';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedPageContext, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=07529a4fe7ea6cbe';
+import {annotationChange, markMergeChoice, markMergeActions} from './mark-history.js?v=07529a4fe7ea6cbe';
+import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=07529a4fe7ea6cbe';
+import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=07529a4fe7ea6cbe';
+import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=07529a4fe7ea6cbe';
+import {getLanguage} from './i18n.js?v=07529a4fe7ea6cbe';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=07529a4fe7ea6cbe';
 
 const CARD_QUEUE = 'clipper/flashcard-queue';
 const cardQueueHref = mark => '#/free-study/reading?' + new URLSearchParams({cards: '1', card: mark});
@@ -243,9 +243,59 @@ export function installContentMarking({request, identity, scope, origin, toggle,
     actions.replaceChildren(...markButtons);
   }
 
+  function contextTargets(current) {
+    const targets = [];
+    if (!current || current.held) return targets;
+    for (const {item, parts} of painted) {
+      if (!item.can_context) continue;
+      const fragments = new Map();
+      for (const {pick} of current.picks) {
+        for (const part of parts) {
+          if (!pick.range.intersectsNode(part.block)) continue;
+          const projected = part.key === pick.block ? pick : selectionAnchor({
+            rangeCount: 1, isCollapsed: false, getRangeAt: () => pick.range,
+          }, part.key);
+          if (!projected || projected.block !== part.key || projected.anchor.start > part.start ||
+              projected.anchor.end < part.end) continue;
+          fragments.set(JSON.stringify([part.key, projected.anchor.start, projected.anchor.end]), projected);
+        }
+      }
+      if (fragments.size) targets.push({item, fragments: [...fragments.values()]});
+    }
+    return targets;
+  }
+
+  async function setContext(targets) {
+    if (!targets.length) return;
+    const started = generation;
+    releaseGesture();
+    document.getSelection()?.removeAllRanges();
+    readingSelection.clear();
+    hideMenu();
+    position();
+    try {
+      const saved = await queueMutation(async send => {
+        const commands = await Promise.all(targets.map(async ({item, fragments}) => {
+          const contexts = await Promise.all(fragments.map(async ({block, text, anchor}) =>
+            ({block, anchor, snapshot: await snapshot(text)})));
+          return {action: 'context', id: item.id, revision: item.revision, fragments: contexts};
+        }));
+        return send(commands);
+      });
+      if (saved?.length) showStatus(targets[0].fragments.length
+        ? tx('已设置上下文。', 'Context saved.') : tx('已清除上下文。', 'Context cleared.'));
+    } catch (error) {
+      if (started === generation && active()) showStatus(error.message);
+    }
+  }
+
   function position() {
     const current = selected();
     if (queueGesture !== current) resetQueueOptions();
+    if (!queueGesture && contextTargets(current).length) {
+      contextButton.textContent = tx('上下文', 'Context');
+      if (!contextButton.isConnected) actions.append(contextButton);
+    } else contextButton.remove();
     const anchor = contextMenu.hidden && current &&
       (current.control?.getBoundingClientRect() || current.picks.at(-1).pick.range.getBoundingClientRect());
     place(anchor, Boolean(current?.control));
@@ -339,7 +389,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
     const onAccount = connection;
     uploading.add(version);
     try {
-      const {captureMarkedImages} = await import('./clipper-host.js?v=b5017256a8fabc01');
+      const {captureMarkedImages} = await import('./clipper-host.js?v=07529a4fe7ea6cbe');
       const images = await captureMarkedImages(entry.images);
       if (scope() !== onAccount) return;
       await request(CARD_QUEUE, {method: 'POST', body: {action: 'images', mark, version, images, context}});
@@ -754,6 +804,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
   }
 
   const shortcuts = {highlight: 'Control+H', card: 'Control+U', delete: 'Delete Backspace'};
+  const contextButton = button('', () => void setContext(contextTargets(selected())));
   const markButtons = KINDS.map(kind => {
     const control = button(labels(kind), event =>
       void apply(kind, selected(), {toggleCovered: true, focusQueues: event.detail === 0}));
@@ -1005,6 +1056,11 @@ export function installContentMarking({request, identity, scope, origin, toggle,
       return [clear, markMergeChoice({button, text: tx, label: labels(item.kind), chosen: mergeIds.has(item.id),
         busy: merging, choose() { hideMenu(); chooseForMerge(entry); }})];
     });
+    const targets = inSelection ? contextTargets({picks: [{pick: selection}]}) : [];
+    if (targets.length) controls.push(button(tx('上下文', 'Context'), () => void setContext(targets)));
+    const contextual = entries.filter(({item}) => item.contexts?.length);
+    if (contextual.length) controls.push(button(tx('清除上下文', 'Clear context'), () =>
+      void setContext(contextual.map(({item}) => ({item, fragments: []})))));
     if (mergeIds.size) {
       controls.push(...markMergeActions({button, text: tx, count: mergeIds.size, busy: merging,
         merge: () => void mergeSelected(), cancel() {

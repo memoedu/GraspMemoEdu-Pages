@@ -1,12 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=b5017256a8fabc01';
-import {t} from './i18n.js?v=b5017256a8fabc01';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=b5017256a8fabc01';
-import {kanaInputOptions} from './kana-input.js?v=b5017256a8fabc01';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=b5017256a8fabc01';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=b5017256a8fabc01';
-import {enhanceSourceContent} from './topic-content.js?v=b5017256a8fabc01';
-import {orderingInput} from './ordering-input.js?v=b5017256a8fabc01';
-import {gitGraphInput} from './git-graph-input.js?v=b5017256a8fabc01';
+import {assessmentInput} from './assessment-input.js?v=07529a4fe7ea6cbe';
+import {t} from './i18n.js?v=07529a4fe7ea6cbe';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=07529a4fe7ea6cbe';
+import {kanaInputOptions} from './kana-input.js?v=07529a4fe7ea6cbe';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=07529a4fe7ea6cbe';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=07529a4fe7ea6cbe';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=07529a4fe7ea6cbe';
+import {orderingInput} from './ordering-input.js?v=07529a4fe7ea6cbe';
+import {gitGraphInput} from './git-graph-input.js?v=07529a4fe7ea6cbe';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -66,10 +66,6 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
     }
   };
   const options = side => new Map(spec[side].map(item => [item.id, item.text]));
-  const optionContent = (element, item) => {
-    setOptionContent(element, item);
-    if(item?.html)enhanceSourceContent(element);
-  };
   const normalize = () => {
     if (spec.type === 'matching') {
       const used = {left: new Set(), right: new Set()}, previous = Array.isArray(values) ? values : [];
@@ -134,7 +130,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
         const fixed = side === spec.fixed_side;
         const cell = node('div', 'matchingCell');
         const slot = node('button', `matchingSlot${fixed ? ' fixedSlot' : ''}${pair[side] ? ' occupied' : ''}`);
-        if (pair[side]) optionContent(slot, spec[side].find(item => item.id === pair[side]));
+        if (pair[side]) renderQuestionOption(slot, spec[side].find(item => item.id === pair[side]), {rich: true});
         else slot.textContent = t('question.slot', {number: index + 1});
         slot.type = 'button'; slot.disabled = disabled || fixed;
         if (disabled && !fixed && typeof results.get(spec.fixed?.[index]) === 'boolean')
@@ -142,7 +138,8 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
         slot.dataset.side = side; slot.dataset.row = index;
         slot.setAttribute('aria-label', t('question.slotLabel', {side: t(`question.${side}`), number: index + 1})
           + ': ' + slot.textContent);
-        slot.addEventListener('click', () => {
+        slot.addEventListener('click', event => {
+          if (event.target.closest('.sourceCodeBlock button')) return;
           if (selected) {
             if (selected.side === side && !pair[side]) updateSlot(side, index, selected.id);
           } else if (pair[side]) {
@@ -176,13 +173,13 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       bank.append(node('p', 'matchingBankTitle', t(`question.${side}`)));
       for (const option of spec[side]) {
         const used = values.some(pair => pair[side] === option.id);
-        const chip = node('button', 'matchingOption'); chip.type = 'button'; optionContent(chip, option);
+        const chip = node('button', 'matchingOption'); chip.type = 'button'; renderQuestionOption(chip, option, {rich: true});
         chip.dataset.optionId = option.id; chip.dataset.side = side;
         chip.disabled = disabled || side === spec.fixed_side || used;
         chip.draggable = !chip.disabled;
         chip.setAttribute('aria-pressed', String(selected?.side === side && selected.id === option.id));
-        chip.addEventListener('click', () => {
-          if (chip.disabled) return;
+        chip.addEventListener('click', event => {
+          if (chip.disabled || event.target.closest('.sourceCodeBlock button')) return;
           const wasSelected = chip.getAttribute('aria-pressed') === 'true';
           board.querySelector('.matchingOption[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
           selected = wasSelected ? null : {side, id: option.id};
@@ -213,7 +210,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       radio.type = spec.multiple ? 'checkbox' : 'radio'; radio.name = `${id}-choice`; radio.value = option.id;
       radio.disabled = disabled; radio.checked = spec.multiple ? values.selected.includes(option.id) : values.selected === option.id;
       if (formId) radio.setAttribute('form', formId);
-      const body = node('span', 'choiceBody'); optionContent(body, option);
+      const body = node('span', 'choiceBody'); renderQuestionOption(body, option, {rich: true});
       radio.addEventListener('change', () => {
         if (disabled) return;
         values.selected = spec.multiple
@@ -246,7 +243,8 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
     spec.statements.forEach((statement, index) => {
       const group = node('fieldset', 'judgmentItem');
       const legend = node('legend', ''); legend.append(document.createTextNode(`${index + 1}. `));
-      const statementBody = node('span', 'statementBody'); optionContent(statementBody, statement);
+      const statementBody = node('span', 'statementBody'); setOptionContent(statementBody, statement);
+      if (statement.html) enhanceSourceContent(statementBody);
       legend.append(statementBody); group.append(legend);
       for (const choice of [true, false]) {
         const label = node('label', 'judgmentChoice'), radio = node('input', ''); radio.type = 'radio';

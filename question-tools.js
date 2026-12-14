@@ -1,16 +1,17 @@
-import {setVoiceContext} from './voice-context.js?v=b5017256a8fabc01';
-import {getLanguage} from './i18n.js?v=b5017256a8fabc01';
-import {holdCalculator} from './calculator-panel.js?v=b5017256a8fabc01';
-import {focusNextLink} from './focus-mode.js?v=b5017256a8fabc01';
-import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=b5017256a8fabc01';
-import {unrestrictedCalculator} from './calculator-policy.js?v=b5017256a8fabc01';
+import {setVoiceContext} from './voice-context.js?v=07529a4fe7ea6cbe';
+import {getLanguage} from './i18n.js?v=07529a4fe7ea6cbe';
+import {holdCalculator} from './calculator-panel.js?v=07529a4fe7ea6cbe';
+import {focusNextLink} from './focus-mode.js?v=07529a4fe7ea6cbe';
+import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=07529a4fe7ea6cbe';
+import {unrestrictedCalculator} from './calculator-policy.js?v=07529a4fe7ea6cbe';
 import {configureWhiteboard, holdWhiteboard, openWhiteboard, pageAnnotationActive, prepareWhiteboard, questionToolSession,
-  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=b5017256a8fabc01';
-import {questionWhiteboard} from './whiteboard-answer.js?v=b5017256a8fabc01';
+  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=07529a4fe7ea6cbe';
+import {questionWhiteboard} from './whiteboard-answer.js?v=07529a4fe7ea6cbe';
 
 const toolbars = new WeakMap();
 const toolActions = new WeakMap();
 const toolExtensions = new WeakMap();
+const annotationOptions = new WeakMap();
 const sideBySideViewport = matchMedia('(min-width: 1100px)');
 const compactFocusViewport = matchMedia('(width < 1000px)');
 const compactTopicViewport = matchMedia('(max-width: 700px)');
@@ -312,6 +313,8 @@ function whiteboardExtension({launcher, key, language, status}) {
     togglePageAnnotation({key: key(), anchor: extension.item, source: option, english: language() === 'en', status});
   });
   option.dataset.pageAnnotationOption = '';
+  option.setAttribute('aria-keyshortcuts', 'Alt+W');
+  option.title = 'Alt + W';
   const extension = toolbarExtension(button, panel => {
     option.textContent = language() === 'en' ? 'Annotate page' : '全界面批注';
     option.setAttribute('aria-pressed', String(pageAnnotationActive(extension.item)));
@@ -320,6 +323,7 @@ function whiteboardExtension({launcher, key, language, status}) {
     available: () => !launcher?.closest('.whiteboardOpen'),
     panelId: 'tool-extension-whiteboard-' + ++whiteboardMenuSequence});
   extension.item.classList.add('whiteboardExtension');
+  annotationOptions.set(extension.item, option);
   const label = () => {
     button.title = language() === 'en' ? 'Whiteboard' : '白板';
     button.setAttribute('aria-label', button.title);
@@ -330,6 +334,18 @@ function whiteboardExtension({launcher, key, language, status}) {
     button.setAttribute('aria-pressed', String(button.hasAttribute('data-whiteboard-launch')));
   }
   return {...extension, label};
+}
+
+function openAnnotationFromShortcut() {
+  if (document.querySelector('.pageAnnotationLayer[data-active]')) return true;
+  if (transition || currentModal()) return false;
+  const visible = selector => [...document.querySelectorAll(selector)].find(element =>
+    !element.closest('[inert], [hidden]') && element.getClientRects().length);
+  const dock = visible('.whiteboardPageAnnotation');
+  const button = dock || annotationOptions.get(visible('.whiteboardExtension'));
+  if (!button || button.disabled) return false;
+  button.click();
+  return button.getAttribute('aria-pressed') === 'true';
 }
 
 function runTool(button, message, english) {
@@ -411,6 +427,17 @@ function calculatorControls(groups, message, english) {
 
 export function installToolbars(host, voice, clipper, topicTools, marking, notes, selection, processing, annotationIdentity, codeWorkbench, studyTools) {
   const label = () => getLanguage() === 'en' ? 'Input tools' : '输入工具';
+  // The desktop extension uses cancellation as the acknowledgement to skip capture.
+  window.addEventListener('graspmemoedu:annotate-page', event => {
+    if (document.hasFocus() && openAnnotationFromShortcut()) event.preventDefault();
+  });
+  window.addEventListener('keydown', event => {
+    if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing ||
+        event.defaultPrevented || event.code !== 'KeyW') return;
+    if (!event.repeat && !openAnnotationFromShortcut()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
   const pageToolbar = createToolbar(label(), 'horizontal');
   const calculatorStatus = document.createElement('div');
   calculatorStatus.className = 'questionToolStatus';
