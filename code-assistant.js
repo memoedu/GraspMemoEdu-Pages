@@ -1,10 +1,13 @@
-import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=f5e4bbf2d2cfae02';
-import {getLanguage, t} from './i18n.js?v=f5e4bbf2d2cfae02';
+import {codeCopyControls, fenced} from './code-clipboard.js?v=bc8e899f50066f55';
+import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=bc8e899f50066f55';
+import {getLanguage, t} from './i18n.js?v=bc8e899f50066f55';
 
-import {markMergeChoice, markMergeActions} from './mark-history.js?v=f5e4bbf2d2cfae02';
-import {codeConversation, splitClipperCloze} from './clipper-host.js?v=f5e4bbf2d2cfae02';
+import {markMergeChoice, markMergeActions} from './mark-history.js?v=bc8e899f50066f55';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=bc8e899f50066f55';
 
-import {visibleQuestionText, voiceContext} from './voice-context.js?v=f5e4bbf2d2cfae02';
+import {visibleQuestionText, voiceContext} from './voice-context.js?v=bc8e899f50066f55';
+
+export {fenced};
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const editors = new WeakMap();
@@ -34,12 +37,6 @@ function problemStatement(element) {
 
 export function rememberSourceRun(block, source) { sourceRuns.set(block, source); }
 
-export function fenced(source, language = '') {
-  let width = 3;
-  for (const match of source.matchAll(/`{3,}/g)) width = Math.max(width, match[0].length + 1);
-  const fence = '`'.repeat(width);
-  return fence + language + '\n' + source + '\n' + fence;
-}
 let service, active;
 
 export function configureCodeAssistant(options) { service = options; }
@@ -109,12 +106,20 @@ function action(text, click, className = 'sourceCodeAction') {
   button.addEventListener('click', click);
   return button;
 }
-export function reviewCode({title, source, replacement, accept, runnable, discard}) {
+function appendCode(parent, source, language) {
+  const pre = node('pre', '', source);
+  codeCopyControls(parent, () => pre, language);
+  parent.append(pre);
+}
+
+export function reviewCode({title, source, replacement, language, accept, runnable, discard}) {
   const patch = node('section', 'notebookPatch');
   const review = node('details');
   review.append(node('summary', '', title),
-    node('h3', '', label('当前代码', 'Current code')), node('pre', '', source),
-    node('h3', '', label('建议代码', 'Suggested code')), node('pre', '', replacement));
+    node('h3', '', label('当前代码', 'Current code')));
+  appendCode(review, source, language);
+  review.append(node('h3', '', label('建议代码', 'Suggested code')));
+  appendCode(review, replacement, language);
   function apply(execute) {
     if (accept(execute)) patch.replaceChildren(node('p', 'notebookStatus', label('已接受修改。', 'Changes applied.')));
   }
@@ -255,20 +260,22 @@ async function launch(target, trigger, failure) {
     const number = Math.floor(index / 2) + 1 + ' · ';
     if (message.role === 'user') {
       const details = node('details', 'codeSnapshot');
-      details.append(node('summary', '', number + label('提问时的代码', 'Code at the time')),
-        node('pre', '', message.text === message.display ? message.source : message.text));
+      details.append(node('summary', '', number + label('提问时的代码', 'Code at the time')));
+      if (message.text === message.display) appendCode(details, message.source, thread.language);
+      else details.append(node('pre', '', message.text));
       snapshots.append(details);
     }
     if (!message.replacement) return;
     const {source, replacement} = message;
     if (writable() && replacement.length <= limit && !message.truncated && !message.discarded) {
       const item = thread;
-      snapshots.append(reviewCode({title:number + label('查看建议修改', 'Review changes'), source, replacement,
+      snapshots.append(reviewCode({title:number + label('查看建议修改', 'Review changes'), source, replacement, language:thread.language,
         accept: execute => item === thread && apply(source, replacement, execute), runnable:Boolean(target.run),
         discard: () => { message.discarded = true; }}));
     } else {
       const details = node('details', 'codeSnapshot');
-      details.append(node('summary', '', number + label('建议代码', 'Suggested code')), node('pre', '', replacement));
+      details.append(node('summary', '', number + label('建议代码', 'Suggested code')));
+      appendCode(details, replacement, thread.language);
       snapshots.append(details);
     }
   }

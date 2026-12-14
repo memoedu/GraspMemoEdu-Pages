@@ -1,5 +1,5 @@
-import {sourceMathLatex} from './math-presentation.js?v=f5e4bbf2d2cfae02';
-import {learningSelectionBlock} from './content-report.js?v=f5e4bbf2d2cfae02';
+import {sourceMathLatex} from './math-presentation.js?v=bc8e899f50066f55';
+import {learningSelectionBlock} from './content-report.js?v=bc8e899f50066f55';
 
 export const formulaSelector='[data-math-source],[data-tex],.katex-display,.katex,math,mjx-container,.mjpage';
 export const readingSourceSelector = '[data-reading-source]';
@@ -133,30 +133,7 @@ function listNumber(item) {
   return null;
 }
 
-// A drag over a whole inline snippet can end in the adjacent prose nodes.
-function isCodeRange(range) {
-  if (asElement(range.commonAncestorContainer)?.closest('pre,code')) return true;
-  const {startContainer: start, startOffset: from, endContainer: end, endOffset: to} = range;
-  const first = start.nodeType === Node.TEXT_NODE
-    ? (from === start.length ? start.nextSibling : start) : start.childNodes[from];
-  const last = end.nodeType === Node.TEXT_NODE
-    ? (to === 0 ? end.previousSibling : end) : end.childNodes[to - 1];
-  return asElement(first)?.closest('code')?.contains(last);
-}
-
-export function copySelection(event, fallback) {
-  if (event.defaultPrevented || !event.clipboardData ||
-      asElement(event.target)?.closest('input,textarea,select,[contenteditable="true"]')) return;
-  const selection = event.target.ownerDocument?.getSelection();
-  const range = selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null;
-  const material = range && isCodeRange(range) ? {text: range.toString()} : fallback?.();
-  if (!material) return;
-  event.clipboardData.setData('text/plain', material.text);
-  if (material.content) event.clipboardData.setData('text/html', material.content.innerHTML);
-  event.preventDefault();
-  // A later copy listener can overwrite this event's clipboard with rendered glyphs.
-  event.stopImmediatePropagation();
-}
+export {copySelection} from './code-clipboard.js?v=bc8e899f50066f55';
 
 function clipboardFormat(element, style, parent) {
   const tags = [];

@@ -581,3 +581,8 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
   --accent-hover: color-mix(in srgb, var(--reader-accent) 86%, var(--reader-ink));
 }
 .codeChatThread .message-body pre { white-space: pre; overflow-wrap: normal; }
+.codeChatThread [data-streamdown="code-block-header"] {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; font-size: .85rem;
+}
+.codeChatThread .sourceCodeAction { margin-inline-start: auto; padding: .2rem .6rem; }
+.codeChatThread .sourceCodeStatus:empty { display: none; }
