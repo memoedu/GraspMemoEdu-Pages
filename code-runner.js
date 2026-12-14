@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=bb894b7f7287f80d';
+import {t} from './i18n.js?v=49235b3675ed22a0';
 
-const workerURL = new URL('./vendor/code-blocks/runner.js?v=bb894b7f7287f80d', import.meta.url);
+const workerURL = new URL('./vendor/code-blocks/runner.js?v=49235b3675ed22a0', import.meta.url);
 // Cold starts include the worker script and up to two 30 s integrity-checked downloads.
 // Keep the separate compilation and program execution deadlines below.
 const runtimeLoadTimeout = 75_000;
@@ -112,7 +112,7 @@ function preview(language, source) {
   return frame;
 }
 
-export function openRunner(block, runtime, withSource, javaExecutor, initialSource, unavailable = () => {}, {stdin: getInput, diagnostics} = {}) {
+export function openRunner(block, runtime, withSource, javaExecutor, initialSource, {stdin: getInput, diagnostics} = {}) {
   const existing = panels.get(block);
   if (existing) {
     existing.execute(initialSource);
@@ -183,15 +183,10 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
       const locations = diagnostics?.(errorText, project);
       if (locations) links.replaceChildren(locations);
     };
-    const infrastructureFailure = key => {
-      finish(key);
-      runButton.hidden = true;
-      unavailable();
-    };
     stop = finish;
     stopCurrent = finish;
     if (remoteJava) {
-      if (!javaExecutor) return infrastructureFailure('code.javaUnavailable');
+      if (!javaExecutor) return finish('code.javaUnavailable');
       remote = new AbortController();
       status.textContent = t('code.running');
       void javaExecutor({...(project ? {files: project.files, entry: project.entry} : {source}),
@@ -214,7 +209,7 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
           if (error.code === 'java_account_required') finish('code.javaLogin');
           else if (error.code === 'java_busy' || error.code === 'rate_limited') finish('code.javaBusy');
           else if (error.code === 'java_invalid') finish('code.runnerError');
-          else infrastructureFailure('code.javaUnavailable');
+          else finish('code.javaUnavailable');
         }
       });
       return;
@@ -224,7 +219,7 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
       timeout = setTimeout(() => finish('code.timeout'), runtimeLoadTimeout);
       worker.addEventListener('error', event => {
         if (event.message) stderr.set(errorText = event.message);
-        infrastructureFailure('code.runnerUnavailable');
+        finish('code.runnerUnavailable');
       });
       worker.addEventListener('message', ({data}) => {
         if (!block.isConnected) return finish('code.cancelled');
@@ -247,11 +242,11 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
         } else if (data?.type === 'error') {
           finish('code.runnerError');
         } else if (data?.type === 'assets-unavailable') {
-          infrastructureFailure('code.assetsUnavailable');
+          finish('code.assetsUnavailable');
         }
       });
       worker.postMessage({runtime, source: text, stdin: inputValue(), project});
-    } catch { infrastructureFailure('code.runnerUnavailable'); }
+    } catch { finish('code.runnerUnavailable'); }
   }
 
   const runButton = action(controls, 'code.runAgain', run);

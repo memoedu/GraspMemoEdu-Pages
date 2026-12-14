@@ -1,5 +1,5 @@
-import {sourceMathLatex} from './math-presentation.js?v=bb894b7f7287f80d';
-import {learningSelectionBlock} from './content-report.js?v=bb894b7f7287f80d';
+import {sourceMathLatex} from './math-presentation.js?v=49235b3675ed22a0';
+import {learningSelectionBlock} from './content-report.js?v=49235b3675ed22a0';
 
 export const formulaSelector='[data-math-source],[data-tex],.katex-display,.katex,math,mjx-container,.mjpage';
 export const readingSourceSelector = '[data-reading-source]';
