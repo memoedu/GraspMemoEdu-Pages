@@ -1,4 +1,4 @@
-@import url("./notebook-colab.css?v=1e7cee3afba1f534");
+@import url("./notebook-colab.css?v=bb894b7f7287f80d");
 
 /* Shared site surfaces. The home page retains its own typography and subject accents. */
 :root {
@@ -180,7 +180,6 @@ main.intro > .themeToggle, [data-transfer] main > .themeToggle { float: right; m
   color: var(--colab-on-primary-color);
 }
 :root[data-theme="dark"] body :is(.primaryButton, .courseLearn):hover:not(:disabled,.notebookScreen *) { background: var(--button-hover); }
-:root[data-theme="dark"] .notebookScreen .notebookPrompt textarea { background: transparent; }
 :root[data-theme="dark"] body :is(.userMenuIdentity, .appHeader, .lessonToolbar, .catalogOutlineBranch,
   .courseUnitHeading, .readingQueueActions, .subjectDownloads, .courseTools, .settingsRow, .historySidebar > .historyButton) {
   border-color: var(--ui-rule);

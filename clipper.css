@@ -556,19 +556,28 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 .flashcardManualForm label { display: grid; gap: .25rem; }
 .flashcardManualForm textarea { width: 100%; resize: vertical; }
 
-.codeChatHost { border: 0; width: 100%; height: 80px; display: block; }
+.codeChatHost { border: 0; width: 100%; min-height: 0; flex: 1; display: block; }
 .notebookConversation {
-  --clipper-surface: var(--ui-surface, var(--paper, white));
+  --clipper-surface: var(--ui-paper, var(--paper, white));
   --clipper-line: var(--ui-rule);
   --clipper-accent: var(--ui-action);
   --clipper-tint: var(--ui-hover);
 }
-.codeChatThread :is(#root > header, .cards, .selectors, .rule-tools, .composer, .conversation-tabs) { display: none; }
-.codeChatThread :is(body, #root, .workspace, .conversation, .conversation-panel, .thread, .viewport) {
-  display: block; height: auto; min-height: 0; max-height: none; overflow: visible;
-}
-.codeChatThread .viewport { padding: .5rem .2rem; }
+.codeChatThread :is(#root > header, .cards, .selectors, .rule-tools, .conversation-tabs, .empty,
+  .attachments, .composer-actions button:not(.primary)) { display: none; }
+.codeChatThread .workspace { display: flex; overflow: hidden; }
+.codeChatThread .conversation { flex: 1; min-height: 0; }
+.codeChatThread .thread { flex: 1; overflow: hidden; }
+.codeChatThread .viewport { padding: .5rem .2rem; max-height: none; }
+.codeChatThread .composer { flex: none; padding: 10px 4px 0; }
+.codeChatThread .composer > textarea { display: block; height: 64px; min-height: 0; resize: none; }
+.codeChatThread .composer-actions { margin-top: 6px; min-height: 36px; }
+.codeChatThread .composer-actions button.primary { min-width: 64px; }
 .codeChatThread .message { margin-bottom: .8rem; }
 .codeChatThread .message-body { font-size: 1rem; line-height: 1.6; }
-.codeChatThread { --canvas: var(--reader-tint); --muted: var(--reader-ink); }
+.codeChatThread {
+  --canvas: var(--reader-tint);
+  --muted: var(--reader-ink);
+  --accent-hover: color-mix(in srgb, var(--reader-accent) 86%, var(--reader-ink));
+}
 .codeChatThread .message-body pre { white-space: pre; overflow-wrap: normal; }

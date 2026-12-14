@@ -1,12 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=1e7cee3afba1f534';
-import {t} from './i18n.js?v=1e7cee3afba1f534';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=1e7cee3afba1f534';
-import {kanaInputOptions} from './kana-input.js?v=1e7cee3afba1f534';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=1e7cee3afba1f534';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=1e7cee3afba1f534';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=1e7cee3afba1f534';
-import {orderingInput} from './ordering-input.js?v=1e7cee3afba1f534';
-import {gitGraphInput} from './git-graph-input.js?v=1e7cee3afba1f534';
+import {assessmentInput} from './assessment-input.js?v=bb894b7f7287f80d';
+import {t} from './i18n.js?v=bb894b7f7287f80d';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=bb894b7f7287f80d';
+import {kanaInputOptions} from './kana-input.js?v=bb894b7f7287f80d';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=bb894b7f7287f80d';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=bb894b7f7287f80d';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=bb894b7f7287f80d';
+import {orderingInput} from './ordering-input.js?v=bb894b7f7287f80d';
+import {gitGraphInput} from './git-graph-input.js?v=bb894b7f7287f80d';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -262,11 +262,11 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
     const kana = !disabled && spec.blanks.some(blank => blank.input_method === 'kana_romaji')
       ? kanaInputOptions(root, t) : null;
     passageFields = mountPassageBlanks(stem, spec.blanks, (blank, number, code) => {
-      const field = passageTextField('', {code, maxLength: 2000});
+      const field = passageTextField('', {code, maxLength: 2000, switchable: true});
       field.dataset.blankId = blank.id; field.dataset.controlId = blank.id;
       if (!code && blank.input_method === 'kana_romaji') {
         field.lang = 'ja';
-        kana?.attach(field);
+        kana?.attach(field, () => !modes?.code.checked);
       }
       field.maxLength = 2000; field.autocomplete = 'off'; field.spellcheck = false;
       field.setAttribute('aria-label', blank.label || t('question.blank', {number}));
@@ -277,6 +277,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
     }, gapOptions);
     if (!disabled && passageFields.some(item => !item.code)) {
       modes = completionModes();
+      modes.navigate = focusAdjacentBlank;
       root.append(modes.element);
       for (const {field, code} of passageFields) {
         if (code) continue;

@@ -1,13 +1,13 @@
-import {t} from './i18n.js?v=1e7cee3afba1f534';
-import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=1e7cee3afba1f534';
+import {t} from './i18n.js?v=bb894b7f7287f80d';
+import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=bb894b7f7287f80d';
 
-import {codeMarkup} from './code-syntax.js?v=1e7cee3afba1f534';
+import {codeMarkup} from './code-syntax.js?v=bb894b7f7287f80d';
 
 let editorRuntime, analyzeJava;
 const checkedShell = new Set(['git', 'bash', 'sh', 'shell', 'shellscript']);
 
 async function shellEditorAnalysis(source, signal) {
-  const {checkShellSyntax} = await import('./code-runner.js?v=1e7cee3afba1f534');
+  const {checkShellSyntax} = await import('./code-runner.js?v=bb894b7f7287f80d');
   const reported = /^\/syntax\.sh: line (\d+): (.+)$/m.exec(await checkShellSyntax(source, signal));
   if (!reported) return [];
   const lines = source.split('\n');
@@ -152,7 +152,7 @@ async function highlight(source, language) {
 }
 
 export function codeEditor(source, {language, rows = 16, maxLength, disabled = false, inline = false,
-  context, project, analysisLayout, assistant = {}} = {}) {
+  context, project, analysisLayout, assistant = {}, activateOnTyping = true, selection} = {}) {
   const element = document.createElement(inline ? 'span' : 'div');
   element.className = 'programmingEditor';
   if (inline) element.classList.add('inlineCodeEditor');
@@ -166,10 +166,19 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   input.autocapitalize = 'off';
   input.setAttribute('aria-label', t('code.editor'));
   input.value = source;
+  if (selection) input.setSelectionRange(...selection);
   input.disabled = disabled;
   if (maxLength) input.maxLength = maxLength;
   element.append(input);
   installCodePaste(element, input);
+  function sizeInline() {
+    const columns = Math.max(6, ...input.value.split('\n').map(line => line.replaceAll('\t', '    ').length + 1));
+    element.style.setProperty('--code-blank-width', `${columns}ch`);
+  }
+  if (inline) {
+    sizeInline();
+    input.addEventListener('input', sizeInline);
+  }
   let surface, navigateBoundary, marks, composing = false;
   const destroy = () => {
     surface?.destroy();
@@ -191,7 +200,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
     surface = mountEditor(element, {
       source: input.value, language: editorLanguage(language), label: input.getAttribute('aria-label'),
       phrases: {Completions: t('code.completions'), 'Control character': t('code.controlCharacter'), 'Syntax error': t('code.syntaxError')},
-      disabled: input.disabled, maxLength, inline, context, highlight,
+      disabled: input.disabled, maxLength, inline, context, activateOnTyping, highlight,
       analyzeShell: (source, signal) => checkedShell.has(editorLanguage(language)) && source.trim()
         ? shellEditorAnalysis(source, signal) : null,
       onBoundaryArrow: key => navigateBoundary?.(key) ?? false,
@@ -204,10 +213,10 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
       },
     });
     if (marks) surface.setMarks(marks);
-    if (focused) {
+    if (focused || selection) {
       surface.select(input.selectionStart, input.selectionEnd, input.selectionDirection);
-      surface.focus();
     }
+    if (focused) surface.focus();
     input.hidden = true;
     mountedEditors.add(disposeIfDetached);
     observer ??= new MutationObserver(() => { for (const dispose of mountedEditors) dispose(); });
@@ -215,7 +224,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   queueMicrotask(() => {
     if (!element.isConnected) return;
-    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=1e7cee3afba1f534');
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=bb894b7f7287f80d');
     void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 
@@ -225,6 +234,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
     get value() { return input.value; },
     set value(value) {
       input.value = value;
+      if (inline) sizeInline();
       surface?.setValue(input.value);
     },
     setLanguage(value) {

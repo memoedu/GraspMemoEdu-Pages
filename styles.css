@@ -880,7 +880,8 @@ body[data-subject="english"] .passageBlankField:disabled { opacity: 1; }
   background: transparent; color: inherit; font: inherit; line-height: 1.25;
 }
 .passageBlank .passageBlankSelect { cursor: pointer; }
-input.passageBlankText { field-sizing: content; min-width: 4ch; max-width: 100%; }
+.passageBlank .passageSingleLine { resize: none; overflow: hidden; }
+input.passageBlankText, .passageBlank .passageSingleLine { field-sizing: content; min-width: 4ch; max-width: 100%; }
 .courseContent :is(pre,code) .passageBlank { margin-inline: 0; vertical-align: baseline; }
 .courseContent :is(pre,code) .codeTightStart { margin-inline-start: .25em; padding-inline-start: .15em; }
 .courseContent :is(pre,code) .codeTightEnd { margin-inline-end: .25em; padding-inline-end: .15em; }

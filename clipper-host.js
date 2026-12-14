@@ -1,5 +1,5 @@
-import {getLanguage} from './i18n.js?v=1e7cee3afba1f534';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=1e7cee3afba1f534';
+import {getLanguage} from './i18n.js?v=bb894b7f7287f80d';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=bb894b7f7287f80d';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
@@ -7,7 +7,7 @@ const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
 chatUrl.search = frameUrl.search;
-const readingStyle = new URL('./clipper.css?v=1e7cee3afba1f534', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=bb894b7f7287f80d', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -42,74 +42,142 @@ function styleReadingFrame(frame, panel) {
     doc.addEventListener('load', event => styleEditor(event.target), true);
     doc.querySelectorAll('iframe').forEach(styleEditor);
   }
+  return link;
 }
-// Each assistant owns its own host. The same packaged thread renders both the study
-// editor and code conversations, without exposing editor controls or sharing listeners.
-export function codeConversation(container) {
-  const messages = [], listeners = new Set(), draftId = crypto.randomUUID();
-  let host;
-  function publish() {
-    const data = {draftId, study:true, messages:[...messages], total:messages.length, cards:[], models:[], types:[],
-      attachments:[], proposals:[], exportStatus:{}, input:'', busy:false, status:''};
+// One isolated Clipper view owns both messages and the composer. The outer
+// document supplies its local bridge without starting the full study app.
+export function codeConversation(container, submit) {
+  const host = createFrame();
+  host.className = 'codeChatHost';
+  host.title = tx('代码助手对话', 'Code conversation');
+  host.style.visibility = 'hidden';
+  const listeners = new Set(), entries = new WeakMap();
+  const limit = 1800;
+  const model = {id:'code', name:tx('代码助手', 'Code assistant'), efforts:[]};
+  let draftId = crypto.randomUUID(), thread, placeholder, inner, styled, focusPending;
+  function notify(data) {
     listeners.forEach(receive => receive({data}));
   }
-  function mount() {
-    host = createFrame();
-    host.className = 'codeChatHost';
-    host.title = tx('代码助手对话', 'Code conversation');
-    host.addEventListener('load', connect, {once:true});
-    container.prepend(host);
+  function publish() {
+    const messages = thread.dialogue.map(message);
+    if (thread.waiting) messages.push(message(thread.waiting));
+    // Keep the next draft editable during a reply, but withhold the send target.
+    notify({draftId, conversationId:thread.id, study:true, messages, total:messages.length,
+      tabs:[{id:thread.id, title:host.title}], cards:[], model:model.id, models:thread.waiting ? [] : [model], types:[], attachments:[],
+      proposals:[], exportStatus:{}, input:thread.draft || '', busy:false,
+      status:thread.waiting ? tx('正在回答…', 'Thinking…') : ''});
+  }
+  function send(text) {
+    if (host.inert || thread.waiting || !text?.trim() || text.length > limit || !host.isConnected) return;
+    const previous = thread.draft;
+    // A fresh draft on the same conversation resets Clipper's controlled value
+    // without replacing the focused textarea or its transcript.
+    thread.draft = '';
+    draftId = crypto.randomUUID();
+    if (submit(text) === false) {
+      thread.draft = previous;
+      publish();
+    }
+  }
+  function receive({command, conversationId, text, input, clientCommandId}) {
+    if (command === 'ready') publish();
+    if (conversationId === thread.id) {
+      if (command === 'input') thread.draft = text;
+      if (command === 'send') {
+        send(input);
+        focusPending = document.activeElement;
+      }
+    }
+    if (clientCommandId) notify({kind:'commandAcknowledged', requestId:clientCommandId});
+  }
+  function syncPrompt() {
+    const field = inner?.querySelector('.composer textarea');
+    // Clipper mounts a new panel on tab changes. Don't focus the outgoing
+    // field, or reveal the default workspace while the first view is loading.
+    if (!styled || !field || !inner.getElementById('conversation-' + thread.id)) return;
+    if (field.placeholder !== placeholder) {
+      field.maxLength = limit;
+      field.placeholder = placeholder;
+      field.setAttribute('aria-label', placeholder);
+    }
+    const button = inner.querySelector('.composer-actions button.primary');
+    if (button && getLanguage() === 'en' && button.textContent !== 'Send') button.textContent = 'Send';
+    host.inert = false;
+    host.style.visibility = 'visible';
+    if (focusPending && !field.disabled) {
+      if (focusPending === document.activeElement) field.focus({preventScroll:true});
+      focusPending = null;
+    }
   }
   function connect() {
     const doc = host.contentDocument;
-    doc.body.style.cssText = 'display:block;margin:0;padding:0';
+    doc.body.style.cssText = 'margin:0';
     host.contentWindow.knowledgeClipperEditor = {
       addEventListener: (_, fn) => listeners.add(fn),
       removeEventListener: (_, fn) => listeners.delete(fn),
-      postMessage: message => { if (message.command === 'ready') publish(); },
+      postMessage: receive,
     };
     const frame = doc.createElement('iframe');
     frame.title = host.title;
-    frame.style.cssText = 'display:block;width:100%;height:100vh;border:0';
+    frame.style.cssText = 'display:block;width:100%;height:100vh;min-height:0;border:0';
     frame.addEventListener('load', () => {
-      styleReadingFrame(frame, container);
-      const inner = frame.contentDocument;
+      const failed = () => host.replaceWith(tx('对话加载失败，请重新打开代码助手。', 'Chat failed to load. Reopen the assistant.'));
+      const style = styleReadingFrame(frame, container);
+      if (!style || !frame.contentDocument.getElementById('root')) return failed();
+      inner = frame.contentDocument;
       inner.documentElement.classList.add('codeChatThread');
-      const resize = new ResizeObserver(() => {
-        const height = inner.querySelector('.viewport')?.offsetHeight;
-        if (!height) return;
-        const follow = container.scrollHeight - container.clientHeight - container.scrollTop < 60;
-        host.style.height = height + 'px';
-        if (follow) container.scrollTop = container.scrollHeight;
+      style.onload = () => {
+        styled = true;
+        syncPrompt();
+      };
+      style.onerror = failed;
+      new MutationObserver(syncPrompt).observe(inner.getElementById('root'), {
+        childList:true, subtree:true, attributes:true, attributeFilter:['disabled'],
       });
-      resize.observe(inner.body);
       inner.addEventListener('keydown', event => {
         if (event.key === 'Escape') container.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
-      });
-    });
+        if (event.key !== 'Enter' || !event.target.matches('.composer textarea')) return;
+        event.stopPropagation();
+        if (event.isComposing || event.keyCode === 229 || event.shiftKey) return;
+        event.preventDefault();
+        send(event.target.value);
+      }, true);
+      syncPrompt();
+    }, {once:true});
     frame.src = chatUrl;
     doc.body.replaceChildren(frame);
   }
-  function message({role, display, text}) {
+  function message(entry) {
+    if (entries.has(entry)) return entries.get(entry);
+    const {role, display, text} = entry;
     const raw = display || text;
     // Normalize bracket math only outside fenced and inline code.
     const displayText = raw.replace(/(`+|~{3,})[\s\S]*?\1|\\\((.+?)\\\)|\\\[([\s\S]+?)\\\]/g,
       (all, code, inline, block) => code ? all : inline ? '$' + inline + '$' : '\n$$\n' + block + '\n$$\n');
-    return {id:crypto.randomUUID(), role, parts:[{kind:'text', text:raw, displayText}],
+    const result = {id:crypto.randomUUID(), role, parts:[{kind:'text', text:raw, displayText}],
       status:'completed', typeId:'fast-answer', createdAt:new Date().toISOString()};
+    entries.set(entry, result);
+    return result;
   }
-  // Notebooks append one turn. A thread switch replaces the whole transcript
-  // in one update, keeping the chat iframe and its listeners intact.
-  return turn => {
-    if (Array.isArray(turn)) {
-      messages.length = 0;
-      for (const entry of turn) messages.push(message(entry));
-    } else messages.push(message(turn));
-    if (!host && messages.length) mount();
-    else if (host) {
-      host.hidden = !messages.length;
-      publish();
-    }
+  return {
+    render(item, hint) {
+      // The bridge delivers tab changes asynchronously. Keep the old panel
+      // painted but never submit its text against the new code snapshot.
+      if (item !== thread) host.inert = true;
+      thread = item;
+      placeholder = hint;
+      if (!host.parentNode) {
+        host.addEventListener('load', connect, {once:true});
+        container.append(host);
+      } else {
+        publish();
+        syncPrompt();
+      }
+    },
+    focus() {
+      focusPending = document.activeElement;
+      syncPrompt();
+    },
   };
 }
 
