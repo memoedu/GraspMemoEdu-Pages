@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=49235b3675ed22a0';
+import {t} from './i18n.js?v=eee4c869e42b34a5';
 
 const storageKey = 'gme-reading-appearance';
 const options = {
