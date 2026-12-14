@@ -1,8 +1,8 @@
-import {getLanguage, t} from './i18n.js?v=bb894b7f7287f80d';
-import {errorHelp} from './code-assistant.js?v=bb894b7f7287f80d';
-import {createToolSidebar} from './tool-sidebar.js?v=bb894b7f7287f80d';
-import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabs, fileRuntime, javaPublicType, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=bb894b7f7287f80d';
+import {getLanguage, t} from './i18n.js?v=49235b3675ed22a0';
+import {errorHelp} from './code-assistant.js?v=49235b3675ed22a0';
+import {createToolSidebar} from './tool-sidebar.js?v=49235b3675ed22a0';
+import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabs, fileRuntime, programFiles, maxProjectBytes,
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=49235b3675ed22a0';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -23,8 +23,8 @@ export function attachCodeExercise(binding) {
 export function attachCodeExerciseGroup(binding) {
   workbench?.attachGroup(binding);
 }
-export function copyIntoCodeWorkbench(topic, source, language) {
-  workbench?.copy(topic, source, language);
+export function copyIntoCodeWorkbench(topic, source, language, blockKey) {
+  return workbench?.copy(topic, source, language, blockKey);
 }
 
 export function installCodeWorkbench({button, context, owner, request, javaExecutor}) {
@@ -368,30 +368,36 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
     runtime.append(stdin, controls, feedback, result);
     workspaceBody.replaceChildren(codeProgramLayout(view.element, runtime));
 
-    async function execute(trace) {
+    function snapshot() {
       const project = view.project();
+      const files = programFiles(project);
+      project.files = fileRuntime(project.entry) === 'java'
+        ? Object.fromEntries(Object.entries(files).filter(([path]) => path.endsWith('.java'))) : files;
+      return project;
+    }
+
+    async function execute(trace) {
+      const project = snapshot();
       const runtime = fileRuntime(project.entry);
       if (!runLanguages.has(runtime)) { feedback.textContent = t('code.chooseRunnableEntry'); return; }
       if (!project.files[project.entry].trim()) { feedback.textContent = t('code.emptySource'); return; }
       if (trace && runtime !== 'python') { feedback.textContent = t('code.tracePython'); return; }
-      if (runtime === 'java') project.files = Object.fromEntries(Object.entries(project.files).filter(([path]) => path.endsWith('.java')));
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=bb894b7f7287f80d'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=49235b3675ed22a0'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');
         result.replaceChildren(block);
         cancelActiveRun = () => runner.cancelRunner(block);
         runner.openRunner(block, runtime, next => {
-          const latest = view.project();
+          const latest = snapshot();
           if (fileRuntime(latest.entry) !== runtime || !latest.files[latest.entry].trim()) {
             feedback.textContent = t('code.chooseRunnableEntry'); return;
           }
-          if (runtime === 'java') latest.files = Object.fromEntries(Object.entries(latest.files).filter(([path]) => path.endsWith('.java')));
           next({...latest, trace});
-        }, javaExecutor, {...project, trace}, () => {}, {stdin: () => input.value,
+        }, javaExecutor, {...project, trace}, {stdin: () => input.value,
           diagnostics(text, snapshot) {
             const links = codeDiagnostics(text, snapshot.files, view.goTo, snapshot.entry);
             const {entry, files: {[snapshot.entry]: source, ...files}} = snapshot;
@@ -459,27 +465,40 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       active = null;
       refresh();
     },
-    async copy(topic, source, language) {
+    async copy(topic, source, language, blockKey) {
       if (!context()) snippetRoute = location.hash;
       refresh();
       if (!session || (topic && session.id !== topic && session.id !== snippetWorkspace)) return;
       const pending = session;
       active = pending.document?.active;
       show();
-      if (!pending.ready) await load(pending);
-      if (pending !== session || !pending.ready || !opened) return;
-      // On a training page keep the exercise available in its own tab.
-      active = pending.document.active;
-      render();
       const originalLanguage = /^[a-z0-9_+#.-]{1,50}$/i.test(language || '') ? language.toLowerCase() : 'text';
       const runtime = /^java(?:17|21|25)$/.test(originalLanguage) ? 'java' :
         Object.hasOwn(languageAliases, originalLanguage) ? languageAliases[originalLanguage] : originalLanguage;
+      let key, completion;
+      try {
+        [key, completion] = await Promise.all([blockKey(), ['java', 'c', 'cpp'].includes(runtime)
+          ? import('./code-completion.js?v=49235b3675ed22a0') : undefined, pending.ready || load(pending)]);
+      } catch {
+        announce(pending, 'code.workspaceLoadFailed');
+        return;
+      }
+      if (pending !== session || !pending.ready || !opened) return;
+      for (const [id, project] of Object.entries(pending.document.projects)) {
+        const path = Object.keys(project.snippets || {}).find(path => project.snippets[path] === key);
+        if (!path) continue;
+        selectProgram(id);
+        projectView.openFile(path, runLanguages.has(fileRuntime(path)));
+        return;
+      }
+      // Switch away from the exercise without modifying its answer.
+      selectProgram(pending.document.active);
+      if (source.length > maxProjectBytes) return announce(session, 'code.sourceLimit');
+      const prepared = completion?.editorProgram(runtime, source) ?? {source};
       const extension = Object.hasOwn(extensions, runtime) ? extensions[runtime] :
         /^[a-z][a-z0-9_-]{0,15}$/.test(runtime) && runtime !== 'text' ? runtime : 'txt';
-      const start = currentProgram();
-      const className = runtime === 'java' ? javaPublicType(source) : null;
-      const makeEntry = runLanguages.has(runtime) && !start.files[start.entry].trim();
-      if (!projectView?.importFile((className || 'snippet') + '.' + extension, source, makeEntry, originalLanguage))
+      const filename = (prepared.stem || 'snippet') + '.' + extension;
+      if (!projectView.importFile(filename, prepared.source, runLanguages.has(runtime), originalLanguage, key))
         announce(session, 'code.sourceLimit');
     },
   };

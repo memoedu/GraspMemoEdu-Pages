@@ -1,4 +1,4 @@
-import {executionSyntax} from './vendor/code-blocks/editor.js?v=bb894b7f7287f80d';
+import {executionSyntax} from './vendor/code-blocks/editor.js?v=49235b3675ed22a0';
 
 function children(node) {
   const result = [];
@@ -34,10 +34,9 @@ function javaMain(method, source) {
     dimensions + Number(parameter.name === 'SpreadParameter') === 1;
 }
 
-function javaHasMain(root, source) {
-  return children(root).some(type => javaTypes.has(type.name) &&
-    children(type).some(body => body.name.endsWith('Body') &&
-      body.getChildren('MethodDeclaration').some(method => javaMain(method, source))));
+function javaHasMain(type, source) {
+  return javaTypes.has(type.name) && children(type).some(body => body.name.endsWith('Body') &&
+    body.getChildren('MethodDeclaration').some(method => javaMain(method, source)));
 }
 
 function prefixEnd(root, belongsToPrefix) {
@@ -58,9 +57,13 @@ export function javaEditorSource(source, type, root = executionSyntax('java', so
   const offset = prefixEnd(root, node => javaHeaders.has(node.name));
   let name = 'GraspMemoExample';
   while (source.includes(name)) name += '_';
+  const locals = new Set(children(root).flatMap(node => node.getChildren('VariableDeclarator'))
+    .map(node => text(source, node.getChild('Definition'))));
+  let args = 'args';
+  while (locals.has(args)) args += '_';
   const [opening, closing] = type === 'java-class'
     ? [`public class ${name} {`, '}']
-    : [`public class ${name} {\npublic static void main(java.lang.String[] args) throws Exception {`, '}\n}'];
+    : [`public class ${name} {\npublic static void main(java.lang.String[] ${args}) throws Exception {`, '}\n}'];
   return {source: wrap(source, offset, opening, closing), offset, added: opening.length + 2};
 }
 
@@ -70,18 +73,48 @@ function completeJava(source, type, root) {
 
 function classifyJava(source) {
   const root = executionSyntax('java', source);
-  if (!hasSyntaxError(root) &&
-      children(root).every(node => javaHeaders.has(node.name) || javaTypes.has(node.name) || node.name === ';') &&
-      javaHasMain(root, source)) return 'as-written';
+  const top = children(root).filter(node => !javaHeaders.has(node.name) && node.name !== ';');
+  if (top.length && top.every(node => javaTypes.has(node.name))) return 'as-written';
 
   const memberProgram = completeJava(source, 'java-class', root);
   const memberTree = executionSyntax('java', memberProgram);
-  if (!hasSyntaxError(memberTree) && javaHasMain(memberTree, memberProgram)) return 'java-class';
+  if (!hasSyntaxError(memberTree) && children(memberTree).some(node => javaHasMain(node, memberProgram))) return 'java-class';
 
-  if (!children(root).some(executableStatement)) return null;
+  if (top.some(node => node.name === 'LocalVariableDeclaration' &&
+      /\b(?:static|private|protected|public|transient|volatile)\b/.test(text(source, node.getChild('Modifiers'))))) return null;
+  if (!top.some(node => executableStatement(node) || node.name === 'LocalVariableDeclaration')) return null;
   const statementProgram = completeJava(source, 'java-main', root);
   const statementTree = executionSyntax('java', statementProgram);
   return hasSyntaxError(statementTree) ? null : 'java-main';
+}
+
+// Select the filename from a top-level declaration, never from comments,
+// strings or nested types. javac launches the class named by the entry file.
+function javaFileStem(root, source) {
+  const types = children(root).filter(node => javaTypes.has(node.name));
+  const entry = types.find(node => node.getChild('Modifiers')?.getChild('public')) ||
+    types.find(node => javaHasMain(node, source)) || types[0];
+  const name = text(source, entry?.getChild('Definition'));
+  return /^[A-Za-z_][A-Za-z0-9_]{0,99}$/.test(name) ? name : undefined;
+}
+
+export function editorProgram(runtime, source) {
+  const completion = codeCompletion(runtime);
+  const type = completion?.classify(source);
+  let program = type && type !== 'as-written' ? completion.complete(source, type) : source;
+  if (runtime !== 'java') return {source: program};
+  let root = executionSyntax('java', program);
+  if (!type && !children(root).some(node => javaTypes.has(node.name))) {
+    // A method or field may need a class even when no call can be inferred.
+    const wrapped = completeJava(source, 'java-class', root);
+    const tree = executionSyntax('java', wrapped);
+    const body = tree.getChild('ClassDeclaration')?.getChild('ClassBody');
+    if (!hasSyntaxError(tree) && (body?.getChild('MethodDeclaration') || body?.getChild('FieldDeclaration'))) {
+      root = tree;
+      program = wrapped;
+    }
+  }
+  return {source: program, stem: javaFileStem(root, program)};
 }
 
 function isCDirective(node) {

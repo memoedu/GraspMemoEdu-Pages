@@ -1,10 +1,10 @@
-import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=bb894b7f7287f80d';
-import {getLanguage, t} from './i18n.js?v=bb894b7f7287f80d';
+import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=49235b3675ed22a0';
+import {getLanguage, t} from './i18n.js?v=49235b3675ed22a0';
 
-import {markMergeChoice, markMergeActions} from './mark-history.js?v=bb894b7f7287f80d';
-import {codeConversation, splitClipperCloze} from './clipper-host.js?v=bb894b7f7287f80d';
+import {markMergeChoice, markMergeActions} from './mark-history.js?v=49235b3675ed22a0';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=49235b3675ed22a0';
 
-import {visibleQuestionText, voiceContext} from './voice-context.js?v=bb894b7f7287f80d';
+import {visibleQuestionText, voiceContext} from './voice-context.js?v=49235b3675ed22a0';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const editors = new WeakMap();
@@ -726,7 +726,7 @@ export function attachSourceAssist(root) {
   }
 }
 
-export function attachSavedCode(pre, language, name) {
+export function attachSavedCode(pre, language, name, version) {
   if (!service) return;
   const target = {element:pre, language:() => language, name, source:() => pre.textContent};
   const tools = node('div', 'savedCodeTools');
@@ -734,7 +734,7 @@ export function attachSavedCode(pre, language, name) {
     try { await navigator.clipboard.writeText(fenced(pre.textContent, language)); copy.textContent = label('已复制', 'Copied'); }
     catch { copy.textContent = label('复制失败', 'Copy failed'); }
   });
-  const openCode = action(t('code.sendToWorkbench'), () => service.openCode(target.source(), language));
+  const openCode = action(t('code.sendToWorkbench'), () => service.openCode(target.source(), language, version, name));
   tools.append(node('span', '', name || language), copy, askButton(target), openCode);
   pre.before(tools);
 }
