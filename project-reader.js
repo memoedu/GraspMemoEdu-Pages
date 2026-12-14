@@ -1,6 +1,6 @@
-import {askAboutReading} from './code-assistant.js?v=58abb7babe4ca0dc';
-import {selectionActions} from './selection-actions.js?v=58abb7babe4ca0dc';
-import {getLanguage} from './i18n.js?v=58abb7babe4ca0dc';
+import {askAboutReading} from './code-assistant.js?v=dcee31e649df1020';
+import {selectionActions} from './selection-actions.js?v=dcee31e649df1020';
+import {getLanguage} from './i18n.js?v=dcee31e649df1020';
 
 let surface;
 const localized = (zh, en) => getLanguage() === 'en' ? en : zh;
@@ -131,7 +131,50 @@ function bindDocument(frame, doc, background, signal) {
   signal.addEventListener('abort', () => { clear(); ask.remove(); }, {once:true});
 }
 
-export function mountProjectReader(root, documentData) {
+function bindProgress(doc, guide, request, signal) {
+  if (!Array.isArray(guide.completed)) return;
+  const done = new Set(guide.completed);
+  const boxes = [...doc.querySelectorAll('article[id] input[data-step-done]')];
+  function refresh() {
+    for (const counter of doc.querySelectorAll('[data-step-count]')) {
+      const scope = counter.closest('section') || doc;
+      const steps = scope.querySelectorAll('input[data-step-done]');
+      const count = [...steps].filter(box => done.has(box.closest('article').id)).length;
+      counter.textContent = localized('已学完 ', 'Completed ') + count + ' / ' + steps.length;
+    }
+  }
+  for (const box of boxes) {
+    const article = box.closest('article');
+    const step = article.id;
+    const status = article.querySelector('[data-step-status]');
+    box.checked = done.has(step);
+    box.disabled = false;
+    box.addEventListener('change', async () => {
+      const completed = box.checked;
+      box.disabled = true;
+      if (status) status.textContent = localized('正在保存…', 'Saving…');
+      try {
+        const saved = await request('clipper/project-reader', {method:'POST',
+          body:{course_id:guide.course_id, step_id:step, completed}});
+        if (signal.aborted) return;
+        if (saved.step_id !== step || saved.completed !== completed) throw new Error('step_mismatch');
+        if (completed) done.add(step);
+        else done.delete(step);
+        if (status) status.textContent = '';
+        refresh();
+      } catch {
+        if (signal.aborted) return;
+        box.checked = done.has(step);
+        if (status) status.textContent = localized('未确认保存，请重试或刷新。', 'Save unconfirmed. Retry or reload.');
+      } finally {
+        box.disabled = false;
+      }
+    }, {signal});
+  }
+  refresh();
+}
+
+export function mountProjectReader(root, documentData, request) {
   const controller = new AbortController();
   const frame = document.createElement('iframe');
   frame.className = 'projectReader';
@@ -141,6 +184,7 @@ export function mountProjectReader(root, documentData) {
   frame.addEventListener('load', () => {
     if (frame.contentDocument?.querySelector('main')) {
       bindDocument(frame, frame.contentDocument, documentData.background, controller.signal);
+      bindProgress(frame.contentDocument, documentData, request, controller.signal);
     }
   }, {once:true, signal:controller.signal});
   frame.srcdoc = '<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'">' + documentData.html;
