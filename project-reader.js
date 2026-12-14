@@ -1,6 +1,6 @@
-import {askAboutReading} from './code-assistant.js?v=dcee31e649df1020';
-import {selectionActions} from './selection-actions.js?v=dcee31e649df1020';
-import {getLanguage} from './i18n.js?v=dcee31e649df1020';
+import {askAboutReading} from './code-assistant.js?v=4ffb2d114c0ab8e3';
+import {selectionActions} from './selection-actions.js?v=4ffb2d114c0ab8e3';
+import {getLanguage} from './i18n.js?v=4ffb2d114c0ab8e3';
 
 let surface;
 const localized = (zh, en) => getLanguage() === 'en' ? en : zh;

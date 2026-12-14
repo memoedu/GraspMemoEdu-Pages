@@ -875,6 +875,16 @@ body[data-subject="english"] .passageBlankField:disabled { opacity: 1; }
 .passageBlank .passageBlankSelect { cursor: pointer; }
 input.passageBlankText { field-sizing: content; min-width: 4ch; max-width: 100%; }
 .courseContent :is(pre,code) .passageBlank { margin-inline: 0; vertical-align: baseline; }
+.courseContent :is(pre,code) .codeTightStart { margin-inline-start: .25em; padding-inline-start: .15em; }
+.courseContent :is(pre,code) .codeTightEnd { margin-inline-end: .25em; padding-inline-end: .15em; }
+@media (pointer: fine) {
+  .courseContent :is(pre,code) .passageBlank { min-height: 2em; }
+}
+/* Keep the focus ring inside the blank, clear of adjacent punctuation. */
+.courseContent :is(pre,code) .passageBlank:focus-within {
+  outline: 2px solid var(--link-color); outline-offset: -2px;
+}
+.courseContent :is(pre,code) .inlineCodeEditor > .cm-editor.cm-focused { outline: none; }
 .courseContent :is(pre,code) .passageBlankNumber { display: none; }
 .courseContent pre .passageBlank { max-width: none; }
 .courseContent pre .passageBlankDisplay { white-space: pre; overflow-wrap: normal; }
