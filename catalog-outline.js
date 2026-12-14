@@ -1,5 +1,5 @@
-import {t} from './i18n.js?v=07529a4fe7ea6cbe';
-import {createOutlineGroup} from './task-tree.js?v=07529a4fe7ea6cbe';
+import {t} from './i18n.js?v=342836f190e93d1e';
+import {createOutlineGroup} from './task-tree.js?v=342836f190e93d1e';
 
 // Selection and navigation are views of the existing course/bank tree. They
 // never create synthetic courses or change the ownership of learning records.
