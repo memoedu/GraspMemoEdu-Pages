@@ -1,11 +1,11 @@
-import {createToolSidebar} from './tool-sidebar.js?v=bc8e899f50066f55';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=bc8e899f50066f55';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=bc8e899f50066f55';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=bc8e899f50066f55';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=bc8e899f50066f55';
-import {whiteboardDocument} from './whiteboard-editor.js?v=bc8e899f50066f55';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=bc8e899f50066f55';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=bc8e899f50066f55';
+import {createToolSidebar} from './tool-sidebar.js?v=ed740a3b20e82734';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=ed740a3b20e82734';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=ed740a3b20e82734';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=ed740a3b20e82734';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=ed740a3b20e82734';
+import {whiteboardDocument} from './whiteboard-editor.js?v=ed740a3b20e82734';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=ed740a3b20e82734';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=ed740a3b20e82734';
 
 const boards = new WeakMap();
 const work = new Map();
@@ -14,6 +14,7 @@ const whiteboardLayout = {width: 40, height: 66};
 let preparedBoard;
 let presentedBoard;
 let pageAnnotation;
+let annotationEscapeOwner;
 const casPreference = 'graspmemoedu:whiteboard-cas';
 const releaseBase = 'https://raw.githubusercontent.com/Rowan-memoedu/AnnotationCapture/release-channel';
 const overlayCapability = '<meta name="annotation-whiteboard-overlay" content="2">';
@@ -209,6 +210,22 @@ function annotationReferenceWidth() {
   return Math.floor(dock) - 2;
 }
 
+// In browser fullscreen, Escape can exit before the sandbox receives keydown.
+// Only the top document can request this key, and only while annotating.
+async function reserveAnnotationEscape(entrance, english) {
+  if (!document.fullscreenElement || annotationEscapeOwner === entrance) return;
+  annotationEscapeOwner = entrance;
+  try {
+    await navigator.keyboard.lock(['Escape']);
+    if (!annotationEscapeOwner) navigator.keyboard.unlock();
+  } catch {
+    if (annotationEscapeOwner !== entrance) return;
+    entrance.status.textContent = english
+      ? 'To stay in fullscreen, close annotations from the whiteboard button.'
+      : '浏览器未允许接管 Esc，请从白板入口收起批注以保持全屏。';
+  }
+}
+
 function createPageAnnotation(route, sceneKey, english) {
   const local = (zh, en) => english ? en : zh;
   const layer = node('div', 'pageAnnotationLayer');
@@ -241,6 +258,7 @@ function createPageAnnotation(route, sceneKey, english) {
     entrance.source.setAttribute('aria-pressed', 'true');
     if (popover && !layer.matches(':popover-open')) layer.showPopover();
     layer.setAttribute('data-active', '');
+    void reserveAnnotationEscape(entrance, english);
     observer.observe(entrance.anchor);
     position();
     if (ready) focus();
@@ -255,10 +273,16 @@ function createPageAnnotation(route, sceneKey, english) {
     const entrance = state.entrance;
     if (!entrance) return;
     state.entrance = undefined;
+    if (annotationEscapeOwner === entrance) {
+      annotationEscapeOwner = undefined;
+      navigator.keyboard?.unlock?.();
+      entrance.status.textContent = '';
+    }
     observer.disconnect();
     entrance.anchor.removeAttribute('data-page-annotation-active');
     entrance.source.setAttribute('aria-pressed', 'false');
     layer.removeAttribute('data-active');
+    if (popover && layer.matches(':popover-open')) layer.hidePopover();
     if (restoreFocus) (entrance.anchor.querySelector('[data-toolbar-extension-trigger]') || entrance.source).focus({preventScroll: true});
   }
 
@@ -285,6 +309,7 @@ function createPageAnnotation(route, sceneKey, english) {
   addEventListener('hashchange', syncPageAnnotation, {signal: signal.signal});
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement) hide(false);
+    else if (state.entrance) void reserveAnnotationEscape(state.entrance, english);
   }, {signal: signal.signal});
   document.body.append(layer);
   mountEditor(frame, layer, english, true);
