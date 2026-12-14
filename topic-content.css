@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=4ffb2d114c0ab8e3');
+@import url('./vendor/book-font/font.css?v=78bcc2ca5450eec3');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -348,9 +348,15 @@
 }
 .questionOrderRow[data-order-drop="before"]::after { top: -6px; }
 .questionOrderRow:is([data-order-drop="after"], [data-order-drop="child"])::after { bottom: -6px; }
-.questionOrderBody { grid-column: 2; }
-.questionOrderRow .courseContent { margin: 0; min-width: 0; }
+/* Formatted rows also use sourceReading. Keep their start edge fixed in focus mode. */
+.questionOrderRow > .courseContent.questionOrderBody {
+  grid-column: 2;
+  margin: 0;
+  min-width: 0;
+  text-align: left;
+}
 .questionOrderRow .courseContent p { margin-block: 0; }
+.questionOrderBody.sourceReading :is(code, samp):first-child { padding-inline-start: 0; }
 .questionOrderControls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
 .questionOrderCode { font-family: Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .structuredAssessmentTable { border-collapse: collapse; width: 100%; }

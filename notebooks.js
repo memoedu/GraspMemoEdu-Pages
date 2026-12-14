@@ -1,10 +1,10 @@
-import {notebookEditor} from './notebook-editor.js?v=4ffb2d114c0ab8e3';
-import {codeConversation} from './clipper-host.js?v=4ffb2d114c0ab8e3';
-import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=4ffb2d114c0ab8e3';
-import {t} from './i18n.js?v=4ffb2d114c0ab8e3';
-import {renderSavedOutputs} from './notebook-output.js?v=4ffb2d114c0ab8e3';
+import {notebookEditor} from './notebook-editor.js?v=78bcc2ca5450eec3';
+import {codeConversation} from './clipper-host.js?v=78bcc2ca5450eec3';
+import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=78bcc2ca5450eec3';
+import {t} from './i18n.js?v=78bcc2ca5450eec3';
+import {renderSavedOutputs} from './notebook-output.js?v=78bcc2ca5450eec3';
 import {decodeNotebook, downloadNotebook, editedNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=4ffb2d114c0ab8e3';
+  sourceBytes} from './notebook-source.js?v=78bcc2ca5450eec3';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
