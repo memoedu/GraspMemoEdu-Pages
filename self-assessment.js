@@ -1,9 +1,9 @@
-import {t} from './i18n.js?v=07529a4fe7ea6cbe';
-import {answerEmpty, choiceLetter} from './question-input.js?v=07529a4fe7ea6cbe';
-import {renderQuestionOption} from './topic-content.js?v=07529a4fe7ea6cbe';
-import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=07529a4fe7ea6cbe';
-import {answerAssessment} from './point-assessment.js?v=07529a4fe7ea6cbe';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=07529a4fe7ea6cbe';
+import {t} from './i18n.js?v=1e7cee3afba1f534';
+import {answerEmpty, choiceLetter} from './question-input.js?v=1e7cee3afba1f534';
+import {renderQuestionOption} from './topic-content.js?v=1e7cee3afba1f534';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=1e7cee3afba1f534';
+import {answerAssessment} from './point-assessment.js?v=1e7cee3afba1f534';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=1e7cee3afba1f534';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;
@@ -57,6 +57,17 @@ export function prepareExplanationLayout(root) {
     }
   }
   return root;
+}
+
+// Keep the regular submitter as the form default for Enter and voice input.
+export function submissionButtons(submit, onUnknown, disabled = false) {
+  const group = element('div', 'submissionButtons');
+  const unknown = element('button', 'unknownAnswer', "I don't know");
+  unknown.type = 'button';
+  unknown.disabled = disabled;
+  unknown.addEventListener('click', onUnknown);
+  group.append(unknown, submit);
+  return {group, unknown};
 }
 
 export function submittedAnswer(question, answer, display = answer) {

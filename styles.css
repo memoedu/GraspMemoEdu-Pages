@@ -367,7 +367,7 @@ mjx-container[jax="SVG"] text { font-family: "Microsoft YaHei", sans-serif; }
 .learningActions { border-top: 1px solid #e9e9e9; margin-top: 28px; padding-top: 22px; }
 .choicePrompt { color: var(--ma-navy); font-weight: 700; font-size: 14px; margin-bottom: 12px !important; }
 .choiceActions { display: flex; flex-wrap: wrap; gap: 10px; }
-.primaryButton, .secondaryButton { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 41px; border: 1px solid transparent; border-radius: 3px; padding: 9px 22px; font-size: 14px; line-height: 1.5; }
+.primaryButton, .secondaryButton, .unknownAnswer { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 41px; border: 1px solid transparent; border-radius: 3px; padding: 9px 22px; font-size: 14px; line-height: 1.5; }
 .primaryButton { background: var(--ma-blue); color: var(--primary-text, white); font-weight: var(--primary-weight, 400); border-color: var(--ma-blue); }
 .primaryButton:hover:not(:disabled) { background: var(--button-hover); border-color: var(--button-hover); }
 .secondaryButton { background: white; color: var(--ma-navy); border-color: #cdd3d9; }
@@ -387,6 +387,13 @@ mjx-container[jax="SVG"] text { font-family: "Microsoft YaHei", sans-serif; }
 .historyPagination { display: flex; gap: 8px; }
 .pageButton { min-height: 37px; padding: 7px 15px; font-size: 13px; }
 .pageButton:disabled { opacity: .4; }
+.submissionButtons { display: flex; justify-content: flex-end; gap: 10px; }
+.submissionButtons .unknownAnswer { background: #c62828; color: #fff; white-space: nowrap; }
+.submissionButtons .unknownAnswer:hover:not(:disabled) { background: #a51d1d; }
+.atomicMain .unknownAnswer { margin-top: 18px; }
+@media (max-width: 480px) {
+  .submissionButtons > button:is(.unknownAnswer, .primaryButton) { min-width: 0; padding-inline: 12px; }
+}
 .continueRow { display: flex; justify-content: flex-end; }
 .continueRow .primaryButton { min-width: 123px; }
 .choiceNotice { color: #686868; font-size: 13px; }

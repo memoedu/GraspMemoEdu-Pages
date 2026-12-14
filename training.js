@@ -1,32 +1,32 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=07529a4fe7ea6cbe';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=07529a4fe7ea6cbe';
-import {localHyperskill} from './hyperskill.js?v=07529a4fe7ea6cbe';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=07529a4fe7ea6cbe';
-import {createLearningCache} from './learning-cache.js?v=07529a4fe7ea6cbe';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=07529a4fe7ea6cbe';
-import {helpableContent} from './content-report.js?v=07529a4fe7ea6cbe';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=07529a4fe7ea6cbe';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=07529a4fe7ea6cbe';
-import {prerequisiteStudy} from './memory-chunk.js?v=07529a4fe7ea6cbe';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=07529a4fe7ea6cbe';
-import {learningHint} from './beginner-hints.js?v=07529a4fe7ea6cbe';
-import {trainingNotebook} from './training-notebook.js?v=07529a4fe7ea6cbe';
+import {t, translateMessage, getLanguage} from './i18n.js?v=1e7cee3afba1f534';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=1e7cee3afba1f534';
+import {localHyperskill} from './hyperskill.js?v=1e7cee3afba1f534';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=1e7cee3afba1f534';
+import {createLearningCache} from './learning-cache.js?v=1e7cee3afba1f534';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=1e7cee3afba1f534';
+import {helpableContent} from './content-report.js?v=1e7cee3afba1f534';
+import {submissionButtons, canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=1e7cee3afba1f534';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=1e7cee3afba1f534';
+import {prerequisiteStudy} from './memory-chunk.js?v=1e7cee3afba1f534';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=1e7cee3afba1f534';
+import {learningHint} from './beginner-hints.js?v=1e7cee3afba1f534';
+import {trainingNotebook} from './training-notebook.js?v=1e7cee3afba1f534';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=07529a4fe7ea6cbe';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=07529a4fe7ea6cbe';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=07529a4fe7ea6cbe';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=1e7cee3afba1f534';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=1e7cee3afba1f534';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=1e7cee3afba1f534';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=07529a4fe7ea6cbe';
-import {setQuestionTools} from './question-tools.js?v=07529a4fe7ea6cbe';
-import {voiceAnswerPending} from './voice-input.js?v=07529a4fe7ea6cbe';
-import {questionWhiteboard} from './whiteboard-answer.js?v=07529a4fe7ea6cbe';
-import {checkpointWhiteboard} from './whiteboard.js?v=07529a4fe7ea6cbe';
-import {rubberDuck} from './rubber-duck.js?v=07529a4fe7ea6cbe';
+import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=1e7cee3afba1f534';
+import {setQuestionTools} from './question-tools.js?v=1e7cee3afba1f534';
+import {voiceAnswerPending} from './voice-input.js?v=1e7cee3afba1f534';
+import {questionWhiteboard} from './whiteboard-answer.js?v=1e7cee3afba1f534';
+import {checkpointWhiteboard} from './whiteboard.js?v=1e7cee3afba1f534';
+import {rubberDuck} from './rubber-duck.js?v=1e7cee3afba1f534';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -651,7 +651,7 @@ export function createTrainingView(bridge) {
       const draftKey = answerKey(state);
       let savedPayload = null;
       try { savedPayload = JSON.parse(read('submission', draftKey)); } catch {}
-      const draft = savedPayload?.answer ?? (state.answer || read('draft', draftKey) || '');
+      const draft = savedPayload?.answer || state.answer || read('draft', draftKey) || '';
       const verified = state.assessment?.verified;
       const question = verified ? {...state.question, interaction:state.assessment.interaction, max_answer_length:16384} : state.question;
       const {form, input, submit, bottom} = answerEditor(question, stem, draft,
@@ -662,6 +662,7 @@ export function createTrainingView(bridge) {
       const pending = ['pending', 'running'].includes(state.submission_status);
       const failed = state.submission_status === 'error';
       let sending = false;
+      const {group: buttons, unknown} = submissionButtons(submit, () => send(false, true));
       const show = state.can_self_rate && showAnswerButton(() => send(true));
       if (show) extra.push(show);
       const refresh = () => {
@@ -670,11 +671,13 @@ export function createTrainingView(bridge) {
           show.hidden = voice || !answerEmpty(input) || Boolean(state.submission_id || savedPayload);
           show.disabled = sending || pending || !state.can_submit;
         }
+        unknown.hidden = pending || failed || Boolean(savedPayload);
+        unknown.disabled = sending || !state.can_submit;
         submit.textContent = pending ? t('training.checking') : failed || savedPayload ? t('training.retry') : t(state.multi_step ? 'question.submitStep' : 'training.submit');
         submit.disabled = sending || pending || !state.can_submit || (!failed && !savedPayload && !voice && !answerReady(input));
       };
       disable(pending || failed || Boolean(savedPayload) || !state.can_submit);
-      form.append(bottom); main.append(form); primary = submit;
+      form.append(bottom); main.append(form); primary = buttons;
       form.addEventListener('voiceinputchange', refresh);
       input.addEventListener('input', () => { save('draft', draftKey, input.value); refresh(); });
       input.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !event.isComposing) { event.preventDefault(); form.requestSubmit(); } });
@@ -682,7 +685,7 @@ export function createTrainingView(bridge) {
         event.preventDefault();
         if (!submit.disabled) void send(false);
       });
-      async function send(reveal) {
+      async function send(reveal, unknownAnswer = false) {
         if (sending) return;
         sending = true; const duration = flushClock();
         disable(true); refresh();
@@ -691,7 +694,7 @@ export function createTrainingView(bridge) {
           if (reveal) next = await post('reveal', {attempt_id: state.attempt_id,
             ...(state.multi_step ? {step_id: state.multi_step.current_step_id} : {})});
           else {
-            const payload = savedPayload || {request_id: state.submission_id || crypto.randomUUID(), attempt_id: state.attempt_id, answer: input.value, elapsed_ms: duration,
+            const payload = savedPayload || {request_id: state.submission_id || crypto.randomUUID(), attempt_id: state.attempt_id, answer: unknownAnswer ? false : input.value, elapsed_ms: duration,
               ...(state.multi_step ? {step_id: state.multi_step.current_step_id} : {})};
             savedPayload = payload;
             save('submission', draftKey, JSON.stringify(payload));

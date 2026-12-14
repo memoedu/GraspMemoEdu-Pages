@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=07529a4fe7ea6cbe';
-import {codeEditor, javaPublicType} from './code-workspace.js?v=07529a4fe7ea6cbe';
-import {bindSplitDivider} from './tool-sidebar.js?v=07529a4fe7ea6cbe';
+import {t} from './i18n.js?v=1e7cee3afba1f534';
+import {codeEditor, javaPublicType} from './code-workspace.js?v=1e7cee3afba1f534';
+import {bindSplitDivider} from './tool-sidebar.js?v=1e7cee3afba1f534';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;
@@ -23,13 +23,32 @@ export function codeButton(label, onclick, className = 'sourceCodeAction') {
   return button;
 }
 
-const extensions = {
+const runtimeExtensions = {
   java: 'java', py: 'python', js: 'javascript', mjs: 'javascript', ts: 'typescript',
   c: 'c', h: 'c', cpp: 'cpp', cc: 'cpp', cxx: 'cpp', hpp: 'cpp',
   sh: 'bash', bash: 'bash', html: 'html', css: 'css', txt: 'text',
 };
-export const fileLanguage = path => Object.hasOwn(extensions, path.split('.').at(-1).toLowerCase())
-  ? extensions[path.split('.').at(-1).toLowerCase()] : 'text';
+const extensions = {
+  ...runtimeExtensions, pyw: 'python', pyi: 'python', cjs: 'javascript', jsx: 'jsx',
+  mts: 'typescript', cts: 'typescript', tsx: 'tsx', hh: 'cpp', hxx: 'cpp',
+  go: 'go', rs: 'rust', php: 'php', sql: 'sql', htm: 'html',
+  json: 'json', jsonc: 'jsonc', webmanifest: 'json', geojson: 'json', ipynb: 'json',
+  xml: 'xml', xhtml: 'xml', xsd: 'xml', xsl: 'xml', svg: 'svg', yaml: 'yaml', yml: 'yaml',
+  md: 'markdown', markdown: 'markdown', toml: 'toml', csv: 'csv', ini: 'ini', properties: 'properties',
+};
+function bySuffix(path, table) {
+  const suffix = path.split('.').at(-1).toLowerCase();
+  return Object.hasOwn(table, suffix) ? table[suffix] : 'text';
+}
+export const fileLanguage = path => bySuffix(path, extensions);
+export const fileRuntime = path => bySuffix(path, runtimeExtensions);
+
+function projectLanguage(project, path) {
+  const detected = fileLanguage(path);
+  const hint = Object.hasOwn(project.languages ?? {}, path) ? project.languages[path] : undefined;
+  if (detected === 'java' && /^java(?:17|21|25)$/.test(hint)) return hint;
+  return detected === 'text' ? hint || detected : detected;
+}
 export {javaPublicType};
 export function newCodeProject(path, source = '') {
   return {files: {[path]: source}, folders: [], tabs: [path], active: path, entry: path};
@@ -240,7 +259,7 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
           project.files[path] = project.files[previous];
           delete project.files[previous];
           if (Object.hasOwn(project.languages ?? {}, previous)) {
-            project.languages[path] = project.languages[previous];
+            if (fileLanguage(previous) === fileLanguage(path)) project.languages[path] = project.languages[previous];
             delete project.languages[previous];
           }
           project.tabs[project.tabs.indexOf(previous)] = path;
@@ -286,7 +305,7 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
     if (!editors.has(project.active)) {
       const path = project.active;
       const editorLanguage = (path === project.entry ? language : undefined) ??
-        (Object.hasOwn(project.languages ?? {}, path) ? project.languages[path] : fileLanguage(path));
+        projectLanguage(project, path);
       const editor = codeEditor(project.files[path], {language: editorLanguage,
         maxLength: fileLimit, disabled, assistant: {name:path, run:() => runAction?.(), cloze:editable,
           allowed:value => sourceBytes({...project.files, [path]:value}) <= getTotalLimit()},

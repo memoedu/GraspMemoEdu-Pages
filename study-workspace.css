@@ -218,7 +218,7 @@ body.studyWorkspace .portalEmpty {
   padding-block: 42px;
   color: var(--ui-muted);
 }
-body.studyWorkspace :is(.primaryButton, .secondaryButton):not(.notebookScreen *, .focusCompletion *) {
+body.studyWorkspace :is(.primaryButton, .secondaryButton, .unknownAnswer):not(.notebookScreen *, .focusCompletion *) {
   border-radius: 20px;
   padding: 8px 18px;
   min-height: 36px;
