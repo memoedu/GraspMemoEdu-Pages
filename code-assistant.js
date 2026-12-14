@@ -1,10 +1,10 @@
-import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=3343f1168b62b7b8';
-import {getLanguage, t} from './i18n.js?v=3343f1168b62b7b8';
+import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=58abb7babe4ca0dc';
+import {getLanguage, t} from './i18n.js?v=58abb7babe4ca0dc';
 
-import {markMergeChoice, markMergeActions} from './mark-history.js?v=3343f1168b62b7b8';
-import {codeConversation, splitClipperCloze} from './clipper-host.js?v=3343f1168b62b7b8';
+import {markMergeChoice, markMergeActions} from './mark-history.js?v=58abb7babe4ca0dc';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=58abb7babe4ca0dc';
 
-import {visibleQuestionText, voiceContext} from './voice-context.js?v=3343f1168b62b7b8';
+import {visibleQuestionText, voiceContext} from './voice-context.js?v=58abb7babe4ca0dc';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const editors = new WeakMap();
@@ -167,12 +167,17 @@ export function hasCodeHistory(notify) {
 
 export function openCodeHistory(trigger) { void launch(null, trigger); }
 
+export function askAboutReading(element, trigger, name, reading) {
+  // Keep the selected passage stable while focus moves into the conversation.
+  return launch({element, name, reading, source: () => reading.code, language: () => reading.language}, trigger);
+}
+
 async function launch(target, trigger, failure) {
   if (!service?.account()) { service?.login(); return; }
   const ticket = ++opening;
   const {identity, request} = service;
   const owner = identity(), key = service.historyKey?.();
-  const book = topicThreads(key, owner) || (target && temporaryThreads(target, owner));
+  const book = (!target?.reading && topicThreads(key, owner)) || (target && temporaryThreads(target, owner));
   if (!book) return;
   await book.ready;
   if (ticket !== opening || !trigger.isConnected || owner !== identity() || !service.account() ||
@@ -300,7 +305,7 @@ async function launch(target, trigger, failure) {
     cardSlot.replaceChildren(cards);
     send.disabled = Boolean(waiting);
     form.hidden = !current && !dialogue.length;
-    prompt.placeholder = current ? label('询问当前代码', 'Ask about this code') :
+    prompt.placeholder = target?.reading ? label('询问所选内容', 'Ask about the selection') : current ? label('询问当前代码', 'Ask about this code') :
       label('追问这份历史代码', 'Ask about this snapshot');
     prompt.setAttribute('aria-label', prompt.placeholder);
     status.textContent = waiting ? label('正在回答…', 'Thinking…') : thread.error || '';
@@ -363,6 +368,7 @@ async function launch(target, trigger, failure) {
     const context = {language, problemStatement:current ? statement : item.snapshot.problemStatement, question:text, code:snapshot ? source : source.slice(0,12000),
       error:snapshot?.error || ''};
     if (snapshot?.files) context.files = snapshot.files;
+    if (current && target.reading) Object.assign(context, target.reading);
     if (selected) context.selected = selected.slice(0,3000);
     const route = current ? service.sourceRoute() : item.snapshot.route;
     const turn = {role:'user', display:text, source:context.code, text:snapshot
@@ -450,7 +456,15 @@ async function launch(target, trigger, failure) {
   const dismiss = action('×', () => close(), 'notebookIcon');
   dismiss.setAttribute('aria-label', label('关闭代码助手', 'Close code assistant'));
   header.append(node('h2', '', label('代码助手', 'Code assistant')), cardSlot, dismiss);
-  welcome.append(node('strong', '', label('我可以帮你读懂代码', 'How can I help?')),
+  if (target?.reading) {
+    welcome.append(node('p', 'readerSelection', target.reading.selected));
+    for (const question of [
+      label('请解释这段代码。', 'Explain this code.'),
+      label('请深入拆解并解释这段代码。', 'Walk through this code in depth.'),
+      label('请解释这个名词是什么意思。', 'What does this term mean?'),
+      label('请解释这个东西在我的项目中发挥什么作用，又是怎么实现的。', 'What role does this play in my project and how is it implemented?'),
+    ]) welcome.append(action(question, () => void ask(question)));
+  } else welcome.append(node('strong', '', label('我可以帮你读懂代码', 'How can I help?')),
     action(label('解释这段代码', 'Explain this code'), () => void ask(label('请逐步解释这段代码。', 'Explain this code step by step.'))));
   if (writable()) welcome.append(action(label('检查并改进', 'Review and improve'), () => void ask(label('检查代码并给出修改建议。', 'Review this code and suggest improvements.'))));
   prompt.value = thread.draft || '';
