@@ -1,13 +1,13 @@
-import {t} from './i18n.js?v=49235b3675ed22a0';
-import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=49235b3675ed22a0';
+import {t} from './i18n.js?v=eee4c869e42b34a5';
+import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=eee4c869e42b34a5';
 
-import {codeMarkup} from './code-syntax.js?v=49235b3675ed22a0';
+import {codeMarkup} from './code-syntax.js?v=eee4c869e42b34a5';
 
 let editorRuntime, analyzeJava;
 const checkedShell = new Set(['git', 'bash', 'sh', 'shell', 'shellscript']);
 
 async function shellEditorAnalysis(source, signal) {
-  const {checkShellSyntax} = await import('./code-runner.js?v=49235b3675ed22a0');
+  const {checkShellSyntax} = await import('./code-runner.js?v=eee4c869e42b34a5');
   const reported = /^\/syntax\.sh: line (\d+): (.+)$/m.exec(await checkShellSyntax(source, signal));
   if (!reported) return [];
   const lines = source.split('\n');
@@ -224,7 +224,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   queueMicrotask(() => {
     if (!element.isConnected) return;
-    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=49235b3675ed22a0');
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=eee4c869e42b34a5');
     void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 
@@ -357,6 +357,7 @@ export async function mountCodeLibrary({root, request, node, control, link, isCu
         }
         const subject = '#/subjects/' + encodeURIComponent(item.subject_id);
         const href = item.kind === 'topic' ? subject + '/topic/' + encodeURIComponent(item.topic_id)
+          + (item.course_scope ? '?course_scope=' + encodeURIComponent(item.course_scope) : '')
           : subject + '/banks/' + [item.bank_id, item.group_id].map(encodeURIComponent).join('/')
             + '?question=' + encodeURIComponent(item.question_id);
         details.append(link(t(item.kind === 'topic' ? 'code.openTopic' : 'code.openPractice'), href, 'textButton'));

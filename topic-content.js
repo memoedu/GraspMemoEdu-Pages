@@ -1,9 +1,9 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=49235b3675ed22a0';
-import {t} from './i18n.js?v=49235b3675ed22a0';
-import {prepareMathContent, setOptionContent} from './math-presentation.js?v=49235b3675ed22a0';
-import {mountInteractiveDemos} from './interactive-demo.js?v=49235b3675ed22a0';
-import {mountCodeBlocks} from './code-blocks.js?v=49235b3675ed22a0';
-import {attachSourceAssist} from './code-assistant.js?v=49235b3675ed22a0';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=eee4c869e42b34a5';
+import {t} from './i18n.js?v=eee4c869e42b34a5';
+import {prepareMathContent, setOptionContent} from './math-presentation.js?v=eee4c869e42b34a5';
+import {mountInteractiveDemos} from './interactive-demo.js?v=eee4c869e42b34a5';
+import {mountCodeBlocks} from './code-blocks.js?v=eee4c869e42b34a5';
+import {attachSourceAssist} from './code-assistant.js?v=eee4c869e42b34a5';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -13,10 +13,11 @@ export function referenceHref(target, anchor) {
     return `#/subjects/${base[0]}/banks/${base[1]}/${base[2]}?${params}`;
   }
   const base = `#/subjects/${encodeURIComponent(target.subject_id)}/topic/${encodeURIComponent(target.topic_id)}`;
-  if (!target.node_id) return base;
-  const params = new URLSearchParams({node: target.node_id});
-  if (target.version) params.set('version', target.version);
-  return `${base}?${params}`;
+  const params = new URLSearchParams();
+  if (target.node_id) params.set('node', target.node_id);
+  if (target.node_id && target.version) params.set('version', target.version);
+  if (target.course_scope) params.set('course_scope', target.course_scope);
+  return params.size ? `${base}?${params}` : base;
 }
 
 // Bind links to the author's existing words within the already-visible question field.

@@ -1,8 +1,8 @@
-import {questionToolTransitionPending} from './question-tools.js?v=49235b3675ed22a0';
-import {createToolSidebar} from './tool-sidebar.js?v=49235b3675ed22a0';
-import {getLanguage} from './i18n.js?v=49235b3675ed22a0';
-import {outlineFrame, topicCutColorEnabled, topicCutColorPreference} from './outline-frame.js?v=49235b3675ed22a0';
-import {noteAsset} from './topic-note-media.js?v=49235b3675ed22a0';
+import {questionToolTransitionPending} from './question-tools.js?v=eee4c869e42b34a5';
+import {createToolSidebar} from './tool-sidebar.js?v=eee4c869e42b34a5';
+import {getLanguage} from './i18n.js?v=eee4c869e42b34a5';
+import {outlineFrame, topicCutColorEnabled, topicCutColorPreference} from './outline-frame.js?v=eee4c869e42b34a5';
+import {noteAsset} from './topic-note-media.js?v=eee4c869e42b34a5';
 
 const say = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading/topic-notes';
@@ -281,7 +281,7 @@ export function installTopicNotes({button, request, origin, actor, topic, source
       const scope = topic();
       if (!scope && current && permitted(current) && questionToolTransitionPending()) return;
       const key = owner && scope && draftPrefix + JSON.stringify([owner, scope.id]);
-      if (key !== current?.key) {
+      if (key !== current?.key || (key && (scope.subject !== current.subject || scope.course !== current.course))) {
         const old = current;
         const keepOpen = key && old && permitted(old) && !panel.hidden && questionToolTransitionPending();
         current = null;
@@ -295,8 +295,9 @@ export function installTopicNotes({button, request, origin, actor, topic, source
           void done.finally(() => { if (retiring.get(old.key) === done) retiring.delete(old.key); });
         }
         if (key) {
-          const query = '?' + new URLSearchParams({subject_id: scope.subject, topic_id: scope.id});
-          current = {key, owner, subject: scope.subject, path: endpoint + query, media: endpoint + '/media' + query};
+          const query = '?' + new URLSearchParams({subject_id: scope.subject, topic_id: scope.id,
+            ...(scope.course ? {course_id: scope.course} : {})});
+          current = {key, owner, subject: scope.subject, course: scope.course, path: endpoint + query, media: endpoint + '/media' + query};
           if (keepOpen) {
             current.opened = true;
             activeSessions.add(current);
