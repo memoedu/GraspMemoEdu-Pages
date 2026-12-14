@@ -1,10 +1,10 @@
-import {notebookEditor} from './notebook-editor.js?v=f5e4bbf2d2cfae02';
-import {codeConversation} from './clipper-host.js?v=f5e4bbf2d2cfae02';
-import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=f5e4bbf2d2cfae02';
-import {t} from './i18n.js?v=f5e4bbf2d2cfae02';
-import {renderSavedOutputs} from './notebook-output.js?v=f5e4bbf2d2cfae02';
+import {notebookEditor} from './notebook-editor.js?v=bc8e899f50066f55';
+import {codeConversation} from './clipper-host.js?v=bc8e899f50066f55';
+import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=bc8e899f50066f55';
+import {t} from './i18n.js?v=bc8e899f50066f55';
+import {renderSavedOutputs} from './notebook-output.js?v=bc8e899f50066f55';
 import {decodeNotebook, downloadNotebook, editedNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=f5e4bbf2d2cfae02';
+  sourceBytes} from './notebook-source.js?v=bc8e899f50066f55';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
@@ -302,7 +302,7 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
       if (typeof result.replacement === 'string' && result.replacement !== snapshot &&
           result.replacement.length <= 16_000 && snapshot.length <= 12_000) {
         patches.append(reviewCode({title: `查看单元格 ${origin + state.index + 1} 的建议修改`, source:snapshot,
-          replacement:result.replacement, runnable:python, accept(execute) {
+          replacement:result.replacement, language:editable, runnable:python, accept(execute) {
             if (execute && (running || expired)) { aiStatus.textContent = '请先恢复内核运行。'; return false; }
             if (!apply(state, snapshot, result.replacement)) { aiStatus.textContent = '代码已变化，请重新生成建议。'; return false; }
             if (execute) void run([state]);
