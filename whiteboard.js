@@ -1,11 +1,11 @@
-import {createToolSidebar} from './tool-sidebar.js?v=b5017256a8fabc01';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=b5017256a8fabc01';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=b5017256a8fabc01';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=b5017256a8fabc01';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=b5017256a8fabc01';
-import {whiteboardDocument} from './whiteboard-editor.js?v=b5017256a8fabc01';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=b5017256a8fabc01';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=b5017256a8fabc01';
+import {createToolSidebar} from './tool-sidebar.js?v=07529a4fe7ea6cbe';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=07529a4fe7ea6cbe';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=07529a4fe7ea6cbe';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=07529a4fe7ea6cbe';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=07529a4fe7ea6cbe';
+import {whiteboardDocument} from './whiteboard-editor.js?v=07529a4fe7ea6cbe';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=07529a4fe7ea6cbe';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=07529a4fe7ea6cbe';
 
 const boards = new WeakMap();
 const work = new Map();
@@ -119,7 +119,7 @@ function bridge(frame, {onSelection, onGeometry, onEscape, onReferenceWidth, ref
   const timeout = setTimeout(() => rejectReady(Error('load')), 12000);
   frame.addEventListener('load', () => {
     // This frame is an opaque-origin sandbox containing only the bundled editor.
-    frame.contentWindow.postMessage({type: 'annotation-whiteboard:v1', overlay: Boolean(onEscape), referenceViewportWidth}, '*', [channel.port2]);
+    frame.contentWindow.postMessage({type: 'annotation-whiteboard:v1', overlay: Boolean(onEscape), pageAnnotationShortcut: true, referenceViewportWidth}, '*', [channel.port2]);
   }, {once: true});
   channel.port1.onmessage = ({data}) => {
     if (data?.ready === 1) { clearTimeout(timeout); resolveReady(); }
@@ -127,6 +127,9 @@ function bridge(frame, {onSelection, onGeometry, onEscape, onReferenceWidth, ref
     if (data?.geometry) onGeometry?.(data.geometry);
     if (data?.referenceViewportWidth > 0) onReferenceWidth?.(data.referenceViewportWidth);
     if (data?.escape === true) onEscape?.();
+    if (data?.annotatePage === true && document.activeElement === frame) {
+      window.dispatchEvent(new Event('graspmemoedu:annotate-page', {cancelable: true}));
+    }
     const task = pending.get(data?.id);
     if (!task) return;
     pending.delete(data.id);
@@ -399,6 +402,8 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     togglePageAnnotation({key: state.options.key, anchor: annotate, english, status}));
   annotate.setAttribute('aria-pressed', 'false');
   annotate.classList.add('whiteboardPageAnnotation');
+  annotate.setAttribute('aria-keyshortcuts', 'Alt+W');
+  annotate.title = 'Alt + W';
   const surface = node('div', 'whiteboardSurface'), overlay = node('div', 'tutorBoardOverlay');
   overlay.hidden = true;
   surface.append(overlay);

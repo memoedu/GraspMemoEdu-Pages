@@ -1,22 +1,22 @@
-import {pairEditions} from './study-tools.js?v=b5017256a8fabc01';
-import {annotationChange} from './mark-history.js?v=b5017256a8fabc01';
-import {bindReadingSelectionPage} from './content-lines.js?v=b5017256a8fabc01';
+import {pairEditions} from './study-tools.js?v=07529a4fe7ea6cbe';
+import {annotationChange} from './mark-history.js?v=07529a4fe7ea6cbe';
+import {bindReadingSelectionPage} from './content-lines.js?v=07529a4fe7ea6cbe';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=b5017256a8fabc01';
-import {getLanguage, t, translateMessage} from './i18n.js?v=b5017256a8fabc01';
-import {enhanceTopicContent} from './topic-content.js?v=b5017256a8fabc01';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=b5017256a8fabc01';
-import {setOptionContent} from './math-presentation.js?v=b5017256a8fabc01';
-import {referenceAnswer} from './self-assessment.js?v=b5017256a8fabc01';
-import {sourceAttributions} from './memory-chunk.js?v=b5017256a8fabc01';
-import {markablePage} from './content-report.js?v=b5017256a8fabc01';
-import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=b5017256a8fabc01';
-import {createVisibleContent} from './visible-content.js?v=b5017256a8fabc01';
-import {createToolSidebar} from './tool-sidebar.js?v=b5017256a8fabc01';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=b5017256a8fabc01';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=b5017256a8fabc01';
-import {toolbarExtension} from './question-tools.js?v=b5017256a8fabc01';
-import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=b5017256a8fabc01';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=07529a4fe7ea6cbe';
+import {getLanguage, t, translateMessage} from './i18n.js?v=07529a4fe7ea6cbe';
+import {enhanceTopicContent, renderQuestionOption} from './topic-content.js?v=07529a4fe7ea6cbe';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=07529a4fe7ea6cbe';
+import {setOptionContent} from './math-presentation.js?v=07529a4fe7ea6cbe';
+import {referenceAnswer} from './self-assessment.js?v=07529a4fe7ea6cbe';
+import {sourceAttributions} from './memory-chunk.js?v=07529a4fe7ea6cbe';
+import {markablePage} from './content-report.js?v=07529a4fe7ea6cbe';
+import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=07529a4fe7ea6cbe';
+import {createVisibleContent} from './visible-content.js?v=07529a4fe7ea6cbe';
+import {createToolSidebar} from './tool-sidebar.js?v=07529a4fe7ea6cbe';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=07529a4fe7ea6cbe';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=07529a4fe7ea6cbe';
+import {toolbarExtension} from './question-tools.js?v=07529a4fe7ea6cbe';
+import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=07529a4fe7ea6cbe';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -121,8 +121,17 @@ function renderQueue(view, data, selected, destination, expanded) {
     return;
   }
   function topicNode(topic, prefix, open, subject) {
-    const row = entry => link(kind === 'page' ? queuePageTitle(entry) : entry.title,
-      destination(entry, kind, subject), 'progressiveQueueItem', {newTab: true});
+    const row = entry => {
+      const anchor = link(kind === 'page' ? queuePageTitle(entry) : entry.title,
+        destination(entry, kind, subject), 'progressiveQueueItem', {newTab: true});
+      if (entry.title_parts) {
+        const title = node('span');
+        title.append(...entry.title_parts.map(({text, marked}) =>
+          marked ? node('mark', 'progressiveHighlight', text) : text));
+        anchor.replaceChildren(title);
+      }
+      return anchor;
+    };
     if (kind === 'topic') return row(topic.entries[0]);
     const key = prefix + ':' + topic.topic_id;
     const branch = createOutlineGroup(topic.title, {expanded, key, open});
@@ -197,7 +206,8 @@ function staticOptions(spec, body) {
     const list = node('ol', 'progressiveQuestionOptions');
     if (name === 'options') list.type = 'A';
     for (const option of spec[name]) {
-      const row = setOptionContent(node('li'), option);
+      const row = name === 'statements' ? setOptionContent(node('li'), option)
+        : renderQuestionOption(node('li'), option, {staticReading: true});
       list.append(asStatic(row));
     }
     body.append(list);

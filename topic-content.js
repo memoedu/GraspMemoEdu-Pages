@@ -1,9 +1,9 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=b5017256a8fabc01';
-import {t} from './i18n.js?v=b5017256a8fabc01';
-import {prepareMathContent} from './math-presentation.js?v=b5017256a8fabc01';
-import {mountInteractiveDemos} from './interactive-demo.js?v=b5017256a8fabc01';
-import {mountCodeBlocks} from './code-blocks.js?v=b5017256a8fabc01';
-import {attachSourceAssist} from './code-assistant.js?v=b5017256a8fabc01';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=07529a4fe7ea6cbe';
+import {t} from './i18n.js?v=07529a4fe7ea6cbe';
+import {prepareMathContent, setOptionContent} from './math-presentation.js?v=07529a4fe7ea6cbe';
+import {mountInteractiveDemos} from './interactive-demo.js?v=07529a4fe7ea6cbe';
+import {mountCodeBlocks} from './code-blocks.js?v=07529a4fe7ea6cbe';
+import {attachSourceAssist} from './code-assistant.js?v=07529a4fe7ea6cbe';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -72,6 +72,52 @@ export function enhanceTopicContent(root, references, options) {
       link.title = t('reader.referenceUnavailable');
     }
   }
+}
+
+const optionCodePreference = 'graspMemoEdu.optionCodeBlocks';
+let sessionOptionCode;
+
+export function optionCodeBlocksEnabled() {
+  if (sessionOptionCode !== undefined) return sessionOptionCode;
+  try { return localStorage.getItem(optionCodePreference) === 'on'; }
+  catch { return false; }
+}
+
+export function setOptionCodeBlocksEnabled(enabled) {
+  try {
+    localStorage.setItem(optionCodePreference, enabled ? 'on' : 'off');
+    sessionOptionCode = undefined;
+  } catch { sessionOptionCode = enabled; }
+}
+
+export function renderQuestionOption(root, item, {sourceCode = false, staticReading = false, rich = false} = {}) {
+  setOptionContent(root, item, {sourceCode});
+  const hasCode = root.querySelector('pre,code');
+  if (hasCode || sourceCode) {
+    if (optionCodeBlocksEnabled()) {
+      if (sourceCode && !hasCode) {
+        const code = document.createElement('code');
+        code.textContent = root.textContent;
+        root.replaceChildren(code);
+      }
+      for (const code of root.querySelectorAll('code')) {
+        if (code.closest('pre,a,svg,math,mjx-container')) continue;
+        const pre = document.createElement('pre');
+        code.before(pre);
+        pre.append(code);
+      }
+    } else {
+      // Keep line breaks and indentation, even when an ancestor is enhanced later.
+      for (const pre of root.querySelectorAll('pre')) {
+        const code = document.createElement('code');
+        code.className = 'optionCodeLines';
+        code.textContent = pre.textContent;
+        pre.replaceWith(code);
+      }
+    }
+  }
+  if ((rich && item?.html) || hasCode || sourceCode) enhanceSourceContent(root, {staticReading});
+  return root;
 }
 
 // Source headings describe document structure, independently of learning cards.
