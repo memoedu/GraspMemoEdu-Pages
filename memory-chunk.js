@@ -1,8 +1,8 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=78bcc2ca5450eec3';
-import {t, translateMessage} from './i18n.js?v=78bcc2ca5450eec3';
-import {enhanceSourceContent} from './topic-content.js?v=78bcc2ca5450eec3';
-import {prepareAnswerContent} from './self-assessment.js?v=78bcc2ca5450eec3';
-import {helpableContent} from './content-report.js?v=78bcc2ca5450eec3';
+import {bindReadingSelectionPage} from './content-lines.js?v=add1f597b3205b29';
+import {t, translateMessage} from './i18n.js?v=add1f597b3205b29';
+import {enhanceSourceContent} from './topic-content.js?v=add1f597b3205b29';
+import {prepareAnswerContent} from './self-assessment.js?v=add1f597b3205b29';
+import {helpableContent} from './content-report.js?v=add1f597b3205b29';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;

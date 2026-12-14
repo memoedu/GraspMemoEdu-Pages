@@ -1,5 +1,5 @@
-import {ct} from './context-library-messages.js?v=78bcc2ca5450eec3';
-import {t} from './i18n.js?v=78bcc2ca5450eec3';
+import {ct} from './context-library-messages.js?v=add1f597b3205b29';
+import {t} from './i18n.js?v=add1f597b3205b29';
 
 export function downloadText(filename, type, text) {
   const url = URL.createObjectURL(new Blob([text], {type}));

@@ -1,22 +1,22 @@
-import {pairEditions} from './study-tools.js?v=78bcc2ca5450eec3';
-import {annotationChange} from './mark-history.js?v=78bcc2ca5450eec3';
-import {bindReadingSelectionPage} from './content-lines.js?v=78bcc2ca5450eec3';
+import {pairEditions} from './study-tools.js?v=add1f597b3205b29';
+import {annotationChange} from './mark-history.js?v=add1f597b3205b29';
+import {bindReadingSelectionPage} from './content-lines.js?v=add1f597b3205b29';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=78bcc2ca5450eec3';
-import {getLanguage, t, translateMessage} from './i18n.js?v=78bcc2ca5450eec3';
-import {enhanceTopicContent} from './topic-content.js?v=78bcc2ca5450eec3';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=78bcc2ca5450eec3';
-import {setOptionContent} from './math-presentation.js?v=78bcc2ca5450eec3';
-import {referenceAnswer} from './self-assessment.js?v=78bcc2ca5450eec3';
-import {sourceAttributions} from './memory-chunk.js?v=78bcc2ca5450eec3';
-import {markablePage} from './content-report.js?v=78bcc2ca5450eec3';
-import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=78bcc2ca5450eec3';
-import {createVisibleContent} from './visible-content.js?v=78bcc2ca5450eec3';
-import {createToolSidebar} from './tool-sidebar.js?v=78bcc2ca5450eec3';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=78bcc2ca5450eec3';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=78bcc2ca5450eec3';
-import {toolbarExtension} from './question-tools.js?v=78bcc2ca5450eec3';
-import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=78bcc2ca5450eec3';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=add1f597b3205b29';
+import {getLanguage, t, translateMessage} from './i18n.js?v=add1f597b3205b29';
+import {enhanceTopicContent} from './topic-content.js?v=add1f597b3205b29';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=add1f597b3205b29';
+import {setOptionContent} from './math-presentation.js?v=add1f597b3205b29';
+import {referenceAnswer} from './self-assessment.js?v=add1f597b3205b29';
+import {sourceAttributions} from './memory-chunk.js?v=add1f597b3205b29';
+import {markablePage} from './content-report.js?v=add1f597b3205b29';
+import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=add1f597b3205b29';
+import {createVisibleContent} from './visible-content.js?v=add1f597b3205b29';
+import {createToolSidebar} from './tool-sidebar.js?v=add1f597b3205b29';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=add1f597b3205b29';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=add1f597b3205b29';
+import {toolbarExtension} from './question-tools.js?v=add1f597b3205b29';
+import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=add1f597b3205b29';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -121,8 +121,17 @@ function renderQueue(view, data, selected, destination, expanded) {
     return;
   }
   function topicNode(topic, prefix, open, subject) {
-    const row = entry => link(kind === 'page' ? queuePageTitle(entry) : entry.title,
-      destination(entry, kind, subject), 'progressiveQueueItem', {newTab: true});
+    const row = entry => {
+      const anchor = link(kind === 'page' ? queuePageTitle(entry) : entry.title,
+        destination(entry, kind, subject), 'progressiveQueueItem', {newTab: true});
+      if (entry.title_parts) {
+        const title = node('span');
+        title.append(...entry.title_parts.map(({text, marked}) =>
+          marked ? node('mark', 'progressiveHighlight', text) : text));
+        anchor.replaceChildren(title);
+      }
+      return anchor;
+    };
     if (kind === 'topic') return row(topic.entries[0]);
     const key = prefix + ':' + topic.topic_id;
     const branch = createOutlineGroup(topic.title, {expanded, key, open});

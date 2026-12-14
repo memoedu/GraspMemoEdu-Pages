@@ -1,5 +1,5 @@
-import {sourceMathLatex} from './math-presentation.js?v=78bcc2ca5450eec3';
-import {learningSelectionBlock} from './content-report.js?v=78bcc2ca5450eec3';
+import {sourceMathLatex} from './math-presentation.js?v=add1f597b3205b29';
+import {learningSelectionBlock} from './content-report.js?v=add1f597b3205b29';
 
 export const formulaSelector='[data-math-source],[data-tex],.katex-display,.katex,math,mjx-container,.mjpage';
 export const readingSourceSelector = '[data-reading-source]';
@@ -131,6 +131,31 @@ function listNumber(item) {
     number += list.reversed ? -1 : 1;
   }
   return null;
+}
+
+// A drag over a whole inline snippet can end in the adjacent prose nodes.
+function isCodeRange(range) {
+  if (asElement(range.commonAncestorContainer)?.closest('pre,code')) return true;
+  const {startContainer: start, startOffset: from, endContainer: end, endOffset: to} = range;
+  const first = start.nodeType === Node.TEXT_NODE
+    ? (from === start.length ? start.nextSibling : start) : start.childNodes[from];
+  const last = end.nodeType === Node.TEXT_NODE
+    ? (to === 0 ? end.previousSibling : end) : end.childNodes[to - 1];
+  return asElement(first)?.closest('code')?.contains(last);
+}
+
+export function copySelection(event, fallback) {
+  if (event.defaultPrevented || !event.clipboardData ||
+      asElement(event.target)?.closest('input,textarea,select,[contenteditable="true"]')) return;
+  const selection = event.target.ownerDocument?.getSelection();
+  const range = selection?.rangeCount && !selection.isCollapsed ? selection.getRangeAt(0) : null;
+  const material = range && isCodeRange(range) ? {text: range.toString()} : fallback?.();
+  if (!material) return;
+  event.clipboardData.setData('text/plain', material.text);
+  if (material.content) event.clipboardData.setData('text/html', material.content.innerHTML);
+  event.preventDefault();
+  // A later copy listener can overwrite this event's clipboard with rendered glyphs.
+  event.stopImmediatePropagation();
 }
 
 function clipboardFormat(element, style, parent) {

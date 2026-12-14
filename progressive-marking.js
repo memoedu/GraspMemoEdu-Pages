@@ -1,5 +1,5 @@
-import {excluded, resolveMarks} from './content-mark-anchors.js?v=78bcc2ca5450eec3';
-import {formulaSelector} from './clipper-selection.js?v=78bcc2ca5450eec3';
+import {excluded, resolveMarks} from './content-mark-anchors.js?v=add1f597b3205b29';
+import {formulaSelector} from './clipper-selection.js?v=add1f597b3205b29';
 
 function groupRanges(entries) {
   const ranges = new Map(), media = new Set();
@@ -14,8 +14,8 @@ function groupRanges(entries) {
   return {ranges, media};
 }
 
-function concealText(node, cuts, clip) {
-  const edges = [...new Set([0, node.length, ...[...cuts, ...(clip || [])].flat()])].sort((a, b) => a - b);
+function concealText(node, cuts, clip, emphasis = []) {
+  const edges = [...new Set([0, node.length, ...[...cuts, ...emphasis, ...(clip || [])].flat()])].sort((a, b) => a - b);
   const container = document.createDocumentFragment();
   for (let index = 1; index < edges.length; index++) {
     const start = edges[index - 1], end = edges[index];
@@ -26,6 +26,10 @@ function concealText(node, cuts, clip) {
       wrapper.dataset.progressiveHidden = '';
       wrapper.dataset.progressiveTextHidden = '';
       wrapper.append(text); container.append(wrapper);
+    } else if (emphasis.some(([left, right]) => left <= start && end <= right)) {
+      const mark = document.createElement('mark');
+      mark.className = 'progressiveHighlight';
+      mark.append(text); container.append(mark);
     } else container.append(text);
   }
   node.replaceWith(container);
@@ -119,13 +123,14 @@ function appendQuotedFragments(root, highlight, marks, matched) {
   for (const [index, fragment] of (highlight.fragments || [highlight]).entries()) {
     if (matched.includes(index)) continue;
     const {anchor} = fragment, chars = [...anchor.exact];
-    const cuts = deletes.filter(part => part.block === fragment.block && part.snapshot === fragment.snapshot)
+    const intervals = parts => parts.filter(part => part.block === fragment.block && part.snapshot === fragment.snapshot)
       .map(({anchor: cut}) => [Math.max(0, cut.start - anchor.start), Math.min(chars.length, cut.end - anchor.start)])
       .filter(([start, end]) => start < end)
       .map(pair => pair.map(offset => chars.slice(0, offset).join('').length));
     const paragraph = document.createElement('p'), text = document.createTextNode(anchor.exact);
     paragraph.append(text); quote.append(paragraph);
-    if (cuts.length) concealText(text, cuts);
+    const cuts = intervals(deletes), emphasis = intervals(highlight.marked_fragments || []);
+    if (cuts.length || emphasis.length) concealText(text, cuts, null, emphasis);
   }
   if (quote.childElementCount) root.append(quote);
 }

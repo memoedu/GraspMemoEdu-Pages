@@ -1,6 +1,7 @@
-import {askAboutReading} from './code-assistant.js?v=78bcc2ca5450eec3';
-import {selectionActions} from './selection-actions.js?v=78bcc2ca5450eec3';
-import {getLanguage} from './i18n.js?v=78bcc2ca5450eec3';
+import {copySelection} from './clipper-selection.js?v=add1f597b3205b29';
+import {askAboutReading} from './code-assistant.js?v=add1f597b3205b29';
+import {selectionActions} from './selection-actions.js?v=add1f597b3205b29';
+import {getLanguage} from './i18n.js?v=add1f597b3205b29';
 
 let surface;
 const localized = (zh, en) => getLanguage() === 'en' ? en : zh;
@@ -52,6 +53,7 @@ function excerpt(range, doc, background) {
 }
 
 function bindDocument(frame, doc, background, signal) {
+  doc.addEventListener('copy', copySelection, {capture:true, signal});
   const menu = doc.querySelector('#menu');
   const narrow = () => frame.clientWidth <= 900;
   const nav = [...doc.querySelectorAll('nav a')];

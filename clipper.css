@@ -61,7 +61,7 @@
   --content-mark-ink: #28231b;
   --content-mark-muted: #777;
 }
-::highlight(content-mark-highlight) { background-color: var(--content-mark-yellow); color: var(--content-mark-ink); }
+.progressiveHighlight, ::highlight(content-mark-highlight) { background-color: var(--content-mark-yellow); color: var(--content-mark-ink); }
 .contentMarkCode-card, ::highlight(content-mark-card) { text-decoration: underline dashed var(--link-color) 2px; text-underline-offset: 6px; }
 ::highlight(content-mark-delete) { color: var(--content-mark-muted); }
 .contentMarkCode-merge, ::highlight(content-mark-merge) { text-decoration: underline solid var(--link-color) 2px; text-underline-offset: 3px; }
