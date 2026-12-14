@@ -1,13 +1,13 @@
-import {t} from './i18n.js?v=78bcc2ca5450eec3';
-import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=78bcc2ca5450eec3';
+import {t} from './i18n.js?v=b5017256a8fabc01';
+import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=b5017256a8fabc01';
 
-import {codeMarkup} from './code-syntax.js?v=78bcc2ca5450eec3';
+import {codeMarkup} from './code-syntax.js?v=b5017256a8fabc01';
 
 let editorRuntime, analyzeJava;
 const checkedShell = new Set(['git', 'bash', 'sh', 'shell', 'shellscript']);
 
 async function shellEditorAnalysis(source, signal) {
-  const {checkShellSyntax} = await import('./code-runner.js?v=78bcc2ca5450eec3');
+  const {checkShellSyntax} = await import('./code-runner.js?v=b5017256a8fabc01');
   const reported = /^\/syntax\.sh: line (\d+): (.+)$/m.exec(await checkShellSyntax(source, signal));
   if (!reported) return [];
   const lines = source.split('\n');
@@ -25,6 +25,17 @@ function codeFromClipboard(source) {
   const lines = source.split(/\r\n|\n|\r/);
   const first = lines.findIndex(line => line.trim());
   if (first < 0) return source;
+  const inline = source.trim();
+  if (inline.startsWith('`') && inline.endsWith('`') && !/[\r\n]/.test(inline)) {
+    // Only unwrap one complete span. A matching run inside closes it early.
+    const delimiter = /^`+/.exec(inline)[0];
+    const body = inline.slice(delimiter.length);
+    for (const run of body.matchAll(/`+/g)) {
+      if (run[0] !== delimiter) continue;
+      return run.index + delimiter.length === body.length ? body.slice(0, run.index) : source;
+    }
+    return source;
+  }
   const opening = /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(lines[first]);
   if (!opening) return source;
   const [, fence, info] = opening;
@@ -202,7 +213,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   queueMicrotask(() => {
     if (!element.isConnected) return;
-    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=78bcc2ca5450eec3');
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=b5017256a8fabc01');
     void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 

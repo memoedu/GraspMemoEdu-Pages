@@ -1,4 +1,4 @@
-import {escapedAt, mathSpans} from './math-syntax.js?v=78bcc2ca5450eec3';
+import {escapedAt, mathSpans} from './math-syntax.js?v=b5017256a8fabc01';
 
 const namespace = 'http://www.w3.org/1998/Math/MathML';
 const greek = /[Α-Ωα-ω]/;
@@ -85,7 +85,7 @@ const archivedSources = new WeakMap();
 let fragmentNumber = 0, renderer, svgGlyphLookup;
 
 function loadRenderer() {
-  renderer ||= import('./vendor/formula/editor.mjs?v=78bcc2ca5450eec3').catch(error => { renderer = null; throw error; });
+  renderer ||= import('./vendor/formula/editor.mjs?v=b5017256a8fabc01').catch(error => { renderer = null; throw error; });
   return renderer;
 }
 
@@ -146,7 +146,7 @@ function scopeGlyphs(root) {
 async function identifyArchivedPaths(math, hashes) {
   const paths = [...math.querySelectorAll('svg [data-mml-node="math"] path[d]:not([d=""],[data-c])')];
   if (!paths.length || !globalThis.crypto?.subtle) return;
-  svgGlyphLookup ||= import('./vendor/mathjax-svg-glyphs/index.mjs?v=78bcc2ca5450eec3').catch(error => {
+  svgGlyphLookup ||= import('./vendor/mathjax-svg-glyphs/index.mjs?v=b5017256a8fabc01').catch(error => {
     svgGlyphLookup = null;
     throw error;
   });
@@ -508,11 +508,60 @@ export function prepareMathContent(root, {literal = false} = {}) {
   return root;
 }
 
-export function optionUsesMath(item) {
-  return /(?:mjx-container|<math\b)/i.test(item.html || '') || !mathSpans(item.text || '').next().done;
+// Imports may leave literal code tags (including escaped tags) or Markdown
+// spans in option text. Only paired delimiters are presentation, never IDs.
+const optionCode = /<code(?:\s[^<>]*)?>([\s\S]*?)<\/code\s*>|&lt;code(?:\s[^<>]*?)?&gt;([\s\S]*?)&lt;\/code\s*&gt;|(?<![\\`])(`+)(?!`)([\s\S]*?)(?<!`)\3(?!`)/gi;
+
+function decodeEntities(text) {
+  if (!text.includes('&')) return text;
+  const decoder = document.createElement('textarea');
+  decoder.innerHTML = text.replaceAll('<', '&lt;');
+  return decoder.value;
 }
 
-export function setOptionContent(element, item) {
+function* optionParts(text) {
+  let start = 0;
+  for (const match of text.matchAll(optionCode)) {
+    const [, tag, escaped, ticks, body] = match;
+    if (start < match.index) yield {text: text.slice(start, match.index)};
+    const content = ticks ? body : decodeEntities(tag ?? decodeEntities(escaped));
+    yield {code: true, text: content};
+    start = match.index + match[0].length;
+  }
+  if (start < text.length) yield {text: text.slice(start)};
+}
+
+export function optionLabel(text = '') {
+  return Array.from(optionParts(text), part => part.text).join('');
+}
+
+// Keep code out of literal math detection, and never parse its contents as HTML.
+function renderOptionCode(root) {
+  if (!/`|(?:<|&lt;)code\b/i.test(root.textContent)) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (!node.parentElement.closest(protectedContent)) nodes.push(node);
+  }
+  for (const node of nodes) {
+    const parts = [...optionParts(node.data)];
+    if (!parts.some(part => part.code)) continue;
+    node.replaceWith(...parts.map(part => {
+      if (!part.code) return part.text;
+      const code = document.createElement('code');
+      code.textContent = part.text;
+      return code;
+    }));
+  }
+}
+
+export function optionUsesMath(item) {
+  return /(?:mjx-container|<math\b)/i.test(item.html || '') ||
+    [...optionParts(item.text || '')].some(part => !part.code && !mathSpans(part.text).next().done);
+}
+
+export function setOptionContent(element, item, {sourceCode = false} = {}) {
   const text = item?.text || '';
   if (!item?.html) element.textContent = text;
   else {
@@ -541,5 +590,6 @@ export function setOptionContent(element, item) {
       return element;
     }
   }
+  if (!sourceCode) renderOptionCode(element);
   return prepareMathContent(element, {literal: true});
 }

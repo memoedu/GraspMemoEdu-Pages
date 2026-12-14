@@ -1,11 +1,11 @@
-import {pendingFocusNext} from './focus-mode.js?v=78bcc2ca5450eec3';
-import {getLanguage} from './i18n.js?v=78bcc2ca5450eec3';
-import {learningSelectionBlock} from './content-report.js?v=78bcc2ca5450eec3';
-import {captureClipboard, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange, selectionTemplate} from './clipper-selection.js?v=78bcc2ca5450eec3';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=78bcc2ca5450eec3';
-import {clipperAcquisition, textClipperActions} from './clipper-acquisition.js?v=78bcc2ca5450eec3';
-import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=78bcc2ca5450eec3';
-import {selectionActions} from './selection-actions.js?v=78bcc2ca5450eec3';
+import {pendingFocusNext} from './focus-mode.js?v=b5017256a8fabc01';
+import {getLanguage} from './i18n.js?v=b5017256a8fabc01';
+import {learningSelectionBlock} from './content-report.js?v=b5017256a8fabc01';
+import {captureClipboard, copySelection, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange, selectionTemplate} from './clipper-selection.js?v=b5017256a8fabc01';
+import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=b5017256a8fabc01';
+import {clipperAcquisition, textClipperActions} from './clipper-acquisition.js?v=b5017256a8fabc01';
+import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=b5017256a8fabc01';
+import {selectionActions} from './selection-actions.js?v=b5017256a8fabc01';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -203,7 +203,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   }
 
   function preload() {
-    workspaceModule ??= import('./clipper-workspace.js?v=78bcc2ca5450eec3').catch(error => { workspaceModule = null; throw error; });
+    workspaceModule ??= import('./clipper-workspace.js?v=b5017256a8fabc01').catch(error => { workspaceModule = null; throw error; });
     return workspaceModule.then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
@@ -327,29 +327,12 @@ export function installClipper({request, identity, markedRange, readingSelection
     if (owner && event.key === enabledKey(owner)) updateEnabled(clipperEnabled(owner));
   });
   actions.addEventListener('focusout', queueSelection);
-  window.addEventListener('copy', event => {
-    if (event.defaultPrevented || !event.clipboardData ||
-        elementOf(event.target)?.closest('input,textarea,select,[contenteditable="true"]')) return;
-    const native = getSelection();
-    const range = native?.rangeCount && !native.isCollapsed ? native.getRangeAt(0) : null;
-    const code = range && elementOf(range.commonAncestorContainer)?.closest('pre,code');
-    let material;
-    if (code) {
-      // Saved versions and code previews can live outside the lesson or in a dialog.
-      material = {text: range.toString()};
-    } else {
-      if (currentModal() || elementOf(event.target)?.closest('dialog')) return;
-      const source = capture() || captureHeld() || readingSelection.capture();
-      if (!source || !source.root.isConnected || source.root.closest('[hidden],[inert]')) return;
-      material = captureClipboard(source.ranges || [source.range], source.root, {knownContent: Boolean(source.ranges)});
-      if (!material) return;
-    }
-    event.clipboardData.setData('text/plain', material.text);
-    if (material.content) event.clipboardData.setData('text/html', material.content.innerHTML);
-    event.preventDefault();
-    // A later copy listener can overwrite this event's clipboard with rendered glyphs.
-    event.stopImmediatePropagation();
-  }, {capture: true});
+  window.addEventListener('copy', event => copySelection(event, () => {
+    if (currentModal() || elementOf(event.target)?.closest('dialog')) return;
+    const source = capture() || captureHeld() || readingSelection.capture();
+    if (!source || !source.root.isConnected || source.root.closest('[hidden],[inert]')) return;
+    return captureClipboard(source.ranges || [source.range], source.root, {knownContent: Boolean(source.ranges)});
+  }), {capture: true});
   document.addEventListener('selectionchange', queueSelection);
   document.addEventListener('reading-selection-change', queueSelection);
   document.addEventListener('marking-selection-released', queueSelection);
