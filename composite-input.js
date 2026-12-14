@@ -1,9 +1,9 @@
 // Hallmark · component: composite-answer · genre: editorial · theme: existing learning UI
 // States: default, hover, focus, active, disabled, loading (parent), error, success.
-import {optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=dcee31e649df1020';
-import {answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=dcee31e649df1020';
-import {codeEditor} from './code-workspace.js?v=dcee31e649df1020';
-import {codeLanguage} from './shell-examples.js?v=dcee31e649df1020';
+import {optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=4ffb2d114c0ab8e3';
+import {answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=4ffb2d114c0ab8e3';
+import {codeEditor} from './code-workspace.js?v=4ffb2d114c0ab8e3';
+import {codeLanguage} from './shell-examples.js?v=4ffb2d114c0ab8e3';
 
 const node = (tag, cls, text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -379,6 +379,12 @@ export function mountPassageBlanks(container, controls, createField, {numbered =
       offset = match.end;
     }
     fragment.append(document.createTextNode(text.textContent.slice(offset))); text.replaceWith(fragment);
+  }
+  // Only move padding outside the frame next to code, never into indentation.
+  for (const {wrapper, code} of mounted) {
+    if (!code) continue;
+    if (/\S$/.test(wrapper.previousSibling?.textContent || '')) wrapper.classList.add('codeTightStart');
+    if (/^\S/.test(wrapper.nextSibling?.textContent || '')) wrapper.classList.add('codeTightEnd');
   }
   return mounted;
 }
