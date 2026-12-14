@@ -1,8 +1,9 @@
-import {t} from './i18n.js?v=b5017256a8fabc01';
-import {answerEmpty, choiceLetter} from './question-input.js?v=b5017256a8fabc01';
-import {prepareMathContent, renderPlainMath, setOptionContent} from './math-presentation.js?v=b5017256a8fabc01';
-import {answerAssessment} from './point-assessment.js?v=b5017256a8fabc01';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=b5017256a8fabc01';
+import {t} from './i18n.js?v=93337744dd65069c';
+import {answerEmpty, choiceLetter} from './question-input.js?v=93337744dd65069c';
+import {renderQuestionOption} from './topic-content.js?v=93337744dd65069c';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=93337744dd65069c';
+import {answerAssessment} from './point-assessment.js?v=93337744dd65069c';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=93337744dd65069c';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;
@@ -78,7 +79,7 @@ export function submittedAnswer(question, answer, display = answer) {
   const body = element('div', 'submittedAnswerBody');
   for (const option of options) {
     const row = element('div', 'choiceAnswer');
-    setOptionContent(row, option);
+    renderQuestionOption(row, option);
     body.append(row);
   }
   return prepareAnswerContent(body);
@@ -100,7 +101,7 @@ export function referenceAnswer(question) {
     for (const [index, option] of correctOptions) {
       const row = element('div', 'choiceAnswer');
       row.append(element('span', 'choiceLetter', `${choiceLetter(index)}.`), document.createTextNode(' '),
-        setOptionContent(element('div', ''), option));
+        renderQuestionOption(element('div', ''), option));
       body.append(row);
     }
   } else if (items?.length && document.body?.dataset?.subject === 'english') {
@@ -124,7 +125,7 @@ export function referenceAnswer(question) {
           answer.append(element('span', 'referenceLetter', String.fromCharCode(65 + options.indexOf(option))));
           if (correct !== true) {
             const text = element('span', 'referenceOptionText');
-            setOptionContent(text, option);
+            renderQuestionOption(text, option);
             answer.append(document.createTextNode(' · '), text);
           }
         }

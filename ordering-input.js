@@ -1,7 +1,6 @@
-import {t} from './i18n.js?v=b5017256a8fabc01';
-import {setOptionContent} from './math-presentation.js?v=b5017256a8fabc01';
-import {enhanceSourceContent} from './topic-content.js?v=b5017256a8fabc01';
-import {answerShortcut, bindAnswerKeyboard} from './composite-input.js?v=b5017256a8fabc01';
+import {t} from './i18n.js?v=93337744dd65069c';
+import {renderQuestionOption} from './topic-content.js?v=93337744dd65069c';
+import {answerShortcut, bindAnswerKeyboard} from './composite-input.js?v=93337744dd65069c';
 
 const MAX_LEVEL = 10;
 const node = (tag, className, text) => {
@@ -234,8 +233,7 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
       const body = node('div', 'courseContent questionOrderBody');
       body.classList.toggle('questionOrderCode', spec.code === true);
       const item = spec.items[indexOf(entry)];
-      setOptionContent(body, item, {sourceCode: nested || spec.code === true});
-      if (item.html) enhanceSourceContent(body);
+      renderQuestionOption(body, item, {rich: true, sourceCode: nested || spec.code === true});
       row.append(body);
       const controls = node('div', 'questionOrderControls');
       const add = (label, direction, fn, off) => {

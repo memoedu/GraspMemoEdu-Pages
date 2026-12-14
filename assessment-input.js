@@ -1,16 +1,14 @@
-import {optionLabel, setOptionContent} from './math-presentation.js?v=b5017256a8fabc01';
-import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=b5017256a8fabc01';
-import {attachLiteralAnswer} from './formula-input.js?v=b5017256a8fabc01';
-import {enhanceSourceContent} from './topic-content.js?v=b5017256a8fabc01';
-import {codeEditor} from './code-workspace.js?v=b5017256a8fabc01';
+import {optionLabel} from './math-presentation.js?v=93337744dd65069c';
+import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=93337744dd65069c';
+import {attachLiteralAnswer} from './formula-input.js?v=93337744dd65069c';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=93337744dd65069c';
+import {codeEditor} from './code-workspace.js?v=93337744dd65069c';
 
 const node=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const parsed=value=>{try{return JSON.parse(value);}catch{return null;}};
 const rich=html=>{const e=node('div','courseContent');e.innerHTML=html||'';enhanceSourceContent(e);return e;};
 function tableHeading(item) {
-  const body = setOptionContent(node('div', 'courseContent'), item);
-  enhanceSourceContent(body);
-  return body;
+  return renderQuestionOption(node('div', 'courseContent'), item, {rich: true});
 }
 export function assessmentInput(spec,{value='',disabled=false,formId}={}) {
   const element=node('div','questionInteraction structuredAssessment'),input=node('textarea','structuredAnswer');

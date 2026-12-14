@@ -252,6 +252,7 @@ export const portalMessages = {
   'portal.selectionReportShortcut': ['提交快捷键', 'Submission shortcut'],
   'portal.selectionReportShortcutOff': ['关闭快捷键', 'Disable the shortcut'],
   'portal.selectionReportShortcutHint': ['选中文字后按快捷键打开报告表单，在表单里再按一次提交。', 'Use the shortcut on selected text to open the form. Press it again in the form to submit.'],
+  'portal.optionCodeBlocks': ['以代码块格式显示选项中的代码', 'Show code in answer options as code blocks'],
   'portal.answerCommandInput': ['显示文字答题框', 'Show the answer command box'],
   'portal.answerCommandInputHint': ['在题目下方输入文字并转换为答案。关闭后仍可用计算器或录音填写。', 'Type a command below a question to fill in your answer. Calculator and voice input also work with the box turned off.'],
   'portal.beginnerModeHint': ['显示学习页面中的操作说明、快捷键和机制提示。', 'Show instructions, keyboard shortcuts and tips about how learning works.'],
