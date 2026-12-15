@@ -1,17 +1,17 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=d766cac22bd17375';
-import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=d766cac22bd17375';
-import {attachFormulaEditing} from './formula-input.js?v=d766cac22bd17375';
-import {setQuestionTools} from './question-tools.js?v=d766cac22bd17375';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=d766cac22bd17375';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=d766cac22bd17375';
-import {mountAnswerConversion} from './answer-conversion.js?v=d766cac22bd17375';
-import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=d766cac22bd17375';
-import {reportableContent} from './content-report.js?v=d766cac22bd17375';
-import {createLearningCache} from './learning-cache.js?v=d766cac22bd17375';
-import {enhanceTopicContent} from './topic-content.js?v=d766cac22bd17375';
-import {practiceHint} from './beginner-hints.js?v=d766cac22bd17375';
-import {questionWhiteboard} from './whiteboard-answer.js?v=d766cac22bd17375';
-import {checkpointWhiteboard} from './whiteboard.js?v=d766cac22bd17375';
+import {bindReadingSelectionPage} from './content-lines.js?v=8e58e9ba38e3822d';
+import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=8e58e9ba38e3822d';
+import {attachFormulaEditing} from './formula-input.js?v=8e58e9ba38e3822d';
+import {setQuestionTools} from './question-tools.js?v=8e58e9ba38e3822d';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=8e58e9ba38e3822d';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=8e58e9ba38e3822d';
+import {mountAnswerConversion} from './answer-conversion.js?v=8e58e9ba38e3822d';
+import {submissionButtons, canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=8e58e9ba38e3822d';
+import {reportableContent} from './content-report.js?v=8e58e9ba38e3822d';
+import {createLearningCache} from './learning-cache.js?v=8e58e9ba38e3822d';
+import {enhanceTopicContent} from './topic-content.js?v=8e58e9ba38e3822d';
+import {practiceHint} from './beginner-hints.js?v=8e58e9ba38e3822d';
+import {questionWhiteboard} from './whiteboard-answer.js?v=8e58e9ba38e3822d';
+import {checkpointWhiteboard} from './whiteboard.js?v=8e58e9ba38e3822d';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -171,11 +171,11 @@ export function createReviewView(bridge) {
       }
     } finally { if (active(ticket)) { busy = false; if (state) render(); notice(failure); schedule(); tick(); } }
   }
-  function submit(event) {
+  function submit(event, unknown = false) {
     event?.preventDefault();
     const input = root.querySelector('#reviewAnswerInput');
-    if (busy || !answerReady(input) || !state?.actions.includes('submit') || !can('submit_answer')) return;
-    const answer = input.value.trim(); const previous = json(submissionKey());
+    if (busy || (!unknown && !answerReady(input)) || !state?.actions.includes('submit') || !can('submit_answer')) return;
+    const answer = unknown ? false : input.value.trim(); const previous = json(submissionKey());
     const body = previous?.question_id === state.practice.id && previous.answer === answer ? previous : {...payload(), answer, elapsed_ms: tick(true)};
     write(submissionKey(), JSON.stringify(body));
     void mutate('submit', body);
@@ -311,7 +311,9 @@ export function createReviewView(bridge) {
     else if (state.actions.includes('continue')) nav.append(button(t('下一页'), 'primaryButton', () => mutate('continue', payload()), 'reviewContinueButton'));
     else if (state.actions.includes('submit')) {
       const send = node('button', 'primaryButton', t('Submit')); send.id = 'reviewSubmitButton'; send.type = 'submit'; send.disabled = busy;
-      send.setAttribute('form', 'reviewAnswerForm'); nav.append(send);
+      send.setAttribute('form', 'reviewAnswerForm');
+      nav.append(question.revealed ? send : submissionButtons(send, () => submit(null, true),
+        busy || !can('submit_answer') || Boolean(state.pending_submission_id)).group);
     } else if (state.status !== 'in_progress') {
       const finish = home();
       nav.append(state.status === 'completed' && bridge.completionAction ? bridge.completionAction(finish) : finish);

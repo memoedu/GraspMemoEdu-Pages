@@ -1,9 +1,12 @@
-import {toolbarExtensionItem} from './question-tools.js?v=d766cac22bd17375';
-import {selectionActions} from './selection-actions.js?v=d766cac22bd17375';
+import {toolbarExtensionItem} from './question-tools.js?v=8e58e9ba38e3822d';
+import {selectionActions} from './selection-actions.js?v=8e58e9ba38e3822d';
 
-const actions = {
-  read: ['读', 'Read'], card: ['卡', 'Card'], excerpt: ['摘', 'Excerpt'], ask: ['问', 'Ask'], image: ['图', 'Images'],
+const textActions = {
+  read: ['读', 'Read'], card: ['卡', 'Card'], excerpt: ['摘', 'Excerpt'], ask: ['问', 'Ask'],
 };
+const actions = {...textActions, image: ['图', 'Images']};
+export const textClipperActions = Object.entries(textActions).map(([id, [label, englishLabel]]) =>
+  ({id, label, englishLabel}));
 
 async function captureScreen(isCurrent) {
   const stream = await navigator.mediaDevices.getDisplayMedia({video: true, audio: false});

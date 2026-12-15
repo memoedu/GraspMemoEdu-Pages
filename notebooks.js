@@ -1,9 +1,10 @@
-import {notebookEditor} from './notebook-editor.js?v=d766cac22bd17375';
-import {askModel, completeCode, reviewCode} from './code-assistant.js?v=d766cac22bd17375';
-import {t} from './i18n.js?v=d766cac22bd17375';
-import {renderSavedOutputs} from './notebook-output.js?v=d766cac22bd17375';
+import {notebookEditor} from './notebook-editor.js?v=8e58e9ba38e3822d';
+import {codeConversation} from './clipper-host.js?v=8e58e9ba38e3822d';
+import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=8e58e9ba38e3822d';
+import {t} from './i18n.js?v=8e58e9ba38e3822d';
+import {renderSavedOutputs} from './notebook-output.js?v=8e58e9ba38e3822d';
 import {decodeNotebook, downloadNotebook, editedNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=d766cac22bd17375';
+  sourceBytes} from './notebook-source.js?v=8e58e9ba38e3822d';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
@@ -116,25 +117,17 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
   const history = node('div', 'notebookConversation');
   history.setAttribute('aria-live', 'polite');
   const contextLabel = node('p', 'notebookContext');
-  const ask = node('form', 'notebookPrompt');
-  const prompt = node('textarea', 'answerInput');
-  prompt.rows = 3;
-  prompt.maxLength = 1800;
-  prompt.placeholder = '询问选中的代码单元格';
-  prompt.setAttribute('aria-label', prompt.placeholder);
-  const send = node('button', 'notebookIcon', '➤');
-  send.type = 'submit';
-  send.setAttribute('aria-label', '发送');
   const toggle = node('input');
   toggle.type = 'checkbox';
   const completionLabel = node('label', 'notebookCompletionOpt', 'AI 自动补全（发送当前代码）');
   completionLabel.prepend(toggle);
   const aiStatus = status();
-  ask.append(prompt, send);
   const assistantHeader = node('div', 'notebookPaneHeader');
   const welcome = node('div', 'notebookAssistantWelcome');
   welcome.append(node('strong', '', '我可以帮你写代码'), node('p', '', '选择代码单元格，询问代码、错误或修改建议。'));
-  history.append(welcome);
+  const patches = node('div', 'codeAttachments');
+  patches.append(welcome);
+  history.append(patches);
   const contents = node('aside', 'notebookOutline');
   contents.setAttribute('aria-label', '目录');
   const outlineHeader = node('div', 'notebookPaneHeader notebookOutlineHeader');
@@ -154,7 +147,10 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
     }
   }
   const setOutline = open => panel(contents, outlineToggle, open);
-  const setAssistant = open => panel(assistant, aiToggle, open);
+  function setAssistant(open) {
+    panel(assistant, aiToggle, open);
+    if (open) renderChat();
+  }
   const outlineToggle = iconButton('☷', '目录', () => setOutline(contents.hidden));
   const findToggle = iconButton('⌕', '在目录中查找', () => { setOutline(true); find.focus(); });
   const aiToggle = iconButton('✦', '打开或关闭代码助手', () => setAssistant(assistant.hidden));
@@ -162,11 +158,18 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
     setOutline(false);
     outlineToggle.focus();
   }));
-  assistantHeader.append(node('h2', '', '代码助手'), iconButton('×', '关闭代码助手', () => {
+  const thread = {id:crypto.randomUUID(), dialogue:[]};
+  const prompt = codeConversation(history, text => {
+    if (!current) { aiStatus.textContent = '先选择一个代码单元格。'; return false; }
+    void question(current, text);
+  });
+  const renderChat = () => prompt.render(thread, '询问选中的代码单元格');
+  const {cards, record, refresh} = dialogueCards(thread, data.name, aiStatus, () => owned(assistant));
+  assistantHeader.append(node('h2', '', '代码助手'), cards, iconButton('×', '关闭代码助手', () => {
     setAssistant(false);
     aiToggle.focus();
   }));
-  assistant.append(assistantHeader, contextLabel, history, aiStatus, ask, completionLabel);
+  assistant.append(assistantHeader, contextLabel, aiStatus, history, completionLabel);
   rail.append(outlineToggle, findToggle, aiToggle);
   find.addEventListener('input', filterOutline);
   function filterOutline() {
@@ -174,7 +177,7 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
     for (const li of sections.children) li.hidden = !li.textContent.toLocaleLowerCase().includes(query);
   }
   setOutline(!embedded && !narrow());
-  setAssistant(!embedded && !narrow());
+
   const states = [];
   const runtime = embedded?.runtime ?? {session:crypto.randomUUID().replaceAll('-', ''), drafts:new Map(), outputs:new Map()};
   const {session} = runtime;
@@ -280,23 +283,26 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
   async function question(state, text, error = '', snapshot = state?.editor.value) {
     if (!state || !text.trim() || sending || !live()) return;
     select(state);
-    setAssistant(true);
     welcome.remove();
-    sending = send.disabled = true;
-    aiStatus.textContent = '正在回答…';
-    history.append(node('p', 'notebookQuestion', text));
+    sending = cards.disabled = true;
+    aiStatus.textContent = '';
+    const turn = {role:'user', display:text, text:[text, fenced(snapshot.slice(0, 12000), editable), error].filter(Boolean).join('\n\n')};
+    thread.waiting = turn;
+    setAssistant(true);
     try {
       const context = {language: editable, question: text, code: snapshot.slice(0, 12_000), error: error.slice(0, 6000)};
       const result = await askModel(request, 'ask', context, chatContext);
       if (!owned(assistant)) return;
-      if (typeof result.answer !== 'string') throw new Error('AI 回答格式有误。');
-      history.append(node('p', 'notebookAnswer', result.answer));
+      const replacement = result.replacement;
+      const response = {role:'assistant', display:result.answer, text:result.answer +
+        (typeof replacement === 'string' && replacement.trim() && replacement !== snapshot ? '\n\n' + fenced(replacement, editable) : '')};
+      record(turn, response, snapshot, editable);
       if (current === state) chatContext = [...chatContext,
         {role: 'user', content: text}, {role: 'assistant', content: result.answer.slice(0, 1500)}].slice(-6);
       if (typeof result.replacement === 'string' && result.replacement !== snapshot &&
           result.replacement.length <= 16_000 && snapshot.length <= 12_000) {
-        history.append(reviewCode({title: `查看单元格 ${origin + state.index + 1} 的建议修改`, source:snapshot,
-          replacement:result.replacement, runnable:python, accept(execute) {
+        patches.append(reviewCode({title: `查看单元格 ${origin + state.index + 1} 的建议修改`, source:snapshot,
+          replacement:result.replacement, language:editable, runnable:python, accept(execute) {
             if (execute && (running || expired)) { aiStatus.textContent = '请先恢复内核运行。'; return false; }
             if (!apply(state, snapshot, result.replacement)) { aiStatus.textContent = '代码已变化，请重新生成建议。'; return false; }
             if (execute) void run([state]);
@@ -304,9 +310,14 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
           }}));
       }
       aiStatus.textContent = '';
-      history.scrollTop = history.scrollHeight;
+      patches.scrollTop = patches.scrollHeight;
     } catch (error) { aiStatus.textContent = live() ? error.message : ''; }
-    finally { sending = send.disabled = false; }
+    finally {
+      sending = false;
+      delete thread.waiting;
+      if (owned(assistant)) renderChat();
+      refresh();
+    }
   }
   function scheduleCompletion(state) {
     cancelCompletion();
@@ -339,13 +350,6 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
     }, 1300);
   }
   toggle.addEventListener('change', () => { if (!toggle.checked) cancelCompletion(); });
-  ask.addEventListener('submit', event => {
-    event.preventDefault();
-    if (!current) { aiStatus.textContent = '先选择一个代码单元格。'; return; }
-    const text = prompt.value;
-    if (text.trim()) { prompt.value = ''; void question(current, text); }
-  });
-
   const runAll = button('▷  全部运行', () => void run(states));
   const resetButton = button('重启内核', () => void reset());
   const readingProgress = data.reading_progress;
@@ -441,6 +445,7 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
     screen.append(actions, workspace);
   } else screen.append(header, actions, workspace, footer);
   root.replaceChildren(screen);
+  setAssistant(!embedded && !narrow());
 
   const headings = new Map();
   const chapterStarts = [];

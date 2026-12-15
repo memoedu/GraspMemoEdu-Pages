@@ -1,8 +1,9 @@
-import {t} from './i18n.js?v=d766cac22bd17375';
-import {answerEmpty, choiceLetter} from './question-input.js?v=d766cac22bd17375';
-import {prepareMathContent, renderPlainMath, setOptionContent} from './math-presentation.js?v=d766cac22bd17375';
-import {answerAssessment} from './point-assessment.js?v=d766cac22bd17375';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=d766cac22bd17375';
+import {t} from './i18n.js?v=8e58e9ba38e3822d';
+import {answerEmpty, choiceLetter} from './question-input.js?v=8e58e9ba38e3822d';
+import {renderQuestionOption} from './topic-content.js?v=8e58e9ba38e3822d';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=8e58e9ba38e3822d';
+import {answerAssessment} from './point-assessment.js?v=8e58e9ba38e3822d';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=8e58e9ba38e3822d';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;
@@ -58,6 +59,17 @@ export function prepareExplanationLayout(root) {
   return root;
 }
 
+// Keep the regular submitter as the form default for Enter and voice input.
+export function submissionButtons(submit, onUnknown, disabled = false) {
+  const group = element('div', 'submissionButtons');
+  const unknown = element('button', 'unknownAnswer', "I don't know");
+  unknown.type = 'button';
+  unknown.disabled = disabled;
+  unknown.addEventListener('click', onUnknown);
+  group.append(unknown, submit);
+  return {group, unknown};
+}
+
 export function submittedAnswer(question, answer, display = answer) {
   if (fromWhiteboard(answer)) {
     const text = whiteboardText(answer);
@@ -78,7 +90,7 @@ export function submittedAnswer(question, answer, display = answer) {
   const body = element('div', 'submittedAnswerBody');
   for (const option of options) {
     const row = element('div', 'choiceAnswer');
-    setOptionContent(row, option);
+    renderQuestionOption(row, option);
     body.append(row);
   }
   return prepareAnswerContent(body);
@@ -100,7 +112,7 @@ export function referenceAnswer(question) {
     for (const [index, option] of correctOptions) {
       const row = element('div', 'choiceAnswer');
       row.append(element('span', 'choiceLetter', `${choiceLetter(index)}.`), document.createTextNode(' '),
-        setOptionContent(element('div', ''), option));
+        renderQuestionOption(element('div', ''), option));
       body.append(row);
     }
   } else if (items?.length && document.body?.dataset?.subject === 'english') {
@@ -124,7 +136,7 @@ export function referenceAnswer(question) {
           answer.append(element('span', 'referenceLetter', String.fromCharCode(65 + options.indexOf(option))));
           if (correct !== true) {
             const text = element('span', 'referenceOptionText');
-            setOptionContent(text, option);
+            renderQuestionOption(text, option);
             answer.append(document.createTextNode(' · '), text);
           }
         }

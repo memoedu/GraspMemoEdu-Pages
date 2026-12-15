@@ -1,9 +1,9 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=d766cac22bd17375';
-import {t} from './i18n.js?v=d766cac22bd17375';
-import {prepareMathContent} from './math-presentation.js?v=d766cac22bd17375';
-import {mountInteractiveDemos} from './interactive-demo.js?v=d766cac22bd17375';
-import {mountCodeBlocks} from './code-blocks.js?v=d766cac22bd17375';
-import {attachSourceAssist} from './code-assistant.js?v=d766cac22bd17375';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=8e58e9ba38e3822d';
+import {t} from './i18n.js?v=8e58e9ba38e3822d';
+import {prepareMathContent, setOptionContent} from './math-presentation.js?v=8e58e9ba38e3822d';
+import {mountInteractiveDemos} from './interactive-demo.js?v=8e58e9ba38e3822d';
+import {mountCodeBlocks} from './code-blocks.js?v=8e58e9ba38e3822d';
+import {attachSourceAssist} from './code-assistant.js?v=8e58e9ba38e3822d';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -13,10 +13,11 @@ export function referenceHref(target, anchor) {
     return `#/subjects/${base[0]}/banks/${base[1]}/${base[2]}?${params}`;
   }
   const base = `#/subjects/${encodeURIComponent(target.subject_id)}/topic/${encodeURIComponent(target.topic_id)}`;
-  if (!target.node_id) return base;
-  const params = new URLSearchParams({node: target.node_id});
-  if (target.version) params.set('version', target.version);
-  return `${base}?${params}`;
+  const params = new URLSearchParams();
+  if (target.node_id) params.set('node', target.node_id);
+  if (target.node_id && target.version) params.set('version', target.version);
+  if (target.course_scope) params.set('course_scope', target.course_scope);
+  return params.size ? `${base}?${params}` : base;
 }
 
 // Bind links to the author's existing words within the already-visible question field.
@@ -72,6 +73,52 @@ export function enhanceTopicContent(root, references, options) {
       link.title = t('reader.referenceUnavailable');
     }
   }
+}
+
+const optionCodePreference = 'graspMemoEdu.optionCodeBlocks';
+let sessionOptionCode;
+
+export function optionCodeBlocksEnabled() {
+  if (sessionOptionCode !== undefined) return sessionOptionCode;
+  try { return localStorage.getItem(optionCodePreference) === 'on'; }
+  catch { return false; }
+}
+
+export function setOptionCodeBlocksEnabled(enabled) {
+  try {
+    localStorage.setItem(optionCodePreference, enabled ? 'on' : 'off');
+    sessionOptionCode = undefined;
+  } catch { sessionOptionCode = enabled; }
+}
+
+export function renderQuestionOption(root, item, {sourceCode = false, staticReading = false, rich = false} = {}) {
+  setOptionContent(root, item, {sourceCode});
+  const hasCode = root.querySelector('pre,code');
+  if (hasCode || sourceCode) {
+    if (optionCodeBlocksEnabled()) {
+      if (sourceCode && !hasCode) {
+        const code = document.createElement('code');
+        code.textContent = root.textContent;
+        root.replaceChildren(code);
+      }
+      for (const code of root.querySelectorAll('code')) {
+        if (code.closest('pre,a,svg,math,mjx-container')) continue;
+        const pre = document.createElement('pre');
+        code.before(pre);
+        pre.append(code);
+      }
+    } else {
+      // Keep line breaks and indentation, even when an ancestor is enhanced later.
+      for (const pre of root.querySelectorAll('pre')) {
+        const code = document.createElement('code');
+        code.className = 'optionCodeLines';
+        code.textContent = pre.textContent;
+        pre.replaceWith(code);
+      }
+    }
+  }
+  if ((rich && item?.html) || hasCode || sourceCode) enhanceSourceContent(root, {staticReading});
+  return root;
 }
 
 // Source headings describe document structure, independently of learning cards.

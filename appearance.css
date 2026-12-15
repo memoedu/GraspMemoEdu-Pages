@@ -1,4 +1,4 @@
-@import url("./notebook-colab.css?v=d766cac22bd17375");
+@import url("./notebook-colab.css?v=8e58e9ba38e3822d");
 
 /* Shared site surfaces. The home page retains its own typography and subject accents. */
 :root {
@@ -140,7 +140,7 @@ main.intro > .themeToggle, [data-transfer] main > .themeToggle { float: right; m
   background: var(--ui-canvas);
 }
 :root[data-theme="dark"] body :is(.topRibbon, .catalogPanel, .userMenu, .userMenu > a, .userMenu > button,
-  .subjectCard, .collectionCard, .collectionItemCard, .courseChoice, .courseOverview, .courseUnit,
+  .subjectCard, .collectionCard, .collectionItemCard, .courseChoice:where(:not(.catalogOutlineRow)), .courseOverview, .courseUnit,
   .portalTask, .portalEmpty, .portalMessage, .identityNotice, .historySidebar, .historyItem, .step,
   .reviewHistory, .reviewMain, .contextLibrary, .guidePage, .readingMaterialList, .clipperLibraryItem,
   .settingsSection, .settingsGroup, .settingsPanel, .accountPanel, .studentMetric, .studentFold,
@@ -166,13 +166,20 @@ main.intro > .themeToggle, [data-transfer] main > .themeToggle { float: right; m
   background-color: var(--ui-hover);
   color: var(--ui-action);
 }
+:root[data-theme="dark"] .catalogPanel .catalogCourseArea h2 { color: var(--ui-ink); }
+:root[data-theme="dark"] .catalogOutlineDrawer > summary:is(:hover, :focus-visible) { border-color: var(--ui-action); }
+:root[data-theme="dark"] .catalogPanel .catalogCourse:hover:not(:disabled),
+:root[data-theme="dark"] .catalogPanel .catalogCourse .catalogBadge {
+  color: var(--ui-selected-ink);
+  background-color: var(--ui-selected);
+  border-color: var(--ui-action);
+}
 :root[data-theme="dark"] body :is(.primaryButton, .courseLearn):not(.notebookScreen *) {
   background: var(--ui-action);
   border-color: var(--ui-action);
   color: var(--colab-on-primary-color);
 }
 :root[data-theme="dark"] body :is(.primaryButton, .courseLearn):hover:not(:disabled,.notebookScreen *) { background: var(--button-hover); }
-:root[data-theme="dark"] .notebookScreen .notebookPrompt textarea { background: transparent; }
 :root[data-theme="dark"] body :is(.userMenuIdentity, .appHeader, .lessonToolbar, .catalogOutlineBranch,
   .courseUnitHeading, .readingQueueActions, .subjectDownloads, .courseTools, .settingsRow, .historySidebar > .historyButton) {
   border-color: var(--ui-rule);

@@ -1,16 +1,16 @@
-import {clipText as tx} from './clipper.js?v=d766cac22bd17375';
-import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=d766cac22bd17375';
-import {prepareMathContent} from './math-presentation.js?v=d766cac22bd17375';
-import {createReadingToolWindow} from './clipper-workspace.js?v=d766cac22bd17375';
-import {currentModal, toolbarExtensionItem} from './question-tools.js?v=d766cac22bd17375';
-import {selectionActions} from './selection-actions.js?v=d766cac22bd17375';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedPageContext, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=d766cac22bd17375';
-import {annotationChange} from './mark-history.js?v=d766cac22bd17375';
-import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=d766cac22bd17375';
-import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=d766cac22bd17375';
-import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=d766cac22bd17375';
-import {getLanguage} from './i18n.js?v=d766cac22bd17375';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=d766cac22bd17375';
+import {clipText as tx} from './clipper.js?v=8e58e9ba38e3822d';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=8e58e9ba38e3822d';
+import {prepareMathContent} from './math-presentation.js?v=8e58e9ba38e3822d';
+import {createReadingToolWindow} from './clipper-workspace.js?v=8e58e9ba38e3822d';
+import {currentModal, toolbarExtensionItem} from './question-tools.js?v=8e58e9ba38e3822d';
+import {selectionActions} from './selection-actions.js?v=8e58e9ba38e3822d';
+import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedPageContext, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=8e58e9ba38e3822d';
+import {annotationChange, markMergeChoice, markMergeActions} from './mark-history.js?v=8e58e9ba38e3822d';
+import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=8e58e9ba38e3822d';
+import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=8e58e9ba38e3822d';
+import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=8e58e9ba38e3822d';
+import {getLanguage} from './i18n.js?v=8e58e9ba38e3822d';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=8e58e9ba38e3822d';
 
 const CARD_QUEUE = 'clipper/flashcard-queue';
 const cardQueueHref = mark => '#/free-study/reading?' + new URLSearchParams({cards: '1', card: mark});
@@ -99,6 +99,11 @@ export function installContentMarking({request, identity, scope, origin, toggle,
     !currentModal() && !document.body.hasAttribute('data-tutor-selecting');
   const anchorRange = range => selectionAnchor({rangeCount: 1, isCollapsed: range.collapsed, getRangeAt: () => range});
   const newGesture = picks => ({picks: picks.map(pick => ({pick, id: crypto.randomUUID(), step: 0})), intent: 0, held: false});
+  function releaseGesture() {
+    const held = gesture?.held;
+    gesture = null;
+    if (held) document.dispatchEvent(new Event('marking-selection-released'));
+  }
   function heldRanges() {
     if (!gesture?.held || !canSelect()) return null;
     const ranges = gesture.picks.map(({pick}) => pick.range);
@@ -238,9 +243,59 @@ export function installContentMarking({request, identity, scope, origin, toggle,
     actions.replaceChildren(...markButtons);
   }
 
+  function contextTargets(current) {
+    const targets = [];
+    if (!current || current.held) return targets;
+    for (const {item, parts} of painted) {
+      if (!item.can_context) continue;
+      const fragments = new Map();
+      for (const {pick} of current.picks) {
+        for (const part of parts) {
+          if (!pick.range.intersectsNode(part.block)) continue;
+          const projected = part.key === pick.block ? pick : selectionAnchor({
+            rangeCount: 1, isCollapsed: false, getRangeAt: () => pick.range,
+          }, part.key);
+          if (!projected || projected.block !== part.key || projected.anchor.start > part.start ||
+              projected.anchor.end < part.end) continue;
+          fragments.set(JSON.stringify([part.key, projected.anchor.start, projected.anchor.end]), projected);
+        }
+      }
+      if (fragments.size) targets.push({item, fragments: [...fragments.values()]});
+    }
+    return targets;
+  }
+
+  async function setContext(targets) {
+    if (!targets.length) return;
+    const started = generation;
+    releaseGesture();
+    document.getSelection()?.removeAllRanges();
+    readingSelection.clear();
+    hideMenu();
+    position();
+    try {
+      const saved = await queueMutation(async send => {
+        const commands = await Promise.all(targets.map(async ({item, fragments}) => {
+          const contexts = await Promise.all(fragments.map(async ({block, text, anchor}) =>
+            ({block, anchor, snapshot: await snapshot(text)})));
+          return {action: 'context', id: item.id, revision: item.revision, fragments: contexts};
+        }));
+        return send(commands);
+      });
+      if (saved?.length) showStatus(targets[0].fragments.length
+        ? tx('已设置上下文。', 'Context saved.') : tx('已清除上下文。', 'Context cleared.'));
+    } catch (error) {
+      if (started === generation && active()) showStatus(error.message);
+    }
+  }
+
   function position() {
     const current = selected();
     if (queueGesture !== current) resetQueueOptions();
+    if (!queueGesture && contextTargets(current).length) {
+      contextButton.textContent = tx('上下文', 'Context');
+      if (!contextButton.isConnected) actions.append(contextButton);
+    } else contextButton.remove();
     const anchor = contextMenu.hidden && current &&
       (current.control?.getBoundingClientRect() || current.picks.at(-1).pick.range.getBoundingClientRect());
     place(anchor, Boolean(current?.control));
@@ -284,7 +339,8 @@ export function installContentMarking({request, identity, scope, origin, toggle,
       concealed = new Set(reading?.marks.filter(item => item.kind === 'delete').map(item => item.id));
       generation++;
       attemptedImages = null;
-      gesture = pointer = null;
+      releaseGesture();
+      pointer = null;
       pickingWithKeys = false;
       mergeIds.clear();
       extension.hide();
@@ -333,7 +389,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
     const onAccount = connection;
     uploading.add(version);
     try {
-      const {captureMarkedImages} = await import('./clipper-host.js?v=d766cac22bd17375');
+      const {captureMarkedImages} = await import('./clipper-host.js?v=8e58e9ba38e3822d');
       const images = await captureMarkedImages(entry.images);
       if (scope() !== onAccount) return;
       await request(CARD_QUEUE, {method: 'POST', body: {action: 'images', mark, version, images, context}});
@@ -417,7 +473,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
             tx('没有可重做的标记操作。', 'No mark changes to redo.'));
           return;
         }
-        gesture = null;
+        releaseGesture();
         mergeIds.clear();
         contextMenu.hidden = true;
         contextQueues.replaceChildren();
@@ -471,7 +527,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
         if (clipboardError) throw clipboardError;
         const existing = toggleCovered && entries();
         if (existing && current.picks.every(({pick}) => coversSelection(existing, pick))) {
-          if (current === gesture && intent === current.intent) gesture = null;
+          if (current === gesture && intent === current.intent) releaseGesture();
           await send(existing.flatMap(entry => {
             const cuts = current.picks.flatMap(({pick}) => cutsFor(entry, pick));
             return cuts.length ? [clearCommand(entry.item, cuts)] : [];
@@ -497,7 +553,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
       queueGesture = current;
       actions.className = 'toolbarExtensionPanel';
       showQueueOptions(actions, marked.map(item => item.id), () => {
-        gesture = null;
+        releaseGesture();
         position();
         if (focusQueues) toggle.focus();
       });
@@ -560,7 +616,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
     view.dispose = release;
     const quote = element('blockquote', item.kind === 'card' ? 'atomicSourceMark' : '');
     const located = painted.find(entry => entry.item.id === item.id);
-    const material = located?.complete && markedClipboard(located.parts.map(part => part.quote));
+    const material = located?.complete && markedClipboard(located.parts.map(part => part.quote), {forQuote: true});
     if (material) {
       quote.dataset.structuredQuote = '';
       quote.append(...material.content.childNodes);
@@ -748,6 +804,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
   }
 
   const shortcuts = {highlight: 'Control+H', card: 'Control+U', delete: 'Delete Backspace'};
+  const contextButton = button('', () => void setContext(contextTargets(selected())));
   const markButtons = KINDS.map(kind => {
     const control = button(labels(kind), event =>
       void apply(kind, selected(), {toggleCovered: true, focusQueues: event.detail === 0}));
@@ -757,7 +814,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
   actions.append(...markButtons);
   actions.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
-      gesture = null;
+      releaseGesture();
       document.getSelection()?.removeAllRanges();
       toggle.focus();
       position();
@@ -766,7 +823,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
   function setEnabled(value) {
     if (!active()) return;
     enabled = value;
-    gesture = null;
+    releaseGesture();
     try { localStorage.setItem(key(), enabled ? 'yes' : 'no'); } catch {}
     refresh();
     if (enabled) void load();
@@ -849,7 +906,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
   document.addEventListener('pointerdown', event => {
     if (!contextMenu.contains(event.target)) hideMenu();
     if (event.button !== 0 || event.target.closest?.('.contentMarkActions,.clipperWorkspace,.clipperActions,.questionTools,.toolbarExtensionPanel')) return;
-    gesture = null;
+    releaseGesture();
     pointer = event.pointerId;
     pointerTarget = event.target;
   }, true);
@@ -889,14 +946,14 @@ export function installContentMarking({request, identity, scope, origin, toggle,
         return;
       }
       if (!dialog && !currentModal() && !event.isComposing && !event.target.closest?.('.toolbarExtension,.clipperWorkspace,' + editing)) {
-        gesture = null;
+        releaseGesture();
         resetQueueOptions();
         place(null);
       }
     }
     if (!event.target.closest?.(editing) && /^(Arrow|Home$|End$|Page)/.test(event.key)) {
       if (event.shiftKey) pickingWithKeys = true;
-      else gesture = null;
+      else releaseGesture();
     }
     if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.shiftKey ||
         event.target.closest?.(editing) ||
@@ -916,7 +973,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
     if (!selection) {
       const native = document.getSelection();
       if (!cut || !canSelect(noteCut) || !native?.rangeCount || native.isCollapsed) return;
-      const material = markedClipboard([native.getRangeAt(0)], false);
+      const material = markedClipboard([native.getRangeAt(0)], {knownContent: false});
       if (!material) return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -988,7 +1045,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
       const {item, complete} = entry;
       const cuts = inSelection ? cutsFor(entry, selection) : [];
       const clear = button((cuts.length ? tx('清除选区内的 ', 'Clear selected ') : tx('清除 ', 'Clear ')) + labels(item.kind), () => {
-        gesture = null;
+        releaseGesture();
         document.getSelection()?.removeAllRanges();
         hideMenu();
         void mutate(clearCommand(item, cuts)).catch(error => {
@@ -996,26 +1053,24 @@ export function installContentMarking({request, identity, scope, origin, toggle,
         });
       });
       if (!complete) return [clear];
-      const chosen = mergeIds.has(item.id);
-      const select = button((chosen ? tx('移出合并 ', 'Remove from merge ') : tx('加入合并 ', 'Select to merge ')) + labels(item.kind), () => {
-        hideMenu();
-        chooseForMerge(entry);
-      });
-      select.setAttribute('aria-pressed', String(chosen));
-      select.disabled = merging;
-      return [clear, select];
+      return [clear, markMergeChoice({button, text: tx, label: labels(item.kind), chosen: mergeIds.has(item.id),
+        busy: merging, choose() { hideMenu(); chooseForMerge(entry); }})];
     });
+    const targets = inSelection ? contextTargets({picks: [{pick: selection}]}) : [];
+    if (targets.length) controls.push(button(tx('上下文', 'Context'), () => void setContext(targets)));
+    const contextual = entries.filter(({item}) => item.contexts?.length);
+    if (contextual.length) controls.push(button(tx('清除上下文', 'Clear context'), () =>
+      void setContext(contextual.map(({item}) => ({item, fragments: []})))));
     if (mergeIds.size) {
-      const commit = button(tx(`合并所选标记（${mergeIds.size}）`, `Merge selected marks (${mergeIds.size})`), () => void mergeSelected());
-      commit.disabled = merging || mergeIds.size < 2;
-      controls.push(commit, button(tx('取消合并', 'Cancel merge'), () => {
-        hideMenu();
-        mergeIds.clear();
-        paint();
-        showStatus('');
-      }));
+      controls.push(...markMergeActions({button, text: tx, count: mergeIds.size, busy: merging,
+        merge: () => void mergeSelected(), cancel() {
+          hideMenu();
+          mergeIds.clear();
+          paint();
+          showStatus('');
+        }}));
     }
-    if (queueGesture) gesture = null;
+    if (queueGesture) releaseGesture();
     showMenu(event.clientX, event.clientY, controls, hits.find(({item}) => item.kind === 'highlight')?.item);
   });
   const observer = new MutationObserver(records => {

@@ -1,13 +1,13 @@
-import {t} from './i18n.js?v=d766cac22bd17375';
-import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=d766cac22bd17375';
+import {t} from './i18n.js?v=8e58e9ba38e3822d';
+import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=8e58e9ba38e3822d';
 
-import {codeMarkup} from './code-syntax.js?v=d766cac22bd17375';
+import {codeMarkup} from './code-syntax.js?v=8e58e9ba38e3822d';
 
 let editorRuntime, analyzeJava;
 const checkedShell = new Set(['git', 'bash', 'sh', 'shell', 'shellscript']);
 
 async function shellEditorAnalysis(source, signal) {
-  const {checkShellSyntax} = await import('./code-runner.js?v=d766cac22bd17375');
+  const {checkShellSyntax} = await import('./code-runner.js?v=8e58e9ba38e3822d');
   const reported = /^\/syntax\.sh: line (\d+): (.+)$/m.exec(await checkShellSyntax(source, signal));
   if (!reported) return [];
   const lines = source.split('\n');
@@ -25,6 +25,17 @@ function codeFromClipboard(source) {
   const lines = source.split(/\r\n|\n|\r/);
   const first = lines.findIndex(line => line.trim());
   if (first < 0) return source;
+  const inline = source.trim();
+  if (inline.startsWith('`') && inline.endsWith('`') && !/[\r\n]/.test(inline)) {
+    // Only unwrap one complete span. A matching run inside closes it early.
+    const delimiter = /^`+/.exec(inline)[0];
+    const body = inline.slice(delimiter.length);
+    for (const run of body.matchAll(/`+/g)) {
+      if (run[0] !== delimiter) continue;
+      return run.index + delimiter.length === body.length ? body.slice(0, run.index) : source;
+    }
+    return source;
+  }
   const opening = /^[ \t]*(`{3,}|~{3,})(.*)$/.exec(lines[first]);
   if (!opening) return source;
   const [, fence, info] = opening;
@@ -113,7 +124,9 @@ const mountedEditors = new Set();
 function editorLanguage(language) {
   const name = language?.trim().toLowerCase().replace(/^language-/, '') || '';
   if (/^java(?:17|21|25)$/.test(name)) return 'java';
-  return name;
+  const aliases = {md: 'markdown', yml: 'yaml', rs: 'rust', golang: 'go', htm: 'html', hpp: 'cpp',
+    h: 'c', mts: 'typescript', cts: 'typescript', webmanifest: 'json', geojson: 'json'};
+  return Object.hasOwn(aliases, name) ? aliases[name] : name;
 }
 
 async function highlight(source, language) {
@@ -139,7 +152,7 @@ async function highlight(source, language) {
 }
 
 export function codeEditor(source, {language, rows = 16, maxLength, disabled = false, inline = false,
-  context, project, analysisLayout, assistant = {}} = {}) {
+  context, project, analysisLayout, assistant = {}, activateOnTyping = true, selection} = {}) {
   const element = document.createElement(inline ? 'span' : 'div');
   element.className = 'programmingEditor';
   if (inline) element.classList.add('inlineCodeEditor');
@@ -153,11 +166,20 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   input.autocapitalize = 'off';
   input.setAttribute('aria-label', t('code.editor'));
   input.value = source;
+  if (selection) input.setSelectionRange(...selection);
   input.disabled = disabled;
   if (maxLength) input.maxLength = maxLength;
   element.append(input);
   installCodePaste(element, input);
-  let surface, navigateBoundary, composing = false;
+  function sizeInline() {
+    const columns = Math.max(6, ...input.value.split('\n').map(line => line.replaceAll('\t', '    ').length + 1));
+    element.style.setProperty('--code-blank-width', `${columns}ch`);
+  }
+  if (inline) {
+    sizeInline();
+    input.addEventListener('input', sizeInline);
+  }
+  let surface, navigateBoundary, marks, composing = false;
   const destroy = () => {
     surface?.destroy();
     surface = undefined;
@@ -178,7 +200,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
     surface = mountEditor(element, {
       source: input.value, language: editorLanguage(language), label: input.getAttribute('aria-label'),
       phrases: {Completions: t('code.completions'), 'Control character': t('code.controlCharacter'), 'Syntax error': t('code.syntaxError')},
-      disabled: input.disabled, maxLength, inline, context, highlight,
+      disabled: input.disabled, maxLength, inline, context, activateOnTyping, highlight,
       analyzeShell: (source, signal) => checkedShell.has(editorLanguage(language)) && source.trim()
         ? shellEditorAnalysis(source, signal) : null,
       onBoundaryArrow: key => navigateBoundary?.(key) ?? false,
@@ -190,10 +212,11 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
         input.dispatchEvent(new Event('input', {bubbles: true}));
       },
     });
-    if (focused) {
+    if (marks) surface.setMarks(marks);
+    if (focused || selection) {
       surface.select(input.selectionStart, input.selectionEnd, input.selectionDirection);
-      surface.focus();
     }
+    if (focused) surface.focus();
     input.hidden = true;
     mountedEditors.add(disposeIfDetached);
     observer ??= new MutationObserver(() => { for (const dispose of mountedEditors) dispose(); });
@@ -201,7 +224,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   queueMicrotask(() => {
     if (!element.isConnected) return;
-    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=d766cac22bd17375');
+    editorRuntime ??= import('./vendor/code-blocks/editor.js?v=8e58e9ba38e3822d');
     void editorRuntime.then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 
@@ -211,6 +234,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
     get value() { return input.value; },
     set value(value) {
       input.value = value;
+      if (inline) sizeInline();
       surface?.setValue(input.value);
     },
     setLanguage(value) {
@@ -218,6 +242,11 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
       surface?.setLanguage(editorLanguage(language));
     },
     refreshAnalysis() { surface?.refreshAnalysis(); },
+    setMarks(ranges) {
+      marks = ranges;
+      input.readOnly = Boolean(ranges);
+      surface?.setMarks(ranges);
+    },
     setDisabled(value) {
       input.disabled = value;
       surface?.setDisabled(value);
@@ -313,7 +342,7 @@ export async function mountCodeLibrary({root, request, node, control, link, isCu
           const code = node('code', '', source);
           pre.append(code);
           details.append(pre);
-          attachSavedCode(pre, item.language, path);
+          attachSavedCode(pre, item.language, path, item.id);
           details.addEventListener('toggle', async function enhance() {
             if (!details.open) return;
             details.removeEventListener('toggle', enhance);
@@ -328,6 +357,7 @@ export async function mountCodeLibrary({root, request, node, control, link, isCu
         }
         const subject = '#/subjects/' + encodeURIComponent(item.subject_id);
         const href = item.kind === 'topic' ? subject + '/topic/' + encodeURIComponent(item.topic_id)
+          + (item.course_scope ? '?course_scope=' + encodeURIComponent(item.course_scope) : '')
           : subject + '/banks/' + [item.bank_id, item.group_id].map(encodeURIComponent).join('/')
             + '?question=' + encodeURIComponent(item.question_id);
         details.append(link(t(item.kind === 'topic' ? 'code.openTopic' : 'code.openPractice'), href, 'textButton'));

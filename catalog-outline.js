@@ -1,4 +1,5 @@
-import {createOutlineGroup} from './task-tree.js?v=d766cac22bd17375';
+import {t} from './i18n.js?v=8e58e9ba38e3822d';
+import {createOutlineGroup} from './task-tree.js?v=8e58e9ba38e3822d';
 
 // Selection and navigation are views of the existing course/bank tree. They
 // never create synthetic courses or change the ownership of learning records.
@@ -6,6 +7,16 @@ export function appendCatalogOutline(container, entry, renderEntry, {expanded, k
   const units = entry.outline || [];
   if (!units.length) return;
   const outline = document.createElement('div'); outline.className = 'catalogOutline';
+  const label = t('catalog.outline');
+  const drawer = createOutlineGroup(label, {expanded, key: `${keyPrefix}:${entry.id}:outline`,
+    open: false, className: 'catalogOutlineDrawer'});
+  const count = document.createElement('span'); count.className = 'catalogOutlineCount';
+  count.textContent = units.length === 1
+    ? t('catalog.outlineItem', {count: 1}) : t('catalog.outlineItems', {count: units.length});
+  drawer.summary.append(count);
+  // Native summary exposes the live expanded state, including keyboard changes.
+  drawer.summary.setAttribute('aria-label', [label, entry.title, count.textContent].join(' · '));
+  outline.append(drawer.group);
   const parents = new Set(units.map(unit => unit.parent_id)), containers = new Map();
   for (const unit of units) {
     const row = renderEntry({...entry, title: unit.title, description: '', root_id: unit.id,
@@ -13,12 +24,12 @@ export function appendCatalogOutline(container, entry, renderEntry, {expanded, k
     row.classList.add('catalogOutlineRow'); row.dataset.rootId = unit.id;
     if (parents.has(unit.id)) {
       const branch = createOutlineGroup(row, {expanded, key: `${keyPrefix}:${entry.id}:${unit.id}`,
-        open: !unit.parent_id, className: 'catalogOutlineBranch'});
+        open: false, className: 'catalogOutlineBranch'});
       branch.group.dataset.catalogRoot = unit.id;
       containers.set(unit.id, {element: branch.group, body: branch.body});
     } else containers.set(unit.id, {element: row, body: row});
   }
-  for (const unit of units) (containers.get(unit.parent_id)?.body || outline).append(containers.get(unit.id).element);
+  for (const unit of units) (containers.get(unit.parent_id)?.body || drawer.body).append(containers.get(unit.id).element);
   // Buttons/links inside a summary select a scope; only its disclosure area
   // expands the outline. Native keyboard behaviour remains available.
   outline.addEventListener('click', event => { if (event.target.closest('button,a')) event.stopPropagation(); });

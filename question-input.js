@@ -1,12 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=d766cac22bd17375';
-import {t} from './i18n.js?v=d766cac22bd17375';
-import {attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=d766cac22bd17375';
-import {kanaInputOptions} from './kana-input.js?v=d766cac22bd17375';
-import {setOptionContent} from './math-presentation.js?v=d766cac22bd17375';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=d766cac22bd17375';
-import {enhanceSourceContent} from './topic-content.js?v=d766cac22bd17375';
-import {orderingInput} from './ordering-input.js?v=d766cac22bd17375';
-import {gitGraphInput} from './git-graph-input.js?v=d766cac22bd17375';
+import {assessmentInput} from './assessment-input.js?v=8e58e9ba38e3822d';
+import {t} from './i18n.js?v=8e58e9ba38e3822d';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=8e58e9ba38e3822d';
+import {kanaInputOptions} from './kana-input.js?v=8e58e9ba38e3822d';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=8e58e9ba38e3822d';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=8e58e9ba38e3822d';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=8e58e9ba38e3822d';
+import {orderingInput} from './ordering-input.js?v=8e58e9ba38e3822d';
+import {gitGraphInput} from './git-graph-input.js?v=8e58e9ba38e3822d';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -46,6 +46,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) event.preventDefault();
     answerShortcut(event, formId, disabled);
   });
+  let modes;
   let values = parse(value), emitting = false, selected = null, passageFields = [];
   const presentation = passagePresentation(spec);
   const split = preparePassageWorkspace(stem, spec);
@@ -56,7 +57,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       if (spec.type === 'matching') {
         const side = spec.fixed_side, other = side === 'left' ? 'right' : 'left';
         const pair = values.find(pair => pair[side] === key);
-        field.textContent = spec[other].find(option => option.id === pair?.[other])?.text || '';
+        field.textContent = optionLabel(spec[other].find(option => option.id === pair?.[other])?.text);
         syncPassageField(field, disabled ? results.get(key) : undefined); continue;
       }
       field.value = spec.type === 'choice' ? values.selected || '' : values[key] || '';
@@ -65,10 +66,6 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
     }
   };
   const options = side => new Map(spec[side].map(item => [item.id, item.text]));
-  const optionContent = (element, item) => {
-    setOptionContent(element, item);
-    if(item?.html)enhanceSourceContent(element);
-  };
   const normalize = () => {
     if (spec.type === 'matching') {
       const used = {left: new Set(), right: new Set()}, previous = Array.isArray(values) ? values : [];
@@ -90,7 +87,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
         : (typeof previous[item.id] === 'string' ? previous[item.id] : '')]));
     }
   };
-  const complete = () => input.value.length <= 2000 && (spec.type === 'matching'
+  const complete = () => input.value.length <= (spec.answer_limit ?? 2000) && (spec.type === 'matching'
     ? values.every(pair => pair.left && pair.right)
     : spec.type === 'choice' ? (spec.multiple ? values.selected.length > 0 : spec.options.some(item => item.id === values.selected))
     : Object.values(values).every(v => spec.type === 'true_false' ? typeof v === 'boolean' : Boolean(v.trim())));
@@ -133,7 +130,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
         const fixed = side === spec.fixed_side;
         const cell = node('div', 'matchingCell');
         const slot = node('button', `matchingSlot${fixed ? ' fixedSlot' : ''}${pair[side] ? ' occupied' : ''}`);
-        if (pair[side]) optionContent(slot, spec[side].find(item => item.id === pair[side]));
+        if (pair[side]) renderQuestionOption(slot, spec[side].find(item => item.id === pair[side]), {rich: true});
         else slot.textContent = t('question.slot', {number: index + 1});
         slot.type = 'button'; slot.disabled = disabled || fixed;
         if (disabled && !fixed && typeof results.get(spec.fixed?.[index]) === 'boolean')
@@ -141,7 +138,8 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
         slot.dataset.side = side; slot.dataset.row = index;
         slot.setAttribute('aria-label', t('question.slotLabel', {side: t(`question.${side}`), number: index + 1})
           + ': ' + slot.textContent);
-        slot.addEventListener('click', () => {
+        slot.addEventListener('click', event => {
+          if (event.target.closest('.sourceCodeBlock button')) return;
           if (selected) {
             if (selected.side === side && !pair[side]) updateSlot(side, index, selected.id);
           } else if (pair[side]) {
@@ -175,13 +173,13 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       bank.append(node('p', 'matchingBankTitle', t(`question.${side}`)));
       for (const option of spec[side]) {
         const used = values.some(pair => pair[side] === option.id);
-        const chip = node('button', 'matchingOption'); chip.type = 'button'; optionContent(chip, option);
+        const chip = node('button', 'matchingOption'); chip.type = 'button'; renderQuestionOption(chip, option, {rich: true});
         chip.dataset.optionId = option.id; chip.dataset.side = side;
         chip.disabled = disabled || side === spec.fixed_side || used;
         chip.draggable = !chip.disabled;
         chip.setAttribute('aria-pressed', String(selected?.side === side && selected.id === option.id));
-        chip.addEventListener('click', () => {
-          if (chip.disabled) return;
+        chip.addEventListener('click', event => {
+          if (chip.disabled || event.target.closest('.sourceCodeBlock button')) return;
           const wasSelected = chip.getAttribute('aria-pressed') === 'true';
           board.querySelector('.matchingOption[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
           selected = wasSelected ? null : {side, id: option.id};
@@ -212,7 +210,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       radio.type = spec.multiple ? 'checkbox' : 'radio'; radio.name = `${id}-choice`; radio.value = option.id;
       radio.disabled = disabled; radio.checked = spec.multiple ? values.selected.includes(option.id) : values.selected === option.id;
       if (formId) radio.setAttribute('form', formId);
-      const body = node('span', 'choiceBody'); optionContent(body, option);
+      const body = node('span', 'choiceBody'); renderQuestionOption(body, option, {rich: true});
       radio.addEventListener('change', () => {
         if (disabled) return;
         values.selected = spec.multiple
@@ -245,7 +243,8 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
     spec.statements.forEach((statement, index) => {
       const group = node('fieldset', 'judgmentItem');
       const legend = node('legend', ''); legend.append(document.createTextNode(`${index + 1}. `));
-      const statementBody = node('span', 'statementBody'); optionContent(statementBody, statement);
+      const statementBody = node('span', 'statementBody'); setOptionContent(statementBody, statement);
+      if (statement.html) enhanceSourceContent(statementBody);
       legend.append(statementBody); group.append(legend);
       for (const choice of [true, false]) {
         const label = node('label', 'judgmentChoice'), radio = node('input', ''); radio.type = 'radio';
@@ -263,11 +262,11 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
     const kana = !disabled && spec.blanks.some(blank => blank.input_method === 'kana_romaji')
       ? kanaInputOptions(root, t) : null;
     passageFields = mountPassageBlanks(stem, spec.blanks, (blank, number, code) => {
-      const field = passageTextField('', {code, maxLength: 2000});
+      const field = passageTextField('', {code, maxLength: 2000, switchable: true});
       field.dataset.blankId = blank.id; field.dataset.controlId = blank.id;
       if (!code && blank.input_method === 'kana_romaji') {
         field.lang = 'ja';
-        kana?.attach(field);
+        kana?.attach(field, () => !modes?.code.checked);
       }
       field.maxLength = 2000; field.autocomplete = 'off'; field.spellcheck = false;
       field.setAttribute('aria-label', blank.label || t('question.blank', {number}));
@@ -276,11 +275,14 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       bindPassageShortcut(field, formId, () => passageFields.map(item => item.field));
       return field;
     }, gapOptions);
-    if (!disabled) {
+    if (!disabled && passageFields.some(item => !item.code)) {
+      modes = completionModes();
+      modes.navigate = focusAdjacentBlank;
+      root.append(modes.element);
       for (const {field, code} of passageFields) {
         if (code) continue;
-        if (spec.grading === 'semantic') attachFormulaEditing(field, {group: 'answer', launch: false});
-        else attachLiteralAnswer(field);
+        if (spec.grading === 'semantic') attachFormulaEditing(field, {group: 'answer', launch: false, modes});
+        else attachLiteralAnswer(field, {modes});
       }
     }
     syncPassage();
@@ -316,6 +318,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
     setDisabled: value => {
       if (disabled === value) return;
       disabled = value; input.disabled = value;
+      if (modes) modes.math.disabled = modes.code.disabled = value;
       if (spec.type === 'matching') {
         selected = null;
         renderMatching();

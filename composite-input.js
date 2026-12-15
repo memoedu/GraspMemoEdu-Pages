@@ -1,9 +1,10 @@
 // Hallmark · component: composite-answer · genre: editorial · theme: existing learning UI
 // States: default, hover, focus, active, disabled, loading (parent), error, success.
-import {optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=d766cac22bd17375';
-import {answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=d766cac22bd17375';
-import {codeEditor} from './code-workspace.js?v=d766cac22bd17375';
-import {codeLanguage} from './shell-examples.js?v=d766cac22bd17375';
+import {optionLabel, optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=8e58e9ba38e3822d';
+import {answerCodeEditor, answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=8e58e9ba38e3822d';
+import {codeEditor} from './code-workspace.js?v=8e58e9ba38e3822d';
+import {renderQuestionOption} from './topic-content.js?v=8e58e9ba38e3822d';
+import {codeLanguage} from './shell-examples.js?v=8e58e9ba38e3822d';
 
 const node = (tag, cls, text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -124,12 +125,10 @@ export function syncPassageField(field, correct) {
     wrapper.dataset.filled = String(Boolean(text));
     if (typeof correct === 'boolean') wrapper.dataset.answerTruth = String(correct);
   }
-  const editor = passageCodeEditors.get(field);
+  const editor = passageCodeEditors.get(field) ?? answerCodeEditor(field);
   if (editor) {
     editor.value = text;
     editor.setDisabled(field.disabled);
-    const columns = Math.max(6, ...text.split('\n').map(line => line.replaceAll('\t', '    ').length + 1));
-    editor.element.style.setProperty('--code-blank-width', `${columns}ch`);
     return;
   }
   if (wrapper && field.tagName === 'SELECT') {
@@ -163,7 +162,7 @@ export function syncPassageField(field, correct) {
 const passageCodeEditors = new WeakMap();
 
 export function focusPassageField(field) {
-  if (field && !focusAnswerFormula(field)) (passageCodeEditors.get(field) ?? field).focus();
+  if (field && !focusAnswerFormula(field)) (passageCodeEditors.get(field) ?? answerCodeEditor(field) ?? field).focus();
 }
 
 const blankGroups = new WeakMap();
@@ -194,7 +193,7 @@ export function bindAnswerKeyboard(root, input, formId, {enterFromPage = false, 
   }
 }
 
-function focusAdjacentBlank(field, key) {
+export function focusAdjacentBlank(field, key) {
   const group = blankGroups.get(field);
   if (!group || field.matches(':disabled')) return false;
   const fields = group().filter(blank => !blank.matches(':disabled') && blank.isConnected);
@@ -232,7 +231,7 @@ function handleAnswerKey(event) {
   const letter = /^[a-z]$/i.test(event.key);
   if ((!letter && (event.key !== 'Enter' || event.shiftKey)) || !document.getSelection()?.isCollapsed) return;
   const radio = target.matches('input[type="radio"],input[type="checkbox"]');
-  const blank = blankGroups.has(target) && target.matches('input[type="text"]');
+  const blank = blankGroups.has(target) && target.matches('input[type="text"], .passageSingleLine');
   if (!radio && !blank && target.closest(interactiveSurface)) return;
   const form = target.form ?? target.closest('form');
   const root = target.closest('.questionInteraction');
@@ -266,7 +265,7 @@ function handleAnswerKey(event) {
   }
 }
 
-export function passageTextField(className = '', {code, maxLength} = {}) {
+export function passageTextField(className = '', {code, maxLength, switchable} = {}) {
   if (code) {
     const editor = codeEditor('', {language: code.language, context: code.context, rows: 1, inline: true, maxLength});
     const {input} = editor;
@@ -277,9 +276,11 @@ export function passageTextField(className = '', {code, maxLength} = {}) {
     return input;
   }
   const growing = document.body?.dataset?.subject === 'english';
-  const field = node(growing ? 'textarea' : 'input', 'passageBlankField passageBlankText');
+  // A code-mode draft may contain line breaks, which input[type=text] strips.
+  const field = node(growing || switchable ? 'textarea' : 'input', 'passageBlankField passageBlankText');
   if (className) field.classList.add(className);
   if (growing) { field.rows = 1; field.classList.add('passageGrowingText'); }
+  else if (switchable) { field.rows = 1; field.classList.add('passageSingleLine'); }
   else field.type = 'text';
   return field;
 }
@@ -380,6 +381,12 @@ export function mountPassageBlanks(container, controls, createField, {numbered =
     }
     fragment.append(document.createTextNode(text.textContent.slice(offset))); text.replaceWith(fragment);
   }
+  // Only move padding outside the frame next to code, never into indentation.
+  for (const {wrapper, code} of mounted) {
+    if (!code) continue;
+    if (/\S$/.test(wrapper.previousSibling?.textContent || '')) wrapper.classList.add('codeTightStart');
+    if (/^\S/.test(wrapper.nextSibling?.textContent || '')) wrapper.classList.add('codeTightEnd');
+  }
   return mounted;
 }
 
@@ -394,9 +401,10 @@ export function passageSelect(control, number, {formId, disabled = false, litera
   }
   control.options.forEach((option, index) => {
     const letter = String.fromCharCode(65 + index);
-    const label = literal ? option.text : optionUsesMath(option) ? letter : letter + ' · ' + option.text;
+    const text = optionLabel(option.text);
+    const label = literal ? text : optionUsesMath(option) ? letter : letter + ' · ' + text;
     const item = node('option', '', label);
-    item.value = option.id; item.dataset.text = option.text; field.append(item);
+    item.value = option.id; item.dataset.text = text; field.append(item);
   });
   field.selectedIndex = -1;
   return field;
@@ -449,7 +457,10 @@ export function compositeInput(spec, {id, value = '', stem, disabled = false, fo
       }
       if (field.dataset.controlId) field.disabled = !enabled(field.dataset.controlId);
     }
-    for (const group of root.querySelectorAll('fieldset')) if (group.dataset.controlId) group.disabled = !enabled(group.dataset.controlId);
+    // A disabled fieldset would also disable the code tools in review.
+    for (const group of root.querySelectorAll('fieldset')) {
+      if (group.dataset.controlId) group.disabled = !enabled(group.dataset.controlId) && !group.querySelector('.sourceCodeActions');
+    }
   };
   const changed = (control, value) => {
     if (!enabled(control.id)) return;
@@ -511,7 +522,7 @@ export function compositeInput(spec, {id, value = '', stem, disabled = false, fo
               choice.dataset.answerTruth = String(answerIds.includes(option.id));
             if (formId) radio.setAttribute('form', formId);
             const content = node('span', 'choiceBody');
-            setOptionContent(content, option);
+            renderQuestionOption(content, option);
             radio.addEventListener('change', () => { if (radio.checked) changed(control, option.id); });
             choice.append(radio, node('span', 'choiceLetter', String.fromCharCode(65 + optionIndex)), content); list.append(choice);
           });

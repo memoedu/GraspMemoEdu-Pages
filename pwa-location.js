@@ -1,4 +1,4 @@
-import {freeStudyTab, parsePlatformRoute} from './subjects.js?v=d766cac22bd17375';
+import {freeStudyTab, parsePlatformRoute} from './subjects.js?v=8e58e9ba38e3822d';
 
 const siteRoot = new URL('./', import.meta.url);
 const freeStudy = {id: 'free-study', directory: 'pwa-free-study/', home: '#/free-study', installLabel: 'pwa.installFreeStudy'};
@@ -45,7 +45,7 @@ export function restorableHash(app, hash) {
   // A review without an existing session can start new work on open.
   if (reviewPage(path)) return !path.endsWith('/atomic') && Boolean(params.get('session'));
   if (/^\/banks(?:\/[^/]+){0,2}$/.test(path)) return params.get('review') !== '1' && params.get('card') !== '1';
-  return coursePage(path) || topicPage(path) || /^\/(?:reading|guide|reviews)$/.test(path)
+  return coursePage(path) || topicPage(path) || /^\/(?:home|reading|guide|reviews)$/.test(path)
     || freeStudyTab(route) === 'reviews' && /^\/reviews\/[^/]+$/.test(path);
 }
 

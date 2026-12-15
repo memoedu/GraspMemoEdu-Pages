@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=d766cac22bd17375');
+@import url('./vendor/book-font/font.css?v=8e58e9ba38e3822d');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -70,7 +70,7 @@
 .introductionUpdateNotice { padding: .75rem 1rem; border-left: 3px solid #806449; background: #faf7f1; }
 
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V3 */
-.sourceReading, .sourceCodeBlock, .programmingEditor, .clipperWorkspace [data-structured-quote] {
+.sourceReading, .sourceCodeBlock, .programmingEditor, body > div > .cm-tooltip-autocomplete, .clipperWorkspace [data-structured-quote] {
   --source-code-font: Consolas, "Cascadia Mono", "Courier New", monospace;
   --source-code-background: var(--answer-background);
   --source-code-border: var(--ma-border);
@@ -104,6 +104,13 @@
   font-family: var(--source-code-font); font-size: .92em;
   color: var(--source-code-ink); background: var(--source-code-background);
   border-radius: 3px; padding: .08em .25em; overflow-wrap: anywhere;
+}
+.sourceReading code.optionCodeLines {
+  display: block; padding: 0; background: transparent; white-space: pre-wrap; tab-size: 4;
+}
+.choiceBody:has(.sourceCodeBlock) { flex: 1; }
+:is(.choiceBody, .matchingSlot, .matchingOption, .questionOrderBody) .sourceCodeBlock {
+  margin-block: .25rem; text-align: left; white-space: normal;
 }
 .sourceCodeBlock {
   margin-block: 1rem; max-width: 100%; min-width: 0;
@@ -348,9 +355,15 @@
 }
 .questionOrderRow[data-order-drop="before"]::after { top: -6px; }
 .questionOrderRow:is([data-order-drop="after"], [data-order-drop="child"])::after { bottom: -6px; }
-.questionOrderBody { grid-column: 2; }
-.questionOrderRow .courseContent { margin: 0; min-width: 0; }
+/* Formatted rows also use sourceReading. Keep their start edge fixed in focus mode. */
+.questionOrderRow > .courseContent.questionOrderBody {
+  grid-column: 2;
+  margin: 0;
+  min-width: 0;
+  text-align: left;
+}
 .questionOrderRow .courseContent p { margin-block: 0; }
+.questionOrderBody.sourceReading :is(code, samp):first-child { padding-inline-start: 0; }
 .questionOrderControls { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .4rem; justify-content: flex-end; }
 .questionOrderCode { font-family: Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .structuredAssessmentTable { border-collapse: collapse; width: 100%; }
@@ -391,12 +404,15 @@
 .programmingEditor .cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
   background: color-mix(in srgb, var(--ma-blue) 34%, var(--source-code-background));
 }
-.programmingEditor .cm-tooltip, body > .cm-tooltip.cm-tooltip-autocomplete {
+.programmingEditor .cm-tooltip, body > div > .cm-tooltip.cm-tooltip-autocomplete {
   color: var(--source-code-ink); background: var(--source-code-background);
   border-color: var(--source-code-border);
 }
+.programmingEditor .cm-tooltip-autocomplete, body > div > .cm-tooltip-autocomplete {
+  font: .9rem/1.6 var(--source-code-font);
+}
 .programmingEditor .cm-tooltip-autocomplete li[aria-selected="true"],
-body > .cm-tooltip-autocomplete li[aria-selected="true"] {
+body > div > .cm-tooltip-autocomplete li[aria-selected="true"] {
   color: var(--source-code-ink);
   background: color-mix(in srgb, var(--ma-blue) 18%, var(--source-code-background));
 }
@@ -415,14 +431,13 @@ body > .cm-tooltip-autocomplete li[aria-selected="true"] {
 .inlineCodeEditor {
   display: inline-block;
   width: calc(var(--code-blank-width, 6ch) + .6em);
-  font: inherit;
-  font-family: var(--source-code-font);
+  font: .9rem/1.6 var(--source-code-font);
 }
 .courseContent pre .inlineCodeEditor { max-width: none; }
-.inlineCodeEditor > .cm-editor { font: inherit; border: 0; background: transparent; }
+.inlineCodeEditor > .cm-editor { border: 0; }
 .inlineCodeEditor .cm-scroller { min-height: 1.45em; }
 .inlineCodeEditor .cm-content { padding-block: .15em; }
-.inlineCodeEditor > textarea.passageBlankField:not([hidden]) {
+.inlineCodeEditor > textarea:not([hidden]) {
   display: block; box-sizing: border-box; width: 100%; min-height: 1.45em;
   font: inherit; resize: none; white-space: pre; tab-size: 4;
 }

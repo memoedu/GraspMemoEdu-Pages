@@ -1,5 +1,5 @@
-import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=d766cac22bd17375';
-import {wholeContentRange} from './content-lines.js?v=d766cac22bd17375';
+import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=8e58e9ba38e3822d';
+import {wholeContentRange} from './content-lines.js?v=8e58e9ba38e3822d';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
@@ -32,10 +32,10 @@ export function markingRange(range) {
   return clipped;
 }
 
-export function markedClipboard(ranges, knownContent = true) {
+export function markedClipboard(ranges, options = {}) {
   const root = elementOf(ranges[0]?.commonAncestorContainer)?.closest(ROOTS);
   return root && ranges.every(range => root.contains(range.commonAncestorContainer))
-    ? captureClipboard(ranges, root, {knownContent}) : null;
+    ? captureClipboard(ranges, root, {knownContent: true, ...options}) : null;
 }
 
 function blockFor(node) {

@@ -1,0 +1,162 @@
+.subjectLanding {
+  max-width: 1030px;
+  margin: clamp(14px, 3vw, 40px) auto 0;
+  color: var(--ui-ink);
+  font-family: var(--ui-font);
+}
+.subjectLanding svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.subjectLandingHeader, .subjectResultSummary, .subjectPagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.subjectLandingHeader { gap: 24px; margin-bottom: 32px; }
+.subjectLanding h1, .subjectLanding h2, .subjectLanding p { margin: 0; overflow-wrap: anywhere; }
+.subjectLanding h1 { font-size: clamp(27px, 3vw, 36px); font-weight: 600; line-height: 1.35; }
+.subjectLandingHeader p, .subjectEntryDescription, .subjectNoMatches, .subjectResult small {
+  font-size: 14px;
+  color: var(--ui-muted);
+  line-height: 1.6;
+}
+.subjectLandingHeader p { margin-top: 6px; }
+.subjectSearch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 40px;
+  align-items: center;
+  padding: 4px;
+  width: min(100%, 480px);
+  flex: none;
+  background: var(--ui-paper);
+  border: 1px solid var(--ui-rule);
+  border-radius: 26px;
+}
+.subjectSearch:focus-within { border-color: var(--study-action); }
+.subjectSearch :is(input, select, button) {
+  min-width: 0;
+  width: 100%;
+  height: 40px;
+  min-height: 0;
+  border: 0;
+  padding: 0 8px;
+  background: transparent;
+  color: var(--ui-ink);
+  font: 14px var(--ui-font);
+  border-radius: 20px;
+}
+.subjectSearch input { padding-left: 14px; font-size: 16px; }
+.subjectSearch select { cursor: pointer; padding-inline: 8px 2px; margin-right: 8px; width: auto; }
+.subjectSearch option { background: var(--ui-paper); }
+.subjectSearch button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  background: var(--study-action);
+  color: var(--study-on-action);
+}
+.subjectSearch button:hover { filter: brightness(.92); }
+.subjectLanding :focus-visible { outline: 2px solid var(--study-action); outline-offset: 2px; }
+.subjectPrimary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.subjectDestination, .subjectResultList {
+  background: var(--ui-paper);
+  border: 1px solid var(--ui-rule);
+  border-radius: 20px;
+}
+.subjectDestination { display: flex; flex-direction: column; }
+.subjectDestination:is(:hover, :focus-within) { border-color: var(--study-action); }
+.subjectEntry, .subjectResult {
+  display: grid;
+  align-items: center;
+  color: var(--ui-ink);
+  text-decoration: none;
+  border-radius: inherit;
+}
+.subjectEntry { flex: 1; grid-template-columns: auto 1fr auto; padding: 20px; gap: 12px; }
+.subjectEntry strong { font-size: 16px; font-weight: 550; }
+.subjectEntry svg:first-child { color: var(--study-action); }
+.subjectEntry svg:last-of-type, .subjectResult svg {
+  width: 18px;
+  height: 18px;
+  color: var(--ui-muted);
+}
+.subjectEntry:hover, .subjectResult:hover { color: var(--study-selected-ink); text-decoration: none; }
+.subjectEntry:hover svg:last-of-type, .subjectResult:hover svg { color: var(--study-action); }
+.subjectPrimary .subjectEntry {
+  padding: 24px;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  gap: 6px;
+}
+.subjectPrimary .subjectEntry svg:first-child {
+  width: 46px;
+  height: 46px;
+  padding: 10px;
+  border-radius: 15px;
+  background: var(--study-selected);
+  color: var(--study-selected-ink);
+}
+.subjectPrimary .subjectEntry strong { grid-area: 2 / 1 / 3 / -1; margin-top: 16px; font-size: 21px; }
+.subjectEntryDescription { grid-column: 1 / -1; }
+.subjectResume {
+  padding: 12px 24px;
+  font-size: 14px;
+  border-top: 1px solid var(--ui-rule);
+  text-decoration: none;
+  color: var(--study-action);
+  border-radius: 0 0 20px 20px;
+}
+.subjectSecondary { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.subjectSecondary .subjectDestination { flex: 1 1 185px; border-radius: 16px; }
+.subjectSecondary .subjectEntry { padding-block: 17px; }
+.subjectResultSummary { margin-block: 24px 16px; }
+.subjectResultSummary h2 { font-size: 18px; font-weight: 550; }
+.subjectResultSummary button { flex-shrink: 0; }
+.subjectResultList:empty { display: none; }
+.subjectResult { grid-template-columns: 88px minmax(0, 1fr) auto; gap: 18px; padding: 18px 24px; border-radius: 0; }
+.subjectResult:first-child { border-top-left-radius: 20px; border-top-right-radius: 20px; }
+.subjectResult:last-child { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+.subjectResult + *, .subjectPagination { border-top: 1px solid var(--ui-rule); }
+.subjectResult:hover, .subjectResume:hover { background: var(--ui-hover); }
+.subjectResult strong { font-size: 17px; font-weight: 550; }
+.subjectResult div { overflow-wrap: anywhere; line-height: 1.5; }
+.subjectResult small { display: block; margin-top: 3px; }
+.subjectResult p { font-size: 15px; line-height: 1.65; margin-top: 8px; }
+.subjectResult mark { color: var(--study-selected-ink); background: var(--study-selected); }
+.subjectResultKind { padding: 5px 9px; border-radius: 8px; font-size: 13px; background: var(--ui-panel); text-align: center; }
+.subjectPagination, .subjectNoMatches { padding: 20px; }
+@media (max-width: 840px) {
+  .subjectLandingHeader { flex-direction: column; align-items: stretch; gap: 18px; margin-bottom: 24px; }
+  .subjectSearch { width: 100%; }
+  .subjectPrimary { gap: 10px; }
+  .subjectPrimary .subjectEntry { padding: 18px; }
+}
+@media (max-width: 660px) {
+  .subjectPrimary { grid-template-columns: 1fr; }
+  .subjectPrimary .subjectEntry { grid-template-columns: auto 1fr auto; gap: 3px 14px; }
+  .subjectPrimary .subjectEntry svg:first-child { grid-row: 1 / 3; }
+  .subjectPrimary .subjectEntry strong { grid-area: 1 / 2; margin: 0; font-size: 18px; }
+  .subjectPrimary .subjectEntry svg:last-of-type { grid-area: 1 / 3 / 3; }
+  .subjectEntryDescription { grid-column: 2; }
+  .subjectSecondary { margin-top: 12px; gap: 10px; }
+  .subjectSecondary .subjectDestination { flex-basis: 135px; }
+  .subjectSecondary .subjectEntry { gap: 8px; padding: 15px; }
+  .subjectSecondary svg:last-of-type { display: none; }
+  .subjectResult { padding: 16px; gap: 9px; grid-template-columns: minmax(0,1fr) auto; }
+  .subjectResult div { grid-column: 1 / -1; }
+  .subjectResultKind { justify-self: start; }
+  .subjectResult svg { grid-area: 1 / 2; }
+}
+@media (max-width: 500px) {
+  .subjectSearch { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 40px; border-radius: 20px; }
+  .subjectSearch input { grid-column: 1 / 3; }
+  .subjectSearch button { grid-area: 1 / 3; }
+  .subjectSearch select { grid-row: 2; justify-self: start; max-width: 100%; }
+}

@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=d766cac22bd17375';
-import {codeEditor, javaPublicType} from './code-workspace.js?v=d766cac22bd17375';
-import {bindSplitDivider} from './tool-sidebar.js?v=d766cac22bd17375';
+import {t} from './i18n.js?v=8e58e9ba38e3822d';
+import {codeEditor, javaPublicType} from './code-workspace.js?v=8e58e9ba38e3822d';
+import {bindSplitDivider} from './tool-sidebar.js?v=8e58e9ba38e3822d';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;
@@ -23,13 +23,40 @@ export function codeButton(label, onclick, className = 'sourceCodeAction') {
   return button;
 }
 
-const extensions = {
+const runtimeExtensions = {
   java: 'java', py: 'python', js: 'javascript', mjs: 'javascript', ts: 'typescript',
   c: 'c', h: 'c', cpp: 'cpp', cc: 'cpp', cxx: 'cpp', hpp: 'cpp',
   sh: 'bash', bash: 'bash', html: 'html', css: 'css', txt: 'text',
 };
-export const fileLanguage = path => Object.hasOwn(extensions, path.split('.').at(-1).toLowerCase())
-  ? extensions[path.split('.').at(-1).toLowerCase()] : 'text';
+const extensions = {
+  ...runtimeExtensions, pyw: 'python', pyi: 'python', cjs: 'javascript', jsx: 'jsx',
+  mts: 'typescript', cts: 'typescript', tsx: 'tsx', hh: 'cpp', hxx: 'cpp',
+  go: 'go', rs: 'rust', php: 'php', sql: 'sql', htm: 'html',
+  json: 'json', jsonc: 'jsonc', webmanifest: 'json', geojson: 'json', ipynb: 'json',
+  xml: 'xml', xhtml: 'xml', xsd: 'xml', xsl: 'xml', svg: 'svg', yaml: 'yaml', yml: 'yaml',
+  md: 'markdown', markdown: 'markdown', toml: 'toml', csv: 'csv', ini: 'ini', properties: 'properties',
+};
+function bySuffix(path, table) {
+  const suffix = path.split('.').at(-1).toLowerCase();
+  return Object.hasOwn(table, suffix) ? table[suffix] : 'text';
+}
+export const fileLanguage = path => bySuffix(path, extensions);
+export const fileRuntime = path => bySuffix(path, runtimeExtensions);
+
+function projectLanguage(project, path) {
+  const detected = fileLanguage(path);
+  const hint = Object.hasOwn(project.languages ?? {}, path) ? project.languages[path] : undefined;
+  if (detected === 'java' && /^java(?:17|21|25)$/.test(hint)) return hint;
+  return detected === 'text' ? hint || detected : detected;
+}
+// Independently imported programs can declare the same class or main function.
+// Keep ordinary project files available for multi-file examples.
+export function programFiles(project, entry = project.entry) {
+  const snippets = project.snippets;
+  if (!snippets?.[entry] || !['java', 'c', 'cpp'].includes(fileRuntime(entry))) return project.files;
+  return Object.fromEntries(Object.entries(project.files).filter(([path]) => path === entry || !snippets[path]));
+}
+
 export {javaPublicType};
 export function newCodeProject(path, source = '') {
   return {files: {[path]: source}, folders: [], tabs: [path], active: path, entry: path};
@@ -179,7 +206,9 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
     const path = project.active;
     closeFile();
     delete project.files[path];
-    if (project.languages) delete project.languages[path];
+    for (const metadata of [project.languages, project.snippets]) {
+      if (metadata) delete metadata[path];
+    }
     editors.get(path)?.remove();
     editors.delete(path);
     render();
@@ -239,9 +268,11 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
         if (previous !== path) {
           project.files[path] = project.files[previous];
           delete project.files[previous];
-          if (Object.hasOwn(project.languages ?? {}, previous)) {
-            project.languages[path] = project.languages[previous];
-            delete project.languages[previous];
+          for (const metadata of [project.languages, project.snippets]) {
+            if (!Object.hasOwn(metadata ?? {}, previous)) continue;
+            if (metadata === project.snippets || fileLanguage(previous) === fileLanguage(path))
+              metadata[path] = metadata[previous];
+            delete metadata[previous];
           }
           project.tabs[project.tabs.indexOf(previous)] = path;
           if (project.entry === previous) project.entry = path;
@@ -286,11 +317,11 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
     if (!editors.has(project.active)) {
       const path = project.active;
       const editorLanguage = (path === project.entry ? language : undefined) ??
-        (Object.hasOwn(project.languages ?? {}, path) ? project.languages[path] : fileLanguage(path));
+        projectLanguage(project, path);
       const editor = codeEditor(project.files[path], {language: editorLanguage,
         maxLength: fileLimit, disabled, assistant: {name:path, run:() => runAction?.(), cloze:editable,
           allowed:value => sourceBytes({...project.files, [path]:value}) <= getTotalLimit()},
-        project: () => ({path, files: project.files,
+        project: () => ({path, files: programFiles(project, path),
           release: Number(editorLanguage.match(/^java(17|21|25)$/)?.[1]), renameEntry: fixedEntry ? project.entry : null})});
       editor.input.addEventListener('input', () => {
         if (disabled || !Object.hasOwn(project.files, path)) return;
@@ -325,7 +356,11 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
       for (const editor of editors.values()) editor.setDisabled(disabled);
       render();
     },
-    importFile(filename, source, makeEntry, originalLanguage) {
+    openFile(path, makeEntry) {
+      if (makeEntry) project.entry = path;
+      show(path, false, true);
+    },
+    importFile(filename, source, makeEntry, originalLanguage, blockKey) {
       if (disabled || source.includes('\0') || Object.keys(project.files).length >= maxFiles ||
           sourceBytes(project.files) + sourceBytes({source}) > getTotalLimit()) return false;
       let path = filename;
@@ -335,6 +370,7 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
       }
       project.files[path] = source;
       (project.languages ??= {})[path] = originalLanguage;
+      (project.snippets ??= {})[path] = blockKey;
       if (makeEntry) project.entry = path;
       show(path, false, true);
       return true;

@@ -1,8 +1,8 @@
-import {getLanguage} from './i18n.js?v=d766cac22bd17375';
-import {readingHref, readingHome} from './reading-workbench.js?v=d766cac22bd17375';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=d766cac22bd17375';
-import {markedText} from './content-mark-anchors.js?v=d766cac22bd17375';
-import {renderPlainMath} from './math-presentation.js?v=d766cac22bd17375';
+import {getLanguage} from './i18n.js?v=8e58e9ba38e3822d';
+import {readingHref, readingHome} from './reading-workbench.js?v=8e58e9ba38e3822d';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=8e58e9ba38e3822d';
+import {markedText} from './content-mark-anchors.js?v=8e58e9ba38e3822d';
+import {renderPlainMath} from './math-presentation.js?v=8e58e9ba38e3822d';
 
 const endpoint = 'clipper/flashcard-queue';
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
@@ -17,11 +17,11 @@ const states = {
 };
 const stateLabel = key => tx(...states[key]);
 
-export function mountFlashcardQueue({root, params, request, node, link, control, isCurrent, registerStop}) {
+export function mountFlashcardQueue({root, params, libraryEnabled, openDialogue, request, node, link, control, isCurrent, registerStop}) {
   const controller = new AbortController();
   const {signal} = controller;
   const live = () => isCurrent() && !signal.aborted;
-  const mark = params.get('card');
+  const mark = params.get('card'), dialogue = params.get('dialogue');
   let timer, points, listRequest = 0;
   registerStop(() => {
     controller.abort();
@@ -37,8 +37,8 @@ export function mountFlashcardQueue({root, params, request, node, link, control,
   const status = node('p', 'inputHint');
   status.setAttribute('role', 'status');
   const content = node('div', 'flashcardQueueContent');
-  header.append(link(mark ? tx('返回制卡队列', 'Back to flashcard queue') : tx('返回阅读', 'Back to reading'),
-    mark ? url() : readingHome, 'textButton'), heading, actions);
+  header.append(link(mark || dialogue ? tx('返回制卡队列', 'Back to flashcard queue') : tx('返回阅读', 'Back to reading'),
+    mark || dialogue ? url() : readingHome, 'textButton'), heading, actions);
   main.append(header, status, content);
   root.replaceChildren(main);
   const showError = error => { if (live()) status.textContent = error.message; };
@@ -95,12 +95,17 @@ export function mountFlashcardQueue({root, params, request, node, link, control,
   }
 
   function showList() {
-    actions.append(link(tx('渐进阅读队列', 'Progressive reading queue'), readingHref({queue: 'reading'}), 'secondaryButton'));
+    if (libraryEnabled) actions.append(link(tx('渐进阅读队列', 'Progressive reading queue'), readingHref({queue: 'reading'}), 'secondaryButton'));
     const {form: manual, open} = manualForm();
-    actions.append(open);
+    if (libraryEnabled) actions.append(open);
     const filters = node('label', 'flashcardQueueFilter', tx('处理状态', 'Status'));
     const select = node('select');
-    for (const [value, label] of [['', tx('全部', 'All')], ...Object.keys(states).map(key => [key, stateLabel(key)])]) {
+    const filtersByStatus = {
+      pending:tx('等待处理', 'Pending'), running:tx('处理中', 'Processing'),
+      ready:tx('已就绪', 'Ready'), failed:tx('处理失败', 'Failed'),
+    };
+    if (libraryEnabled) Object.assign(filtersByStatus, {legacy:stateLabel('legacy'), images:stateLabel('images')});
+    for (const [value, label] of [['', tx('全部', 'All')], ...Object.entries(filtersByStatus)]) {
       const option = node('option', '', label);
       option.value = value;
       select.append(option);
@@ -113,6 +118,7 @@ export function mountFlashcardQueue({root, params, request, node, link, control,
     async function load(at, quiet = false) {
       const ticket = ++listRequest;
       const query = new URLSearchParams({offset: at});
+      if (!libraryEnabled) query.set('dialogues_only', 'true');
       if (select.value) query.set('status', select.value);
       clearTimeout(timer);
       try {
@@ -122,9 +128,11 @@ export function mountFlashcardQueue({root, params, request, node, link, control,
         status.textContent = '';
         const entries = data.items.map(item => {
           const entry = node('li');
-          const title = link(item.text, url({card: item.id}), 'textButton');
+          const chat = item.kind === 'dialogue';
+          const title = link(item.text, url(chat ? {dialogue:item.id} : {card:item.id}), 'textButton');
           renderPlainMath(title);
-          entry.append(title, node('span', 'inputHint', [item.title, stateLabel(item.status)].filter(Boolean).join(' · ')));
+          entry.append(title, node('span', 'inputHint', [chat && tx('代码助手', 'Code assistant'),
+            item.title !== tx('代码助手', 'Code assistant') && item.title, chat ? dialogueLabel(item.status) : stateLabel(item.status)].filter(Boolean).join(' · ')));
           return entry;
         });
         // A waiting item can change while the user is selecting a link. Keep the focused node in place.
@@ -208,7 +216,40 @@ export function mountFlashcardQueue({root, params, request, node, link, control,
     if (live()) timer = setTimeout(readItem, 5000);
   }
 
-  if (mark) {
+  function dialogueLabel(state) {
+    return ({pending:tx('等待制卡', 'Queued'), running:tx('正在生成卡片', 'Generating cards'),
+      ready:tx('卡片草稿已就绪', 'Draft cards ready'), failed:tx('生成失败', 'Generation failed')})[state];
+  }
+
+  async function readDialogue() {
+    try {
+      const data = await request(endpoint + '?' + new URLSearchParams({dialogue}), {signal});
+      if (!live()) return;
+      status.textContent = [dialogueLabel(data.status), data.error].filter(Boolean).join(' · ');
+      const quote = node('blockquote', 'flashcardQueueQuote', data.source.dialogue.at(-2).text);
+      renderPlainMath(quote);
+      content.replaceChildren(quote);
+      if (data.status === 'ready') {
+        const open = () => void openDialogue({...data.source, cards:data.cards}).catch(showError);
+        content.append(control(tx('打开对话与卡片', 'Open conversation and cards'), 'primaryButton', open));
+        open();
+      } else if (data.status === 'failed') {
+        const retry = control(tx('重新制卡', 'Retry generation'), 'secondaryButton', async () => {
+          retry.disabled = true;
+          try {
+            await post({action:'retry-dialogue', id:dialogue});
+            if (live()) void readDialogue();
+          } catch (error) { showError(error); retry.disabled = false; }
+        });
+        content.append(retry);
+      } else timer = setTimeout(readDialogue, 2500);
+    } catch (error) { showError(error); }
+  }
+
+  if (dialogue) {
+    status.textContent = tx('正在加载…', 'Loading…');
+    void readDialogue();
+  } else if (mark) {
     status.textContent = tx('正在加载…', 'Loading…');
     void readItem();
   } else showList();

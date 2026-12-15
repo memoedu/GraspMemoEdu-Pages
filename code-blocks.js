@@ -1,18 +1,18 @@
-import {t} from './i18n.js?v=d766cac22bd17375';
-import {mountMermaid} from './vendor/mermaid/index.js?v=d766cac22bd17375';
-import {codeLanguage, shellExample} from './shell-examples.js?v=d766cac22bd17375';
-import {codeMarkup} from './code-syntax.js?v=d766cac22bd17375';
-import {codeDate, codeEditor} from './code-workspace.js?v=d766cac22bd17375';
-import {rememberSourceRun} from './code-assistant.js?v=d766cac22bd17375';
-import {copyIntoCodeWorkbench} from './code-workbench.js?v=d766cac22bd17375';
-import {verifiedCodeRuns} from './code-run-verifications.js?v=d766cac22bd17375';
+import {t} from './i18n.js?v=8e58e9ba38e3822d';
+import {mountMermaid} from './vendor/mermaid/index.js?v=8e58e9ba38e3822d';
+import {codeLanguage, shellExample} from './shell-examples.js?v=8e58e9ba38e3822d';
+import {codeMarkup} from './code-syntax.js?v=8e58e9ba38e3822d';
+import {codeDate, codeEditor} from './code-workspace.js?v=8e58e9ba38e3822d';
+import {fenced, rememberSourceRun} from './code-assistant.js?v=8e58e9ba38e3822d';
+import {copyIntoCodeWorkbench} from './code-workbench.js?v=8e58e9ba38e3822d';
+import {verifiedCodeRuns} from './code-run-verifications.js?v=8e58e9ba38e3822d';
 
 const browserLanguages = new Map([
   ['javascript', 'javascript'], ['js', 'javascript'], ['mjs', 'javascript'],
   ['typescript', 'typescript'], ['ts', 'typescript'], ['python', 'python'], ['py', 'python'],
   ['java', 'java'],
   ['html', 'html'], ['css', 'css'],
-  ['c', 'c'], ['cpp', 'cpp'], ['c++', 'cpp'], ['cc', 'cpp'],
+  ['c', 'c'], ['cpp', 'cpp'], ['c++', 'cpp'], ['cc', 'cpp'], ['cxx', 'cpp'],
 ]);
 
 export function codeRunCandidate(language, authored, importedKind) {
@@ -35,7 +35,7 @@ function hasRunInput(runtime, source) {
 export async function planCodeRun(runtime, source) {
   if (!hasRunInput(runtime, source)) return null;
   const module = ['java', 'c', 'cpp'].includes(runtime)
-    ? await import('./code-completion.js?v=d766cac22bd17375') : undefined;
+    ? await import('./code-completion.js?v=8e58e9ba38e3822d') : undefined;
   const completion = module?.codeCompletion(runtime);
   const type = completion?.classify(source) || 'as-written';
   const complete = (input, selected) => input.length <= 48_000 && selected !== 'as-written'
@@ -70,11 +70,11 @@ function action(parent, label, handler) {
   return button;
 }
 
-function copyAction(parent, current, status) {
+function copyAction(parent, current, status, language) {
   action(parent, 'code.copy', async () => {
     const {source, node} = current();
     try {
-      await navigator.clipboard.writeText(source);
+      await navigator.clipboard.writeText(fenced(source, language));
       status.textContent = t('code.copied');
     } catch {
       if (node instanceof HTMLTextAreaElement || typeof node.select === 'function') {
@@ -284,7 +284,7 @@ function personalControls({block, header, pre, source, language, status, start, 
 let runnerModule;
 async function loadRunner() {
   try {
-    return await (runnerModule ??= import('./code-runner.js?v=d766cac22bd17375'));
+    return await (runnerModule ??= import('./code-runner.js?v=8e58e9ba38e3822d'));
   } catch (error) {
     runnerModule = undefined;
     throw error;
@@ -329,9 +329,21 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     status.setAttribute('role', 'status');
     status.dataset.contentActions = '';
     let current = () => ({source, node: code || pre});
-    let workspaceTopic;
-    copyAction(actions, () => current(), status);
-    action(actions, 'code.sendToWorkbench', () => copyIntoCodeWorkbench(workspaceTopic, current().source, language));
+    let workspaceTopic, workspaceKey;
+    // Outside a Topic there is no author block ID. Distinguish identical
+    // examples by their occurrence on this route, using the original text.
+    function unboundKey() {
+      let occurrence = 0;
+      for (const other of document.querySelectorAll('.sourceCodeBlock')) {
+        if (other === block) break;
+        const candidate = codeBlocks.get(other);
+        if (candidate?.language === (language || 'text') && candidate.source === source) occurrence++;
+      }
+      return codeRunKey('snippet', [location.hash, language, source, occurrence]);
+    }
+    copyAction(actions, () => current(), status, displayed);
+    action(actions, 'code.sendToWorkbench', () => copyIntoCodeWorkbench(
+      workspaceTopic, current().source, language, workspaceKey || unboundKey));
     const {example, runtime, source: runSource} = codeRunCandidate(language, source, pre.dataset.shellExample);
     const shell = example?.shell;
     if (example?.kind === 'ambiguous') status.textContent = t('code.commandAmbiguous');
@@ -339,7 +351,7 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     function sourceChanged(next) {
       if (!plan || next === activeSource) return;
       activeSource = next;
-      activeType = next === source ? plan.type : plan.classify(next) || plan.type;
+      activeType = next === source ? plan.type : plan.classify(next) || 'as-written';
     }
     function withRunSource(execute) {
       const active = current().source;
@@ -369,26 +381,31 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
       sourceChanged(current().source);
       run = action(actions, 'code.run', () => withRunSource(initialSource => {
         status.textContent = '';
-        runner.openRunner(block, runtime, withRunSource, javaExecutor, initialSource, () => {
-          run?.remove();
-          run = undefined;
-          setEditing?.(false);
-        });
+        runner.openRunner(block, runtime, withRunSource, javaExecutor, initialSource);
       }));
       run.classList.add('sourceCodeRun');
       setEditing?.(true);
     }
-    const prepareRun = () => { void addRun().catch(() => { status.textContent = t('code.runnerUnavailable'); }); };
+    function prepareRun() {
+      void addRun().catch(() => {
+        status.textContent = t('code.runnerUnavailable');
+        const retry = action(actions, 'code.retry', () => {
+          retry.remove();
+          status.replaceChildren();
+          prepareRun();
+        });
+      });
+    }
     if (!staticReading) queueMicrotask(prepareRun);
     if (!staticReading && shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
       action(actions, 'code.terminal', () => runExample(block, example, async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=d766cac22bd17375');
+          const terminal = await import('./code-terminal.js?v=8e58e9ba38e3822d');
           await terminal.sendToTerminal(block, shell, runSource, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
       })).classList.add('sourceCodeTerminal');
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=d766cac22bd17375');
+        const terminal = await import('./code-terminal.js?v=8e58e9ba38e3822d');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));
@@ -401,6 +418,7 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     if ((code || displayed) && example?.kind !== 'output' && !/^(?:output\d*|no-highlight)$/.test(language || '')) {
       codeBlocks.set(block, {source, language: language || 'text', enable(blockKey, topicId) {
         workspaceTopic = topicId;
+        workspaceKey = blockKey;
         const setPersonalEditing = personalControls({block, header, pre, source, language: language || 'text', status, getCurrent: () => current(),
           sourceChanged, analysisLayout: input => plan?.editorSource?.(input, activeType), start: getter => { current = getter; }}, blockKey, topicId);
         setEditing = enabled => {
@@ -428,7 +446,7 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
       const status = element('span', 'sourceCodeStatus');
       status.setAttribute('role', 'status');
       status.dataset.contentActions = '';
-      copyAction(controls, () => ({source: source.textContent, node: source}), status);
+      copyAction(controls, () => ({source: source.textContent, node: source}), status, 'mermaid');
       controls.append(status);
       source.parentElement.before(controls);
     }

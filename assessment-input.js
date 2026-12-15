@@ -1,19 +1,14 @@
-import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=d766cac22bd17375';
-import {attachLiteralAnswer} from './formula-input.js?v=d766cac22bd17375';
-import {enhanceSourceContent} from './topic-content.js?v=d766cac22bd17375';
-import {codeEditor} from './code-workspace.js?v=d766cac22bd17375';
+import {optionLabel} from './math-presentation.js?v=8e58e9ba38e3822d';
+import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=8e58e9ba38e3822d';
+import {attachLiteralAnswer} from './formula-input.js?v=8e58e9ba38e3822d';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=8e58e9ba38e3822d';
+import {codeEditor} from './code-workspace.js?v=8e58e9ba38e3822d';
 
 const node=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const parsed=value=>{try{return JSON.parse(value);}catch{return null;}};
 const rich=html=>{const e=node('div','courseContent');e.innerHTML=html||'';enhanceSourceContent(e);return e;};
-// Hyperskill code tags mark up option labels. The original value is submitted.
-function templateOptionText(label) {
-  return label.replace(/<code>([\s\S]*?)<\/code>/gi, (_, code) => {
-    if (!code.includes('&')) return code;
-    const decoder = document.createElement('textarea');
-    decoder.innerHTML = code;
-    return decoder.value;
-  });
+function tableHeading(item) {
+  return renderQuestionOption(node('div', 'courseContent'), item, {rich: true});
 }
 export function assessmentInput(spec,{value='',disabled=false,formId}={}) {
   const element=node('div','questionInteraction structuredAssessment'),input=node('textarea','structuredAnswer');
@@ -29,7 +24,7 @@ export function assessmentInput(spec,{value='',disabled=false,formId}={}) {
     const body=rich(spec.template);
     const fields = spec.fields.map((field, index) => ({
       id: String(index), type: field.type,
-      options: field.options?.map((option, position) => ({id: option, text: templateOptionText(field.option_labels?.[position] ?? option)})),
+      options: field.options?.map((option, position) => ({id: option, text: field.option_labels?.[position] ?? option})),
     }));
     const mounted = mountPassageBlanks(body, fields, (field, number, code) => {
       const control = field.type === 'select' ? passageSelect(field, number, {literal: true, disabled})
@@ -57,14 +52,14 @@ export function assessmentInput(spec,{value='',disabled=false,formId}={}) {
     if(spec.description)element.append(rich(spec.description));
     const frame=node('div','sourceTable'),table=node('table','structuredAssessmentTable');
     const head=node('thead'),header=node('tr');header.append(node('th'));
-    spec.columns.forEach(c=>{const th=node('th');th.scope='col';th.append(rich(c.html));header.append(th);});
+    spec.columns.forEach(c=>{const th=node('th');th.scope='col';th.append(tableHeading(c));header.append(th);});
     head.append(header);table.append(head);
     const tbody=node('tbody'),controls=[];
     spec.rows.forEach((row,i)=>{
-      const tr=node('tr'),th=node('th');th.scope='row';th.append(rich(row.html));tr.append(th);
+      const tr=node('tr'),th=node('th');th.scope='row';th.append(tableHeading(row));tr.append(th);
       controls.push(spec.columns.map((column,j)=>{
         const td=node('td'),c=node('input');c.type=spec.multiple?'checkbox':'radio';c.name=`assessment-row-${i}`;
-        c.checked=!!current[i]?.[j];c.disabled=disabled;c.setAttribute('aria-label',`${row.text}：${column.text}`);
+        c.checked=!!current[i]?.[j];c.disabled=disabled;c.setAttribute('aria-label',`${optionLabel(row.text)}：${optionLabel(column.text)}`);
         c.addEventListener('change',()=>{
           if(spec.multiple)current[i][j]=c.checked;else current[i]=spec.columns.map((_,k)=>k===j);
           emit();

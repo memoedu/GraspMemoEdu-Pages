@@ -1,5 +1,5 @@
-import {clipText as tx, openClipperPopup} from './clipper.js?v=d766cac22bd17375';
-import {mountFloating, pauseClipperRecording, prepareClipperFrame, replayRecording, warmFloating} from './clipper-host.js?v=d766cac22bd17375';
+import {clipText as tx, openClipperPopup} from './clipper.js?v=8e58e9ba38e3822d';
+import {mountFloating, pauseClipperRecording, prepareClipperFrame, replayRecording, warmFloating} from './clipper-host.js?v=8e58e9ba38e3822d';
 
 const title = () => tx('零碎知识简藏', 'Knowledge Clipper');
 const toolName = {
@@ -180,6 +180,8 @@ export function createClipperWorkspace({request,identity,preferences,language}) 
       else opened.close();
     }
     view.restore();
+    const existing = source.cards && sessions.find(item => item.source.id === source.id);
+    if (existing) { show(existing); return; }
     if (sessions.length >= 24) {
       show(current);
       view.status.textContent = tx(

@@ -1,23 +1,23 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=d766cac22bd17375';
-import {t, translateMessage, getLanguage, learningTitle} from './i18n.js?v=d766cac22bd17375';
-import {attachFormulaEditing} from './formula-input.js?v=d766cac22bd17375';
-import {setQuestionTools} from './question-tools.js?v=d766cac22bd17375';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=d766cac22bd17375';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=d766cac22bd17375';
-import {mountAnswerConversion} from './answer-conversion.js?v=d766cac22bd17375';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=d766cac22bd17375';
-import {reportableContent} from './content-report.js?v=d766cac22bd17375';
-import {createLearningCache} from './learning-cache.js?v=d766cac22bd17375';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=d766cac22bd17375';
-import {enhanceSourceContent} from './topic-content.js?v=d766cac22bd17375';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=d766cac22bd17375';
-import {topicProgress, topicHistory, readerHistoryGroup, markHistoryLocked, appendHistoryPageIcons, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=d766cac22bd17375';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=d766cac22bd17375';
-import {trainingAudio} from './training-audio.js?v=d766cac22bd17375';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=d766cac22bd17375';
-import {learningHint} from './beginner-hints.js?v=d766cac22bd17375';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=d766cac22bd17375';
-import {checkpointWhiteboard} from './whiteboard.js?v=d766cac22bd17375';
+import {bindReadingSelectionPage} from './content-lines.js?v=8e58e9ba38e3822d';
+import {t, translateMessage, getLanguage, learningTitle} from './i18n.js?v=8e58e9ba38e3822d';
+import {attachFormulaEditing} from './formula-input.js?v=8e58e9ba38e3822d';
+import {setQuestionTools} from './question-tools.js?v=8e58e9ba38e3822d';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=8e58e9ba38e3822d';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=8e58e9ba38e3822d';
+import {mountAnswerConversion} from './answer-conversion.js?v=8e58e9ba38e3822d';
+import {submissionButtons, canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=8e58e9ba38e3822d';
+import {reportableContent} from './content-report.js?v=8e58e9ba38e3822d';
+import {createLearningCache} from './learning-cache.js?v=8e58e9ba38e3822d';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=8e58e9ba38e3822d';
+import {enhanceSourceContent} from './topic-content.js?v=8e58e9ba38e3822d';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=8e58e9ba38e3822d';
+import {topicProgress, topicHistory, readerHistoryGroup, markHistoryLocked, appendHistoryPageIcons, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=8e58e9ba38e3822d';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=8e58e9ba38e3822d';
+import {trainingAudio} from './training-audio.js?v=8e58e9ba38e3822d';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=8e58e9ba38e3822d';
+import {learningHint} from './beginner-hints.js?v=8e58e9ba38e3822d';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=8e58e9ba38e3822d';
+import {checkpointWhiteboard} from './whiteboard.js?v=8e58e9ba38e3822d';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -138,12 +138,12 @@ export function createAtomicView(bridge) {
       if (active(ticket)) { busy = false; render(); notice(translateMessage(error.message)); }
     } finally { if (active(ticket)) { busy = false; schedule(); } }
   }
-  async function submit(input, rating = null, whiteboard = '') {
-    if (busy || rating === null && !whiteboard && !answerReady(input)) return;
+  async function submit(input, {rating = null, whiteboard = '', unknown = false} = {}) {
+    if (busy || !unknown && rating === null && !whiteboard && !answerReady(input)) return;
     const ticket = epoch;
     const saved = savedSubmission();
     const body = saved?.step_id === state.active_step_id ? saved : {...payload(),
-      answer: whiteboard || (rating === null ? input.value : `自主评分：${rating}`), ...(rating === null ? {} : {self_rating: rating})};
+      answer: unknown ? false : whiteboard || (rating === null ? input.value : `自主评分：${rating}`), ...(rating === null ? {} : {self_rating: rating})};
     write(submissionKey(), JSON.stringify(body)); busy = true; failure = null;
     try {
       if (!whiteboard) await checkpointWhiteboard(root);
@@ -297,7 +297,9 @@ export function createAtomicView(bridge) {
     form.addEventListener('submit', event => { event.preventDefault(); if (!disabled) void submit(input); });
     if (!history && question.phase === 'answer') {
       mountAnswerConversion(form, input, question.interaction, {topic: true, question});
-      form.append(send);
+      const saved = savedSubmission();
+      form.append(question.revealed ? send : submissionButtons(send, () => submit(input, {unknown: true}),
+        disabled || (saved?.step_id === state.active_step_id && saved.answer !== false)).group);
     }
     box.append(form);
     audioControl = trainingAudio(question, {request: bridge.request, contentVersion: state.course_version, disabled,
@@ -308,7 +310,7 @@ export function createAtomicView(bridge) {
     if (!history && question.phase === 'answer') {
       const ratingQuestion = state.evidence_practice ? {...question, can_stop_reviews: false} : question;
       const controls = selfAssessment(ratingQuestion, input, {disabled,
-        reveal: () => mutate('reveal'), rate: rating => submit(input, rating),
+        reveal: () => mutate('reveal'), rate: rating => submit(input, {rating}),
         explanation: question.revealed ? marked(question.explanation_html, `explanation:${question.card_id}`, question.card_id) : null});
       if (controls) box.append(controls);
       if (question.revealed) { send.hidden = true; if (input.questionControl) input.questionControl.setDisabled(true); else input.disabled = true; }
@@ -442,7 +444,7 @@ export function createAtomicView(bridge) {
         key: questionId ? JSON.stringify([bridge.getApiOrigin(), learner, topic, questionId]) : null, question,
         editable: Boolean(topicBody) || canSubmit, canSubmit,
         current: canSubmit ? current : viewing, language: getLanguage(), request: bridge.request,
-        submit: answer => submit(null, null, answer),
+        submit: answer => submit(null, {whiteboard: answer}),
       }), topicBody);
     };
     if (selected) {

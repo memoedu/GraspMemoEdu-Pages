@@ -7,11 +7,28 @@
   min-inline-size: 0;
   max-inline-size: 100%;
 }
-.formulaInputButton {
-  justify-self: start;
-  font-size: .85em;
+.answerModes {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.25em;
 }
-.formulaInput[hidden], .formulaInputButton[hidden] {
+.answerModes[hidden] { display: none; }
+.formulaMode, .answerForm .formulaMode {
+  display: flex;
+  align-items: center;
+  gap: .4em;
+  inline-size: fit-content;
+  justify-self: start;
+  margin-block: .4em 0;
+  color: inherit;
+  font-size: .875rem;
+  font-weight: 400;
+}
+.formulaMode input {
+  margin: 0;
+  accent-color: var(--link-color);
+}
+.formulaInput[hidden], .formulaMode[hidden], .answerForm .formulaMode[hidden] {
   display: none;
 }
 .formulaInput .ProseMirror {
@@ -42,7 +59,17 @@
   border: 1px solid transparent;
   border-radius: .3em;
   --caret-color: var(--link-color);
+  --selection-background-color: light-dark(#bed7f4, #2b5d96);
+  --selection-color: light-dark(#111, #fff);
+  --composition-background-color: var(--selection-background-color);
+  --composition-text-color: var(--selection-color);
   max-inline-size: 100%;
+}
+@media (forced-colors: active) {
+  .formulaInput math-field {
+    --selection-background-color: Highlight;
+    --selection-color: HighlightText;
+  }
 }
 .formulaInput .is-formula-selected math-field {
   border-color: var(--link-color);

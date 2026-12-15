@@ -1,5 +1,5 @@
-import {sourceMathLatex} from './math-presentation.js?v=d766cac22bd17375';
-import {learningSelectionBlock} from './content-report.js?v=d766cac22bd17375';
+import {sourceMathLatex} from './math-presentation.js?v=8e58e9ba38e3822d';
+import {learningSelectionBlock} from './content-report.js?v=8e58e9ba38e3822d';
 
 export const formulaSelector='[data-math-source],[data-tex],.katex-display,.katex,math,mjx-container,.mjpage';
 export const readingSourceSelector = '[data-reading-source]';
@@ -133,6 +133,8 @@ function listNumber(item) {
   return null;
 }
 
+export {copySelection} from './code-clipboard.js?v=8e58e9ba38e3822d';
+
 function clipboardFormat(element, style, parent) {
   const tags = [];
   const link = element.closest('a[href]');
@@ -140,7 +142,8 @@ function clipboardFormat(element, style, parent) {
   const underline = parent?.underline || style.textDecorationLine.includes('underline') || element.matches('u,ins');
   const strike = parent?.strike || style.textDecorationLine.includes('line-through') || element.matches('s,del,strike');
   const pre = element.closest('pre');
-  if (!pre) {
+  const code = pre || element.closest('code');
+  if (!code) {
     if (href) tags.push('a');
     if (Number(style.fontWeight) >= 600) tags.push('strong');
     if (/^(italic|oblique)/.test(style.fontStyle)) tags.push('em');
@@ -148,16 +151,15 @@ function clipboardFormat(element, style, parent) {
     if (strike) tags.push('s');
     const script = element.closest('sub,sup');
     if (script) tags.push(script.localName);
-    if (element.closest('code')) tags.push('code');
   }
-  return {tags, href, underline, strike, pre};
+  return {tags, href, underline, strike, pre, code};
 }
 
-function appendClipboardRuns(block, runs) {
+function appendClipboardRuns(block, runs, forQuote) {
   const open = [];
   for (const run of runs) {
-    if (run.fence) continue;
-    const {tags = [], href} = run.format || {};
+    const {href, code, pre} = run.format || {};
+    const tags = forQuote && code && !pre ? ['code'] : run.format?.tags || [];
     let shared = 0;
     while (shared < tags.length && open[shared]?.tag === tags[shared] &&
            (tags[shared] !== 'a' || open[shared].node.href === href)) shared += 1;
@@ -219,11 +221,16 @@ function clipboardTable(source, parent, runs, tables) {
   }
 }
 
-export function captureClipboard(ranges, root, {knownContent = false} = {}) {
+export function captureClipboard(ranges, root, {knownContent = false, forQuote = false} = {}) {
   const parts = ranges.map(range => captureSelection(range, root, {includeContext: false, clipboard: true})).filter(Boolean);
-  if (!knownContent && !parts.some(part => part.hasReadingSource || part.hasCompleteFormula)) return null;
   const lines = parts.flatMap(part => part.lines);
   if (!lines.length) return null;
+  // A code-only selection must not inherit list markers, outline indentation or HTML.
+  const codeOnly = lines.every(line => line.runs.every(run => run.format?.code));
+  if (!forQuote && codeOnly) {
+    return {text: lines.map(line => line.runs.map(run => run.s).join('')).join('\n')};
+  }
+  if (!knownContent && !parts.some(part => part.hasReadingSource || part.hasCompleteFormula)) return null;
 
   const rich = document.createElement('div');
   const copiedItems = new Map(), tables = new Map();
@@ -263,7 +270,7 @@ export function captureClipboard(ranges, root, {knownContent = false} = {}) {
       block = title;
     }
 
-    if (pre) {
+    if (pre && forQuote) {
       const codeBlock = document.createElement('pre');
       const code = document.createElement('code');
       const language = pre.querySelector('code')?.className.match(/(?:^|\s)(language-[\w+-]+)/)?.[1];
@@ -272,8 +279,10 @@ export function captureClipboard(ranges, root, {knownContent = false} = {}) {
       if (block.matches('p')) block.replaceWith(codeBlock);
       else block.append(codeBlock);
       block = code;
+    } else if (pre) {
+      block.style.whiteSpace = 'pre-wrap';
     }
-    appendClipboardRuns(block, runs);
+    appendClipboardRuns(block, runs, forQuote);
 
     const indent = '\t'.repeat(parents.length);
     const text = runs.map(run => run.s).join('');
@@ -342,7 +351,7 @@ export function captureSelection(range,root,{includeContext=true,clipboard=false
     if(n.matches('details:not([open])')){const summary=n.querySelector(':scope > summary');if(summary)visit(summary,verbatim,format);return;}
     const code=n.tagName==='PRE', inline=n.tagName==='CODE'&&!verbatim;
     const language=code?(n.querySelector('code')?.className||'').match(/(?:^|\s)language-([\w+-]+)/)?.[1]||'':'';
-    const fence=code||inline?'`'.repeat(Math.max(code?3:1,...[...n.textContent.matchAll(/`+/g)].map(m=>m[0].length+1))):'';
+    const fence=!clipboard&&(code||inline)?'`'.repeat(Math.max(code?3:1,...[...n.textContent.matchAll(/`+/g)].map(m=>m[0].length+1))):'';
     const inlineBlock = clipboard && style.display === 'inline';
     const breakKind=n.tagName==='LI'||n.tagName==='TR'?'line':!inlineBlock &&
       (n.matches('p,pre,blockquote,h1,h2,h3,h4,h5,h6,ul,ol,table,caption,[data-paragraph]') ||
@@ -361,10 +370,10 @@ export function captureSelection(range,root,{includeContext=true,clipboard=false
         ancestor = ancestor.parentElement?.closest('li')) indent += '  ';
       emit(indent + marker,edge(true));
     }
-    // Fences also enclose a partial selection inside a code block.
-    if(fence)emit(fence+(code?language+'\n':''),zone,'literal',false,clipboard ? {...meta, fence: true} : undefined);
+    // Excerpts keep Markdown delimiters. Native copy uses only the selected source.
+    if(fence)emit(fence+(code?language+'\n':''),zone);
     for(const child of n.childNodes)visit(child,verbatim||code||inline,format);
-    if(fence)emit((code?'\n':'')+fence,zone,'literal',false,clipboard ? {...meta, fence: true} : undefined);
+    if(fence)emit((code?'\n':'')+fence,zone);
     if(n.matches('td,th')&&n.nextElementSibling)emit('\t',edge(false),'tab');
     if(breakKind)emit('\n',edge(false),breakKind);
   }
