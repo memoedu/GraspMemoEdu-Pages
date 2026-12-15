@@ -1,4 +1,4 @@
-import { portalMessages } from './portal-messages.js?v=0ba32b3939090052';
+import { portalMessages } from './portal-messages.js?v=40619c74360e3eb2';
 
 // The website and self-contained graph previews share this renderer. Layout and
 // gestures follow the roadmap_atlas template in GraspMemoEduProduction.

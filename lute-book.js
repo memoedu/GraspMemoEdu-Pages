@@ -1,4 +1,4 @@
-import {clipText as tx} from './clipper.js?v=0ba32b3939090052';
+import {clipText as tx} from './clipper.js?v=40619c74360e3eb2';
 
 const privateReadingPath = '#/free-study/reading';
 function bookLink(readingPath, id, page, section) {
@@ -414,9 +414,20 @@ export function mountLuteBookReader({root, request, node, link, control, loading
   const courseExercises = () => courseVocabulary() && data.course_vocabulary_exercises === true;
   const hasCloze = () => courseExercises() && data.course_vocabulary_cloze !== false;
   const courseScope = () => ({id, subject_id: subjectId, page: data.page});
+  let updates;
+  try {
+    updates = new BroadcastChannel('graspmemoedu-vocabulary');
+    updates.onmessage = () => {
+      if (active() && !busy && data?.terms.some(term => term.fsrs_linked)) void load();
+    };
+    signal.addEventListener('abort', () => updates.close(), {once: true});
+  } catch { /* Focus refresh is also available without cross-tab messages. */ }
   const pageHref = (number, section) => readerHref(bookLink(readingPath, id, number, section));
   const review = subjectId && createVocabularyReview({
-    request, node, link, control, loading, signal, scope: courseScope, pageHref, hasCloze, onRated: load,
+    request, node, link, control, loading, signal, scope: courseScope, pageHref, hasCloze, onRated: () => {
+      updates?.postMessage('refresh');
+      return load();
+    },
   });
   if (review) frame.append(review.dialog);
 
@@ -607,6 +618,20 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     controls();
   }
 
+  function linkedLevel(label, menu, term) {
+    if (!term?.fsrs_linked) return;
+    const hint = node('small', 'fieldHint luteBookSchedule');
+    label.append(hint);
+    const preview = () => {
+      menu.dataset.linkedLevel = menu.value;
+      hint.textContent = [0, 98, 99].includes(Number(menu.value))
+        ? tx('暂停这张卡的复习，保留历史记录。', 'Pause this card and keep its review history.')
+        : tx('调整等级会同步更改这张卡的复习时间。', 'Changing the level also reschedules this card.');
+    };
+    menu.addEventListener('change', preview);
+    preview();
+  }
+
   function courseMarkControls(word) {
     const term = word.term;
     const draft = markDrafts.get(word.offset) || {level: term?.status ?? 1};
@@ -624,6 +649,7 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     menu.value = draft.level;
     menu.disabled = busy;
     label.append(menu);
+    linkedLevel(label, menu, term);
     const meaningLabel = node('label', 'luteBookMeaningLabel', courseExercises()
       ? tx('释义', 'Definition') : tx('中文释义', 'Chinese meaning'));
     const meaning = node('textarea');
@@ -696,7 +722,8 @@ export function mountLuteBookReader({root, request, node, link, control, loading
       menu.append(option);
     }
     label.append(menu);
-    const save = control(tx('同步等级', 'Sync level'), 'secondaryButton', () => void update(Number(menu.value)));
+    linkedLevel(label, menu, term);
+    const save = control(term.fsrs_linked ? tx('同步到复习卡', 'Sync to card') : tx('同步等级', 'Sync level'), 'secondaryButton', () => void update(Number(menu.value)));
     save.disabled = busy || Number(menu.value) === term.status;
     menu.addEventListener('change', () => { save.disabled = Number(menu.value) === term.status; });
     current.append(label, save, close);
@@ -713,6 +740,7 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     button.tabIndex = -1;
     if (term) {
       if (term.status !== 0 || !subjectId) button.dataset.level = term.status;
+      if (term.fsrs_linked) button.dataset.linkedLevel = term.status;
       button.dataset.termId = term.term_id;
       button.title = levelLabel(term.status);
       button.setAttribute('aria-label', surface + ' · ' + levelLabel(term.status));
@@ -890,7 +918,7 @@ export function mountLuteBookReader({root, request, node, link, control, loading
       const payload = course
         ? {...courseScope(), start: [...data.text.slice(0, word.offset)].length, word: word.text,
           version: term?.version ?? 0, status, meaning}
-        : {library_id: data.library_id, term_id: term.term_id, version: term.version, status};
+        : {library_id: term.library_id ?? data.library_id, term_id: term.term_id, version: term.version, status};
       const draft = course && markDrafts.get(word.offset);
       const key = JSON.stringify(payload);
       const mutation = draft?.mutation?.key === key
@@ -903,7 +931,10 @@ export function mountLuteBookReader({root, request, node, link, control, loading
         '另一端已更新熟练度。已重新读取，请重新选择。',
         'Familiarity changed on another device. The latest level was requested; please choose again.'
       );
-      else if (draft) markDrafts.delete(word.offset);
+      else {
+        if (draft) markDrafts.delete(word.offset);
+        if (term?.fsrs_linked) updates?.postMessage('refresh');
+      }
     } catch (error) {
       failure = error.message;
     }
@@ -912,6 +943,7 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     busy = false;
     controls();
     if (failure) message.textContent = failure;
+    else if (refreshed && term?.fsrs_linked) message.textContent = tx('已同步复习卡和高亮。', 'Card and highlight synced.');
     else if (refreshed) message.textContent = course
       ? tx('已保存标记。', 'Mark saved.') : tx('已同步熟练度。', 'Familiarity synced.');
   }
