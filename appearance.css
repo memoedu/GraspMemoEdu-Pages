@@ -1,4 +1,4 @@
-@import url("./notebook-colab.css?v=ed740a3b20e82734");
+@import url("./notebook-colab.css?v=8e58e9ba38e3822d");
 
 /* Shared site surfaces. The home page retains its own typography and subject accents. */
 :root {
@@ -84,7 +84,7 @@ main.intro > .themeToggle, [data-transfer] main > .themeToggle { float: right; m
   --paper: var(--ui-canvas);
   --white: var(--ui-panel);
   --accent: var(--ui-action);
-  --hover: var(--ui-selected);
+  --hover: #d3e3fd;
   --muted: var(--ui-muted);
   --focus: var(--ui-action);
 }
@@ -160,9 +160,9 @@ main.intro > .themeToggle, [data-transfer] main > .themeToggle { float: right; m
   .reviewTopicTitle, .reviewProgress, .courseDescription, .courseAvailability, .portalEmpty, .historyDate,
   .userMenuIdentity > span, .subjectDescription, .subjectSecondaryName, .subjectCardStatus, .formHint,
   .settingsDescription, .studentTab, .studentProgress, .progressCaption, .eyebrow, .resetStatus) { color: var(--ui-muted); }
-:root[data-theme="dark"] body :is(.userAvatar, .mainNavigation .active, .catalogCourse[aria-pressed="true"],
+:root[data-theme="dark"] body :is(.userAvatar, .mainNavigation .active,
   .catalogToggle[aria-expanded="true"], .userMenu > a:hover, .userMenu > button:hover,
-  .secondaryButton:hover:not(:disabled), .historyItem:hover, .collectionFilterPill.active, .choiceOption:hover) {
+  .secondaryButton:hover:not(:disabled), .historyItem:hover, .choiceOption:not([data-answer-truth]):hover) {
   background-color: var(--ui-hover);
   color: var(--ui-action);
 }
@@ -199,7 +199,7 @@ body .pageTools .questionToolButton[aria-pressed="true"] { background: var(--ui-
   .helpButton, .questionHelp, .settingsCard, .trainingAudio, .answerForm, .paperCard) {
   color: var(--ui-ink); background-color: var(--ui-paper); border-color: var(--ui-rule);
 }
-:root[data-theme="dark"] body :is(.coursePercent, .catalogModeButton,
+:root[data-theme="dark"] body :is(.coursePercent,
   .historyItem[aria-current="step"], .historyItem:disabled, .historyItem:disabled:has(.historyLock):hover) {
   color: var(--ui-muted); background-color: var(--ui-panel); border-color: var(--ui-rule);
 }
@@ -208,6 +208,148 @@ body .pageTools .questionToolButton[aria-pressed="true"] { background: var(--ui-
 :root[data-theme="dark"] body :is(.historyMark, .historyHint, .moduleStatus, .estimatedCompletion, .formHelp, .fieldHint, .catalogDomainHeading, .profileForm small) { color: var(--ui-muted); border-color: var(--ui-rule); }
 :root[data-theme="dark"] body :is(.contextLibrary, .trainingAudio) { --reading-paper: var(--ui-paper); --reading-error: var(--colab-error-color); }
 :root[data-theme="dark"] body :is(.questionToolButton, .toolbarExtensionPanel button) { border-color: var(--ui-rule); }
+
+/* The picker sets a light subject palette inline on the panel. Rebind the
+   content below it so changing subjects or toggling the theme works in place. */
+:root[data-theme="dark"] .catalogPanelContent {
+  --ma-navy: var(--ui-ink);
+  --ma-blue: var(--ui-action);
+  --link-color: var(--ui-action);
+  --button-active: var(--ui-selected-ink);
+  --soft-blue: var(--ui-panel);
+  --control-border: var(--ui-rule);
+  --selection-border: var(--ui-action);
+}
+:root[data-theme="dark"] body :is(.catalogCourse > span, .catalogDraftHint, .catalogStatus) {
+  color: var(--ui-muted);
+}
+:root[data-theme="dark"] body :is(.catalogRetry, .catalogModeButton, .collectionFilterPill, .subjectAccessNotice) {
+  color: var(--ui-ink);
+  background-color: var(--ui-paper);
+  border-color: var(--ui-rule);
+}
+:root[data-theme="dark"] body :is(.catalogCourse, .catalogSubject, .catalogModeButton, .catalogRetry,
+  .collectionFilterPill, .subjectCard, .collectionCard):hover:where(:enabled, a) {
+  background-color: var(--ui-hover);
+  border-color: var(--ui-action);
+}
+:root[data-theme="dark"] body :is(.catalogCourse, .catalogSubject, .catalogModeButton)[aria-pressed="true"],
+:root[data-theme="dark"] body .collectionFilterPill.active {
+  background-color: var(--ui-selected);
+  border-color: var(--ui-action);
+  color: var(--ui-selected-ink);
+}
+:root[data-theme="dark"] body :is(.catalogCourse[aria-pressed="true"] > span, .catalogCourse .catalogBadge) {
+  color: var(--ui-selected-ink);
+}
+:root[data-theme="dark"] :is(.collectionBadge, .collectionSubjectPill, .collectionScopeNote) {
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+}
+:root[data-theme="dark"] .subjectCardArrow {
+  color: var(--ui-action);
+  color: color-mix(in srgb, var(--card-accent, var(--ui-action)) 40%, white);
+  opacity: 1;
+}
+:root[data-theme="dark"] .subjectCard:focus-visible { outline-color: var(--ui-action); }
+:root[data-theme="dark"] .reportSettingOptions:disabled { opacity: .85; }
+:root[data-theme="dark"] .reportSettingOptions select:disabled { opacity: 1; }
+:root[data-theme="dark"] :is(#identityName, .userMenu > a span) { color: var(--ui-muted); }
+:root[data-theme="dark"] .userMenu > button span:not(#identityAction):not(#identityName) { color: var(--ui-muted); }
+
+/* Task details, progress and answer history use the same surfaces as the cards. */
+:root[data-theme="dark"] body :is(.taskReason, .taskCourse, .taskProgressRow, .taskPrerequisites p,
+  .prerequisiteMetrics, .taskStartRow p, .taskStatusNote, .maintenanceNote, .taskCompletedAt,
+  .completedTasksDate, .historyEmpty, .portalInfoRow > :last-child, .progressTopic > :not(:first-child),
+  .answerRecordHeader, .answerMetadata, .answerOutcome, .guideUpdated, .graphLegend, .atomicProgress,
+  .studentTopicSummary, .studentCalendarWeekday, .profileStatus, .feedbackStatus, .feedbackCategories legend,
+  .feedbackPreviewStatus, .dialogIntro, .helpRequestContext, .helpReplyQuote, .helpComposerTarget) {
+  color: var(--ui-muted);
+}
+:root[data-theme="dark"] body :is(.unitRow a, .prerequisiteRow a, .requestHelpButton, .taskBackButton,
+  .atomicMastered, .studentVerdict.self) { color: var(--ui-action); }
+:root[data-theme="dark"] :is(.unitRow a, .prerequisiteRow a):hover { text-decoration: underline; }
+:root[data-theme="dark"] :is(.taskProgress, .taskPreviewCompletion:hover, .matchingMove:hover) {
+  background-color: var(--ui-hover);
+}
+:root[data-theme="dark"] :is(.taskDetails, .taskStartRow, .sequenceTabs, .progressTopic,
+  .answerRecordHeader, .reportSettingOptions) { border-color: var(--ui-rule); }
+:root[data-theme="dark"] body :is(.taskTreeExpansion, .portalStart, .catalogCourse):disabled {
+  opacity: 1;
+  background-color: var(--ui-panel);
+  color: var(--ui-muted);
+  border-color: var(--ui-rule);
+}
+:root[data-theme="dark"] .historyItem:disabled { opacity: 1; }
+:root[data-theme="dark"] body :is(.taskBackButton, .identityMethods button, .atomicHistory button,
+  .studentCalendarDay, .studentChart, .contentReportMenu, .feedbackPreviewScroll, .chatEditorToolbar button,
+  .helpCurrentContent, .matchingCell, .matchingOption, .matchingSlot:not([data-answer-truth])) {
+  background-color: var(--ui-paper);
+  border-color: var(--ui-rule);
+}
+:root[data-theme="dark"] .matchingSlot[data-answer-truth] { background-color: var(--ui-panel); }
+:root[data-theme="dark"] body :is(.identityMethods button, .atomicHistory button, .studentCalendarDay,
+  .chatEditorToolbar button, .matchingOption, .matchingSlot:not([data-answer-truth])) { color: var(--ui-ink); }
+:root[data-theme="dark"] body :is(.identityMethods button, .matchingOption)[aria-pressed="true"] {
+  color: var(--ui-selected-ink);
+  background-color: var(--ui-selected);
+  border-color: var(--ui-action);
+}
+:root[data-theme="dark"] .studentChart svg text { fill: var(--ui-muted); }
+:root[data-theme="dark"] .studentChartGrid { stroke: var(--ui-rule); }
+:root[data-theme="dark"] .studentCalendarDay.hasReviews { background-color: var(--answer-true-background); }
+
+/* Keep feedback, quoted text and secondary controls legible inside a lesson. */
+:root[data-theme="dark"] body :is(.sequencePercent, .historyYourAnswer, .studentAnswerCard pre,
+  .submittedAnswerBody, .submittedAnswer pre, .featureNotice, .reviewNotice, .introductionUpdateNotice,
+  .helpCategoryTags li, .chatPreview, .helpAdminMessage, .helpStudentMessage, .helpReplyText pre,
+  .correctionPreview, .matchingBank, .matchingSlot.fixedSlot:not([data-answer-truth]), .skipLink) {
+  background-color: var(--ui-panel);
+  border-color: var(--ui-rule);
+}
+:root[data-theme="dark"] body :is(.pauseButton, .pauseHint, .reviewNotice, .choiceNotice, .featureNotice,
+  .submittedAnswer, .waiting, .resultDetail, .mastery, .emptyState p, .lessonFooter, .completionIntro,
+  .courseContent blockquote:not(.callout), .interactionHint, .matchingBankTitle, .iconButton) {
+  color: var(--ui-muted);
+}
+:root[data-theme="dark"] body .contentReportToggle { color: var(--ui-muted); background: var(--ui-panel); }
+:root[data-theme="dark"] body :is(.trainingNotebookButton, .trainingNotebookRemove) { color: #d5b4ff; }
+:root[data-theme="dark"] .trainingNotebookRemove:hover { background: var(--ui-hover); }
+:root[data-theme="dark"] body :is(.studentVerdict.correct, .answerOutcome.correct, .taskIcon.passed,
+  .prerequisiteCheck.complete, .atomicFamiliar, .studentCalendarDay small) { color: var(--green); }
+:root[data-theme="dark"] body :is(.studentVerdict.incorrect, .answerOutcome.incorrect, .inputError,
+  .fieldError, .atomicUnmastered, .contentQualityButton) { color: var(--red); }
+:root[data-theme="dark"] body :is(.studentBlocked, .notice strong, .pauseNotice h2, .helpUpdateBadge) {
+  color: var(--amber);
+}
+:root[data-theme="dark"] body :is(.feedback.correct, .choiceOption[data-answer-truth="true"]) {
+  color: var(--answer-true);
+  background-color: var(--answer-true-background);
+  border-color: var(--answer-true);
+}
+:root[data-theme="dark"] .choiceOption[data-answer-truth] { opacity: 1; }
+:root[data-theme="dark"] body :is(.atomicPaused, .choiceOption[data-answer-truth="false"]) {
+  color: var(--answer-false);
+  background-color: var(--answer-false-background);
+  border-color: var(--answer-false);
+}
+:root[data-theme="dark"] :is(.feedback.incorrect, .pauseNotice, .notice, .helpContentUpdate) {
+  background-color: #392c1d;
+  border-color: var(--amber);
+}
+:root[data-theme="dark"] .pauseNotice p { color: var(--ui-ink); }
+:root[data-theme="dark"] body :is(.feedbackHighlight, [data-feedback-selected="true"]) {
+  color: var(--ui-ink);
+  background-color: #624b16;
+}
+:root[data-theme="dark"] .trainingRating:is(.outcomeCorrect, .outcomeIncorrect) { --rating-ink: var(--ui-canvas); }
+:root[data-theme="dark"] .processingPickHint { color: var(--ui-canvas); background: var(--ui-ink); }
+:root[data-theme="dark"] .programmingEditor .codeAnnotation { color: var(--syntax-argument); }
+:root[data-theme="dark"] .programmingEditor .codeEscape { color: var(--syntax-operator); }
+:root[data-theme="dark"] .programmingEditor .codeSemantic:is(.codeVariable, .codeProperty, .codeParameter) * {
+  color: inherit;
+}
+
 @media (forced-colors: active) {
   .themeToggle::before { forced-color-adjust: none; background: ButtonText; }
 }
