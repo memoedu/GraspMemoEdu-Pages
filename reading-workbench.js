@@ -1,5 +1,5 @@
-import {inspectUrls} from './url-import-input.js?v=0ba32b3939090052';
-import {getLanguage, translateMessage} from './i18n.js?v=0ba32b3939090052';
+import {inspectUrls} from './url-import-input.js?v=40619c74360e3eb2';
+import {getLanguage, translateMessage} from './i18n.js?v=40619c74360e3eb2';
 
 function node(tag, className = '', text) {
   const element = document.createElement(tag);
