@@ -1,7 +1,7 @@
 // Hallmark · component: answer feedback · theme: existing learning UI.
 // Read-only states: submitted item results and point results; absent results stay absent.
 // Shared feedback for optional item-to-point assessment. Content labels stay authored.
-import {t} from './i18n.js?v=40619c74360e3eb2';
+import {t} from './i18n.js?v=d04c35421433f2bd';
 
 // Server-produced display evidence also covers questions without point mappings.
 export function answerAssessment(source) {
