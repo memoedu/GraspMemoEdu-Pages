@@ -1,7 +1,7 @@
-import {getLanguage} from './i18n.js?v=989d869b9770fb67';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=989d869b9770fb67';
-import {prepareMathContent} from './math-presentation.js?v=989d869b9770fb67';
-import {prepareAnswerContent} from './self-assessment.js?v=989d869b9770fb67';
+import {getLanguage} from './i18n.js?v=a7f3c5056ff3da3b';
+import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=a7f3c5056ff3da3b';
+import {prepareMathContent} from './math-presentation.js?v=a7f3c5056ff3da3b';
+import {prepareAnswerContent} from './self-assessment.js?v=a7f3c5056ff3da3b';
 
 const tr = (zh, en) => getLanguage() === 'en' ? en : zh;
 const node = (tag, cls = '', text) => {

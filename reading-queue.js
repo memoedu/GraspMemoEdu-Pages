@@ -1,4 +1,4 @@
-import {getLanguage, translateMessage} from './i18n.js?v=989d869b9770fb67';
+import {getLanguage, translateMessage} from './i18n.js?v=a7f3c5056ff3da3b';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 const queueLabels = {

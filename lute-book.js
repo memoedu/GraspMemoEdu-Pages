@@ -1,4 +1,4 @@
-import {clipText as tx} from './clipper.js?v=989d869b9770fb67';
+import {clipText as tx} from './clipper.js?v=a7f3c5056ff3da3b';
 
 const privateReadingPath = '#/free-study/reading';
 function bookLink(readingPath, id, page, section) {
@@ -418,7 +418,7 @@ export function mountLuteBookReader({root, request, node, link, control, loading
   try {
     updates = new BroadcastChannel('graspmemoedu-vocabulary');
     updates.onmessage = () => {
-      if (active() && !busy && data?.terms.some(term => term.fsrs_linked)) void load();
+      if (active() && !busy && (data?.linked_vocabulary || data?.terms.some(term => term.fsrs_linked))) void load();
     };
     signal.addEventListener('abort', () => updates.close(), {once: true});
   } catch { /* Focus refresh is also available without cross-tab messages. */ }
@@ -691,6 +691,40 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     return form;
   }
 
+  function colorControls(word) {
+    const {term} = word;
+    const panel = node('div', 'luteBookColors');
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-label', tx('熟练度', 'Familiarity'));
+    const scale = node('div', 'luteBookScale');
+    const more = node('div', 'luteBookOther');
+    for (const [status] of levels) {
+      const label = levelLabel(status);
+      const button = control(status <= 5 ? String(status) : label, 'luteBookSwatch', () => {
+        const meaning = glosses.get(word.text)?.slice(0, 500);
+        void update(status, meaning);
+      });
+      button.dataset.linkedLevel = status;
+      button.setAttribute('aria-label', label);
+      button.setAttribute('aria-pressed', String(term?.status === status));
+      button.title = label;
+      button.disabled = busy || term?.status === status;
+      (status <= 5 ? scale : more).append(button);
+    }
+    if (term?.status) {
+      const clear = control(tx('清除', 'Clear'), 'textButton', () => void update(0));
+      clear.disabled = busy;
+      more.append(clear);
+    }
+    const caption = term?.status
+      ? levelLabel(term.status) + ' · ' + tx('改色同步复习', 'Recolor to reschedule')
+      : term ? tx('选色恢复复习卡', 'Choose a color to resume')
+        : tx('选色自动建卡', 'Choose a color to create a card');
+    panel.append(node('p', 'luteBookColorHint', busy ? tx('正在同步…', 'Syncing…') : caption), scale, more);
+    panel.append(node('small', 'fieldHint', tx('熟知和忽略会暂停复习。', 'Well known and ignored pause reviews.')));
+    return panel;
+  }
+
   function controls() {
     refreshCourseMeaning = null;
     current.hidden = !selected;
@@ -700,6 +734,14 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     title.lang = 'en';
     const close = control(tx('关闭', 'Close'), 'textButton', closeGloss);
     current.replaceChildren(title, gloss, retry);
+    if (data.linked_vocabulary && !selected.phrase) {
+      const lemma = selected.term?.lemma;
+      if (lemma && lemma !== selected.text.toLowerCase()) title.append(node('small', 'fieldHint', ' · ' + lemma));
+      current.append(colorControls(selected), close);
+      if (courseExercises()) current.append(examples);
+      renderGloss();
+      return;
+    }
     if (courseVocabulary()) {
       if (courseExercises()) current.append(examples);
       current.append(courseMarkControls(selected), close);
@@ -738,7 +780,7 @@ export function mountLuteBookReader({root, request, node, link, control, loading
       choose(word);
     });
     button.tabIndex = -1;
-    if (term) {
+    if (term && (term.status || !data.linked_vocabulary)) {
       if (term.status !== 0 || !subjectId) button.dataset.level = term.status;
       if (term.fsrs_linked) button.dataset.linkedLevel = term.status;
       button.dataset.termId = term.term_id;
@@ -812,7 +854,9 @@ export function mountLuteBookReader({root, request, node, link, control, loading
       header.append(outline);
     }
     if (courseExercises()) header.append(bookmarks, phraseButton);
-    header.append(node('p', 'inputHint luteBookLookupHint', courseExercises()
+    header.append(node('p', 'inputHint luteBookLookupHint', data.linked_vocabulary
+      ? tx('点词查义，选色建卡。同一单词的不同词形共用一张卡。', 'Select a word and choose a color. Inflections share one card.')
+      : courseExercises()
       ? tx('点词查看英英释义。', 'Select a word for its English definition.')
       : tx('点词查看中文释义。', 'Select a word for its Chinese meaning.')));
     document.title = data.title + ' · GraspMemoEdu';
@@ -907,7 +951,8 @@ export function mountLuteBookReader({root, request, node, link, control, loading
 
   async function update(status, meaning) {
     const word = selected, term = word?.term;
-    const course = courseVocabulary();
+    const linked = data.linked_vocabulary;
+    const course = courseVocabulary() || Boolean(linked);
     if (!word || busy || (!term && !course) || status === term?.status) return;
     busy = true;
     generation++;
@@ -916,7 +961,7 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     let failure;
     try {
       const payload = course
-        ? {...courseScope(), start: [...data.text.slice(0, word.offset)].length, word: word.text,
+        ? {...(linked ? {...linked, page: data.page} : courseScope()), start: [...data.text.slice(0, word.offset)].length, word: word.text,
           version: term?.version ?? 0, status, meaning}
         : {library_id: term.library_id ?? data.library_id, term_id: term.term_id, version: term.version, status};
       const draft = course && markDrafts.get(word.offset);
@@ -933,7 +978,7 @@ export function mountLuteBookReader({root, request, node, link, control, loading
       );
       else {
         if (draft) markDrafts.delete(word.offset);
-        if (term?.fsrs_linked) updates?.postMessage('refresh');
+        if (linked || term?.fsrs_linked) updates?.postMessage('refresh');
       }
     } catch (error) {
       failure = error.message;
@@ -943,6 +988,7 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     busy = false;
     controls();
     if (failure) message.textContent = failure;
+    else if (refreshed && linked && !term) message.textContent = tx('已建卡，同一单词的各个词形已同步。', 'Card created. Matching forms now share this color.');
     else if (refreshed && term?.fsrs_linked) message.textContent = tx('已同步复习卡和高亮。', 'Card and highlight synced.');
     else if (refreshed) message.textContent = course
       ? tx('已保存标记。', 'Mark saved.') : tx('已同步熟练度。', 'Familiarity synced.');

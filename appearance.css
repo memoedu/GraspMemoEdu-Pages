@@ -1,4 +1,4 @@
-@import url("./notebook-colab.css?v=989d869b9770fb67");
+@import url("./notebook-colab.css?v=a7f3c5056ff3da3b");
 
 /* Shared site surfaces. The home page retains its own typography and subject accents. */
 :root {
@@ -42,6 +42,50 @@ button.themeToggle::before {
 button.themeToggle:hover { background: var(--ui-hover); color: var(--ui-ink); }
 button.themeToggle:focus-visible { outline: 2px solid var(--ui-action); }
 .topBarContainer > .themeToggle { margin-inline-start: auto; }
+#newsBell { display: grid; position: relative; place-items: center; flex: none; color: var(--ui-muted); background: transparent; width: 36px; height: 36px; min-height: 36px; border: 0; border-radius: 50%; cursor: pointer; padding: 0; }
+#newsBell[hidden] { display: none; }
+#newsBell:hover, .newsDialog .newsClose:hover { background: var(--ui-hover); color: var(--ui-ink); }
+#newsBell[data-unread]::after { content: ""; position: absolute; top: 5px; right: 6px; width: 8px; height: 8px; background: #da453c; border-radius: 50%; box-shadow: 0 0 0 2px var(--ui-paper); }
+#newsBell:focus-visible, .newsDialog button:focus-visible { outline: 2px solid var(--ui-action); outline-offset: 2px; }
+dialog.newsDialog { box-sizing: border-box; width: min(560px, calc(100vw - 28px)); max-height: min(80dvh, 720px); padding: 0 clamp(18px,4vw,28px) 18px; border: 1px solid var(--ui-rule); border-radius: 14px; background: var(--ui-paper); color: var(--ui-ink); font: 14px/1.65 var(--ui-font); box-shadow: 0 12px 56px #0003; overscroll-behavior: contain; overflow-wrap: anywhere; }
+dialog.newsDialog::backdrop { background: rgb(14 24 34 / 40%); }
+dialog.newsDialog.newsPrompt { width: min(450px, calc(100vw - 28px)); }
+.newsDialog :is(.newsHeader, .newsActions, .newsSummary, .newsMeta) { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
+.newsDialog .newsHeader, .newsDialog .newsSummary { justify-content: space-between; }
+.newsDialog .newsHeader { position: sticky; top: 0; background: var(--ui-paper); padding: 18px 0 8px; }
+.newsDialog :is(h2, h3, p) { color: inherit; margin: 0; font-family: inherit; }
+.newsDialog h2 { font-size: 20px; line-height: 1.4; }
+.newsDialog h3 { font-size: 16px; line-height: 1.5; margin: 6px 0; }
+.newsDialog p { white-space: pre-line; line-height: 1.75; font-size: 14px; }
+.newsDialog .newsItem { padding: 16px 0; border-top: 1px solid var(--ui-rule); }
+.newsDialog :is(.newsMeta, .newsSummary) { font-size: 13px; color: var(--ui-muted); }
+.newsDialog .newsSummary { padding-bottom: 12px; }
+.newsDialog .newsUnread { font-weight: 600; color: var(--ui-action); }
+.newsDialog button { min-height: 36px; font: 500 14px/1.45 var(--ui-font); background: transparent; color: var(--ui-ink); border: none; padding: 6px 0; cursor: pointer; }
+.newsDialog button:disabled { opacity: .6; cursor: wait; }
+.newsDialog .newsClose { border-radius: 50%; width: 36px; font: 24px/1 var(--ui-font); }
+.newsDialog .newsLink { color: var(--ui-action); }
+.newsDialog .newsLink:hover { text-decoration: underline; }
+.newsDialog .newsActions { justify-content: flex-end; gap: 8px; padding-top: 8px; }
+.newsDialog .newsActions button { padding: 9px 14px; border-radius: 7px; border: 1px solid var(--ui-rule); }
+.newsDialog .newsActions .newsRead { color: var(--ui-paper); background: var(--ui-action); border-color: var(--ui-action); }
+.newsDialog .newsError:not(:empty) { padding: 12px; background: var(--ui-panel); }
+@media (max-width: 1000px) {
+  body:not(.studyWorkspace) #newsBell { grid-row: 1; grid-column: 2; justify-self: end; margin-inline-end: 38px; }
+  body:not(.studyWorkspace) .topBarContainer .platformHomeLink { max-width: calc(100% - 76px); }
+}
+@media (max-width: 370px) {
+  body:not(.studyWorkspace) .topBarContainer .platformHomeLink { font-size: 15px; gap: 4px; }
+}
+@media (max-width: 1180px) {
+  body.studyWorkspace .topBarContainer:has(#newsBell:not([hidden])) { grid-template-columns: auto minmax(0,1fr) 36px 36px 36px; }
+  body.studyWorkspace #newsBell { grid-area: 1 / 4; }
+  body.studyWorkspace .topBarContainer:has(#newsBell:not([hidden])) > .userMenuHost { grid-area: 1 / 5; }
+}
+@media (pointer: coarse) {
+  .newsDialog button { min-height: 44px; }
+  .newsDialog .newsClose { width: 44px; }
+}
 body:not(.learningFocus) .focusToolbar > .themeToggle { display: none; }
 .topBarContainer .userMenuHost { margin-left: 10px; flex-shrink: 0; }
 .masthead .themeToggle { margin-inline-start: auto; }

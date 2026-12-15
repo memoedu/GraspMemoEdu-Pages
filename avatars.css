@@ -3,7 +3,7 @@
   display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
 }
 .avatarTile {
-  background: url("./avatars.svg?v=989d869b9770fb67") no-repeat;
+  background: url("./avatars.svg?v=a7f3c5056ff3da3b") no-repeat;
   background-size: 500% 200%;
 }
 dialog.avatarDialog {
