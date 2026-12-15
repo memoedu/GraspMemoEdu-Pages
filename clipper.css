@@ -461,6 +461,17 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 .luteBookTerm[data-level="4"] { background: #faf0bf; color: #312a15; }
 .luteBookTerm[data-level="5"] { background: #c6e5bc; color: #20301e; }
 .luteBookTerm[data-level="98"] { text-decoration: underline dotted; }
+.luteBookReader [data-linked-level] { background: var(--level-fill); color: #242420; }
+.luteBookReader [data-linked-level="0"] { --level-fill: #addfff; }
+.luteBookReader [data-linked-level="1"] { --level-fill: #f5b8a9; }
+.luteBookReader [data-linked-level="2"] { --level-fill: #f5cca9; }
+.luteBookReader [data-linked-level="3"] { --level-fill: #f5e1a9; }
+.luteBookReader [data-linked-level="4"] { --level-fill: #f5f3a9; }
+.luteBookReader [data-linked-level="5"] { --level-fill: #dfd; }
+.luteBookReader [data-linked-level="98"], .luteBookReader [data-linked-level="99"] { --level-fill: #f8f8f8; }
+.luteBookTerm[data-linked-level="98"] { text-decoration: underline dashed; }
+.luteBookTerm[data-linked-level="99"] { box-shadow: inset 0 -2px #cfc; }
+.luteBookSchedule { display: block; margin-block: .45rem; line-height: 1.5; }
 .luteBookTerm[aria-pressed="true"], .luteBookTerm:hover, .luteBookTerm:focus-visible { text-decoration: underline; }
 .luteBookControls {
   align-self: start;

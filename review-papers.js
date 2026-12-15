@@ -1,24 +1,24 @@
-import {t, translateMessage} from './i18n.js?v=082710afb583bf79';
-import {setQuestionTools} from './question-tools.js?v=082710afb583bf79';
-import {voiceAnswerPending} from './voice-input.js?v=082710afb583bf79';
-import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=082710afb583bf79';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=082710afb583bf79';
-import {createLearningCache} from './learning-cache.js?v=082710afb583bf79';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=082710afb583bf79';
-import {prepareMathContent} from './math-presentation.js?v=082710afb583bf79';
+import {t, translateMessage} from './i18n.js?v=9709b13456beb268';
+import {setQuestionTools} from './question-tools.js?v=9709b13456beb268';
+import {voiceAnswerPending} from './voice-input.js?v=9709b13456beb268';
+import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=9709b13456beb268';
+import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=9709b13456beb268';
+import {createLearningCache} from './learning-cache.js?v=9709b13456beb268';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=9709b13456beb268';
+import {prepareMathContent} from './math-presentation.js?v=9709b13456beb268';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=082710afb583bf79';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=082710afb583bf79';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=082710afb583bf79';
-import {chunkPeek} from './memory-chunk.js?v=082710afb583bf79';
-import {pointAssessment} from './point-assessment.js?v=082710afb583bf79';
-import {trainingAudio} from './training-audio.js?v=082710afb583bf79';
-import {learningHint} from './beginner-hints.js?v=082710afb583bf79';
-import {trainingNotebook} from './training-notebook.js?v=082710afb583bf79';
-import {createClipMaterialRenderer} from './clipper-library.js?v=082710afb583bf79';
+import {createContentTimer} from './content-timer.js?v=9709b13456beb268';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=9709b13456beb268';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=9709b13456beb268';
+import {chunkPeek} from './memory-chunk.js?v=9709b13456beb268';
+import {pointAssessment} from './point-assessment.js?v=9709b13456beb268';
+import {trainingAudio} from './training-audio.js?v=9709b13456beb268';
+import {learningHint} from './beginner-hints.js?v=9709b13456beb268';
+import {trainingNotebook} from './training-notebook.js?v=9709b13456beb268';
+import {createClipMaterialRenderer} from './clipper-library.js?v=9709b13456beb268';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -57,6 +57,14 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
   function acceptGrading(next) {
     const previous = state;
     state = next;
+    if (next.items?.some((item, i) => item.self_rated_only && item.completed && !previous?.items?.[i]?.completed)) {
+      // Only invalidate. Card contents and learner identity stay in the authenticated API.
+      try {
+        const channel = new BroadcastChannel('graspmemoedu-vocabulary');
+        channel.postMessage('refresh');
+        channel.close();
+      } catch { /* Readers also fetch current levels when focused. */ }
+    }
     if (!next.job) return;
     const event = `paper:${next.id}:${next.job}`;
     if (next.phase === 'grading' && next.job_status !== 'error' && (previous.phase !== 'grading' || previous.job !== next.job)) {
