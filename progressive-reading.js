@@ -1,22 +1,23 @@
-import {pairEditions} from './study-tools.js?v=082710afb583bf79';
-import {annotationChange} from './mark-history.js?v=082710afb583bf79';
-import {bindReadingSelectionPage} from './content-lines.js?v=082710afb583bf79';
+import {mountCourseVisual} from './interactive-demo.js?v=0ba32b3939090052';
+import {pairEditions} from './study-tools.js?v=0ba32b3939090052';
+import {annotationChange} from './mark-history.js?v=0ba32b3939090052';
+import {bindReadingSelectionPage} from './content-lines.js?v=0ba32b3939090052';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=082710afb583bf79';
-import {getLanguage, t, translateMessage} from './i18n.js?v=082710afb583bf79';
-import {enhanceTopicContent, renderQuestionOption} from './topic-content.js?v=082710afb583bf79';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=082710afb583bf79';
-import {setOptionContent} from './math-presentation.js?v=082710afb583bf79';
-import {referenceAnswer} from './self-assessment.js?v=082710afb583bf79';
-import {sourceAttributions} from './memory-chunk.js?v=082710afb583bf79';
-import {markablePage} from './content-report.js?v=082710afb583bf79';
-import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=082710afb583bf79';
-import {createVisibleContent} from './visible-content.js?v=082710afb583bf79';
-import {createToolSidebar} from './tool-sidebar.js?v=082710afb583bf79';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=082710afb583bf79';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=082710afb583bf79';
-import {toolbarExtension} from './question-tools.js?v=082710afb583bf79';
-import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=082710afb583bf79';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=0ba32b3939090052';
+import {getLanguage, t, translateMessage} from './i18n.js?v=0ba32b3939090052';
+import {enhanceTopicContent, renderQuestionOption} from './topic-content.js?v=0ba32b3939090052';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=0ba32b3939090052';
+import {setOptionContent} from './math-presentation.js?v=0ba32b3939090052';
+import {referenceAnswer} from './self-assessment.js?v=0ba32b3939090052';
+import {sourceAttributions} from './memory-chunk.js?v=0ba32b3939090052';
+import {markablePage} from './content-report.js?v=0ba32b3939090052';
+import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=0ba32b3939090052';
+import {createVisibleContent} from './visible-content.js?v=0ba32b3939090052';
+import {createToolSidebar} from './tool-sidebar.js?v=0ba32b3939090052';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=0ba32b3939090052';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=0ba32b3939090052';
+import {toolbarExtension} from './question-tools.js?v=0ba32b3939090052';
+import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=0ba32b3939090052';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -250,6 +251,7 @@ function renderPage(item, topic, title, bookmark) {
       stem(part === 'example' ? item.example : item.footnotes.find(note => note.id === id)?.html),
       topic, item.id, part === 'example' ? 'example' : 'footnote:' + id)});
   }
+  void mountCourseVisual(article, topic, item, true);
   const attribution = sourceAttributions(item.source_attributions);
   if (attribution) article.append(asStatic(attribution));
   bindReadingSelectionPage(article, heading, article.querySelectorAll('[data-marking-block]'));
