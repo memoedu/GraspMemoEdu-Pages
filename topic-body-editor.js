@@ -1,5 +1,5 @@
-import {outlineFrame} from './outline-frame.js?v=40619c74360e3eb2';
-import {getLanguage} from './i18n.js?v=40619c74360e3eb2';
+import {outlineFrame} from './outline-frame.js?v=d04c35421433f2bd';
+import {getLanguage} from './i18n.js?v=d04c35421433f2bd';
 
 const say = (zh, en) => getLanguage() === 'en' ? en : zh;
 const enabledKey = scope => 'graspmemoedu:topic-edit:' + scope;
