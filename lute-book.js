@@ -1,4 +1,4 @@
-import {clipText as tx} from './clipper.js?v=8e58e9ba38e3822d';
+import {clipText as tx} from './clipper.js?v=082710afb583bf79';
 
 const privateReadingPath = '#/free-study/reading';
 function bookLink(readingPath, id, page, section) {
@@ -777,7 +777,7 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     if (pageNumber < count) nav.append(pageLink(tx('下一页', 'Next page'), pageNumber + 1));
     if (courseVocabulary()) nav.append(review.opener);
     header.replaceChildren(backLink, node('h1', 'portalPageTitle', data.title), nav);
-    const entries = subjectId ? bookContents(data.contents, count) : [];
+    const entries = bookContents(data.contents, count);
     const section = entries.find(entry => entry.page === pageNumber && String(entry.offset) === sectionQuery);
     if (entries.length) {
       outlineNav.replaceChildren(contentsList(entries, section, pageHref, node, link));
