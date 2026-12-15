@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=082710afb583bf79');
+@import url('./vendor/book-font/font.css?v=0ba32b3939090052');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -475,3 +475,14 @@ body > div > .cm-tooltip-autocomplete li[aria-selected="true"] {
 }
 
 .readingPreparedDiagram img { display: block; max-width: none; height: auto; }
+
+/* Inline experiments */
+.courseVisual { margin: 16px 0; min-width: 0; clear: both; }
+.courseVisual > summary {
+  cursor: pointer; padding: 12px 16px; font: 600 15px/1.5 system-ui, sans-serif;
+  border-radius: 10px; border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+.courseVisual[open] > summary { margin-bottom: 8px; }
+.courseVisual > .courseVisualFrame { display: block; width: 100%; height: 580px; border: 0; }
+@media print { .courseVisual { display: none; } }

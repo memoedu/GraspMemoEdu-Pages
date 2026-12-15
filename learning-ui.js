@@ -1,19 +1,20 @@
-import {pairEditions} from './study-tools.js?v=082710afb583bf79';
-import {bindReadingSelectionPage} from './content-lines.js?v=082710afb583bf79';
-import {t, learningTitle} from './i18n.js?v=082710afb583bf79';
-import {attachFormulaEditing} from './formula-input.js?v=082710afb583bf79';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=082710afb583bf79';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=082710afb583bf79';
-import {enhanceTopicContent} from './topic-content.js?v=082710afb583bf79';
-import {prepareMathContent} from './math-presentation.js?v=082710afb583bf79';
-import {sourceAttributions} from './memory-chunk.js?v=082710afb583bf79';
-import {mountPassageBlanks} from './composite-input.js?v=082710afb583bf79';
-import {placeContentActions} from './content-report.js?v=082710afb583bf79';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=082710afb583bf79';
-import {setQuestionTools} from './question-tools.js?v=082710afb583bf79';
-import {enableVoiceAnswer} from './voice-input.js?v=082710afb583bf79';
-import {mountAnswerConversion} from './answer-conversion.js?v=082710afb583bf79';
-import {fromWhiteboard} from './whiteboard-answer.js?v=082710afb583bf79';
+import {mountCourseVisual} from './interactive-demo.js?v=0ba32b3939090052';
+import {pairEditions} from './study-tools.js?v=0ba32b3939090052';
+import {bindReadingSelectionPage} from './content-lines.js?v=0ba32b3939090052';
+import {t, learningTitle} from './i18n.js?v=0ba32b3939090052';
+import {attachFormulaEditing} from './formula-input.js?v=0ba32b3939090052';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=0ba32b3939090052';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=0ba32b3939090052';
+import {enhanceTopicContent} from './topic-content.js?v=0ba32b3939090052';
+import {prepareMathContent} from './math-presentation.js?v=0ba32b3939090052';
+import {sourceAttributions} from './memory-chunk.js?v=0ba32b3939090052';
+import {mountPassageBlanks} from './composite-input.js?v=0ba32b3939090052';
+import {placeContentActions} from './content-report.js?v=0ba32b3939090052';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=0ba32b3939090052';
+import {setQuestionTools} from './question-tools.js?v=0ba32b3939090052';
+import {enableVoiceAnswer} from './voice-input.js?v=0ba32b3939090052';
+import {mountAnswerConversion} from './answer-conversion.js?v=0ba32b3939090052';
+import {fromWhiteboard} from './whiteboard-answer.js?v=0ba32b3939090052';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -176,6 +177,7 @@ export function renderSourceReader(target, state, index = 0, onNavigate = () => 
     renderReaderStep(article, block, {titleId: 'sourceReadingTitle', submittedId: 'sourceInput', showAnswer: false,
       decorate: (body, kind, id) => draft.decorate?.(body, block, kind, id) ?? body,
       editInteraction: block.preview_answer ? draft : null, toolAnchor: target, topicBody: draft.topicBody});
+    if (state.availability.readable) void mountCourseVisual(article, state.topic_id, block);
     target.append(article);
     const nav = node('nav', 'stepNavigation'); nav.setAttribute('aria-label', '阅读内容');
     nav.append(action('上一页', 'secondaryButton', () => onNavigate(index - 1), index === 0),
