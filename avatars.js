@@ -1,6 +1,12 @@
-import {t} from './i18n.js?v=a7f3c5056ff3da3b';
+import {t} from './i18n.js?v=c5461b052d15e157';
 
-const presets = ['cat', 'rabbit', 'bear', 'penguin', 'fox', 'frog', 'duck', 'panda', 'lamb', 'dog'];
+// The order here matches the two sprite sheets. Only the original animals seed guest defaults.
+const animals = ['cat', 'rabbit', 'bear', 'penguin', 'fox', 'frog', 'duck', 'panda', 'lamb', 'dog'];
+const zine = [
+  'bus-dog', 'fishbone-cat', 'overtime', 'antenna', 'goldfish', 'crab',
+  'hotline', 'breeze', 'milk', 'seal', 'drizzle', 'alien',
+  'noodles', 'gum', 'laundry', 'night-owl', 'roller', 'pause',
+];
 const endpoint = 'profile/avatar';
 const element = (tag, cls, text) => {
   const el = document.createElement(tag);
@@ -16,9 +22,14 @@ function picture(value) {
     img.src = 'data:image/jpeg;base64,' + value.photo;
     return img;
   }
-  const index = presets.indexOf(value.preset);
-  const tile = element('span', 'avatarTile');
-  tile.style.backgroundPosition = (index % 5 * 25) + '% ' + (index < 5 ? 0 : 100) + '%';
+  const illustrated = zine.includes(value.preset);
+  const sheet = illustrated ? zine : animals;
+  const columns = illustrated ? 6 : 5;
+  const index = Math.max(0, sheet.indexOf(value.preset));
+  const tile = element('span', illustrated ? 'avatarTile avatarZine' : 'avatarTile');
+  const x = (index % columns) * 100 / (columns - 1);
+  const y = Math.floor(index / columns) * 100 / (sheet.length / columns - 1);
+  tile.style.backgroundPosition = x + '% ' + y + '%';
   tile.dataset.preset = value.preset;
   return tile;
 }
@@ -26,11 +37,11 @@ function picture(value) {
 function guestAvatar(key, id) {
   try {
     const value = JSON.parse(localStorage.getItem(key));
-    if (presets.includes(value?.preset)) return {preset: value.preset};
+    if (animals.includes(value?.preset) || zine.includes(value?.preset)) return {preset: value.preset};
     if (typeof value?.photo === 'string' && value.photo.length <= 64000 && value.photo.startsWith('/9j/'))
       return {photo: value.photo};
   } catch { /* Storage may be disabled. The random guest UUID is stable for this session. */ }
-  return {preset: presets[parseInt(id.slice(-8), 16) % presets.length] || presets[0]};
+  return {preset: animals[parseInt(id.slice(-8), 16) % animals.length] || animals[0]};
 }
 
 // Keep the original bitmap local. Only the square shown in the preview is encoded.
@@ -98,19 +109,18 @@ function openEditor(initial, guest, save, onClose) {
   row.append(preview, tools);
   const error = element('p', 'avatarError');
   error.setAttribute('role', 'alert');
-  const grid = element('div', 'avatarGrid');
-  grid.setAttribute('role', 'group');
-  grid.setAttribute('aria-label', t('avatar.presets'));
+  const gallery = element('div', 'avatarGallery');
+  const options = new Map();
   const cancel = element('button', '', t('avatar.cancel'));
   const submit = element('button', 'avatarSave', t('avatar.save'));
   const actions = element('div', 'avatarActions');
   actions.append(cancel, submit);
-  dialog.append(title, info, row, controls, error, element('strong', '', t('avatar.presets')), grid, actions);
+  dialog.append(title, info, row, controls, error, gallery, actions);
 
   let bitmap, pending = 0, value, encode, saving = false;
   function mark(preset) {
-    for (const [i, button] of Array.from(grid.children).entries())
-      button.setAttribute('aria-pressed', String(presets[i] === preset));
+    for (const [key, button] of options)
+      button.setAttribute('aria-pressed', String(key === preset));
   }
   function select(next) {
     pending++;
@@ -123,13 +133,22 @@ function openEditor(initial, guest, save, onClose) {
     mark(next.preset);
     submit.disabled = next.preset === initial.preset;
   }
-  for (const preset of presets) {
-    const button = element('button', 'avatarOption');
-    button.title = t('avatar.' + preset);
-    button.setAttribute('aria-label', button.title);
-    button.append(picture({preset}));
-    button.onclick = () => select({preset});
-    grid.append(button);
+  for (const [label, group] of [['avatar.animals', animals], ['avatar.zine', zine]]) {
+    const heading = element('strong', 'avatarGroup', t(label));
+    heading.append(element('span', '', String(group.length)));
+    const grid = element('div', group === zine ? 'avatarGrid avatarZineGrid' : 'avatarGrid');
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', t(label));
+    for (const preset of group) {
+      const button = element('button', 'avatarOption');
+      button.title = t('avatar.' + preset);
+      button.setAttribute('aria-label', button.title);
+      button.append(picture({preset}));
+      button.onclick = () => select({preset});
+      options.set(preset, button);
+      grid.append(button);
+    }
+    gallery.append(heading, grid);
   }
   select(initial);
   upload.onclick = () => file.click();

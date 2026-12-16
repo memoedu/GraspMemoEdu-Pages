@@ -1,13 +1,17 @@
-/* One versioned 5 × 2 atlas, shared by the menu and the picker. */
+/* Shared by the menu, preview and picker. Load the extra sheet only when it is displayed. */
 .avatarTile, .avatarPhoto {
   display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
 }
 .avatarTile {
-  background: url("./avatars.svg?v=a7f3c5056ff3da3b") no-repeat;
+  background: url("./avatars.svg?v=c5461b052d15e157") no-repeat;
   background-size: 500% 200%;
 }
+.avatarTile.avatarZine {
+  background-image: url("./avatars-zine.svg?v=c5461b052d15e157");
+  background-size: 600% 300%;
+}
 dialog.avatarDialog {
-  box-sizing: border-box; width: min(408px, calc(100vw - 24px)); max-width: none;
+  box-sizing: border-box; width: min(428px, calc(100vw - 24px)); max-width: none;
   max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain;
   margin: auto; padding: clamp(16px, 5vw, 26px); border: 1px solid var(--ui-rule);
   border-radius: 20px; color: var(--ui-ink); background: var(--ui-paper);
@@ -32,7 +36,19 @@ dialog.avatarDialog {
 .avatarDialog canvas:active { cursor: grabbing; }
 .avatarZoom { display: flex; align-items: center; gap: 12px; margin: -4px 0 16px; }
 .avatarZoom input { min-width: 0; flex: 1; accent-color: var(--ui-action); }
-.avatarGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(10px, 3vw, 15px); margin: 14px 3px 24px; }
+.avatarGroup { display: flex; align-items: baseline; gap: 7px; }
+.avatarGroup span { color: var(--ui-muted); font-size: 12px; font-weight: 400; }
+.avatarGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(10px, 3vw, 15px); margin: 12px 5px 20px; }
+.avatarZineGrid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (min-height: 570px) {
+  dialog.avatarDialog[open] { display: flex; flex-direction: column; }
+  .avatarGallery { overflow-y: auto; min-height: 0; margin-inline: -4px; padding-inline: 4px; }
+  .avatarPreviewRow, .avatarActions { flex-shrink: 0; }
+}
+@media (max-height: 745px) {
+  .avatarPreviewRow { margin-block: 12px; }
+  .avatarPreview { width: 78px; }
+}
 .avatarDialog .avatarOption { position: relative; aspect-ratio: 1; border: 0; border-radius: 50%; padding: 0; min-width: 0; }
 .avatarOption:hover, .avatarOption[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ui-paper), 0 0 0 4px var(--ui-action); }
 .avatarOption[aria-pressed="true"]::after {
