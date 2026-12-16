@@ -12,6 +12,22 @@
 .studentMetric .inputHint { margin:0; font-size:13px; }
 .studentFilters, .studentSectionHeading { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:16px 0; }
 .studentSectionHeading { justify-content:space-between; }
+.insertionDialog { width:min(1080px,calc(100vw - 32px)); max-height:88dvh; padding:0; border:1px solid #dce4e8; border-radius:14px; color:#243e52; overflow:auto; }
+.insertionDialog::backdrop { background:rgba(24,42,56,.42); }
+.insertionHeader { position:sticky; top:0; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 20px; background:#fff; border-bottom:1px solid #dce4e8; }
+.insertionHeader h2 { margin:0; font-size:20px; }
+.insertionBody { padding:16px 20px 24px; line-height:1.65; }
+.insertionGrid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-top:18px; }
+.insertionPlan { padding:16px; border:1px solid #dce4e8; border-radius:10px; background:#f8fbfc; overflow-wrap:anywhere; }
+.insertionPlan h3 { margin:0 0 12px; font-size:17px; }
+.insertionFormula { padding:10px; border-radius:6px; background:#e8f1f4; font-family:serif; }
+.insertionLinks { color:#476a83; font-size:14px; }
+.insertionQueue { padding-left:22px; }
+.insertionButton { padding:8px 14px; border:1px solid #476a83; border-radius:7px; background:#fff; color:#31546c; font:inherit; cursor:pointer; }
+.insertionButton:hover { background:#edf5f8; }
+.insertionButton:focus-visible { outline:2px solid #476a83; outline-offset:3px; }
+.insertionEntry { margin:12px 0; }
+@media (max-width:800px) { .insertionGrid { grid-template-columns:1fr; } .insertionBody { padding:12px; } }
 .studentDashboard input, .studentDashboard select { min-width:0; max-width:100%; padding:8px 10px; border:1px solid #bdcbd3; border-radius:5px; background:#fff; font:inherit; }
 .studentFilters input { flex:1 1 160px; }
 .studentProgress { display:flex; gap:12px; align-items:center; margin:12px 0; color:#4d626b; font-size:14px; }
