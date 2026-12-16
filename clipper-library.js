@@ -1,4 +1,5 @@
-import {clipText as tx} from './clipper.js?v=c5461b052d15e157';
+import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=4a3cd5c8695a6114';
+import {clipText as tx} from './clipper.js?v=4a3cd5c8695a6114';
 
 const shared = new URL('./vendor/knowledge-clipper/', import.meta.url);
 let renderer;
@@ -166,4 +167,73 @@ export function mountClipperLibrary({root, kind, request, node, control, link, l
 
   void load(0);
   return media.stop;
+}
+
+export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
+  let material, player, stopped = false;
+  const active = () => !stopped && isCurrent();
+  const panel = node('section', 'studyDeck');
+  const status = node('p', 'fieldError');
+  status.setAttribute('role', 'alert');
+  root.replaceChildren(link(tx('返回复习', 'Back to review'), '#/free-study/reviews', 'textButton'), panel, status);
+  const url = 'free-study/decks?deck=' + encodeURIComponent(deck);
+  function clear() {
+    if (player) {
+      player.onerror = null;
+      player.pause();
+      URL.revokeObjectURL(player.src);
+      player = null;
+    }
+    material?.stop();
+  }
+  function error(failure) {
+    if (!active()) return;
+    status.replaceChildren(document.createTextNode(failure.message + ' '),
+      link(tx('刷新进度', 'Reload progress'), location.href, 'textButton'));
+    status.lastChild.onclick = event => { event.preventDefault(); void load(); };
+  }
+  async function load(grade) {
+    status.replaceChildren();
+    try {
+      const state = grade ? await request('free-study/decks', {method: 'POST', body: grade}) : await request(url);
+      if (!active()) return;
+      clear();
+      const {card, title, learned, total, due, version, next_due} = state;
+      const heading = node('header', 'studyDeckHeading');
+      const progress = node('progress');
+      progress.max = total; progress.value = learned;
+      progress.setAttribute('aria-label', tx('初学进度', 'Learning progress'));
+      heading.append(node('h1', 'portalPageTitle', title), node('span', 'stepCounter', learned + ' / ' + total), progress);
+      panel.replaceChildren(heading);
+      if (!card) {
+        panel.append(node('h2', 'trainingSectionTitle', tx('本轮已完成', 'Session complete')),
+          node('p', 'inputHint', tx('下次复习时间 ', 'Next review ') + new Date(next_due).toLocaleString()));
+        return;
+      }
+      const {blobFrom} = await import(new URL('storage.js', shared));
+      if (!active()) return;
+      material = createClipMaterialRenderer(request, error);
+      const body = node('article', 'studyDeckCard');
+      const controls = node('div', 'selfAssessment');
+      const front = material.render(card, 'front', 'clipperText studyDeckFront');
+      body.append(front, controls);
+      panel.append(body);
+      function reveal() {
+        player = node('audio');
+        player.controls = true;
+        player.setAttribute('aria-label', tx('示范朗读', 'Model reading'));
+        player.src = URL.createObjectURL(blobFrom(card.audio, 'audio/mpeg'));
+        player.onerror = () => error(new Error(tx('录音无法播放。', 'Audio playback failed.')));
+        const ratings = selfAssessmentChoices({}, {
+          onRate: rating => load({deck, version, card: card.id, revision: card.revision, rating}),
+        });
+        controls.replaceChildren(node('small', 'stepCounter', card.group), material.render(card, 'back'), player, ratings);
+        void player.play().catch(() => {}); // Native controls remain available when autoplay is blocked.
+      }
+      if (card.revision) heading.append(node('small', 'stepCounter', tx('待复习 ', 'Due ') + due));
+      controls.append(showAnswerButton(reveal));
+    } catch (failure) { error(failure); }
+  }
+  void load();
+  return () => { stopped = true; clear(); };
 }
