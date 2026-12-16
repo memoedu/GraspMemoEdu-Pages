@@ -1,4 +1,4 @@
-@import url("./notebook-colab.css?v=388375226633e9e7");
+@import url("./notebook-colab.css?v=f196d2d6c4fe5aca");
 
 /* Shared site surfaces. The home page retains its own typography and subject accents. */
 :root {
@@ -65,6 +65,8 @@ dialog.newsDialog.newsPrompt { width: min(450px, calc(100vw - 28px)); }
 .newsDialog button:disabled { opacity: .6; cursor: wait; }
 .newsDialog .newsClose { border-radius: 50%; width: 36px; font: 24px/1 var(--ui-font); }
 .newsDialog .newsLink { color: var(--ui-action); }
+.newsDialog a.newsLink { display: inline-block; padding: 6px 0; text-decoration: underline; text-underline-offset: 3px; }
+.newsDialog button + a.newsLink { margin-inline-start: 16px; }
 .newsDialog .newsLink:hover { text-decoration: underline; }
 .newsDialog .newsActions { justify-content: flex-end; gap: 8px; padding-top: 8px; }
 .newsDialog .newsActions button { padding: 9px 14px; border-radius: 7px; border: 1px solid var(--ui-rule); }
