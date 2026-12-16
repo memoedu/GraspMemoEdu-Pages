@@ -1,24 +1,24 @@
-import {t, translateMessage} from './i18n.js?v=f196d2d6c4fe5aca';
-import {setQuestionTools} from './question-tools.js?v=f196d2d6c4fe5aca';
-import {voiceAnswerPending} from './voice-input.js?v=f196d2d6c4fe5aca';
-import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=f196d2d6c4fe5aca';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=f196d2d6c4fe5aca';
-import {createLearningCache} from './learning-cache.js?v=f196d2d6c4fe5aca';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=f196d2d6c4fe5aca';
-import {prepareMathContent} from './math-presentation.js?v=f196d2d6c4fe5aca';
+import {t, translateMessage} from './i18n.js?v=18eb98b0d9483e47';
+import {setQuestionTools} from './question-tools.js?v=18eb98b0d9483e47';
+import {voiceAnswerPending} from './voice-input.js?v=18eb98b0d9483e47';
+import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=18eb98b0d9483e47';
+import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=18eb98b0d9483e47';
+import {createLearningCache} from './learning-cache.js?v=18eb98b0d9483e47';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=18eb98b0d9483e47';
+import {prepareMathContent} from './math-presentation.js?v=18eb98b0d9483e47';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=f196d2d6c4fe5aca';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=f196d2d6c4fe5aca';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=f196d2d6c4fe5aca';
-import {chunkPeek} from './memory-chunk.js?v=f196d2d6c4fe5aca';
-import {pointAssessment} from './point-assessment.js?v=f196d2d6c4fe5aca';
-import {trainingAudio} from './training-audio.js?v=f196d2d6c4fe5aca';
-import {learningHint} from './beginner-hints.js?v=f196d2d6c4fe5aca';
-import {trainingNotebook} from './training-notebook.js?v=f196d2d6c4fe5aca';
-import {createClipMaterialRenderer} from './clipper-library.js?v=f196d2d6c4fe5aca';
+import {createContentTimer} from './content-timer.js?v=18eb98b0d9483e47';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=18eb98b0d9483e47';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=18eb98b0d9483e47';
+import {chunkPeek} from './memory-chunk.js?v=18eb98b0d9483e47';
+import {pointAssessment} from './point-assessment.js?v=18eb98b0d9483e47';
+import {trainingAudio} from './training-audio.js?v=18eb98b0d9483e47';
+import {learningHint} from './beginner-hints.js?v=18eb98b0d9483e47';
+import {trainingNotebook} from './training-notebook.js?v=18eb98b0d9483e47';
+import {createClipMaterialRenderer} from './clipper-library.js?v=18eb98b0d9483e47';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -189,8 +189,9 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       else if (library.decks.length) {
         const directory = node('section', 'studyDeckDirectory');
         directory.append(node('h2', 'trainingSectionTitle', t('freeStudy.decks')));
-        for (const {id, title, learned, total, due} of library.decks) {
-          const entry = anchor(title + ' · ' + learned + '/' + total + (due ? ' · ' + t('paper.due', {count: due}) : ''),
+        for (const {id, title, learned, total, due, structured} of library.decks) {
+          const entry = anchor(title + ' · ' + learned + '/' + total + (structured ? t('freeStudy.pointUnit') : '')
+            + (due ? ' · ' + t('paper.due', {count: due}) : ''),
             href('/free-study/reviews?deck=' + encodeURIComponent(id)), 'secondaryButton');
           directory.append(entry);
         }

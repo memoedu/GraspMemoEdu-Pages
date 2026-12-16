@@ -1,12 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=f196d2d6c4fe5aca';
-import {t} from './i18n.js?v=f196d2d6c4fe5aca';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=f196d2d6c4fe5aca';
-import {kanaInputOptions} from './kana-input.js?v=f196d2d6c4fe5aca';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=f196d2d6c4fe5aca';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=f196d2d6c4fe5aca';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=f196d2d6c4fe5aca';
-import {orderingInput} from './ordering-input.js?v=f196d2d6c4fe5aca';
-import {gitGraphInput} from './git-graph-input.js?v=f196d2d6c4fe5aca';
+import {assessmentInput} from './assessment-input.js?v=18eb98b0d9483e47';
+import {t} from './i18n.js?v=18eb98b0d9483e47';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=18eb98b0d9483e47';
+import {kanaInputOptions} from './kana-input.js?v=18eb98b0d9483e47';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=18eb98b0d9483e47';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=18eb98b0d9483e47';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=18eb98b0d9483e47';
+import {orderingInput} from './ordering-input.js?v=18eb98b0d9483e47';
+import {gitGraphInput} from './git-graph-input.js?v=18eb98b0d9483e47';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
