@@ -1,5 +1,5 @@
-import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=f196d2d6c4fe5aca';
-import {clipText as tx} from './clipper.js?v=f196d2d6c4fe5aca';
+import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=18eb98b0d9483e47';
+import {clipText as tx} from './clipper.js?v=18eb98b0d9483e47';
 
 const shared = new URL('./vendor/knowledge-clipper/', import.meta.url);
 let renderer;
@@ -170,7 +170,7 @@ export function mountClipperLibrary({root, kind, request, node, control, link, l
 }
 
 export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
-  let material, player, stopped = false;
+  let material, player, stopped = false, loading = false;
   const active = () => !stopped && isCurrent();
   const panel = node('section', 'studyDeck');
   const status = node('p', 'fieldError');
@@ -192,10 +192,57 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
       link(tx('刷新进度', 'Reload progress'), location.href, 'textButton'));
     status.lastChild.onclick = event => { event.preventDefault(); void load(); };
   }
-  async function load(grade) {
+  function action(label, run, style = 'secondaryButton') {
+    const button = node('button', style, label);
+    button.type = 'button';
+    button.onclick = run;
+    return button;
+  }
+
+  function outline(points, current) {
+    const tree = node('details', 'deckTree');
+    tree.open = !matchMedia('(max-width: 760px)').matches;
+    const selected = points.find(p => p.id === current);
+    tree.append(node('summary', '', tx('学习大纲', 'Outline')));
+    const groups = new Map();
+    for (const point of points) {
+      let parent = tree;
+      for (let i = 0; i < point.path.length - 1; i++) {
+        const key = JSON.stringify(point.path.slice(0, i + 1));
+        if (!groups.has(key)) {
+          const group = node('details');
+          group.append(node('summary', '', point.path[i]));
+          parent.append(group);
+          groups.set(key, group);
+        }
+        parent = groups.get(key);
+        if (!selected || point.id === current) parent.open = true;
+      }
+      const button = action(point.path.at(-1), () => load(null, point.id), 'deckPoint');
+      button.dataset.point = point.id;
+      if (point.id === current) button.setAttribute('aria-current', 'step');
+      if (point.status !== 'new') {
+        button.append(node('small', '', point.status === 'due' ? tx('到期', 'Due') : '✓'));
+      }
+      parent.append(button);
+    }
+    return tree;
+  }
+
+  function callout(type, title, text) {
+    const box = node('aside', 'callout deckCallout');
+    box.dataset.callout = type;
+    box.append(node('strong', 'callout-title', title), node('div', 'callout-content', text));
+    return box;
+  }
+
+  async function load(grade, practice, variant = 0) {
+    if (loading) return;
+    loading = true;
     status.replaceChildren();
     try {
-      const state = grade ? await request('free-study/decks', {method: 'POST', body: grade}) : await request(url);
+      const suffix = practice ? '&' + new URLSearchParams({point: practice, variant}) : '';
+      const state = grade ? await request('free-study/decks', {method: 'POST', body: grade}) : await request(url + suffix);
       if (!active()) return;
       clear();
       const {card, title, learned, total, due, version, next_due} = state;
@@ -203,10 +250,24 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
       const progress = node('progress');
       progress.max = total; progress.value = learned;
       progress.setAttribute('aria-label', tx('初学进度', 'Learning progress'));
-      heading.append(node('h1', 'portalPageTitle', title), node('span', 'stepCounter', learned + ' / ' + total), progress);
-      panel.replaceChildren(heading);
+      const unit = state.structured ? tx(' 个记忆点', ' memory points') : '';
+      heading.append(node('h1', 'portalPageTitle', title),
+        node('span', 'stepCounter', learned + ' / ' + total + unit), progress);
+      const main = node('div', 'deckMain');
+      main.append(heading);
+      panel.classList.toggle('withOutline', Boolean(state.outline));
+      panel.replaceChildren(main);
+      if (state.outline) {
+        panel.prepend(outline(state.outline, card?.point));
+        const activePoint = state.outline.find(p => p.id === card?.point);
+        if (activePoint) main.append(node('p', 'deckPath', activePoint.path.join('  ›  ')));
+      }
+      if (practice) {
+        main.append(action(tx('返回学习队列', 'Return to queue'), () => load(), 'textButton'),
+          node('small', 'stepCounter', tx(' 自由练习 · 不计入进度', ' Practice · progress unchanged')));
+      }
       if (!card) {
-        panel.append(node('h2', 'trainingSectionTitle', tx('本轮已完成', 'Session complete')),
+        main.append(node('h2', 'trainingSectionTitle', tx('本轮已完成', 'Session complete')),
           node('p', 'inputHint', tx('下次复习时间 ', 'Next review ') + new Date(next_due).toLocaleString()));
         return;
       }
@@ -217,22 +278,42 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
       const controls = node('div', 'selfAssessment');
       const front = material.render(card, 'front', 'clipperText studyDeckFront');
       body.append(front, controls);
-      panel.append(body);
+      main.append(body);
       function reveal() {
         player = node('audio');
         player.controls = true;
         player.setAttribute('aria-label', tx('示范朗读', 'Model reading'));
-        player.src = URL.createObjectURL(blobFrom(card.audio, 'audio/mpeg'));
-        player.onerror = () => error(new Error(tx('录音无法播放。', 'Audio playback failed.')));
-        const ratings = selfAssessmentChoices({}, {
-          onRate: rating => load({deck, version, card: card.id, revision: card.revision, rating}),
-        });
-        controls.replaceChildren(node('small', 'stepCounter', card.group), material.render(card, 'back'), player, ratings);
+        const duration = node('span', 'deckDuration');
+        const audio = player;
+        audio.ondurationchange = audio.onloadedmetadata = () => {
+          if (Number.isFinite(audio.duration) && audio.duration > 0) {
+            duration.textContent = tx('时长 ', 'Duration ') + audio.duration.toFixed(1) + tx(' 秒', ' s');
+          }
+        };
+        audio.preload = 'auto';
+        audio.onerror = () => error(new Error(tx('录音无法播放。', 'Audio playback failed.')));
+        audio.src = URL.createObjectURL(blobFrom(card.audio, 'audio/mpeg'));
+        const [answer, ...legacyNotes] = card.back.split('\n\n');
+        controls.replaceChildren();
+        if (card.group) controls.append(node('small', 'stepCounter', card.group));
+        controls.append(material.render({...card, back: answer}, 'back'), audio, duration);
+        if (card.mnemonic) controls.append(callout('hint', tx('助记信息', 'Memory aid'), card.mnemonic));
+        const note = card.note || legacyNotes.join('\n\n');
+        if (note) controls.append(callout('note', tx('注释', 'Notes'), note));
+        if (practice) {
+          controls.append(action(tx('下一种设问', 'Next prompt'),
+            () => load(null, practice, (variant + 1) % state.variants), 'secondaryButton nextVariant'));
+        } else {
+          controls.append(selfAssessmentChoices({}, {
+            onRate: rating => load({deck, version, card: card.id, revision: card.revision, rating}),
+          }));
+        }
         void player.play().catch(() => {}); // Native controls remain available when autoplay is blocked.
       }
-      if (card.revision) heading.append(node('small', 'stepCounter', tx('待复习 ', 'Due ') + due));
+      if (due) heading.append(node('small', 'stepCounter', tx('待复习 ', 'Due ') + due));
       controls.append(showAnswerButton(reveal));
     } catch (failure) { error(failure); }
+    finally { loading = false; }
   }
   void load();
   return () => { stopped = true; clear(); };

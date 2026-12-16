@@ -115,6 +115,7 @@ export const portalMessages = {
   'freeStudy.signInForClips': ['登录后可查看个人摘录和卡片。', 'Sign in to see your excerpts and cards.'],
   'freeStudy.allStudents': ['全部负责学员', 'All assigned students'],
   'freeStudy.personalCard': ['个人卡片', 'Personal card'],
+  'freeStudy.pointUnit': [' 个记忆点', ' memory points'],
   'freeStudy.decks': ['共享牌组', 'Shared decks'],
   'freeStudy.deckError': ['牌组目录暂时不可用。', 'The deck library is temporarily unavailable.'],
   'freeStudy.allCards': ['全部个人卡片', 'All personal cards'],
