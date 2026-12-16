@@ -77,6 +77,14 @@ export function installAnnouncements({bridge, node, control, t, getLanguage, atH
       article.append(meta, node('h3', '', title));
       if (prompt || item.read) article.append(node('p', '', body));
       else article.append(control(t('news.details'), 'newsLink', () => save('read', [item])));
+      const link = item.link;
+      if (typeof link?.href === 'string' && /^#\/[a-z0-9]\S*$/.test(link.href) && copy(link)?.trim()) {
+        const anchor = node('a', 'newsLink', copy(link) + ' ↗');
+        anchor.href = link.href;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener';
+        article.append(anchor);
+      }
       dialog.append(article);
     }
     if (prompt) {
