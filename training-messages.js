@@ -1,4 +1,9 @@
 export const trainingMessages = {
+  'training.instructions': ['任务要求', 'Instructions'],
+  'training.selfCheck': ['项目自查 · {done}/{total}', 'Project checklist · {done}/{total}'],
+  'training.confirmTask': ['确认完成任务 {number}', 'Confirm task {number}'],
+  'training.taskHint': ['查看提示', 'View hint'],
+  'training.figure': ['程序输出图表', 'Program output figure'],
   'training.connectHyperskill': ['连接 Hyperskill', 'Connect to Hyperskill'],
   'training.openHyperskill': ['打开 Hyperskill 原题', 'Open exercise on Hyperskill'],
   'training.hyperskillSync': ['在新标签页完成原题后，这里会同步判题结果。', 'Complete the exercise in the new tab to sync its result here.'],

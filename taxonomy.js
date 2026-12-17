@@ -1,4 +1,4 @@
-import { getLanguage, t } from './i18n.js?v=89ee5fb446c3b7f6';
+import { getLanguage, t } from './i18n.js?v=365e1bf59cde0e01';
 
 export const DEFAULT_DOMAINS = [
   {
@@ -12,8 +12,8 @@ export const DEFAULT_DOMAINS = [
     id: 'computer-science',
     title: '计算机科学',
     title_en: 'Computer Science',
-    description: '从计算原理到智能模型、编程语言设计与软件工程系统。',
-    description_en: 'Understand computation across core principles, machine intelligence, language design, and software systems.',
+    description: '从计算原理到智能模型、编程语言与软件工程系统。',
+    description_en: 'Understand computation across core principles, machine intelligence, programming languages, and software systems.',
   },
   {
     id: 'language-learning',
@@ -28,6 +28,13 @@ export const DEFAULT_DOMAINS = [
     title_en: 'Humanities & Linguistics',
     description: '在阅读表达中沉淀思考，并探究人类语言自身的结构与符号系统。',
     description_en: 'Read and express ideas with clarity while investigating the formal structure of human language.',
+  },
+  {
+    id: 'social-sciences',
+    title: '社会科学',
+    title_en: 'Social Sciences',
+    description: '研究个人选择、市场与社会制度。',
+    description_en: 'Explore individual choices, markets and institutions.',
   },
 ];
 
@@ -44,6 +51,7 @@ export const DEFAULT_SUBJECT_DOMAINS = {
   japanese: 'language-learning',
   chinese: 'humanities-linguistics',
   linguistics: 'humanities-linguistics',
+  economics: 'social-sciences',
 };
 
 export const DEFAULT_DLC_MOUNTS = [
