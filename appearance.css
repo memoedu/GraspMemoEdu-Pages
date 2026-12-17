@@ -1,4 +1,4 @@
-@import url("./notebook-colab.css?v=cdc3b0b5bb983a99");
+@import url("./notebook-colab.css?v=c44d9a713f5c00ee");
 
 /* Shared site surfaces. The home page retains its own typography and subject accents. */
 :root {
@@ -399,3 +399,10 @@ body .pageTools .questionToolButton[aria-pressed="true"] { background: var(--ui-
 @media (forced-colors: active) {
   .themeToggle::before { forced-color-adjust: none; background: ButtonText; }
 }
+
+:root[data-theme="dark"] #connectionNotice {
+  background: var(--ui-panel);
+  border-color: var(--ui-rule);
+  color: var(--ui-ink);
+}
+:root[data-theme="dark"] #connectionNotice strong { color: inherit; }

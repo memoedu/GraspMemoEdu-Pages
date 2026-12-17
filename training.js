@@ -1,32 +1,32 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=cdc3b0b5bb983a99';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=cdc3b0b5bb983a99';
-import {localHyperskill} from './hyperskill.js?v=cdc3b0b5bb983a99';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=cdc3b0b5bb983a99';
-import {createLearningCache} from './learning-cache.js?v=cdc3b0b5bb983a99';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=cdc3b0b5bb983a99';
-import {helpableContent} from './content-report.js?v=cdc3b0b5bb983a99';
-import {submissionButtons, canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=cdc3b0b5bb983a99';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=cdc3b0b5bb983a99';
-import {prerequisiteStudy} from './memory-chunk.js?v=cdc3b0b5bb983a99';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=cdc3b0b5bb983a99';
-import {learningHint} from './beginner-hints.js?v=cdc3b0b5bb983a99';
-import {trainingNotebook} from './training-notebook.js?v=cdc3b0b5bb983a99';
+import {t, translateMessage, getLanguage} from './i18n.js?v=c44d9a713f5c00ee';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=c44d9a713f5c00ee';
+import {localHyperskill} from './hyperskill.js?v=c44d9a713f5c00ee';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=c44d9a713f5c00ee';
+import {createLearningCache} from './learning-cache.js?v=c44d9a713f5c00ee';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=c44d9a713f5c00ee';
+import {helpableContent} from './content-report.js?v=c44d9a713f5c00ee';
+import {submissionButtons, canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=c44d9a713f5c00ee';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=c44d9a713f5c00ee';
+import {prerequisiteStudy} from './memory-chunk.js?v=c44d9a713f5c00ee';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=c44d9a713f5c00ee';
+import {learningHint} from './beginner-hints.js?v=c44d9a713f5c00ee';
+import {trainingNotebook} from './training-notebook.js?v=c44d9a713f5c00ee';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=cdc3b0b5bb983a99';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=cdc3b0b5bb983a99';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=cdc3b0b5bb983a99';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=c44d9a713f5c00ee';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=c44d9a713f5c00ee';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=c44d9a713f5c00ee';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=cdc3b0b5bb983a99';
-import {setQuestionTools} from './question-tools.js?v=cdc3b0b5bb983a99';
-import {voiceAnswerPending} from './voice-input.js?v=cdc3b0b5bb983a99';
-import {questionWhiteboard} from './whiteboard-answer.js?v=cdc3b0b5bb983a99';
-import {checkpointWhiteboard} from './whiteboard.js?v=cdc3b0b5bb983a99';
-import {rubberDuck} from './rubber-duck.js?v=cdc3b0b5bb983a99';
+import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=c44d9a713f5c00ee';
+import {setQuestionTools} from './question-tools.js?v=c44d9a713f5c00ee';
+import {voiceAnswerPending} from './voice-input.js?v=c44d9a713f5c00ee';
+import {questionWhiteboard} from './whiteboard-answer.js?v=c44d9a713f5c00ee';
+import {checkpointWhiteboard} from './whiteboard.js?v=c44d9a713f5c00ee';
+import {rubberDuck} from './rubber-duck.js?v=c44d9a713f5c00ee';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -180,6 +180,7 @@ export function createTrainingView(bridge) {
     return frame ? () => frame.remove() : null;
   }
   function error(container, failure, retry) {
+    container.querySelector('.trainingConnection')?.remove();
     container.querySelector('.trainingError')?.remove();
     const box = node('div', 'trainingError'); box.setAttribute('role', 'alert');
     box.append(node('p', 'fieldError', translateMessage(failure.message)));
@@ -1187,6 +1188,7 @@ export function createTrainingView(bridge) {
         if (document.hidden || opening.size || writes || outlineControl?.busy || root.inert || !group) return;
         const next = await request('training/group?' + query({bank_id: group.bank_id, group_id: group.id, reader: 1}), {fresh: true});
         if (e !== epoch || revision !== change || writes || outlineControl?.busy) return;
+        main?.querySelector('.trainingConnection')?.remove();
         const old = current;
         const nextGroup = cardGroup(next);
         const sidebarChanged = JSON.stringify(group.questions) !== JSON.stringify(nextGroup.questions);
@@ -1216,7 +1218,16 @@ export function createTrainingView(bridge) {
           renderSidebar();
         }
       } catch (failure) {
-        if (e === epoch && main) {
+        if (e === epoch && revision === change && !writes && main) {
+          if ([502, 503, 504].includes(failure.status) || ['network_error', 'timeout'].includes(failure.code)) {
+            // A background read must not replace a submission error or its retry controls.
+            if (!main.querySelector('.trainingConnection') && !main.querySelector('.trainingError')) {
+              const notice = node('p', 'trainingConnection fieldError', t('training.reconnecting'));
+              notice.setAttribute('role', 'status');
+              main.append(notice);
+            }
+            return;
+          }
           if (failure.code === 'prerequisites_not_ready' && current) {
             current = {...current, dependency_ready: false, can_submit: false, can_learn: false};
             renderQuestion();
