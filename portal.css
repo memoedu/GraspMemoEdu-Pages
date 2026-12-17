@@ -819,13 +819,18 @@ body.portalModalOpen { overflow: hidden; }
   .atomicTopicHistoryLayout.atomicAnswerLayout > .atomicHistory { position: static; order: 1; max-height: 300px; }
 }
 
-.syllabusProgress { display: flex; gap: 3px; padding: 0 15px; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-inline: contain; }
-.syllabusSegment { flex: 1 0 12px; padding-block: 8px; }
+.syllabusProgress { display: flex; gap: 6px; padding: 0 15px; overflow-x: auto; scrollbar-width: thin; overscroll-behavior-inline: contain; }
+.syllabusProgress:has(> :nth-child(10)) { gap: 4px; }
+.syllabusSegment { flex: 1 0 12px; padding-block: 9px; }
 .syllabusSegment::before {
   content: '';
   display: block;
-  border-radius: 5px;
+  box-sizing: border-box;
+  border-radius: 4px;
   height: 6px;
+  width: 100%;
+  border: 1px solid var(--ui-rule, #dde3ec);
+  overflow: hidden;
   background: linear-gradient(to right, var(--progress-complete) var(--completed), var(--ui-rule, #dde3ec) var(--completed));
 }
 .syllabusSegment:is(:hover, :focus-visible)::before { outline: 2px solid var(--ui-selected-ink, #4167a5); }
@@ -836,6 +841,8 @@ body.portalModalOpen { overflow: hidden; }
 .courseSyllabus .syllabusChapter > .courseUnitBody { margin-inline-start: 12px; padding: 0 0 0 6px; border-inline-start: 2px solid var(--ui-rule, #dde3ec); }
 .courseSyllabus .courseUnitBody .syllabusChapter { margin: 0; }
 .syllabusPercent { margin-inline-start: .7em; font-variant-numeric: tabular-nums; color: var(--ui-selected-ink); }
-.syllabusTopic { display: grid; padding: 8px; gap: 3px; text-decoration: none; color: inherit; border-radius: 6px; overflow-wrap: anywhere; }
+.syllabusStatus { grid-row: 1 / span 2; align-self: center; display: grid; color: var(--ui-selected-ink); }
+.syllabusStatus:empty { width: 16px; height: 16px; border: 1px solid var(--ui-muted); border-radius: 50%; }
+.syllabusTopic { display: grid; grid-template-columns: 18px minmax(0, 1fr); padding: 8px; gap: 3px 10px; text-decoration: none; color: inherit; border-radius: 6px; overflow-wrap: anywhere; }
 .syllabusTopic small { color: var(--ui-muted); }
 .sequenceUnits { max-height: 60dvh; overflow: auto; overscroll-behavior: contain; }
