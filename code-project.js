@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=d973aaf991cd7f8e';
-import {codeEditor, javaPublicType} from './code-workspace.js?v=d973aaf991cd7f8e';
-import {bindSplitDivider} from './tool-sidebar.js?v=d973aaf991cd7f8e';
+import {t} from './i18n.js?v=adc17e5a9cfcc7df';
+import {codeEditor, javaPublicType} from './code-workspace.js?v=adc17e5a9cfcc7df';
+import {bindSplitDivider} from './tool-sidebar.js?v=adc17e5a9cfcc7df';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;
@@ -105,6 +105,23 @@ export function codeTabs(tabs, active, select) {
 let projectSequence = 0;
 let splitSequence = 0;
 
+// Static SVG geometry from the exercise toolbar. See THIRD_PARTY.md.
+const actionIcons = {
+  Folder: '<path d="M20.25 9.75v-3a1.5 1.5 0 00-1.5-1.5H8.25v-1.5a1.5 1.5 0 00-1.5-1.5h-4.5a1.5 1.5 0 00-1.5 1.5v16.3a1.7 1.7 0 003.336.438l2.351-9.657A1.5 1.5 0 017.879 9.75H21.75a1.5 1.5 0 011.45 1.886l-2.2 9a1.5 1.5 0 01-1.45 1.114H2.447"/>',
+  Upload: '<path d="M12.001 15.75v-12m4.5 4.5l-4.5-4.5-4.5 4.5m15.75 7.5v1.5a3 3 0 01-3 3h-16.5a3 3 0 01-3-3v-1.5"/>',
+  FolderAdd: '<path d="M8.25 18.75H2.447M20.25 8.25v-3a1.5 1.5 0 00-1.5-1.5H8.25v-1.5a1.5 1.5 0 00-1.5-1.5h-4.5a1.5 1.5 0 00-1.5 1.5v14.8a1.7 1.7 0 003.336.438l2.351-8.154A1.5 1.5 0 017.879 8.25H21.75a1.5 1.5 0 011.45 1.886"/><circle cx="17.25" cy="17.25" r="6"/><path d="M17.25 14.25v6m-3-3h6"/>',
+  FileAdd: '<circle cx="17.25" cy="17.25" r="6"/><path d="M17.25 14.25v6m-3-3h6M3.75 6.75h10.5m-10.5 4.5h6m-6 4.5H7.5m0 4.5H2.25a1.5 1.5 0 01-1.5-1.5V2.25a1.5 1.5 0 011.5-1.5h10.629a1.5 1.5 0 011.06.439l2.872 2.872a1.5 1.5 0 01.439 1.06V7.5"/>',
+  Reset: '<path d="M5.25 14.248v4.5H.75m18-9v-4.5h4.5m-4.218-.003A9.752 9.752 0 018.246 21m-3.279-2.249A9.753 9.753 0 0115.754 3"/>',
+};
+
+function iconAction(button, name) {
+  button.setAttribute('aria-label', button.textContent);
+  button.classList.add('codeIconAction');
+  button.innerHTML = `<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"
+    fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+    stroke-linejoin="round" pointer-events="none">${actionIcons[name]}</svg>`;
+}
+
 function codeDivider(container, primary, {label, axis, property, initial, min, max}) {
   const divider = codeNode('div', 'toolSidebarDivider codePaneDivider');
   primary.id ||= 'code-pane-' + ++splitSequence;
@@ -134,6 +151,7 @@ export function codeProgramLayout(editor, runtime, run, reset) {
     property: '--code-editor-height', initial: 68, min: 42, max: 80});
   layout.append(editor, divider, runtime);
   run.setAttribute('aria-keyshortcuts', 'Control+Enter Meta+Enter');
+  iconAction(reset, 'Reset');
   reset.setAttribute('aria-keyshortcuts', 'Alt+G');
   layout.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.isComposing || !event.altKey || event.ctrlKey || event.metaKey ||
@@ -168,9 +186,8 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
       toggle.setAttribute('aria-expanded', String(!collapsed));
       if (collapsed) inputForm?.remove();
     }, 'sourceCodeAction codeFilesToggle');
-    toggle.setAttribute('aria-label', t('code.toggleFiles'));
+    iconAction(toggle, 'Folder');
     toggle.setAttribute('aria-expanded', 'true');
-    toggle.innerHTML = '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 19V5a1 1 0 0 1 1-1h6l3 3h8v3M2 19l3-9h17l-3 10H3z"/></svg>';
     fileBar.append(toggle, tabs);
     const divider = codeDivider(canvas, tree, {label: 'code.resizeFiles', axis: 'x',
       property: '--code-tree-width', initial: 27, min: 20, max: 55});
@@ -398,7 +415,12 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
       editors.set(path, editor);
     }
   }
-  if (multiple) controls.append(addFile, upload, picker, addFolder, rename, remove, entry, closeTab);
+  if (multiple) {
+    iconAction(upload, 'Upload');
+    iconAction(addFolder, 'FolderAdd');
+    iconAction(addFile, 'FileAdd');
+    controls.append(upload, picker, addFolder, addFile, rename, remove, entry, closeTab);
+  }
   else controls.hidden = true;
   render();
   return {

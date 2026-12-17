@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=d973aaf991cd7f8e';
+import {t} from './i18n.js?v=adc17e5a9cfcc7df';
 
 const icons = {success: '✓', incorrect: '×', warning: 'Ⅱ', info: 'i', schedule: '◷'};
 const seenEvents = new Set();
@@ -90,10 +90,12 @@ export function installButtonHints() {
   const tip = document.createElement('div');
   tip.className = 'actionTooltip';
   tip.setAttribute('role', 'tooltip');
-  let target, timer;
+  let target, timer, focusFrame;
   function hide() {
     if (!target) return;
     clearTimeout(timer);
+    cancelAnimationFrame(focusFrame);
+    focusFrame = undefined;
     target = undefined;
     tip.remove();
   }
@@ -114,9 +116,13 @@ export function installButtonHints() {
     (button.closest('dialog[open]') || document.body).append(tip);
     const rect = button.getBoundingClientRect();
     const left = rect.left + (rect.width - tip.offsetWidth) / 2;
-    tip.style.left = Math.max(6, Math.min(innerWidth - tip.offsetWidth - 6, left)) + 'px';
-    const above = rect.top - tip.offsetHeight - 7;
-    tip.style.top = (above >= 6 ? above : Math.min(innerHeight - tip.offsetHeight - 6, rect.bottom + 7)) + 'px';
+    const x = Math.max(6, Math.min(innerWidth - tip.offsetWidth - 6, left));
+    const anchor = rect.left + rect.width / 2 - x;
+    const above = rect.top - tip.offsetHeight - 12;
+    tip.style.left = x + 'px';
+    tip.style.setProperty('--tip-anchor', anchor + 'px');
+    tip.toggleAttribute('data-below', above < 6);
+    tip.style.top = (above >= 6 ? above : Math.min(innerHeight - tip.offsetHeight - 6, rect.bottom + 12)) + 'px';
   }
   function enter(event) {
     const button = event.target.closest?.('button, [data-hint]');
@@ -126,13 +132,22 @@ export function installButtonHints() {
         button.closest('.codeFileTree, .cm-editor')) return;
     hide();
     target = button;
-    timer = setTimeout(() => show(button), event.type === 'focusin' ? 0 : 280);
+    // Tab can scroll an overflow pane into view. Position after that scroll.
+    if (event.type === 'focusin') {
+      focusFrame = requestAnimationFrame(() => {
+        focusFrame = undefined;
+        show(button);
+      });
+    } else timer = setTimeout(() => show(button), 280);
   }
   for (const type of ['pointerover', 'focusin']) document.addEventListener(type, enter);
   for (const type of ['pointerout', 'focusout']) document.addEventListener(type, event => {
     if (target?.contains(event.target) && !target.contains(event.relatedTarget)) hide();
   });
-  for (const type of ['pointerdown', 'keydown', 'scroll']) document.addEventListener(type, hide, true);
+  for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, hide, true);
+  document.addEventListener('scroll', () => {
+    if (focusFrame === undefined) hide();
+  }, true);
   window.addEventListener('hashchange', hide);
   window.addEventListener('resize', hide);
   window.addEventListener('blur', hide);

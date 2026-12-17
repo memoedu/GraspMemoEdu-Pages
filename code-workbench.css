@@ -44,7 +44,7 @@
 }
 .codeProgramLayout {
   display: grid;
-  grid-template-rows: minmax(0, var(--code-editor-height)) 14px minmax(0, 1fr);
+  grid-template-rows: minmax(0, var(--code-editor-height)) 1px minmax(0, 1fr);
 }
 .codeProgramLayout > :not(.codePaneDivider) { min-width: 0; overflow: auto; }
 .codeWorkbenchBody .formField { display: block; margin-top: 10px; }
@@ -54,11 +54,48 @@
 .codeProjectControls { margin: 4px 0; }
 .codeProjectCanvas { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-height: 6rem; }
 .codeProjectCanvas:has(> .codeFileTree) {
-  grid-template-columns: minmax(0, var(--code-tree-width)) 14px minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--code-tree-width)) 1px minmax(0, 1fr);
 }
-.codePaneDivider { min-block-size: 0; }
-.codePaneDivider::after { max-block-size: calc(100% - 8px); margin-block-start: 0; }
-.codePaneDivider[aria-orientation="vertical"] { place-items: center; }
+/* Exercise split pane, scoped to editor grids. Transparent borders overlap
+   both panes so only the one-pixel track participates in layout. */
+.codePaneDivider {
+  --handle-edge: 4px;
+  min-block-size: 0;
+  background-color: rgb(88, 92, 109);
+  z-index: 1;
+  box-sizing: border-box;
+  background-clip: padding-box;
+  transition: border-color .3s;
+}
+.codePaneDivider::after { content: none; }
+.codePaneDivider[aria-orientation="horizontal"] {
+  width: 100%;
+  height: calc(1px + 2 * var(--handle-edge));
+  margin: calc(-1 * var(--handle-edge)) 0;
+  border-block: var(--handle-edge) solid transparent;
+  cursor: row-resize;
+}
+.codePaneDivider[aria-orientation="vertical"] {
+  width: calc(1px + 2 * var(--handle-edge));
+  margin: 0 calc(-1 * var(--handle-edge));
+  border-inline: var(--handle-edge) solid transparent;
+  cursor: col-resize;
+}
+.codePaneDivider:is(.dragging, :hover, :focus-visible) { border-color: rgba(130, 130, 133, .5); }
+:is(.codeProgramLayout, .codeProjectCanvas):has(> .codePaneDivider.dragging) > :not(.codePaneDivider) {
+  pointer-events: none;
+}
+@media (any-pointer: coarse) { .codePaneDivider { --handle-edge: 8px; } }
+@media (prefers-reduced-motion: reduce) { .codePaneDivider { transition: none; } }
+:is(.codeProject, .codeProgramRuntime) button.codeIconAction {
+  display: inline-grid;
+  place-items: center;
+  padding: 5px;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 4px;
+  transition: background-color .15s ease-in, color .15s ease-in;
+}
 .codeFileTree { overflow: auto; }
 .codeFileTree ul { list-style: none; padding: 0; margin: 0; }
 .codeFileTree details > ul { padding-inline-start: 12px; }

@@ -1,8 +1,8 @@
-import {autocompleteEnabled, refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=d973aaf991cd7f8e';
-import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=d973aaf991cd7f8e';
-import {codeEditor} from './code-workspace.js?v=d973aaf991cd7f8e';
-import {getLanguage} from './i18n.js?v=d973aaf991cd7f8e';
-import previews from './vendor/formula/previews.mjs?v=d973aaf991cd7f8e';
+import {autocompleteEnabled, refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=adc17e5a9cfcc7df';
+import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=adc17e5a9cfcc7df';
+import {codeEditor} from './code-workspace.js?v=adc17e5a9cfcc7df';
+import {getLanguage} from './i18n.js?v=adc17e5a9cfcc7df';
+import previews from './vendor/formula/previews.mjs?v=adc17e5a9cfcc7df';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 const style = 'formulaSourceHidden';
@@ -46,7 +46,7 @@ export function focusAnswerFormula(input) {
 }
 
 function load() {
-  runtime ||= import('./vendor/formula/editor.mjs?v=d973aaf991cd7f8e').catch(error => { runtime = null; throw error; });
+  runtime ||= import('./vendor/formula/editor.mjs?v=adc17e5a9cfcc7df').catch(error => { runtime = null; throw error; });
   return runtime;
 }
 
