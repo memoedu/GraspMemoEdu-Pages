@@ -1,8 +1,8 @@
-import {optionLabel} from './math-presentation.js?v=18eb98b0d9483e47';
-import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=18eb98b0d9483e47';
-import {attachLiteralAnswer} from './formula-input.js?v=18eb98b0d9483e47';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=18eb98b0d9483e47';
-import {codeEditor} from './code-workspace.js?v=18eb98b0d9483e47';
+import {optionLabel} from './math-presentation.js?v=3f534cc4e144d03b';
+import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=3f534cc4e144d03b';
+import {attachLiteralAnswer} from './formula-input.js?v=3f534cc4e144d03b';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=3f534cc4e144d03b';
+import {codeEditor} from './code-workspace.js?v=3f534cc4e144d03b';
 
 const node=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const parsed=value=>{try{return JSON.parse(value);}catch{return null;}};

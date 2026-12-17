@@ -1,23 +1,23 @@
-import {mountCourseVisual} from './interactive-demo.js?v=18eb98b0d9483e47';
-import {pairEditions} from './study-tools.js?v=18eb98b0d9483e47';
-import {annotationChange} from './mark-history.js?v=18eb98b0d9483e47';
-import {bindReadingSelectionPage} from './content-lines.js?v=18eb98b0d9483e47';
+import {mountCourseVisual} from './interactive-demo.js?v=3f534cc4e144d03b';
+import {pairEditions} from './study-tools.js?v=3f534cc4e144d03b';
+import {annotationChange} from './mark-history.js?v=3f534cc4e144d03b';
+import {bindReadingSelectionPage} from './content-lines.js?v=3f534cc4e144d03b';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=18eb98b0d9483e47';
-import {getLanguage, t, translateMessage} from './i18n.js?v=18eb98b0d9483e47';
-import {enhanceTopicContent, renderQuestionOption} from './topic-content.js?v=18eb98b0d9483e47';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=18eb98b0d9483e47';
-import {setOptionContent} from './math-presentation.js?v=18eb98b0d9483e47';
-import {referenceAnswer} from './self-assessment.js?v=18eb98b0d9483e47';
-import {sourceAttributions} from './memory-chunk.js?v=18eb98b0d9483e47';
-import {markablePage} from './content-report.js?v=18eb98b0d9483e47';
-import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=18eb98b0d9483e47';
-import {createVisibleContent} from './visible-content.js?v=18eb98b0d9483e47';
-import {createToolSidebar} from './tool-sidebar.js?v=18eb98b0d9483e47';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=18eb98b0d9483e47';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=18eb98b0d9483e47';
-import {toolbarExtension} from './question-tools.js?v=18eb98b0d9483e47';
-import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=18eb98b0d9483e47';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=3f534cc4e144d03b';
+import {getLanguage, t, translateMessage} from './i18n.js?v=3f534cc4e144d03b';
+import {enhanceTopicContent, renderQuestionOption} from './topic-content.js?v=3f534cc4e144d03b';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=3f534cc4e144d03b';
+import {setOptionContent} from './math-presentation.js?v=3f534cc4e144d03b';
+import {referenceAnswer} from './self-assessment.js?v=3f534cc4e144d03b';
+import {sourceAttributions} from './memory-chunk.js?v=3f534cc4e144d03b';
+import {markablePage} from './content-report.js?v=3f534cc4e144d03b';
+import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=3f534cc4e144d03b';
+import {createVisibleContent} from './visible-content.js?v=3f534cc4e144d03b';
+import {createToolSidebar} from './tool-sidebar.js?v=3f534cc4e144d03b';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=3f534cc4e144d03b';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=3f534cc4e144d03b';
+import {toolbarExtension} from './question-tools.js?v=3f534cc4e144d03b';
+import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=3f534cc4e144d03b';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -213,6 +213,12 @@ function staticOptions(spec, body) {
     }
     body.append(list);
   }
+}
+
+export function staticReadingContent(html, options) {
+  const body = stem(html);
+  if (options) staticOptions({options}, body);
+  return body;
 }
 
 function pageTitle(item, fallback) {
@@ -1048,7 +1054,8 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
   return open();
 }
 
-export function createProgressiveReading({getAccess, subject, course, request, href, mathStyle, setReadingAppearance, readerHref}) {
+export function createProgressiveReading({getAccess, subject, course, request, href, mathStyle, setReadingAppearance,
+  readerHref, courseEntryFooter}) {
   let state = null, displayedQueue;
   const notice = node('div', 'progressiveQueueStatus');
   notice.setAttribute('role', 'status');
@@ -1138,6 +1145,7 @@ export function createProgressiveReading({getAccess, subject, course, request, h
         current.pages[topic] = data.pages[topic];
         current.page_queues[topic] = data.page_queues?.[topic];
         current.topic_queues[topic] = data.topic_queues?.[topic];
+        if (displayedQueue?.topic === topic && displayedQueue.view.isConnected) await displayedQueue.refresh();
       } catch (error) { failure = translateMessage(error.message); }
       finally {
         current.busy.delete(topic);
@@ -1170,6 +1178,29 @@ export function createProgressiveReading({getAccess, subject, course, request, h
   }
 
   const entry = () => link(tx('渐进学习队列', 'Progressive reading queue'), destination(), 'secondaryButton progressiveEntry');
+
+  async function openCourseReading({topic_id: topic, course_id: scope}, live) {
+    const current = currentState();
+    const active = () => live() && enabled() && currentState() === current;
+    if (!active() || current.busy.has(topic)) return;
+    current.busy.add(topic);
+    updateButtons(current);
+    try {
+      const data = await annotationChange(browser => active() && request(
+        endpoint + '?course_id=' + encodeURIComponent(scope), {
+          method: 'POST', body: {topic_id: topic, included: true, queue: 'reading', browser},
+        }));
+      if (!active()) return;
+      if (data?.topics?.[topic] !== true) {
+        throw new Error(tx('未能加入阅读队列，请重试。', 'Could not add this topic to the queue. Please retry.'));
+      }
+      current.resolved = false;
+      location.hash = destination({topic_id: topic}, 'topic', {queue: 'reading'}, scope);
+    } finally {
+      current.busy.delete(topic);
+      if (state === current) updateButtons(current);
+    }
+  }
 
   async function show(root, params, live) {
     const topic = params.get('topic'), page = params.get('page'), mark = params.get('mark');
@@ -1228,8 +1259,18 @@ export function createProgressiveReading({getAccess, subject, course, request, h
       article.append(renderPage(chosen, topic, data.title, toggle(topic, chosen.id, pageTitle(chosen, data.title))));
     }
     view.append(article);
+    const entry = data.course_entry;
+    const courseText = entry?.mode === 'reading' && entry.topic_id === topic;
+    const incomplete = courseText && entry.pending && current.topic_queues[topic] !== 'reading';
+    if (courseText) displayedQueue = {view, topic, refresh: () => show(root, params, live)};
+    if (incomplete && courseEntryFooter) {
+      const recovery = courseEntryFooter(entry, 'incomplete');
+      if (recovery) view.append(recovery);
+    }
     if (chosen) {
+      const finalPage = index === pages.length - 1 && courseText && !incomplete;
       readerNavigation(view, {previous: index > 0 && pages[index - 1], next: pages[index + 1],
+        primary: finalPage && courseEntryFooter?.(entry, 'promote'),
         onSelect: target => { location.hash = readerHref(destination({topic_id: topic, page: target.id}, selected, queueContext, params.get('course_scope'))); },
         titleOf: target => target.kind ? pageTitle(target, data.title) : target.title,
         idPrefix: 'progressive', nextAsPrimary: true,
@@ -1241,7 +1282,7 @@ export function createProgressiveReading({getAccess, subject, course, request, h
     const selectedExcerpts = matched?.length ? matched : chosen?.queued_whole ? null : chosen?.excerpts;
     setReadingAppearance({root: article, marks: data.marks, excerpts: selectedExcerpts, sourceRoute: '#/topic/' + encodeURIComponent(topic)});
   }
-  return {enabled, toggle, entry, show};
+  return {enabled, toggle, entry, show, openCourseReading};
 }
 
 export function progressiveSettingText() {
