@@ -745,3 +745,22 @@ body.studyWorkspace.topicPage #stepCard:has(.notebookFileOnly) > .stepHeader .qu
 @media print {
   .topicNotebook :is(.notebookToolbar,.notebookOutline,.notebookAssistant), .studyTools { display: none !important; }
 }
+
+.historyOverview {
+  display: grid;
+  gap: 6px;
+  padding: 10px 4px 14px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  border-bottom: 1px solid var(--ui-rule);
+}
+.historyOverview small { color: var(--ui-muted); }
+.historyRail { display: flex; gap: 3px; height: 6px; background: var(--ui-rule); border-radius: 4px; }
+.historyRail:has(.progressSegment) { background: none; }
+.historyRail .progressSegment:hover { outline: 2px solid var(--ui-selected-ink); }
+.historyBranch > summary { display: flex; align-items: center; justify-content: space-between; gap: 4px; cursor: pointer; }
+.historyBranch > summary:hover { background: var(--ui-hover); }
+.historyBranch > summary::after { content: '›'; color: var(--ui-muted); font-size: 18px; }
+.historyBranch[open] > summary::after { transform: rotate(90deg); }
+.historyBranch > .historyItems { padding-inline-start: 8px; border-inline-start: 2px solid var(--ui-rule); }
+.historyBranch:has([aria-current="step"]) > .historyItems { border-color: var(--ui-selected-ink); }

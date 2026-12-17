@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=e6b0d607c93ee12e';
-import {codeEditor, javaPublicType} from './code-workspace.js?v=e6b0d607c93ee12e';
-import {bindSplitDivider} from './tool-sidebar.js?v=e6b0d607c93ee12e';
+import {t} from './i18n.js?v=010d479879c4e63a';
+import {codeEditor, javaPublicType} from './code-workspace.js?v=010d479879c4e63a';
+import {bindSplitDivider} from './tool-sidebar.js?v=010d479879c4e63a';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;
@@ -70,6 +70,19 @@ function directoryEntries(paths, prefix) {
   return {folders: [...folders].sort(), files: relative.filter(path => path && !path.includes('/')).sort()};
 }
 
+export function codeTabStrip(className) {
+  const strip = codeNode('div', className);
+  strip.setAttribute('role', 'tablist');
+  // A vertical wheel over an overflowing tab strip should move that strip.
+  strip.addEventListener('wheel', event => {
+    if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY) return;
+    if (strip.scrollWidth <= strip.clientWidth) return;
+    event.preventDefault();
+    strip.scrollLeft += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? strip.clientWidth : 1);
+  }, {passive: false});
+  return strip;
+}
+
 export function codeTabs(tabs, active, select) {
   const buttons = tabs.map(([id, label], index) => {
     const button = codeButton('code.editor', () => select(id));
@@ -104,7 +117,7 @@ function codeDivider(container, primary, {label, axis, property, initial, min, m
   divider.setAttribute('aria-valuemax', String(max));
   let position = initial;
   function resize(value) {
-    position = Math.round(Math.max(min, Math.min(max, value)));
+    position = Math.round(Math.max(min, Math.min(max, value)) * 100) / 100;
     container.style.setProperty(property, position + '%');
     divider.setAttribute('aria-valuenow', String(position));
   }
@@ -114,20 +127,27 @@ function codeDivider(container, primary, {label, axis, property, initial, min, m
   return divider;
 }
 
-export function codeProgramLayout(editor, runtime) {
+export function codeProgramLayout(editor, runtime, run, reset) {
   const layout = codeNode('div', 'codeProgramLayout');
   runtime.classList.add('codeProgramRuntime');
   const divider = codeDivider(layout, editor, {label: 'code.resizeRuntime', axis: 'y',
     property: '--code-editor-height', initial: 68, min: 42, max: 80});
   layout.append(editor, divider, runtime);
+  run.setAttribute('aria-keyshortcuts', 'Control+Enter Meta+Enter');
+  reset.setAttribute('aria-keyshortcuts', 'Alt+G');
+  layout.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.isComposing || !event.altKey || event.ctrlKey || event.metaKey ||
+        event.shiftKey || event.code !== 'KeyG' || event.getModifierState('AltGraph')) return;
+    event.preventDefault();
+    if (!event.repeat) reset.click();
+  });
   return layout;
 }
 
 export function mountCodeProject({document: project, onChange = () => {}, editable = true,
   multiple = true, fixedEntry = false, language, fileLimit = maxProjectBytes, maxFiles = maxProjectFiles, totalLimit = maxProjectBytes, getTotalLimit = () => totalLimit}) {
   const element = codeNode('section', 'codeProject');
-  const tabs = codeNode('div', 'codeFileTabs');
-  tabs.setAttribute('role', 'tablist');
+  const tabs = codeTabStrip('codeFileTabs');
   tabs.setAttribute('aria-label', t('code.fileTabs'));
   const controls = codeNode('div', 'codeProjectControls');
   const tree = codeNode('nav', 'codeFileTree');
@@ -140,13 +160,25 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
   editorArea.id = id;
   editorArea.setAttribute('role', 'tabpanel');
   editorArea.setAttribute('aria-label', t('code.editor'));
+  const fileBar = codeNode('div', 'codeFileBar');
+  fileBar.hidden = !multiple;
   if (multiple) {
+    const toggle = codeButton('code.toggleFiles', () => {
+      const collapsed = element.toggleAttribute('data-files-collapsed');
+      toggle.setAttribute('aria-expanded', String(!collapsed));
+      if (collapsed) inputForm?.remove();
+    }, 'sourceCodeAction codeFilesToggle');
+    toggle.setAttribute('aria-label', t('code.toggleFiles'));
+    toggle.setAttribute('aria-expanded', 'true');
+    toggle.innerHTML = '<svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 19V5a1 1 0 0 1 1-1h6l3 3h8v3M2 19l3-9h17l-3 10H3z"/></svg>';
+    fileBar.append(toggle, tabs);
     const divider = codeDivider(canvas, tree, {label: 'code.resizeFiles', axis: 'x',
       property: '--code-tree-width', initial: 27, min: 20, max: 55});
+    toggle.setAttribute('aria-controls', tree.id);
     canvas.append(tree, divider);
   }
   canvas.append(editorArea);
-  element.append(tabs, controls, canvas, feedback);
+  element.append(fileBar, controls, canvas, feedback);
   const editors = new Map();
   let runAction;
   const folded = new Set();
@@ -199,6 +231,24 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
   }
 
   const addFile = codeButton('code.newFile', () => editPath('file'));
+  const picker = codeNode('input');
+  picker.type = 'file';
+  picker.hidden = true;
+  if (fixedEntry) picker.accept = '.java';
+  const upload = codeButton('code.upload', () => picker.click());
+  upload.dataset.hint = t('code.uploadHint');
+  picker.addEventListener('change', async () => {
+    const file = picker.files[0];
+    picker.value = '';
+    if (!file || disabled) return;
+    if (file.size > fileLimit) return announce('code.sourceLimit');
+    let source;
+    try { source = new TextDecoder('utf-8', {fatal: true}).decode(await file.arrayBuffer()); }
+    catch { return announce('code.uploadError'); }
+    if (!element.isConnected || disabled) return;
+    if (source.includes('\0')) return announce('code.uploadError');
+    editPath('upload', file.name, source);
+  });
   const addFolder = codeButton('code.newFolder', () => editPath('folder'));
   const rename = codeButton('code.renameFile', () => editPath('rename'));
   const remove = codeButton('code.deleteFile', () => {
@@ -241,7 +291,7 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
       !files.some(file => lower.startsWith(file + '/'));
   }
 
-  function editPath(operation) {
+  function editPath(operation, filename = '', source = '') {
     inputForm?.remove();
     const form = inputForm = codeNode('form', 'codePathForm');
     const label = codeNode('label', '', t(operation === 'folder' ? 'code.folderPath' : 'code.filePath'));
@@ -251,14 +301,20 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
     input.autocapitalize = 'off';
     input.spellcheck = false;
     input.placeholder = fixedEntry ? 'util/Helper.java' : 'src/main.py';
-    if (operation === 'rename') input.value = project.active;
+    input.value = operation === 'rename' ? project.active : filename;
     label.append(input);
     const confirm = codeButton('code.confirm', () => {});
     confirm.type = 'submit';
+    if (operation === 'upload') form.append(codeNode('small', '', t('code.uploadHint')));
     form.append(label, confirm, codeButton('code.close', () => { form.remove(); addFile.focus(); }));
     form.addEventListener('submit', event => {
       event.preventDefault();
+      if (disabled) return;
       const path = input.value.trim();
+      if (operation === 'file' || operation === 'upload') {
+        if (Object.keys(project.files).length >= maxFiles ||
+            sourceBytes(project.files) + sourceBytes({source}) > getTotalLimit()) return announce('code.sourceLimit');
+      }
       if (!validPath(path, operation)) { announce('code.invalidPath'); return; }
       if (operation === 'folder') {
         project.folders.push(path);
@@ -281,7 +337,8 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
         }
         show(path, false, true);
       } else {
-        project.files[path] = '';
+        project.files[path] = source;
+        for (const folder of folded) if (path.startsWith(folder)) folded.delete(folder);
         show(path, false, true);
       }
       announce('');
@@ -301,7 +358,7 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
     });
     renderTree();
     const protectedEntry = fixedEntry && project.active === project.entry;
-    addFile.disabled = disabled || Object.keys(project.files).length >= maxFiles;
+    upload.disabled = addFile.disabled = disabled || Object.keys(project.files).length >= maxFiles;
     addFolder.disabled = disabled || project.folders.length >= maxProjectFiles;
     rename.disabled = disabled || protectedEntry;
     remove.disabled = disabled || project.active === project.entry || project.tabs.length === 1;
@@ -341,7 +398,7 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
       editors.set(path, editor);
     }
   }
-  if (multiple) controls.append(addFile, addFolder, rename, remove, entry, closeTab);
+  if (multiple) controls.append(addFile, upload, picker, addFolder, rename, remove, entry, closeTab);
   else controls.hidden = true;
   render();
   return {

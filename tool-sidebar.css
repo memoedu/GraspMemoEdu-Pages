@@ -15,7 +15,7 @@
   border-radius: 4px;
   background: var(--line, #d3daea);
 }
-.toolSidebarDivider:is(:hover, :focus-visible)::after { background: var(--accent, #4167a5); }
+.toolSidebarDivider:is(:hover, :focus-visible, .dragging)::after { background: var(--accent, #4167a5); }
 .toolSidebarDivider[aria-orientation="horizontal"] {
   min-block-size: 0;
   place-items: center;

@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=e6b0d607c93ee12e';
+import {t} from './i18n.js?v=010d479879c4e63a';
 
 const icons = {success: '✓', incorrect: '×', warning: 'Ⅱ', info: 'i', schedule: '◷'};
 const seenEvents = new Set();
@@ -82,4 +82,58 @@ export function practiceHint(access, feedback, completionKey) {
   if (effect.example_passed) messages.push(t('beginner.examplePassed'));
   else if (completionKey) messages.push(t(completionKey));
   learningHint(access, messages.join(' '), feedback.submission_id, tone);
+}
+
+// One delegated tooltip also covers buttons created after navigation. Prefer the
+// action's accessible name, never copy markup or an entire question into a hint.
+export function installButtonHints() {
+  const tip = document.createElement('div');
+  tip.className = 'actionTooltip';
+  tip.setAttribute('role', 'tooltip');
+  let target, timer;
+  function hide() {
+    if (!target) return;
+    clearTimeout(timer);
+    target = undefined;
+    tip.remove();
+  }
+  function show(button) {
+    if (!button.isConnected || !button.getClientRects().length) return;
+    const label = button.dataset.hint || button.title || button.getAttribute('aria-label') || button.innerText.trim();
+    if (!label || label.length > 160) return;
+    tip.textContent = label;
+    const shortcuts = button.getAttribute('aria-keyshortcuts') ||
+      (button.matches('.sourceCodeRun') && button.closest('.sourceCodeBlock')?.querySelector('.sourceCodeEditor:not([hidden])')
+        ? 'Control+Enter Meta+Enter' : '');
+    if (shortcuts) {
+      const keys = document.createElement('kbd');
+      keys.textContent = shortcuts.replaceAll('Control+', 'Ctrl+').replaceAll('Meta+', '⌘+')
+        .replaceAll('ArrowDown', '↓').replaceAll('Escape', 'Esc').replaceAll(' ', ' / ');
+      tip.append(keys);
+    }
+    (button.closest('dialog[open]') || document.body).append(tip);
+    const rect = button.getBoundingClientRect();
+    const left = rect.left + (rect.width - tip.offsetWidth) / 2;
+    tip.style.left = Math.max(6, Math.min(innerWidth - tip.offsetWidth - 6, left)) + 'px';
+    const above = rect.top - tip.offsetHeight - 7;
+    tip.style.top = (above >= 6 ? above : Math.min(innerHeight - tip.offsetHeight - 6, rect.bottom + 7)) + 'px';
+  }
+  function enter(event) {
+    const button = event.target.closest?.('button, [data-hint]');
+    if (!button || button === target || event.pointerType === 'touch' ||
+        (event.type === 'focusin' && !button.matches(':focus-visible')) ||
+        button.matches('[role=tab], .historyItem, .coursePercent, .sequenceTab') ||
+        button.closest('.codeFileTree, .cm-editor')) return;
+    hide();
+    target = button;
+    timer = setTimeout(() => show(button), event.type === 'focusin' ? 0 : 280);
+  }
+  for (const type of ['pointerover', 'focusin']) document.addEventListener(type, enter);
+  for (const type of ['pointerout', 'focusout']) document.addEventListener(type, event => {
+    if (target?.contains(event.target) && !target.contains(event.relatedTarget)) hide();
+  });
+  for (const type of ['pointerdown', 'keydown', 'scroll']) document.addEventListener(type, hide, true);
+  window.addEventListener('hashchange', hide);
+  window.addEventListener('resize', hide);
+  window.addEventListener('blur', hide);
 }
