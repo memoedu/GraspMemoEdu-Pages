@@ -1,6 +1,6 @@
-import {codeCopyControls, copySelection} from './code-clipboard.js?v=db5071e0c19135cf';
-import {getLanguage} from './i18n.js?v=db5071e0c19135cf';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=db5071e0c19135cf';
+import {codeCopyControls, copySelection} from './code-clipboard.js?v=e6b0d607c93ee12e';
+import {getLanguage} from './i18n.js?v=e6b0d607c93ee12e';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=e6b0d607c93ee12e';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
@@ -8,7 +8,7 @@ const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
 chatUrl.search = frameUrl.search;
-const readingStyle = new URL('./clipper.css?v=db5071e0c19135cf', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=e6b0d607c93ee12e', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
