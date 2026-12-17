@@ -100,3 +100,12 @@
 .inputCompletions .completionFormula {
   display: inline-block;
 }
+.formulaMatrixPreview {
+  display: inline-grid;
+  padding-inline: .35em;
+  border-inline: 1px solid currentColor;
+  border-radius: 25%;
+  line-height: 1.15;
+  white-space: pre;
+  vertical-align: middle;
+}

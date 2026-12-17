@@ -1,4 +1,4 @@
-import {expressionCompletions} from './calculator-policy.js?v=7d5b39aedb54779e';
+import {expressionCompletions} from './calculator-policy.js?v=e38ba1f72a111a76';
 
 export const formulaToken = /(\\?[\p{L}_][\p{L}\p{M}\p{Nd}_₀-₉⁰¹²³⁴⁵⁶⁷⁸⁹]*|[+−*×/÷^!(),.π√=\-])$/iu;
 
@@ -12,6 +12,8 @@ const template = (name, latex, sample = latex.replaceAll('#?', '\\square'), keys
 const genericFunctions = ['f', 'g', 'h'].map(name => functionTemplate(name));
 const explicit = [
   ...genericFunctions,
+  template('matrix', '\\begin{pmatrix}#? & #? \\\\ #? & #?\\end{pmatrix}', undefined,
+    ['matrix', '\\matrix', 'pmatrix', '\\pmatrix', 'mat2', '矩阵']),
   template('frac', '\\frac{#?}{#?}'), template('sqrt', '\\sqrt{#?}'),
   template('floor', '\\left\\lfloor#?\\right\\rfloor', '\\lfloor\\square\\rfloor'),
   template('ceil', '\\left\\lceil#?\\right\\rceil', '\\lceil\\square\\rceil'),
@@ -101,6 +103,12 @@ export function bareMathRuns(value) {
     }
   }
   while (end < value.length) {
+    const matrix = value.startsWith('\\begin{pmatrix}', end)
+      ? value.indexOf('\\end{pmatrix}', end + '\\begin{pmatrix}'.length) : -1;
+    if (matrix >= 0) {
+      end = matrix + '\\end{pmatrix}'.length;
+      continue;
+    }
     pieces.lastIndex = end;
     const token = pieces.exec(value)?.[0];
     if (!token || /^[A-Za-z]{2,}$/.test(token) && !mathWords.has(token.toLowerCase())) {
