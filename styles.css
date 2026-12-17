@@ -967,3 +967,24 @@ input.passageBlankText, .passageBlank .passageSingleLine { field-sizing: content
   .passageWorkspace:has(> .passageQuestionPane) { display: block; }
   .passageWorkspace:has(> .passageQuestionPane) > :is(.passageQuestionPane, .questionInteraction) { height: auto; overflow: visible; border: 0; }
 }
+
+.actionTooltip {
+  position: fixed;
+  z-index: 2147483646;
+  pointer-events: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 9px;
+  width: max-content;
+  max-width: min(28ch, calc(100vw - 32px));
+  overflow-wrap: anywhere;
+  background: #192234;
+  color: white;
+  border: 1px solid #ffffff38;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font: 500 13px/1.5 var(--ui-font, system-ui);
+  box-shadow: 0 3px 12px #10182830;
+}
+.actionTooltip kbd { font: 12px/1.5 monospace; color: #dbeafe; }

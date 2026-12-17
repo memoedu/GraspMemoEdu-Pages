@@ -1,4 +1,5 @@
 export const portalMessages = {
+  'portal.syllabus': ['课程大纲', 'Syllabus'],
   'avatar.change': ['更换头像', 'Change avatar'],
   'avatar.animals': ['动物伙伴', 'Animal friends'],
   'avatar.zine': ['全员走神', 'Off in Space'],

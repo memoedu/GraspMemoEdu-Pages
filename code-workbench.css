@@ -47,7 +47,6 @@
   grid-template-rows: minmax(0, var(--code-editor-height)) 14px minmax(0, 1fr);
 }
 .codeProgramLayout > :not(.codePaneDivider) { min-width: 0; overflow: auto; }
-.codeProgramRuntime { overscroll-behavior: contain; }
 .codeWorkbenchBody .formField { display: block; margin-top: 10px; }
 .codeWorkbenchBody .formField textarea { display: block; width: 100%; margin: 4px 0; }
 .codeProject { display: flex; flex-direction: column; }
@@ -101,12 +100,19 @@
   .codeWorkbenchHeader > :not(.codeEditorExpand), .codeProgramTabs, .codeWorkbenchNotice,
   .codeFileTree, .codePaneDivider, .codeProjectControls, .codePathForm, .codeProgramRuntime
 ) { display: none; }
-.codeWorkbench:not(:has(.codeWorkbenchBody > :not([hidden]) .codeFileTree)) .codeFilesToggle { display: none; }
-.codeWorkbench[data-files-collapsed] .codeProjectCanvas > :is(.codeFileTree, .codePaneDivider) { display: none; }
-.codeWorkbench[data-files-collapsed] .codeProjectCanvas { grid-template-columns: minmax(0, 1fr); }
+.codeFileBar { display: flex; gap: 4px; align-items: center; min-width: 0; }
+.codeFilesToggle { display: grid; place-items: center; flex: none; }
+.codeFilesToggle[aria-expanded="true"] { color: var(--ui-selected-ink); background: var(--ui-selected); }
+.codeWorkbench[data-editor-expanded] .codeFilesToggle,
+.codeProject[data-files-collapsed] > .codeProjectControls,
+.codeProject[data-files-collapsed] .codeProjectCanvas > :is(.codeFileTree, .codePaneDivider) { display: none; }
+.codeProject[data-files-collapsed] .codeProjectCanvas { grid-template-columns: minmax(0, 1fr); }
+.codeWorkbenchBody, .codeFileTree, .codeProjectEditors :is(.cm-scroller, textarea),
+.codeProgramLayout > :not(.codePaneDivider) { overscroll-behavior: contain; }
+.codeFileTabs, .codeProgramTabs { overscroll-behavior-inline: contain; }
 .codeWorkbench[data-options-collapsed] :is(
-  .codeWorkbenchHeader > :not(.codeOptionsToggle, .codeFilesToggle, .codeEditorExpand, :last-child),
-  .codeProgramTabs, .codeFileTabs, .codeProject > .codeProjectControls, .codeEditorTools,
+  .codeWorkbenchHeader > :not(.codeOptionsToggle, .codeEditorExpand, :last-child),
+  .codeProgramTabs, .codeFileBar, .codeProject > .codeProjectControls, .codeEditorTools,
   .codePathForm, .codeExerciseSave
 ) { display: none; }
 .codeWorkbench[data-options-collapsed] .codeWorkbenchHeader { justify-content: end; }
