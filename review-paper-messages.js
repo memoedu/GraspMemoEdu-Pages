@@ -32,6 +32,7 @@ export const paperMessages = {
   'paper.questionHint': ['每题提交后显示结果，并更新对应记忆点。', 'Each submission reveals its result and updates its memory points.'],
   'paper.saved': ['草稿已保存', 'Draft saved'],
   'paper.saving': ['正在保存草稿…', 'Saving draft…'],
+  'paper.saveUnconfirmed': ['未能确认草稿已保存。请保留此页，复制答案后再重试。', 'Draft save unconfirmed. Keep this page open and copy your answers before retrying.'],
   'paper.savedLocal': ['草稿已保存在此设备，请重试同步。', 'Draft saved on this device. Retry synchronization.'],
   'paper.submitAll': ['交卷', 'Submit paper'],
   'paper.submitOne': ['提交本题', 'Submit question'],
