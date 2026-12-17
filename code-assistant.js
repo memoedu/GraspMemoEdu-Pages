@@ -1,11 +1,11 @@
-import {codeCopyControls, fenced} from './code-clipboard.js?v=47bc8331797048d2';
-import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=47bc8331797048d2';
-import {getLanguage, t} from './i18n.js?v=47bc8331797048d2';
+import {codeCopyControls, fenced} from './code-clipboard.js?v=3e15a26985106a00';
+import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=3e15a26985106a00';
+import {getLanguage, t} from './i18n.js?v=3e15a26985106a00';
 
-import {markMergeChoice, markMergeActions} from './mark-history.js?v=47bc8331797048d2';
-import {codeConversation, splitClipperCloze} from './clipper-host.js?v=47bc8331797048d2';
+import {markMergeChoice, markMergeActions} from './mark-history.js?v=3e15a26985106a00';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=3e15a26985106a00';
 
-import {visibleQuestionText, voiceContext} from './voice-context.js?v=47bc8331797048d2';
+import {visibleQuestionText, voiceContext} from './voice-context.js?v=3e15a26985106a00';
 
 export {fenced};
 

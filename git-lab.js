@@ -1,4 +1,4 @@
-import {gitStart, gitStep} from './git-model.js?v=47bc8331797048d2';
+import {gitStart, gitStep} from './git-model.js?v=3e15a26985106a00';
 
 function element(tag, text, name) {
   const node = document.createElement(tag);

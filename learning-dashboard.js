@@ -1,6 +1,6 @@
-import {t, locale} from './i18n.js?v=47bc8331797048d2';
-import {subjectHref} from './subjects.js?v=47bc8331797048d2';
-import {activityDays, activityGrid, activityTotals, dateLabel, dayLabel, gradedRate, heatLegend} from './activity-calendar.js?v=47bc8331797048d2';
+import {t, locale} from './i18n.js?v=3e15a26985106a00';
+import {subjectHref} from './subjects.js?v=3e15a26985106a00';
+import {activityDays, activityGrid, activityTotals, dateLabel, dayLabel, gradedRate, heatLegend} from './activity-calendar.js?v=3e15a26985106a00';
 
 const number = value => value.toLocaleString(locale());
 const attempts = count => t(count === 1 ? 'dashboard.oneAttempt' : 'dashboard.attempts', {count: number(count)});
