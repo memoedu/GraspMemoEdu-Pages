@@ -283,6 +283,14 @@ export const readerMessages = {
   "catalog.selected": ["已选课程", "Selected course"],
   "catalog.draftHint": ["切换课程会保留当前浏览器中的未提交答案。", "Unsubmitted answers are kept in this browser when you switch courses."],
   "catalog.saveUnconfirmed": ["课程选择尚未确认，请重试。", "Course selection was not confirmed. Please try again."],
+  "暂时无法连接学习服务。请保留当前页面，稍后重试。": [
+    "暂时无法连接学习服务。请保留当前页面，稍后重试。",
+    "Unable to reach the learning service. Keep this page open and try again later."
+  ],
+  "暂时无法确认答案是否提交成功。请等连接恢复后先核对答题记录，避免重复提交。": [
+    "暂时无法确认答案是否提交成功。请等连接恢复后先核对答题记录，避免重复提交。",
+    "We could not confirm your submission. Once reconnected, check your answer history before submitting again."
+  ],
   "服务暂不可用，请稍后重试。": [
     "服务暂不可用，请稍后重试。",
     "The service is temporarily unavailable. Please try again later."

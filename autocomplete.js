@@ -1,6 +1,6 @@
-import {Editor, Textcomplete, caretCoordinates} from './vendor/calculator/completion.mjs?v=cdc3b0b5bb983a99';
-import {formulaToken, matchesCompletion, nativeFormulaSample} from './formula-catalog.js?v=cdc3b0b5bb983a99';
-import previews from './vendor/formula/previews.mjs?v=cdc3b0b5bb983a99';
+import {Editor, Textcomplete, caretCoordinates} from './vendor/calculator/completion.mjs?v=c44d9a713f5c00ee';
+import {formulaToken, matchesCompletion, nativeFormulaSample} from './formula-catalog.js?v=c44d9a713f5c00ee';
+import previews from './vendor/formula/previews.mjs?v=c44d9a713f5c00ee';
 
 export const autocompleteGroups = ['calculator', 'answer', 'other'];
 const preferenceKey = 'graspmemoedu:autocomplete';

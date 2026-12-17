@@ -83,6 +83,7 @@ export const trainingMessages = {
   'training.practiceHint': ['此题尚未到期；本次作答不会改变复习时间。', 'This question is not due yet. This attempt will not change its review time.'],
   'training.checking': ['正在校对…', 'Checking…'],
   'training.loading': ['正在读取题库…', 'Loading question bank…'],
+  'training.reconnecting': ['暂时无法同步。请保留本页，系统会自动检查连接，不会自动提交答案。', 'Unable to sync. Keep this page open. We will check the connection without submitting your answer.'],
   'training.retry': ['重试', 'Retry'],
   'training.saved': ['已保存作答', 'Answer saved'],
   'training.reviewCards': ['我的错题本', 'My error notebook'],
