@@ -1,17 +1,17 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=adc17e5a9cfcc7df';
-import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=adc17e5a9cfcc7df';
-import {attachFormulaEditing} from './formula-input.js?v=adc17e5a9cfcc7df';
-import {setQuestionTools} from './question-tools.js?v=adc17e5a9cfcc7df';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=adc17e5a9cfcc7df';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=adc17e5a9cfcc7df';
-import {mountAnswerConversion} from './answer-conversion.js?v=adc17e5a9cfcc7df';
-import {submissionButtons, canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=adc17e5a9cfcc7df';
-import {reportableContent} from './content-report.js?v=adc17e5a9cfcc7df';
-import {createLearningCache} from './learning-cache.js?v=adc17e5a9cfcc7df';
-import {enhanceTopicContent} from './topic-content.js?v=adc17e5a9cfcc7df';
-import {practiceHint} from './beginner-hints.js?v=adc17e5a9cfcc7df';
-import {questionWhiteboard} from './whiteboard-answer.js?v=adc17e5a9cfcc7df';
-import {checkpointWhiteboard} from './whiteboard.js?v=adc17e5a9cfcc7df';
+import {bindReadingSelectionPage} from './content-lines.js?v=cdc3b0b5bb983a99';
+import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=cdc3b0b5bb983a99';
+import {attachFormulaEditing} from './formula-input.js?v=cdc3b0b5bb983a99';
+import {setQuestionTools} from './question-tools.js?v=cdc3b0b5bb983a99';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=cdc3b0b5bb983a99';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=cdc3b0b5bb983a99';
+import {mountAnswerConversion} from './answer-conversion.js?v=cdc3b0b5bb983a99';
+import {submissionButtons, canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=cdc3b0b5bb983a99';
+import {reportableContent} from './content-report.js?v=cdc3b0b5bb983a99';
+import {createLearningCache} from './learning-cache.js?v=cdc3b0b5bb983a99';
+import {enhanceTopicContent} from './topic-content.js?v=cdc3b0b5bb983a99';
+import {practiceHint} from './beginner-hints.js?v=cdc3b0b5bb983a99';
+import {questionWhiteboard} from './whiteboard-answer.js?v=cdc3b0b5bb983a99';
+import {checkpointWhiteboard} from './whiteboard.js?v=cdc3b0b5bb983a99';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;

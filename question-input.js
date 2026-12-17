@@ -1,12 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=adc17e5a9cfcc7df';
-import {t} from './i18n.js?v=adc17e5a9cfcc7df';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=adc17e5a9cfcc7df';
-import {kanaInputOptions} from './kana-input.js?v=adc17e5a9cfcc7df';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=adc17e5a9cfcc7df';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=adc17e5a9cfcc7df';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=adc17e5a9cfcc7df';
-import {orderingInput} from './ordering-input.js?v=adc17e5a9cfcc7df';
-import {gitGraphInput} from './git-graph-input.js?v=adc17e5a9cfcc7df';
+import {assessmentInput} from './assessment-input.js?v=cdc3b0b5bb983a99';
+import {t} from './i18n.js?v=cdc3b0b5bb983a99';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=cdc3b0b5bb983a99';
+import {kanaInputOptions} from './kana-input.js?v=cdc3b0b5bb983a99';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=cdc3b0b5bb983a99';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=cdc3b0b5bb983a99';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=cdc3b0b5bb983a99';
+import {orderingInput} from './ordering-input.js?v=cdc3b0b5bb983a99';
+import {gitGraphInput} from './git-graph-input.js?v=cdc3b0b5bb983a99';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -57,6 +57,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       if (spec.type === 'matching') {
         const side = spec.fixed_side, other = side === 'left' ? 'right' : 'left';
         const pair = values.find(pair => pair[side] === key);
+        if (field.classList.contains('labGap')) field.disabled = disabled;
         field.textContent = optionLabel(spec[other].find(option => option.id === pair?.[other])?.text);
         syncPassageField(field, disabled ? results.get(key) : undefined); continue;
       }
@@ -307,7 +308,29 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       const blank = node('span', 'passageBlankValue', ''); blank.setAttribute('aria-label', t('question.blank', {number}));
       return blank;
     }, gapOptions);
-    for (const item of passageFields) item.wrapper.classList.add('passageBlankStatic');
+    const side = spec.fixed_side === 'left' ? 'right' : 'left';
+    for (const item of passageFields) {
+      if (!item.wrapper.closest('code, pre')) {
+        item.wrapper.classList.add('passageBlankStatic');
+        continue;
+      }
+      const row = spec.fixed.indexOf(item.id);
+      if (row < 0) continue;
+      const gap = node('button', 'labGap');
+      gap.type = 'button';
+      gap.setAttribute('aria-label', item.field.getAttribute('aria-label'));
+      gap.addEventListener('click', () => {
+        updateSlot(side, row, selected?.side === side ? selected.id : null);
+        gap.focus();
+      });
+      gap.addEventListener('dragover', event => event.preventDefault());
+      gap.addEventListener('drop', event => {
+        const candidate = dropData(event, side);
+        if (candidate) updateSlot(side, row, candidate);
+      });
+      item.field.replaceWith(gap);
+      item.field = gap;
+    }
   }
   normalize();
   input.questionControl = {
