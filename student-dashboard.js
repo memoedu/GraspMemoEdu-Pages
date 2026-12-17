@@ -1,9 +1,10 @@
-import {t, locale, learningTitle, translateMessage} from './i18n.js?v=e38ba1f72a111a76';
-import {renderTaskTree, createOutlineGroup} from './task-tree.js?v=e38ba1f72a111a76';
-import {questionInput, choiceTypeField} from './question-input.js?v=e38ba1f72a111a76';
-import {submittedAnswer, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=e38ba1f72a111a76';
-import {enhanceTopicContent} from './topic-content.js?v=e38ba1f72a111a76';
-import {downloadText, reviewCalendar} from './study-export.js?v=e38ba1f72a111a76';
+import {t, locale, learningTitle, translateMessage} from './i18n.js?v=d973aaf991cd7f8e';
+import {renderTaskTree, createOutlineGroup} from './task-tree.js?v=d973aaf991cd7f8e';
+import {questionInput, choiceTypeField} from './question-input.js?v=d973aaf991cd7f8e';
+import {submittedAnswer, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=d973aaf991cd7f8e';
+import {enhanceTopicContent} from './topic-content.js?v=d973aaf991cd7f8e';
+import {downloadText, reviewCalendar} from './study-export.js?v=d973aaf991cd7f8e';
+import {activityGrid, dayLabel, heatLegend} from './activity-calendar.js?v=d973aaf991cd7f8e';
 
 const el = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text != null) n.textContent = text; return n; };
 const button = (text, action, cls = 'secondaryButton') => { const n = el('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
@@ -207,15 +208,11 @@ export function createStudentDashboard(data, {request, formatDate, timezone, day
   overview.append(periodStats, hint(t('students.metricRules')));
   const charts = el('div', 'studentCharts'), heatBox = el('section', 'studentChart'), trendBox = el('section', 'studentChart');
   heatBox.append(title(t('students.activityGrid'))); trendBox.append(title(t('students.accuracyTrend')));
-  const heat = el('div', 'studentHeatmap'), dayDetail = hint(t('students.selectDay'));
-  const maximum = Math.max(1, ...a.activity.map(day => day.attempts));
-  for (const day of a.activity) {
-    const label = `${day.date} · ${t('students.dayActivity', {count: day.attempts, accuracy: ratio(day.accuracy)})}`;
-    const cell = button('', () => { dayDetail.textContent = label; }, 'studentHeatCell');
-    cell.title = label; cell.setAttribute('aria-label', label); cell.style.setProperty('--level', day.attempts ? .2 + .8 * day.attempts / maximum : 0);
-    heat.append(cell);
-  }
-  heatBox.append(heat, hint(`${a.activity[0].date} — ${a.activity.at(-1).date}`), dayDetail);
+  const dayDetail = hint(dayLabel(a.activity.at(-1)));
+  dayDetail.setAttribute('aria-live', 'polite');
+  const heat = activityGrid(a.activity, {yearly: days > 31, today: a.activity.at(-1).date,
+    onSelect: day => { dayDetail.textContent = dayLabel(day); }});
+  heatBox.append(heat, heatLegend(), hint(`${a.activity[0].date} — ${a.activity.at(-1).date}`), dayDetail);
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 480 170');
   svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', t('students.accuracyTrend'));
   const svgNode = (tag, attrs, text) => { const node = document.createElementNS(svg.namespaceURI, tag); for (const [key, val] of Object.entries(attrs)) node.setAttribute(key, val); if (text != null) node.textContent = text; svg.append(node); return node; };

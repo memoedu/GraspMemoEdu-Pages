@@ -1,6 +1,6 @@
-import {hasCodeHistory, openCodeHistory} from './code-assistant.js?v=e38ba1f72a111a76';
-import {toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=e38ba1f72a111a76';
-import {getLanguage} from './i18n.js?v=e38ba1f72a111a76';
+import {hasCodeHistory, openCodeHistory} from './code-assistant.js?v=d973aaf991cd7f8e';
+import {toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=d973aaf991cd7f8e';
+import {getLanguage} from './i18n.js?v=d973aaf991cd7f8e';
 
 const text = (zh, en) => getLanguage() === 'en' ? en : zh;
 const show = (item, visible) => { if (item.hidden === visible) item.hidden = !visible; };
@@ -67,7 +67,7 @@ export function installStudyTools({request, identity, account}) {
     }
     const loading = workspace;
     try {
-      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=e38ba1f72a111a76'), loading.task]);
+      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=d973aaf991cd7f8e'), loading.task]);
       if (!live()) { mounted.delete(root); return; }
       if (!runtimes.has(data.id)) runtimes.set(data.id, {
         session:crypto.randomUUID().replaceAll('-', ''), drafts:new Map(), outputs:new Map(),
