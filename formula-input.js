@@ -1,8 +1,8 @@
-import {autocompleteEnabled, refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=010d479879c4e63a';
-import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=010d479879c4e63a';
-import {codeEditor} from './code-workspace.js?v=010d479879c4e63a';
-import {getLanguage} from './i18n.js?v=010d479879c4e63a';
-import previews from './vendor/formula/previews.mjs?v=010d479879c4e63a';
+import {autocompleteEnabled, refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=3d7b8cee5de58288';
+import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=3d7b8cee5de58288';
+import {codeEditor} from './code-workspace.js?v=3d7b8cee5de58288';
+import {getLanguage} from './i18n.js?v=3d7b8cee5de58288';
+import previews from './vendor/formula/previews.mjs?v=3d7b8cee5de58288';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 const style = 'formulaSourceHidden';
@@ -10,9 +10,10 @@ const active = new Set();
 const hosts = new WeakMap();
 const sourceAnchors = new WeakMap();
 let runtime, observer;
-const choices = formulaTemplates.filter(item => previews[item.sample]).map(item => ({
-  ...item, value: item.sample, preview: previews[item.sample],
-}));
+const matrixPreview = '<span class="formulaMatrixPreview" aria-hidden="true"><span>□ □</span><span>□ □</span></span>';
+const choices = formulaTemplates.map(item => ({
+  ...item, value: item.sample, preview: previews[item.sample] || (item.label === 'matrix' ? matrixPreview : null),
+})).filter(item => item.preview);
 
 function candidates(query) {
   if (!query) return [];
@@ -45,7 +46,7 @@ export function focusAnswerFormula(input) {
 }
 
 function load() {
-  runtime ||= import('./vendor/formula/editor.mjs?v=010d479879c4e63a').catch(error => { runtime = null; throw error; });
+  runtime ||= import('./vendor/formula/editor.mjs?v=3d7b8cee5de58288').catch(error => { runtime = null; throw error; });
   return runtime;
 }
 
