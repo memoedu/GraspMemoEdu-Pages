@@ -1,0 +1,308 @@
+/* The dashboard and the detailed report share one civil-date calendar. */
+.learningDashboard, .activityGrid, .activityLegend {
+  --dash-accent: #15614f;
+  --dash-fill: #23836a;
+  --dash-wash: #e5f4ef;
+  --heat-0: #eef1f4;
+  --heat-1: #c0e8d9;
+  --heat-2: #77cfb1;
+  --heat-3: #207a62;
+  --heat-4: #095744;
+}
+:root[data-theme="dark"] :is(.learningDashboard, .activityGrid, .activityLegend) {
+  --dash-accent: #89e7ca;
+  --dash-fill: #5bc6a5;
+  --dash-wash: #163b35;
+  --heat-0: #343e47;
+  --heat-1: #235e52;
+  --heat-2: #409e83;
+  --heat-3: #5dc8a5;
+  --heat-4: #a6f3d6;
+}
+
+.portalShell:has(> .learningDashboard) { margin-top: 18px; }
+.learningDashboard {
+  width: min(100%, 1040px);
+  margin: 0 auto;
+  padding: 0 0 36px;
+  box-sizing: border-box;
+  color: var(--ui-ink);
+  font: 15px/1.5 var(--ui-font);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.learningDashboard *, .activityGrid * { box-sizing: border-box; }
+.learningDashboard :is(h1, h2, h3, p, dd, dl, ul) { margin: 0; }
+.learningDashboard h1 { font-size: clamp(24px, 3.5vw, 31px); line-height: 1.3; letter-spacing: -.025em; font-weight: 680; }
+.learningDashboard h2 { font-size: 18px; line-height: 1.45; font-weight: 650; }
+.learningDashboard h3 { font-size: 19px; line-height: 1.45; font-weight: 625; }
+.learningDashboard .dashMuted { color: var(--ui-muted); font-size: 13px; font-weight: 400; line-height: 1.55; }
+.learningDashboard p.dashMuted { margin-top: 4px; }
+.dashHeading, .dashActions, .dashMode, .dashMonthNav, .dashGoalLabel, .activityLegend {
+  display: flex;
+  align-items: center;
+}
+.dashHeading { justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.dashActions { gap: 10px 18px; flex-wrap: wrap; }
+.learningDashboard :is(button, select) { font: inherit; cursor: pointer; }
+.learningDashboard :is(a, button, select, summary):focus-visible {
+  outline: 3px solid var(--ui-action);
+  outline-offset: 3px;
+}
+.learningDashboard :is(.dashButton, .dashPrimary, .dashLink) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+  min-height: 36px;
+  background: none;
+  color: var(--dash-accent);
+  border: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  line-height: 1.35;
+  text-align: center;
+}
+.learningDashboard .dashLink:hover { text-decoration: underline; text-underline-offset: 4px; }
+.learningDashboard .dashButton {
+  background: var(--ui-paper);
+  border: 1px solid var(--ui-rule);
+  border-radius: 9px;
+  padding: 7px 14px;
+  color: var(--ui-ink);
+}
+.learningDashboard .dashButton:hover:enabled { background: var(--ui-hover); }
+.learningDashboard .dashPrimary {
+  border-radius: 9px;
+  background: var(--dash-accent);
+  color: var(--ui-paper);
+  padding: 11px 20px;
+}
+.learningDashboard .dashPrimary:hover { filter: brightness(1.12); }
+.learningDashboard button:disabled { opacity: .52; cursor: default; }
+.dashboardSignIn p { margin: 12px 0 20px; }
+
+.learningDashboard .dashStats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px 0;
+  margin: 24px 0;
+}
+.dashStats > div { border-left: 1px solid var(--ui-rule); padding: 0 clamp(12px, 2vw, 26px); }
+.dashStats > div:first-child { padding-left: 0; border: none; }
+.dashStats > div:last-child { padding-right: 0; }
+.dashStats dt { font-size: 14px; font-weight: 550; }
+.dashStats dd:first-of-type { font-size: clamp(25px, 3.4vw, 34px); letter-spacing: -.03em; line-height: 1.4; font-weight: 650; }
+.dashStats > div:first-child dd:first-of-type { color: var(--dash-accent); }
+.dashStats > div:last-child dd:first-of-type { color: var(--dash-accent); }
+.dashColumns { display: grid; grid-template-columns: 1.13fr 1fr; gap: 18px; }
+.dashPanel {
+  min-width: 0;
+  padding: clamp(16px, 2.4vw, 24px);
+  background: var(--ui-paper);
+  border: 1px solid var(--ui-rule);
+  border-radius: 16px;
+}
+.dashMission { background: linear-gradient(120deg, color-mix(in srgb, var(--dash-wash) 43%, var(--ui-paper)), var(--ui-paper) 75%); }
+.dashTask { display: grid; grid-template-columns: minmax(120px, .75fr) minmax(0, 1.4fr); gap: 20px; align-items: center; margin-top: 15px; }
+.dashGoal, .dashNext { display: flex; flex-direction: column; min-width: 0; }
+.dashGoal { align-items: center; gap: 5px; text-align: center; }
+.dashDial {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  place-content: center;
+  align-items: center;
+  width: 110px;
+  height: 110px;
+  border-radius: 50%;
+  background: conic-gradient(var(--dash-fill) var(--progress), var(--dash-wash) 0);
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+.dashDial::before { content: ""; position: absolute; inset: 8px; background: var(--ui-paper); border-radius: 50%; z-index: -1; }
+.dashDial strong { color: var(--ui-ink); font-size: 28px; line-height: 1.15; letter-spacing: -.03em; }
+.dashDial.isComplete strong { color: var(--dash-accent); }
+.dashGoalLabel { flex-wrap: wrap; justify-content: center; gap: 4px; font-size: 13px; margin-top: 3px; }
+.learningDashboard .dashGoalLabel select {
+  padding: 4px 2px;
+  color: var(--dash-accent);
+  border: 1px solid var(--ui-rule);
+  border-radius: 6px;
+  background: var(--ui-paper);
+  max-width: 100%;
+}
+.dashGoal small.dashMuted { font-size: 11px; }
+.dashNext { align-items: flex-start; gap: 6px; }
+.dashNext .dashActions { margin-top: 8px; }
+.learningDashboard .dashSchedule { font-size: 13px; font-weight: 500; color: var(--ui-muted); min-height: 30px; }
+.dashWeekly { display: flex; flex-direction: column; }
+.dashBars { margin-top: 16px; display: flex; gap: 4px; min-height: 135px; flex: 1; }
+.learningDashboard .dashBar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 7px;
+  border: none;
+  border-radius: 5px;
+  color: var(--ui-muted);
+  font-size: 12px;
+  background: none;
+  padding: 3px 0;
+}
+.dashBar strong { font-weight: 600; color: var(--ui-ink); }
+.dashBar[aria-current] { color: var(--dash-accent); font-weight: 700; }
+.dashBar:hover { background-color: var(--dash-wash); }
+.dashBarTrack { display: flex; position: relative; flex: 1; align-items: flex-end; justify-content: center; }
+.dashBarTrack::before { content: ""; position: absolute; inset: auto -2px 0; height: 1px; background: var(--ui-rule); }
+.dashBarTrack::after { content: ""; position: absolute; bottom: var(--goal); left: -2px; right: -2px; border-top: 1px dashed var(--ui-muted); opacity: .65; }
+.dashBarFill { width: min(55%, 25px); min-height: 2px; background-color: var(--heat-2); border-radius: 4px 4px 0 0; }
+.dashBarFill.isComplete { background-color: var(--dash-fill); }
+
+.dashCalendar { margin-block: 18px; scroll-margin-top: 80px; }
+.dashMode { border: 1px solid var(--ui-rule); border-radius: 10px; padding: 3px; }
+.learningDashboard .dashMode button {
+  padding: 6px 16px;
+  background: transparent;
+  border: none;
+  border-radius: 7px;
+  color: var(--ui-muted);
+  font-size: 14px;
+  min-height: 34px;
+}
+.dashMode button[aria-pressed="true"] { background: var(--dash-wash); color: var(--dash-accent); font-weight: 650; }
+.dashMode button:hover { color: var(--ui-ink); }
+.dashCalendarBody { margin-top: 20px; }
+.dashCalendarBody.isMonthly { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; }
+.dashMonthNav { justify-content: center; gap: 14px; margin-bottom: 10px; }
+.dashMonthNav[hidden] { display: none; }
+.dashMonthNav strong { min-width: 8em; text-align: center; font-size: 14px; }
+.dashMonthNav .dashButton { font-size: 22px; width: 36px; height: 36px; padding: 0; }
+.dashMonthNav .dashLink { margin-left: auto; }
+.dashCalendarPlot { min-width: 0; }
+.dashCalendarKey { display: flex; align-items: center; gap: 5px 12px; flex-wrap: wrap; margin: 8px 4px 0; }
+.dashCalendarKey .dashMuted { font-size: 12px; }
+.learningDashboard .dashCalendarKey .dashLink { font-size: 13px; min-height: 26px; }
+.dashCalendarKey .dashLink[hidden] { display: none; }
+.dashCalendarKey .activityLegend { margin: 0 0 0 auto; }
+.activityGrid {
+  display: flex;
+  align-items: start;
+  gap: 7px;
+  color: var(--ui-muted);
+  font: 12px/1.2 var(--ui-font);
+}
+.activityViewport { position: relative; flex: 1; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; padding: 5px; }
+.activityPlot, .activityWeekdays { display: grid; gap: 4px; text-align: center; }
+.activityYear .activityPlot {
+  grid-template-columns: repeat(var(--week-count), minmax(12px, 1fr));
+  grid-template-rows: 21px repeat(7, 15px);
+  min-width: calc(16px * var(--week-count) - 4px);
+}
+.activityWeekdays { padding-top: 5px; grid-template-rows: 21px repeat(7, 15px); align-items: center; }
+.activityMonthName { white-space: nowrap; text-align: left; justify-self: start; align-self: center; }
+.activityMonthName.atEnd { justify-self: end; }
+.activityMonth .activityPlot { grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; }
+.activityMonth .activityPlot > span { grid-row: 1; font-weight: 550; margin-bottom: 4px; }
+.activityGrid .studentHeatCell, .heatSwatch { background: var(--heat-0); border-radius: 3px; }
+.activityGrid .studentHeatCell {
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  color: var(--ui-ink);
+  cursor: pointer;
+  font: 500 13px/1.2 var(--ui-font);
+}
+.activityMonth .studentHeatCell { min-height: 38px; border-radius: 7px; }
+.activityGrid [data-level="1"], .activityLegend [data-level="1"] { background: var(--heat-1); }
+.activityGrid [data-level="2"], .activityLegend [data-level="2"] { background: var(--heat-2); }
+.activityGrid [data-level="3"], .activityLegend [data-level="3"] { background: var(--heat-3); color: #fff; }
+.activityGrid [data-level="4"], .activityLegend [data-level="4"] { background: var(--heat-4); color: #fff; }
+:root[data-theme="dark"] .activityGrid :is([data-level="2"], [data-level="3"], [data-level="4"]) { color: #071d1a; }
+.activityGrid .studentHeatCell[aria-current] { position: relative; font-weight: 750; }
+.activityGrid .studentHeatCell[aria-current]::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  bottom: calc(50% - 2.5px);
+  left: calc(50% - 2.5px);
+}
+.activityMonth .studentHeatCell[aria-current]::after { bottom: 3px; }
+.activityGrid .studentHeatCell[aria-pressed="true"] {
+  outline: 2px solid var(--dash-accent); outline-offset: 1px;
+}
+.activityGrid .studentHeatCell:focus-visible { outline: 3px solid var(--ui-action); outline-offset: 2px; z-index: 1; }
+@media (hover: hover) {
+  .activityGrid .studentHeatCell[aria-pressed="false"]:hover { filter: brightness(.88); }
+  :root[data-theme="dark"] .activityGrid .studentHeatCell[aria-pressed="false"]:hover { filter: brightness(1.2); }
+}
+.activityLegend { justify-content: flex-end; gap: 4px; color: var(--ui-muted); font-size: 12px; margin: 8px 4px 0; }
+.activityLegend span:first-child { margin-right: 4px; }
+.activityLegend span:last-child { margin-left: 4px; }
+.heatSwatch { width: 13px; height: 13px; }
+
+.dashDay { margin-top: 13px; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; background: var(--ui-canvas); border-radius: 12px; }
+.dashDayTitle { display: grid; gap: 2px; }
+.dashDayStats { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; flex: 1 1 auto; gap: 12px; }
+.dashDayStats span { display: grid; gap: 2px; align-content: start; font-size: 12px; color: var(--ui-muted); }
+.dashDayStats strong { font-size: 15px; color: var(--ui-ink); font-weight: 600; }
+.dashDay small { width: 100%; }
+.isMonthly .dashDay { flex-direction: column; align-items: stretch; justify-content: center; margin: 0; gap: 20px; }
+.isMonthly .dashDayStats { flex: none; grid-template-columns: 1fr 1fr; }
+.dashRules { margin-top: 14px; font-size: 13px; color: var(--ui-muted); }
+.dashRules summary { cursor: pointer; width: fit-content; }
+.dashRules p { margin-top: 7px; }
+.dashTrend svg { margin-top: 22px; width: 100%; display: block; }
+.dashTrend svg text { font: 12px var(--ui-font); fill: var(--ui-muted); }
+.dashTrend .dashEmptyTrend { margin-top: 18px; padding: 28px 18px; border-radius: 10px; background: var(--ui-canvas); text-align: center; }
+.dashGuide { stroke: var(--ui-rule); stroke-width: 1; }
+.dashLine { fill: none; stroke: var(--dash-fill); stroke-width: 2.5; }
+.dashArea { fill: var(--dash-fill); opacity: .12; }
+.dashDot { fill: var(--dash-fill); }
+.dashAxis { display: flex; padding-left: 6%; justify-content: space-between; color: var(--ui-muted); font-size: 12px; }
+.dashRecent ul { list-style: none; padding: 10px 0 0; }
+.dashRecent li { display: grid; grid-template-columns: minmax(0, 1fr) auto 4em; align-items: center; gap: 7px; padding: 8px 0; font-size: 14px; }
+.dashRecent li + li { border-top: 1px solid var(--ui-rule); }
+.dashRecent strong { color: var(--dash-accent); text-align: right; }
+
+@media (max-width: 800px) {
+  .dashColumns, .dashCalendarBody.isMonthly { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .dashTask { grid-template-columns: .7fr 1.4fr; }
+  .dashDayStats { grid-template-columns: repeat(3, minmax(0, 1fr)); flex-basis: 100%; }
+  .learningDashboard .dashStats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashStats > div:nth-child(3) { padding-left: 0; border: none; }
+  .dashCalendar { margin-block: 14px; }
+  .activityYear .activityPlot { grid-template-columns: repeat(var(--week-count), 24px); grid-template-rows: 21px repeat(7, 24px); width: max-content; }
+  .activityWeekdays { grid-template-rows: 21px repeat(7, 24px); }
+}
+@media (max-width: 520px) {
+  .learningDashboard .dashStats { margin: 18px 0; }
+  .learningDashboard .dashMuted { font-size: 12px; }
+  .learningDashboard h3 { font-size: 16px; }
+  .dashTask { gap: 12px; grid-template-columns: 105px minmax(0, 1fr); }
+  .dashGoalLabel { flex-direction: column; }
+  .dashDial { width: 94px; height: 94px; }
+  .dashDial strong { font-size: 23px; }
+  .dashHeading { gap: 10px; }
+  .dashCalendar { scroll-margin-top: 110px; }
+  .dashMonthNav { gap: 8px; }
+  .dashMonthNav strong { min-width: 0; }
+  .dashDayStats { grid-template-columns: 1fr 1fr; }
+  .activityMonth .studentHeatCell { min-height: 35px; }
+  .dashGoal small.dashMuted { font-size: 11px; }
+  .dashActions { gap: 6px 12px; }
+}
+@media (forced-colors: active) {
+  .activityGrid .studentHeatCell, .heatSwatch { border: 1px solid ButtonText; }
+  .activityGrid .studentHeatCell:not([data-level="0"]), .dashBarFill.isComplete { border: 2px solid Highlight; }
+}

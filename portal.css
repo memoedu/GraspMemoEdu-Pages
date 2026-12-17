@@ -31,8 +31,6 @@
 .studentChartGrid { stroke:#e5ebee; }
 .studentTrendLine { fill:none; stroke:#527b70; stroke-width:2.5; }
 .studentTrendPoint { fill:#527b70; }
-.studentHeatmap { display:grid; grid-template-columns:repeat(auto-fill,minmax(18px,1fr)); gap:4px; }
-.studentHeatCell { aspect-ratio:1; min-height:18px; border:1px solid #d4e0dc; border-radius:3px; cursor:pointer; background:color-mix(in srgb,#507c69 calc(var(--level)*100%),#f2f5f3); }
 .studentCalendar { margin:24px 0; }
 .studentCalendarGrid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; margin-top:14px; }
 .studentCalendarWeekday { text-align:center; font-size:13px; color:#62757f; }
