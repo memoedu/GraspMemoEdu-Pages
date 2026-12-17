@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=3e15a26985106a00';
+import {t} from './i18n.js?v=1cefcc88c4441eb1';
 
 // The order here matches the two sprite sheets. Only the original animals seed guest defaults.
 const animals = ['cat', 'rabbit', 'bear', 'penguin', 'fox', 'frog', 'duck', 'panda', 'lamb', 'dog'];
@@ -203,13 +203,16 @@ export function createAvatarMenu(bridge, hideMenu) {
   const change = document.getElementById('changeAvatar');
   let session = null, editor;
   function render(owner, value) {
-    if (owner !== session) return;
+    if (owner !== session || (owner.value && owner.value.preset === value.preset && owner.value.photo === value.photo)) return;
     owner.value = value;
     button.replaceChildren(picture(value));
   }
   async function load(owner) {
     if (owner.guest) return render(owner, guestAvatar(owner.key, owner.id));
-    owner.loading ??= bridge.request(endpoint).then(value => render(owner, value))
+    const previous = owner.value;
+    owner.loading ??= bridge.request(endpoint).then(value => {
+      if (owner.value === previous) render(owner, value);
+    })
       .finally(() => { owner.loading = null; });
     await owner.loading;
   }
@@ -232,16 +235,20 @@ export function createAvatarMenu(bridge, hideMenu) {
     }, () => { editor = null; hideMenu(); });
   });
   return {
-    display(access, fallback) {
+    display(access, fallback, picture) {
       const id = access?.learner_id;
       const key = id && 'avatar:' + (bridge.getApiOrigin?.() || location.origin) + ':' + id;
-      if (session && key === session.key) return;
+      if (session && key === session.key) {
+        if (!session.guest && picture) render(session, picture);
+        return;
+      }
       editor?.close();
       button.textContent = fallback;
       change.hidden = !id;
       session = id ? {key, id, guest: access.role === 'guest'} : null;
       // Loading a picture never blocks a lesson. Opening the menu retries a failed read.
-      if (session) void load(session).catch(() => {});
+      if (session && !session.guest && picture) render(session, picture);
+      else if (session) void load(session).catch(() => {});
     }
   };
 }

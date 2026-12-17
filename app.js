@@ -1,39 +1,39 @@
-import {mountCourseVisual} from './interactive-demo.js?v=3e15a26985106a00';
-import { t, getLanguage, translateMessage, applyStaticTranslations, learningTitle } from "./i18n.js?v=3e15a26985106a00";
-import {answerReady} from './question-input.js?v=3e15a26985106a00';
-import {reportableContent, visibleContentTopics} from './content-report.js?v=3e15a26985106a00';
-import {startPresence} from './presence.js?v=3e15a26985106a00';
-import {createLearningCache} from './learning-cache.js?v=3e15a26985106a00';
-import {createReadCache, createContentCache, createValidationCache, readLifetime, contentPath, contentKey} from './response-cache.js?v=3e15a26985106a00';
+import {mountCourseVisual} from './interactive-demo.js?v=1cefcc88c4441eb1';
+import { t, getLanguage, translateMessage, applyStaticTranslations, learningTitle } from "./i18n.js?v=1cefcc88c4441eb1";
+import {answerReady} from './question-input.js?v=1cefcc88c4441eb1';
+import {reportableContent, visibleContentTopics} from './content-report.js?v=1cefcc88c4441eb1';
+import {startPresence} from './presence.js?v=1cefcc88c4441eb1';
+import {createLearningCache} from './learning-cache.js?v=1cefcc88c4441eb1';
+import {createReadCache, createContentCache, createValidationCache, readLifetime, contentPath, contentKey} from './response-cache.js?v=1cefcc88c4441eb1';
 
-import {installContentProcessing} from './reading-workbench.js?v=3e15a26985106a00';
-import {answerEditor, readerContent, readerStepTitle as sharedReaderStepTitle, readingBlockTitle, readingSectionTitle, historyContentKey, appendHistoryPageIcons, markHistoryLocked, readerHistorySteps, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, readerDrawerState, topicProgress, topicHistory, readingSectionHistory} from './learning-ui.js?v=3e15a26985106a00';
-import {submissionButtons, canCheckAnswer, isCourseSelfRating, selfAssessment, showAnswerButton} from './self-assessment.js?v=3e15a26985106a00';
-import {mountTopicBacklinks, focusContentNode} from './topic-content.js?v=3e15a26985106a00';
-import {configureCodeAnalysis} from './code-workspace.js?v=3e15a26985106a00';
-import {copyIntoCodeWorkbench, installCodeWorkbench} from './code-workbench.js?v=3e15a26985106a00';
-import {installGitTool} from './git-tool.js?v=3e15a26985106a00';
-import {codeRunKey, configureJavaExamples, configurePersonalCode} from './code-blocks.js?v=3e15a26985106a00';
-import {configureCodeAssistant} from './code-assistant.js?v=3e15a26985106a00';
-import {renderSourceReader} from './learning-ui.js?v=3e15a26985106a00';
-import {lessonTaskLabel, readingSectionHeading} from './learning-ui.js?v=3e15a26985106a00';
-import {createTrainingView} from './training.js?v=3e15a26985106a00';
-import {installButtonHints, clearLearningHint, learningHint, practiceHint} from './beginner-hints.js?v=3e15a26985106a00';
-import {pendingFocusNext} from './focus-mode.js?v=3e15a26985106a00';
-import {installStudyTools} from './study-tools.js?v=3e15a26985106a00';
-import {installToolbars, setQuestionTools, toolbarAction, toolbarExtension} from './question-tools.js?v=3e15a26985106a00';
-import {installClipper} from './clipper.js?v=3e15a26985106a00';
-import {installReadingSelection} from './clipper-lines.js?v=3e15a26985106a00';
-import {configureWhiteboardTutor} from './whiteboard-tutor.js?v=3e15a26985106a00';
-import {installTopicNavigation} from './topic-sync-navigation.js?v=3e15a26985106a00';
-import {installSelectableMath} from './math-presentation.js?v=3e15a26985106a00';
-import {installAutocomplete} from './autocomplete.js?v=3e15a26985106a00';
-import {expressionCompletions} from './calculator-policy.js?v=3e15a26985106a00';
-import {installVoiceInput, refreshVoiceInput, voiceAnswerPending} from './voice-input.js?v=3e15a26985106a00';
-import {installAnswerConversion, setAnswerCommandInputEnabled} from './answer-conversion.js?v=3e15a26985106a00';
-import {questionWhiteboard} from './whiteboard-answer.js?v=3e15a26985106a00';
-import {parsePlatformRoute} from './subjects.js?v=3e15a26985106a00';
-import {progressiveReadingEnabled} from './progressive-reading.js?v=3e15a26985106a00';
+import {installContentProcessing} from './reading-workbench.js?v=1cefcc88c4441eb1';
+import {answerEditor, readerContent, readerStepTitle as sharedReaderStepTitle, readingBlockTitle, readingSectionTitle, historyContentKey, appendHistoryPageIcons, markHistoryLocked, readerHistorySteps, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, readerDrawerState, topicProgress, topicHistory, readingSectionHistory} from './learning-ui.js?v=1cefcc88c4441eb1';
+import {submissionButtons, canCheckAnswer, isCourseSelfRating, selfAssessment, showAnswerButton} from './self-assessment.js?v=1cefcc88c4441eb1';
+import {mountTopicBacklinks, focusContentNode} from './topic-content.js?v=1cefcc88c4441eb1';
+import {configureCodeAnalysis} from './code-workspace.js?v=1cefcc88c4441eb1';
+import {copyIntoCodeWorkbench, installCodeWorkbench} from './code-workbench.js?v=1cefcc88c4441eb1';
+import {installGitTool} from './git-tool.js?v=1cefcc88c4441eb1';
+import {codeRunKey, configureJavaExamples, configurePersonalCode} from './code-blocks.js?v=1cefcc88c4441eb1';
+import {configureCodeAssistant} from './code-assistant.js?v=1cefcc88c4441eb1';
+import {renderSourceReader} from './learning-ui.js?v=1cefcc88c4441eb1';
+import {lessonTaskLabel, readingSectionHeading} from './learning-ui.js?v=1cefcc88c4441eb1';
+import {createTrainingView} from './training.js?v=1cefcc88c4441eb1';
+import {installButtonHints, clearLearningHint, learningHint, practiceHint} from './beginner-hints.js?v=1cefcc88c4441eb1';
+import {pendingFocusNext} from './focus-mode.js?v=1cefcc88c4441eb1';
+import {installStudyTools} from './study-tools.js?v=1cefcc88c4441eb1';
+import {installToolbars, setQuestionTools, toolbarAction, toolbarExtension} from './question-tools.js?v=1cefcc88c4441eb1';
+import {installClipper} from './clipper.js?v=1cefcc88c4441eb1';
+import {installReadingSelection} from './clipper-lines.js?v=1cefcc88c4441eb1';
+import {configureWhiteboardTutor} from './whiteboard-tutor.js?v=1cefcc88c4441eb1';
+import {installTopicNavigation} from './topic-sync-navigation.js?v=1cefcc88c4441eb1';
+import {installSelectableMath} from './math-presentation.js?v=1cefcc88c4441eb1';
+import {installAutocomplete} from './autocomplete.js?v=1cefcc88c4441eb1';
+import {expressionCompletions} from './calculator-policy.js?v=1cefcc88c4441eb1';
+import {installVoiceInput, refreshVoiceInput, voiceAnswerPending} from './voice-input.js?v=1cefcc88c4441eb1';
+import {installAnswerConversion, setAnswerCommandInputEnabled} from './answer-conversion.js?v=1cefcc88c4441eb1';
+import {questionWhiteboard} from './whiteboard-answer.js?v=1cefcc88c4441eb1';
+import {parsePlatformRoute} from './subjects.js?v=1cefcc88c4441eb1';
+import {progressiveReadingEnabled} from './progressive-reading.js?v=1cefcc88c4441eb1';
 
 let topicTraining = null, topicTrainingKey = null;
 let topicPracticePage = null;
@@ -80,6 +80,7 @@ const STATE_TIMEOUT = 9000;
 const CONTENT_TIMEOUT = 60000;
 const DEPLOYMENT_REFRESH_INTERVAL = 30000;
 const ACCESS_CHECK_INTERVAL = 5000;
+const PORTAL_PATH = "access?portal=1";
 const FOREGROUND_CHECK_GAP = 1000;
 
 function storageRead(storage, key, fallback = null) {
@@ -184,7 +185,8 @@ let pageActive = document.hasFocus();
 let answerClock = { key: null, total: 0, started: null };
 let historyOpen = true;
 let localStep = null;
-let accessRefresh = null, accessCheckedAt = -Infinity;
+let accessRefresh = null, accessCheckedAt = -Infinity, portalCheckedAt = -Infinity;
+let profileGeneration = 0;
 const narrowLayout = window.matchMedia("(max-width: 1000px)");
 const drafts = new Map();
 
@@ -226,6 +228,7 @@ class ApiError extends Error {
   }
 }
 
+let deploymentAttempted = false;
 async function ensureDeployment({ refresh = false } = {}) {
   if (deploymentReady && !refresh) return;
   if (!deploymentPromise) {
@@ -233,7 +236,9 @@ async function ensureDeployment({ refresh = false } = {}) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), STATE_TIMEOUT);
       try {
-        const response = await fetch(new URL("./deployment.json", import.meta.url), { cache: "no-store", credentials: "same-origin", redirect: "error", signal: controller.signal });
+        const early = !deploymentAttempted && typeof startupDeployment !== "undefined" && startupDeployment;
+        deploymentAttempted = true;
+        const response = (early && await early) || await fetch(new URL("./deployment.json", import.meta.url), { cache: "no-store", credentials: "same-origin", redirect: "error", signal: controller.signal });
         if (!response.ok) throw new Error("deployment_unavailable");
         const deployment = await response.json();
         if (typeof deployment?.api_origin !== "string") throw new Error("deployment_invalid");
@@ -322,6 +327,8 @@ async function request(path, options = {}) {
     const invalidateReads = () => endpoint === 'catalog/select'
       ? responseCache.clear('catalog', 'profile', 'dashboard') : responseCache.clear();
     if (mutation) invalidateReads();
+    const editsProfile = mutation && ['profile', 'profile/avatar', 'catalog/select'].includes(endpoint);
+    if (editsProfile) profileGeneration++;
   try {
     const ttl = readLifetime(path);
     if (method === 'GET' && ttl && access && !options.fresh && !options.bootstrap
@@ -334,7 +341,10 @@ async function request(path, options = {}) {
       return result;
     }
     return await requestNetwork(path, options);
-    } finally { if (mutation) invalidateReads(); }
+    } finally {
+      if (mutation) invalidateReads();
+      if (editsProfile) profileGeneration++;
+    }
 }
 
 async function requestNetwork(path, options = {}) {
@@ -362,7 +372,11 @@ async function requestNetwork(path, options = {}) {
   const timer = setTimeout(() => controller.abort(), timeout);
   try {
     const accessSnapshot = access;
-    const validationTicket = validationCache.prepare(JSON.stringify([cacheScope(), identityEpoch, path]));
+    // The first portal read establishes the learner. Reuse its fingerprint
+    // in this identity epoch only. The server hashes the authenticated access
+    // as part of the snapshot, even when only sending an access reference.
+    const validationScope = path === PORTAL_PATH ? base : cacheScope();
+    const validationTicket = validationCache.prepare(JSON.stringify([validationScope, identityEpoch, path]));
     const contentTicket = contentPath(path, method) && access && !bootstrap
       ? await contentCache.prepare(cacheScope(), contentKey(path),
           !access.is_admin && !path.startsWith('reading-library?')) : null;
@@ -493,7 +507,7 @@ async function ensureSession() {
   await sessionPromise;
 }
 
-function rememberIdentity(result) {
+function rememberIdentity(result, snapshot) {
   if (!result?.identity_token || !["guest", "account"].includes(result.access?.role) || !Array.isArray(result.access.features) || !Array.isArray(result.access.topics)) throw new ApiError(t("服务暂不可用，请稍后重试。"), 0, "invalid_access");
   const migration = deploymentIdentityMigration;
   if (migration && migration.token === result.identity_token && migration.learner === result.access.learner_id && migration.role === result.access.role) {
@@ -522,7 +536,8 @@ function rememberIdentity(result) {
   storageWrite(localStorage, identityRoleKey(), access.role);
   if (access.role === "guest") storageWrite(localStorage, guestIdentityKey(), identityToken);
   storageWrite(localStorage, identityKey(), identityToken);
-  renderIdentity();
+  portalCheckedAt = performance.now();
+  renderIdentity(snapshot);
 }
 
 async function obtainGuestIdentity({ createIfMissing = true } = {}) {
@@ -552,14 +567,15 @@ async function ensureIdentity() {
       const candidates = [...new Set([identityToken, ...legacyCurrentIdentities].filter(Boolean))];
       for (const token of candidates) {
         try {
-          const currentAccess = await request("access", { skipIdentity: true, identityOverride: token, timeout: STATE_TIMEOUT, identityOperation: true });
+          const result = await request(portal ? PORTAL_PATH : "access", { skipIdentity: true, identityOverride: token, timeout: STATE_TIMEOUT, identityOperation: true });
+          const currentAccess = result.access || result; // Older servers return plain access.
           // An already saved guest is validated when the account switches
           // back. Only discover and migrate a guest when this scope lacks one.
           if (currentAccess.role === "account" && !storageRead(localStorage, guestIdentityKey(), "")) {
             const guest = await obtainGuestIdentity({ createIfMissing: false });
             if (guest) storageWrite(localStorage, guestIdentityKey(), guest.identity_token);
           }
-          rememberIdentity({ identity_token: token, access: currentAccess });
+          rememberIdentity({ identity_token: token, access: currentAccess }, result.directory ? result : null);
           retireLegacyConnection();
           return;
         } catch (error) {
@@ -740,7 +756,7 @@ async function recoverIdentity(error) {
 function refreshMarking() {
   if (marking) { marking.refresh(); return; }
   if (!markingToggle || markingLoad || !markingIdentity()) return;
-  markingLoad = import('./content-marking.js?v=3e15a26985106a00').then(({installContentMarking}) => {
+  markingLoad = import('./content-marking.js?v=1cefcc88c4441eb1').then(({installContentMarking}) => {
     marking = installContentMarking({request, toggle: markingToggle, extension: markingExtension,
       identity: markingIdentity, scope: () => `${apiBase}:${identityGeneration}`, origin: () => apiBase || location.origin,
       appearance: () => readingAppearance, readingSelection,
@@ -750,7 +766,7 @@ function refreshMarking() {
     .finally(() => { markingLoad = null; });
 }
 
-function renderIdentity() {
+function renderIdentity(snapshot) {
   readingSelection?.refresh();
   clipper?.refresh();
   refreshMarking();
@@ -787,7 +803,7 @@ function renderIdentity() {
   $("guestDemoOption").hidden = !canUseDemo();
   $("guestDemoCheckbox").checked = canUseDemo() && storageRead(localStorage, demoPreferenceKey(), "false") === "true";
   renderIdentityNotice();
-  portal?.setIdentity(access);
+  portal?.setIdentity(access, snapshot);
   refreshVoiceInput();
 }
 
@@ -820,19 +836,24 @@ async function refreshAccess(fresh = false) {
   if (!fresh && access && performance.now() - accessCheckedAt < ACCESS_CHECK_INTERVAL) return;
   accessRefresh = (async () => {
     const previous = access;
-    const next = await request("access", { skipIdentity: true, timeout: STATE_TIMEOUT, fresh: true });
+    const generation = profileGeneration;
+    const result = await request(PORTAL_PATH, { skipIdentity: true, timeout: STATE_TIMEOUT, fresh: true });
+    if (generation !== profileGeneration || access !== previous) return;
+    const next = result.access || result;
+    portalCheckedAt = performance.now();
     if (next.learner_id !== access?.learner_id && access) throw new ApiError(t("当前身份已更新，请重新读取。"), 0, "connection_changed");
     if (next.access_revision && next.access_revision === access?.access_revision) {
       accessCheckedAt = performance.now();
+      if (result.directory && portal?.syncSnapshot(result)) responseCache.clear();
       return;
     }
-    // A state or action response may have verified newer permissions while
-    // this request was in flight. Keep the more recent projection.
-    if (access !== previous) return;
     setLearnerAccess(next);
-    renderIdentity();
+    renderIdentity(result.directory ? result : null);
     if (previous?.access_revision && next.access_revision !== previous.access_revision) {
       responseCache.clear(); validationCache.clear();
+      // A name change must not tear down a lesson or an open editor.
+      if (JSON.stringify({...previous, display_name: next.display_name, access_revision: next.access_revision})
+          === JSON.stringify(next)) return;
       // Route authorization errors can themselves refresh access. Do not await
       // that route from the access flight, or both promises would wait forever.
       void portal?.identityChanged();
@@ -987,16 +1008,18 @@ async function refreshState({ quiet = true, force = false, background = false } 
   } finally { if (generation === connectionGeneration) stateBusy = false; }
 }
 
-async function refreshVisibleLearning() {
+async function refreshVisibleLearning(resumed = false) {
   if (document.hidden || visibleRefreshBusy) return;
   visibleRefreshBusy = true;
   try {
     if (!actionBusy && !pauseBusy && !state?.pending_submission_id) {
       await refreshState({background: true});
     }
-    // Topic state carries the same access projection. Other pages and
-    // failed state reads still get their scheduled access check.
-    if (!document.hidden && access && !identityProblem) await refreshAccess();
+    // Topic state verifies permissions but cannot tell us about avatar or profile edits.
+    if (!document.hidden && access && !identityProblem) {
+      const interval = topicId ? 3 * ACCESS_CHECK_INTERVAL : FOREGROUND_CHECK_GAP;
+      await refreshAccess(resumed || performance.now() - portalCheckedAt >= interval);
+    }
   } catch (error) {
     if (identityFailure(error)) void recoverIdentity(error);
   } finally { visibleRefreshBusy = false; }
@@ -2135,12 +2158,21 @@ $("pauseButton").addEventListener("click", () => {
   if (readingStatus() === "in_progress" && !pauseBusy) mutate("skip", mutationPayload(), { pause: true });
 });
 window.addEventListener("focus", () => {
-  pageActive = true; syncAnswerClock(); scheduleIdentitySync(); void refreshVisibleLearning();
+  pageActive = true; syncAnswerClock(); scheduleIdentitySync();
+  void refreshVisibleLearning(performance.now() - portalCheckedAt >= FOREGROUND_CHECK_GAP);
 });
 window.addEventListener("blur", () => { pageActive = false; syncAnswerClock(); });
 window.addEventListener("pagehide", () => syncAnswerClock(true));
-window.addEventListener("online", () => { responseCache.clear(); refreshState({ force: true }); });
-document.addEventListener("visibilitychange", () => { syncAnswerClock(); void refreshVisibleLearning(); });
+function resumeLearning() {
+  if (document.hidden) return;
+  scheduleIdentitySync();
+  responseCache.clear();
+  portal?.resume();
+  void refreshVisibleLearning(true);
+}
+window.addEventListener("online", resumeLearning);
+window.addEventListener("pageshow", event => { if (event.persisted) resumeLearning(); });
+document.addEventListener("visibilitychange", () => { syncAnswerClock(); resumeLearning(); });
 try {
   channel = new BroadcastChannel("graspmemoedu-progress");
   channel.onmessage = (event) => {
@@ -2250,7 +2282,7 @@ const refreshNotes = () => {
   }
 };
 function readyNotes() {
-  return notesLauncher ??= import('./topic-notes.js?v=3e15a26985106a00').then(({installTopicNotes}) => {
+  return notesLauncher ??= import('./topic-notes.js?v=1cefcc88c4441eb1').then(({installTopicNotes}) => {
     // A note belongs to the signed-in account and Topic even when the lesson view restarts.
     topicNotes = installTopicNotes({button: notesButton,
       request: (path, options) => request(path, {...options, identityOperation: true}),
@@ -2300,7 +2332,7 @@ installToolbars($('pageTools'), installVoiceInput({canUse: () => !identityProble
   clipper.extension, topicNavigation.tools, markingExtension.item, notesButton, readingSelection.toggle, processingTool,
   () => identityGeneration, gitTool.item, installStudyTools(codeServices));
 installAnswerConversion(request);
-const { initPortal } = await import("./portal.js?v=3e15a26985106a00");
+const { initPortal } = await import("./portal.js?v=1cefcc88c4441eb1");
 startPresence({getAccess: () => identityProblem ? null : access, request, getTopics: visibleContentTopics});
 portal = initPortal({
   openDialogue: clipper.openAsk,
