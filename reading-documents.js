@@ -1,4 +1,4 @@
-import {getLanguage, translateMessage} from './i18n.js?v=3f534cc4e144d03b';
+import {getLanguage, translateMessage} from './i18n.js?v=7d5b39aedb54779e';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'reading-documents';

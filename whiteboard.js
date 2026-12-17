@@ -1,11 +1,11 @@
-import {createToolSidebar} from './tool-sidebar.js?v=3f534cc4e144d03b';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=3f534cc4e144d03b';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=3f534cc4e144d03b';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=3f534cc4e144d03b';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=3f534cc4e144d03b';
-import {whiteboardDocument} from './whiteboard-editor.js?v=3f534cc4e144d03b';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=3f534cc4e144d03b';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=3f534cc4e144d03b';
+import {createToolSidebar} from './tool-sidebar.js?v=7d5b39aedb54779e';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=7d5b39aedb54779e';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=7d5b39aedb54779e';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=7d5b39aedb54779e';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=7d5b39aedb54779e';
+import {whiteboardDocument} from './whiteboard-editor.js?v=7d5b39aedb54779e';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=7d5b39aedb54779e';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=7d5b39aedb54779e';
 
 const boards = new WeakMap();
 const work = new Map();
@@ -49,6 +49,8 @@ async function refreshEditor() {
     byte => byte.toString(16).padStart(2, '0')).join('');
   if (hash !== asset.sha256) return;
   const html = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
+  // Older releases cannot reopen a scene containing pasted images.
+  if (!html.includes('<meta name="annotation-whiteboard-images" content="1">')) return;
   if (!html.includes('insertFormula') && whiteboardDocument.includes('insertFormula')) return;
   editorHtml = html;
   editorDigest = hash;

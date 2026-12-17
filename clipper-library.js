@@ -1,5 +1,5 @@
-import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=3f534cc4e144d03b';
-import {clipText as tx} from './clipper.js?v=3f534cc4e144d03b';
+import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=7d5b39aedb54779e';
+import {clipText as tx} from './clipper.js?v=7d5b39aedb54779e';
 
 const shared = new URL('./vendor/knowledge-clipper/', import.meta.url);
 let renderer;
@@ -68,7 +68,32 @@ export function createClipMaterialRenderer(request, onError) {
     return block;
   }
 
-  return {render, stop: () => controller.abort()};
+  function face(item, side) {
+    const body = document.createElement('div');
+    body.className = 'personalFace';
+    if (side === 'front' && item.path?.length) {
+      const path = document.createElement('div');
+      path.className = 'deckPath';
+      path.textContent = item.path.join('  ›  ');
+      body.append(path);
+    }
+    body.append(render(item, side, side === 'front' && item.path?.length ? 'clipperText studyDeckFront' : 'clipperText'));
+    if (side === 'back') {
+      for (const [key, type, label] of [['mnemonic', 'hint', tx('注记', 'Memory aid')], ['note', 'note', tx('注释', 'Notes')]]) {
+        if (!item[key]?.trim()) continue;
+        const box = document.createElement('aside');
+        box.className = 'callout deckCallout';
+        box.dataset.callout = type;
+        const title = document.createElement('strong');
+        title.className = 'callout-title';
+        title.textContent = label;
+        box.append(title, render(item, key, 'clipperText callout-content'));
+        body.append(box);
+      }
+    }
+    return body;
+  }
+  return {render, face, stop: () => controller.abort()};
 }
 
 export function mountClipperLibrary({root, kind, request, node, control, link, loading, isCurrent}) {
@@ -81,17 +106,17 @@ export function mountClipperLibrary({root, kind, request, node, control, link, l
   const days = new Map(), groups = new Map(), seen = new Set();
   let labels;
 
-  function browse(item) {
+  function browse(item, container = null) {
     if (seen.has(item.id)) return;
     seen.add(item.id);
     const key = browsingCards ? item.type_id : kind;
-    if (!groups.has(key)) {
+    if (!container && !groups.has(key)) {
       const group = node('section', 'clipperLibraryGroup');
       if (browsingCards) group.append(node('h2', 'trainingSectionTitle', labels.get(key) || key));
       groups.set(key, group); rows.append(group);
     }
     const dayKey = key + ':' + item.day;
-    if (!days.has(dayKey)) {
+    if (!container && !days.has(dayKey)) {
       const day = node('section', 'clipperLibraryDay');
       day.append(node(browsingCards ? 'h3' : 'h2', 'trainingSectionTitle', item.day));
       days.set(dayKey, day); groups.get(key).append(day);
@@ -107,8 +132,8 @@ export function mountClipperLibrary({root, kind, request, node, control, link, l
       entry.append(summary);
     } else entry.append(front);
     if (item.source.route) entry.append(link(item.source.title || tx('查看来源', 'Open source'), item.source.route));
-    if (browsingCards) entry.append(media.render(item, 'back'));
-    days.get(dayKey).append(entry);
+    if (browsingCards) entry.append(media.face(item, 'back'));
+    (container || days.get(dayKey)).append(entry);
   }
 
   if (!browsingCards) {
@@ -142,26 +167,52 @@ export function mountClipperLibrary({root, kind, request, node, control, link, l
   }
   root.append(status, rows, pager);
 
-  async function load(offset) {
-    pager.replaceChildren(loading());
+  const branches = new Map();
+  function addDeck({path, count}) {
+    let parent = rows;
+    path.forEach((part, index) => {
+      const key = JSON.stringify(path.slice(0, index + 1));
+      if (!branches.has(key)) {
+        const branch = node('details', 'personalDeck');
+        branch.append(node('summary', '', part));
+        parent.append(branch);
+        branches.set(key, branch);
+      }
+      parent = branches.get(key);
+    });
+    const cards = node('div', 'personalDeckCards'), more = node('div');
+    parent.querySelector('summary').append(node('small', 'stepCounter', ' · ' + count));
+    parent.append(cards, more);
+    parent.addEventListener('toggle', function expand() {
+      if (!parent.open) return;
+      parent.removeEventListener('toggle', expand);
+      void load(0, path, cards, more);
+    });
+  }
+
+  async function load(offset, path = [], container = null, buttons = pager) {
+    buttons.replaceChildren(loading());
     status.textContent = '';
     try {
       const parameters = new URLSearchParams({kind, offset, compact: true});
-      const [{items, next}] = await Promise.all([
+      if (browsingCards) parameters.set('outline', 'true');
+      path.forEach(part => parameters.append('deck', part));
+      const [{items, next, decks = []}] = await Promise.all([
         request('clipper/items?' + parameters),
         browsingCards && !labels ? request('clipper/types').then(({types}) => {
           labels = new Map(types.map(type => [type.id, type.label]));
         }) : null,
       ]);
       if (!active()) return;
-      pager.replaceChildren();
-      items.forEach(browse);
-      if (!items.length && !offset) rows.replaceChildren(node('p', 'portalEmpty', tx('这里还没有内容。', 'There are no clips here yet.')));
-      if (next !== null) pager.append(control(tx('加载更多', 'Load more'), 'secondaryButton', () => void load(next)));
+      buttons.replaceChildren();
+      decks.forEach(addDeck);
+      items.forEach(item => browse(item, container));
+      if (!items.length && !offset && !decks.length) (container || rows).replaceChildren(node('p', 'portalEmpty', tx('这里还没有内容。', 'There are no clips here yet.')));
+      if (next !== null) buttons.append(control(tx('加载更多', 'Load more'), 'secondaryButton', () => void load(next, path, container, buttons)));
     } catch (error) {
       if (!active()) return;
       status.textContent = error.message;
-      pager.replaceChildren(control(tx('重试', 'Retry'), 'secondaryButton', () => void load(offset)));
+      buttons.replaceChildren(control(tx('重试', 'Retry'), 'secondaryButton', () => void load(offset, path, container, buttons)));
     }
   }
 

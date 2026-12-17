@@ -22,21 +22,35 @@ export function bindSplitDivider(divider, {position, bounds, span, resize, onRes
   const stacked = () => divider.getAttribute('aria-orientation') === 'horizontal';
   const coordinate = event => stacked() ? event.clientY : event.clientX;
   let drag;
+  function flush() {
+    drag.frame = 0;
+    if (drag.stacked === stacked() && drag.length > 0 && drag.latest !== undefined)
+      resize(drag.position + 100 * (drag.latest - drag.start) / drag.length);
+  }
+  function finish(event) {
+    if (drag?.id !== event.pointerId) return;
+    if (drag.frame) {
+      cancelAnimationFrame(drag.frame);
+      flush();
+    }
+    drag = undefined;
+    divider.classList.remove('dragging');
+    onResize?.();
+  }
   divider.addEventListener('pointerdown', event => {
     if (event.button !== 0 || drag) return;
     divider.focus({preventScroll: true});
     divider.setPointerCapture(event.pointerId);
-    drag = {start: coordinate(event), position: position(), stacked: stacked()};
+    drag = {id: event.pointerId, start: coordinate(event), position: position(), stacked: stacked(), length: span()};
+    divider.classList.add('dragging');
   });
   divider.addEventListener('pointermove', event => {
     if (!drag || drag.stacked !== stacked() || !divider.hasPointerCapture(event.pointerId)) return;
-    const length = span();
-    if (length > 0) resize(drag.position + 100 * (coordinate(event) - drag.start) / length);
+    drag.latest = coordinate(event);
+    drag.frame ||= requestAnimationFrame(flush);
   });
-  divider.addEventListener('lostpointercapture', () => {
-    if (drag) onResize?.();
-    drag = undefined;
-  });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    divider.addEventListener(type, finish);
   divider.addEventListener('keydown', event => {
     const [min, max] = bounds();
     const previous = stacked() ? 'ArrowUp' : 'ArrowLeft';
@@ -118,7 +132,8 @@ export function createToolSidebar({panel, local, workspace, dockParent = documen
 
   function resize(value) {
     const [min, max] = bounds();
-    const size = Math.min(max, Math.max(min, Math.round(reversed() ? 100 - value : value)));
+    const size = Math.min(max, Math.max(min, Math.round((reversed() ? 100 - value : value) * 100) / 100));
+    if (share() === size) return;
     preference[vertical ? 'height' : 'width'] = size;
     render();
   }

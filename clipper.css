@@ -387,6 +387,16 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 .clipperMessage .clipperButtons { margin-top: .6rem; }
 .clipperLibrary { margin-block: .85rem 1.5rem; min-width: 0; }
 .clipperLibraryBody { margin-top: .65rem; }
+.personalDeck { min-width: 0; overflow-wrap: anywhere; }
+.personalDeck > summary { padding-block: .55rem; cursor: pointer; font-weight: 600; }
+.personalDeck > summary > .stepCounter { display: inline; }
+.personalDeckCards .clipperLibraryItem > summary { display: flex; align-items: baseline; gap: .5rem; cursor: pointer; }
+.personalDeckCards .clipperLibraryItem > summary::before { content: '▸'; }
+.personalDeckCards .clipperLibraryItem[open] > summary::before { content: '▾'; }
+.personalDeck .personalDeck, .personalDeckCards { margin-inline-start: min(1rem, 4%); padding-inline-start: min(.65rem, 2%); border-inline-start: 1px solid var(--clipper-line); }
+.personalFace { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.personalFace .deckCallout { margin-block-start: 1rem; }
+.personalFace .studyDeckFront { text-align: center; }
 .clipperLibraryItem { border-top: 1px solid var(--clipper-line); padding-block: .45rem; }
 .clipperLibraryItem summary > div { display: inline; }
 .clipperExport { margin-bottom: .55rem; }
@@ -664,7 +674,7 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 .deckPath { font-size: .9rem; line-height: 1.6; margin-block: 1rem .5rem; }
 .studyDeckCard .selfAssessment { grid-template-columns: minmax(0, 1fr); }
 .deckDuration { margin-top: -.7rem; font-variant-numeric: tabular-nums; font-size: .85rem; }
-.studyDeck .deckCallout {
+.studyDeck .deckCallout, .personalFace .deckCallout {
   --tone: #168564;
   width: 100%;
   box-sizing: border-box;
@@ -677,7 +687,7 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.studyDeck .deckCallout[data-callout="note"] { --tone: #3884cf; }
+.studyDeck .deckCallout[data-callout="note"], .personalFace .deckCallout[data-callout="note"] { --tone: #3884cf; }
 .deckCallout .callout-title { color: color-mix(in srgb, var(--tone) 65%, currentColor); }
 @media (max-width: 760px) {
   .studyDeck.withOutline { grid-template-columns: minmax(0, 1fr); }

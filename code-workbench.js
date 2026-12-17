@@ -1,8 +1,8 @@
-import {getLanguage, t} from './i18n.js?v=3f534cc4e144d03b';
-import {errorHelp} from './code-assistant.js?v=3f534cc4e144d03b';
-import {createToolSidebar} from './tool-sidebar.js?v=3f534cc4e144d03b';
-import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabs, fileRuntime, programFiles, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=3f534cc4e144d03b';
+import {getLanguage, t} from './i18n.js?v=7d5b39aedb54779e';
+import {errorHelp} from './code-assistant.js?v=7d5b39aedb54779e';
+import {createToolSidebar} from './tool-sidebar.js?v=7d5b39aedb54779e';
+import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabStrip, codeTabs, fileRuntime, programFiles, maxProjectBytes,
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=7d5b39aedb54779e';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -31,8 +31,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
   const panel = codeNode('section', 'codeWorkbench');
   const heading = codeNode('h2', '', t('code.workbench'));
   const header = codeNode('header', 'codeWorkbenchHeader');
-  const tabs = codeNode('div', 'codeProgramTabs');
-  tabs.setAttribute('role', 'tablist');
+  const tabs = codeTabStrip('codeProgramTabs');
   const body = codeNode('div', 'codeWorkbenchBody');
   const exerciseBody = codeNode('div');
   const workspaceBody = codeNode('div');
@@ -51,17 +50,12 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
   body.id = panel.id + '-body';
   expand.setAttribute('aria-controls', body.id);
   const add = codeButton('code.newProgram', () => addProgram());
-  const filesToggle = codeButton('code.toggleFiles', () => {
-    panel.toggleAttribute('data-files-collapsed');
-    labels();
-  });
-  filesToggle.classList.add('codeFilesToggle');
   const optionsToggle = codeButton('code.hideOptions', () => {
     panel.toggleAttribute('data-options-collapsed');
     labels();
   });
   optionsToggle.classList.add('codeOptionsToggle');
-  for (const button of [filesToggle, optionsToggle]) button.setAttribute('aria-controls', body.id);
+  optionsToggle.setAttribute('aria-controls', body.id);
   const retry = codeButton('code.retry', () => {
     if (!session) return;
     if (session.conflict) void load(session, true);
@@ -78,7 +72,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
   const notice = codeNode('div', 'codeWorkbenchNotice');
   notice.hidden = true;
   notice.append(status, retry, download);
-  header.append(heading, filesToggle, optionsToggle, expand, mode, sidebar.swap, closeButton);
+  header.append(heading, optionsToggle, expand, mode, sidebar.swap, closeButton);
   panel.setAttribute('role', 'region');
   panel.setAttribute('aria-label', t('code.workbench'));
   panel.append(header, tabs, notice, body);
@@ -94,9 +88,9 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
   function labels() {
     label(heading, 'code.workbench'); label(closeButton, 'code.close');
     label(expand, editorExpanded ? 'code.restoreEditor' : 'code.expandEditor');
-    expand.title = editorExpanded ? t('code.restoreEditorHint') : t('code.expandEditor');
+    if (editorExpanded) expand.setAttribute('aria-keyshortcuts', 'Escape');
+    else expand.removeAttribute('aria-keyshortcuts');
     label(mode, isFloating ? 'code.dock' : 'code.float');
-    filesToggle.setAttribute('aria-pressed', String(!panel.hasAttribute('data-files-collapsed')));
     const collapsed = panel.hasAttribute('data-options-collapsed');
     label(optionsToggle, collapsed ? 'code.showOptions' : 'code.hideOptions');
     optionsToggle.setAttribute('aria-expanded', String(!collapsed));
@@ -363,10 +357,19 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
     const run = codeButton('code.run', () => void execute(false));
     const debug = codeButton('code.debugProject', () => void execute(true));
     view.bindRun(() => run.click());
-    controls.append(run, debug);
+    const reset = codeButton('code.resetWorkspace', () => {
+      if (projectView !== view || !session?.ready || !stillOwned(session) || session.loading ||
+          !window.confirm(t('code.confirmWorkspace'))) return;
+      session.document = firstWorkspace();
+      active = session.document.active;
+      schedule(session);
+      render();
+      projectView.editorFor(defaultFile).focus();
+    });
+    controls.append(run, reset, debug);
     const runtime = codeNode('div');
     runtime.append(stdin, controls, feedback, result);
-    workspaceBody.replaceChildren(codeProgramLayout(view.element, runtime));
+    workspaceBody.replaceChildren(codeProgramLayout(view.element, runtime, run, reset));
 
     function snapshot() {
       const project = view.project();
@@ -385,7 +388,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=3f534cc4e144d03b'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=7d5b39aedb54779e'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');
@@ -478,7 +481,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       let key, completion;
       try {
         [key, completion] = await Promise.all([blockKey(), ['java', 'c', 'cpp'].includes(runtime)
-          ? import('./code-completion.js?v=3f534cc4e144d03b') : undefined, pending.ready || load(pending)]);
+          ? import('./code-completion.js?v=7d5b39aedb54779e') : undefined, pending.ready || load(pending)]);
       } catch {
         announce(pending, 'code.workspaceLoadFailed');
         return;
