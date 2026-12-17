@@ -1,3 +1,10 @@
+// This is the first blocking script in all three learning shells. Overlap
+// discovery with module downloads. Only app.js validates and uses the result.
+const startupDeployment = document.currentScript?.hasAttribute('data-discover-api') &&
+  AbortSignal.timeout && fetch(new URL('./deployment.json', document.currentScript.src), {
+    cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal: AbortSignal.timeout(9000)
+  }).catch(() => null);
+
 // Read the user's choice before the first paint, including on the scoped PWA pages.
 (() => {
   const root = document.documentElement;
