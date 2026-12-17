@@ -1,32 +1,32 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=1cefcc88c4441eb1';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=1cefcc88c4441eb1';
-import {localHyperskill} from './hyperskill.js?v=1cefcc88c4441eb1';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=1cefcc88c4441eb1';
-import {createLearningCache} from './learning-cache.js?v=1cefcc88c4441eb1';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=1cefcc88c4441eb1';
-import {helpableContent} from './content-report.js?v=1cefcc88c4441eb1';
-import {submissionButtons, canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=1cefcc88c4441eb1';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=1cefcc88c4441eb1';
-import {prerequisiteStudy} from './memory-chunk.js?v=1cefcc88c4441eb1';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=1cefcc88c4441eb1';
-import {learningHint} from './beginner-hints.js?v=1cefcc88c4441eb1';
-import {trainingNotebook} from './training-notebook.js?v=1cefcc88c4441eb1';
+import {t, translateMessage, getLanguage} from './i18n.js?v=365e1bf59cde0e01';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=365e1bf59cde0e01';
+import {localHyperskill} from './hyperskill.js?v=365e1bf59cde0e01';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=365e1bf59cde0e01';
+import {createLearningCache} from './learning-cache.js?v=365e1bf59cde0e01';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=365e1bf59cde0e01';
+import {helpableContent} from './content-report.js?v=365e1bf59cde0e01';
+import {submissionButtons, canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=365e1bf59cde0e01';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=365e1bf59cde0e01';
+import {prerequisiteStudy} from './memory-chunk.js?v=365e1bf59cde0e01';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=365e1bf59cde0e01';
+import {learningHint} from './beginner-hints.js?v=365e1bf59cde0e01';
+import {trainingNotebook} from './training-notebook.js?v=365e1bf59cde0e01';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=1cefcc88c4441eb1';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=1cefcc88c4441eb1';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=1cefcc88c4441eb1';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=365e1bf59cde0e01';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=365e1bf59cde0e01';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=365e1bf59cde0e01';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=1cefcc88c4441eb1';
-import {setQuestionTools} from './question-tools.js?v=1cefcc88c4441eb1';
-import {voiceAnswerPending} from './voice-input.js?v=1cefcc88c4441eb1';
-import {questionWhiteboard} from './whiteboard-answer.js?v=1cefcc88c4441eb1';
-import {checkpointWhiteboard} from './whiteboard.js?v=1cefcc88c4441eb1';
-import {rubberDuck} from './rubber-duck.js?v=1cefcc88c4441eb1';
+import {answerEditor, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=365e1bf59cde0e01';
+import {setQuestionTools} from './question-tools.js?v=365e1bf59cde0e01';
+import {voiceAnswerPending} from './voice-input.js?v=365e1bf59cde0e01';
+import {questionWhiteboard} from './whiteboard-answer.js?v=365e1bf59cde0e01';
+import {checkpointWhiteboard} from './whiteboard.js?v=365e1bf59cde0e01';
+import {rubberDuck} from './rubber-duck.js?v=365e1bf59cde0e01';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -521,9 +521,10 @@ export function createTrainingView(bridge) {
     });
     const disclosureKey = answerDisclosureKey(state.attempt_id);
     const {stem, checkAnswer} = renderReaderStep(main, {...state.question, kind: 'question', answer: state.answer, answer_display: state.answer_display,
-      explanation_html: outline ? null : state.explanation_html, multi_step: state.multi_step}, {titleId: 'trainingStepTitle', title: t('training.exercise', {number: index + 1}),
+      explanation_html: outline ? null : state.explanation_html, multi_step: state.multi_step}, {titleId: 'trainingStepTitle',
+      title: state.assessment?.code?.tasks ? state.question.title : t('training.exercise', {number: index + 1}),
       whiteboard, topicBody,
-      counter: t('reader.modulePosition', {current: index + 1, total: group.questions.length}), toolAnchor: embedded?.toolAnchor ?? main,
+      counter: embedded && reviewCard ? '' : t('reader.modulePosition', {current: index + 1, total: group.questions.length}), toolAnchor: embedded?.toolAnchor ?? main,
       showSubmittedInteraction: !outline && !state.assessment?.code && state.phase !== 'answer', submittedId: 'trainingSubmittedInteraction',
       showExplanation: !outline,
       collapseAnswer: Boolean(result && !result.self_rating && !result.stop_requested) &&
@@ -616,7 +617,7 @@ export function createTrainingView(bridge) {
           return next;
         }});
     } else if (state.assessment?.code) {
-      const {target, openEditor} = webCodeAnswer(state, e, s);
+      const {target, openEditor} = webCodeAnswer(state, e, s, stem);
       bindCodeProblem(stem, target, state.question);
       if (reviewCard && !embedded && state.phase === 'answer' && !state.read_only && state.can_submit) {
         primary = button(t('training.openEditor'), 'primaryButton', openEditor);
@@ -839,7 +840,7 @@ export function createTrainingView(bridge) {
     controls.forEach(control => { control.disabled = !state.can_submit; });
     return controls;
   }
-  function webCodeAnswer(state, e, s) {
+  function webCodeAnswer(state, e, s, stem) {
     const id = state.attempt_id, spec = state.assessment.interaction;
     const {bank_id, group_id, question_id} = state;
     const language = state.assessment.code.language;
@@ -848,8 +849,47 @@ export function createTrainingView(bridge) {
     const signedIn = getAccess()?.role === 'account';
     const disabled = !state.can_submit || !signedIn || state.read_only || state.phase !== 'answer' || Boolean(state.retry);
     const codeKey = 'code:' + id, stdinKey = 'stdin:' + id;
+    const {tasks = [], previous} = state.assessment.code;
+    const projectTasks = tasks.length > 1;
+    const marked = [];
+    if (tasks.length) {
+      const panel = node('section', 'practiceTasks');
+      const progress = node('h3', 'exampleExplanationHeader');
+      panel.append(progress);
+      const update = () => {
+        progress.textContent = projectTasks ? t('training.selfCheck', {done:marked.filter(c => c.checked).length,
+          total:tasks.length}) : t('training.instructions');
+      };
+      for (const [index, task] of tasks.entries()) {
+        const row = node('div', 'practiceTask');
+        if (projectTasks) {
+          const tick = node('input');
+          tick.type = 'checkbox';
+          tick.disabled = disabled;
+          tick.setAttribute('aria-label', t('training.confirmTask', {number:index + 1}));
+          const key = codeKey + ':task:' + index;
+          tick.checked = Boolean(state.result?.correct) || read('draft', key) === '1';
+          tick.addEventListener('change', () => {
+            save('draft', key, tick.checked ? '1' : null);
+            update(); refresh();
+          });
+          marked.push(tick);
+          row.append(tick);
+        }
+        const content = readerContent(task.html);
+        if (task.hint) {
+          const hints = node('details');
+          hints.append(node('summary', '', t('training.taskHint')), readerContent(task.hint));
+          content.append(hints);
+        }
+        row.append(content);
+        panel.append(row);
+      }
+      update();
+      stem.after(panel);
+    }
     // Early reviews use practice mode. Only the current attempt can supply a review draft.
-    const review = reviewCard || state.mode === 'review' || state.mode === 'practice';
+    const review = (reviewCard && !(embedded && state.assessment.code.tasks)) || state.mode === 'review' || state.mode === 'practice';
     const questionKey = 'code:' + JSON.stringify([bank_id, group_id, question_id, language]);
     const draft = read('draft', codeKey) ?? (review ? null : read('draft', questionKey));
     const box = node('div', 'assessmentTraining codeExercise');
@@ -883,7 +923,12 @@ export function createTrainingView(bridge) {
     });
     actions.append(saveVersion, run, reset, submit);
     const runtime = node('div');
-    runtime.append(label, actions, saveStatus, output);
+    if (tasks.length) {
+      const input = node('details', 'practiceStdin');
+      stdin.setAttribute('aria-label', t('code.stdin'));
+      input.append(node('summary', '', t('code.stdin')), stdin);
+      runtime.append(actions, saveStatus, output, input);
+    } else runtime.append(label, actions, saveStatus, output);
     if (!signedIn) runtime.append(node('p', 'inputHint', t('training.codeAccount')));
     if (state.read_only) runtime.append(node('p', 'inputHint', t('training.questionReadOnly')));
     box.append(codeProgramLayout(editorHost, runtime, run, reset));
@@ -922,6 +967,7 @@ export function createTrainingView(bridge) {
       editor.setDisabled(disabled || busy);
       stdin.disabled = disabled || busy;
       run.disabled = submit.disabled = disabled || busy || !payloadFor().source.trim();
+      if (marked.some(tick => !tick.checked)) submit.disabled = true;
       reset.disabled = saveVersion.disabled = disabled || busy;
     }
     let savedDraft;
@@ -931,11 +977,15 @@ export function createTrainingView(bridge) {
       owner: workbenchOwner()};
     attachCodeExercise(binding);
     stdin.addEventListener('input', () => save('draft', stdinKey, stdin.value));
-    if (signedIn && !review && draft == null) {
+    if (signedIn && (!review || previous && embedded && state.mode !== 'review') && draft == null) {
       void request('training/code-versions?' + query({bank_id, group_id, question_id}), {fresh: true})
-        .then(({items}) => {
+        .then(async ({items}) => {
+          let latest = items.find(item => item.language === language);
+          if (!latest && previous) {
+            const prior = await request('training/code-versions?' + query({bank_id, group_id, question_id:previous}), {fresh:true});
+            latest = prior.items.find(item => item.language === language);
+          }
           if (!anchor.isConnected || !alive(e, s) || busy || read('draft', codeKey) != null) return;
-          const latest = items.find(item => item.language === language);
           if (latest) mount({code: latest.source, files: latest.files});
         }).catch(() => {});
     }
@@ -964,6 +1014,7 @@ export function createTrainingView(bridge) {
       busy = true; refresh(); output.replaceChildren(node('p', 'inputHint', t(action === 'run' ? 'code.running' : 'training.checking')));
       try {
         const payload = {attempt_id: id, action, request_id, source, files, stdin: action === 'run' ? stdin.value : ''};
+        if (projectTasks && action === 'submit') payload.completed = marked.flatMap((tick, i) => tick.checked ? [i] : []);
         if (action === 'run') {
           await ensureAttempt(id);
           const result = await request('training/code', {method: 'POST', body: payload, timeout: 65000});
@@ -971,6 +1022,12 @@ export function createTrainingView(bridge) {
           output.replaceChildren(node('p', 'inputHint', result.feedback));
           for (const field of ['stdout', 'stderr']) {
             if (result[field]) output.append(node('strong', '', t('code.' + field)), node('pre', 'codeOutput', result[field]));
+          }
+          if (result.image) {
+            const image = node('img');
+            image.alt = t('training.figure');
+            image.src = 'data:image/png;base64,' + result.image;
+            output.append(image);
           }
           const location = codeDiagnostics(result.stderr, {...files, [entry]:source}, editor.goTo, entry);
           if (location) output.append(location);
