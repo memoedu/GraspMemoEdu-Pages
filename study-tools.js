@@ -1,6 +1,6 @@
-import {hasCodeHistory, openCodeHistory} from './code-assistant.js?v=adc17e5a9cfcc7df';
-import {toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=adc17e5a9cfcc7df';
-import {getLanguage} from './i18n.js?v=adc17e5a9cfcc7df';
+import {hasCodeHistory, openCodeHistory} from './code-assistant.js?v=cdc3b0b5bb983a99';
+import {toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=cdc3b0b5bb983a99';
+import {getLanguage} from './i18n.js?v=cdc3b0b5bb983a99';
 
 const text = (zh, en) => getLanguage() === 'en' ? en : zh;
 const show = (item, visible) => { if (item.hidden === visible) item.hidden = !visible; };
@@ -51,7 +51,7 @@ export function installStudyTools({request, identity, account}) {
   }, {available:() => hasCodeHistory(), openOnFocus:false, clickToOpen:false});
   group.append(edition, outline, historyMenu.item);
   const mounted = new WeakMap();
-  const runtimes = new Map();
+  const runtimes = new Map(), labs = new Map();
   let owner, workspace, frame, useReading = true, selected, directory;
   const scope = () => account() ? identity() : null;
   function schedule() { frame ||= requestAnimationFrame(sync); }
@@ -67,7 +67,7 @@ export function installStudyTools({request, identity, account}) {
     }
     const loading = workspace;
     try {
-      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=adc17e5a9cfcc7df'), loading.task]);
+      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=cdc3b0b5bb983a99'), loading.task]);
       if (!live()) { mounted.delete(root); return; }
       if (!runtimes.has(data.id)) runtimes.set(data.id, {
         session:crypto.randomUUID().replaceAll('-', ''), drafts:new Map(), outputs:new Map(),
@@ -105,6 +105,24 @@ export function installStudyTools({request, identity, account}) {
       workspace = selected = null;
       runtimes.clear();
       useReading = true;
+    }
+    for (const [marker, entry] of labs) {
+      if (!marker.isConnected || entry.owner !== owner) {
+        entry.destroy?.();
+        marker.replaceChildren();
+        labs.delete(marker);
+      }
+    }
+    if (owner) for (const marker of document.querySelectorAll('[data-course-lab]')) {
+      if (!visible(marker) || labs.has(marker)) continue;
+      const entry = {owner};
+      const live = () => labs.get(marker) === entry && scope() === entry.owner && marker.isConnected;
+      labs.set(marker, entry);
+      import('./course-labs.js?v=cdc3b0b5bb983a99').then(({mountLab}) => {
+        if (live()) return mountLab(marker, request, live);
+      }).then(destroy => { entry.destroy = destroy; }).catch(error => {
+        if (live()) marker.textContent = error.message;
+      });
     }
     const history = hasCodeHistory(schedule);
     const root = content(history);

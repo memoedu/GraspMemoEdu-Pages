@@ -1,10 +1,10 @@
 // Hallmark · component: composite-answer · genre: editorial · theme: existing learning UI
 // States: default, hover, focus, active, disabled, loading (parent), error, success.
-import {optionLabel, optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=adc17e5a9cfcc7df';
-import {answerCodeEditor, answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=adc17e5a9cfcc7df';
-import {codeEditor} from './code-workspace.js?v=adc17e5a9cfcc7df';
-import {renderQuestionOption} from './topic-content.js?v=adc17e5a9cfcc7df';
-import {codeLanguage} from './shell-examples.js?v=adc17e5a9cfcc7df';
+import {optionLabel, optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=cdc3b0b5bb983a99';
+import {answerCodeEditor, answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=cdc3b0b5bb983a99';
+import {codeEditor} from './code-workspace.js?v=cdc3b0b5bb983a99';
+import {renderQuestionOption} from './topic-content.js?v=cdc3b0b5bb983a99';
+import {codeLanguage} from './shell-examples.js?v=cdc3b0b5bb983a99';
 
 const node = (tag, cls, text) => {
   const el = document.createElement(tag); el.className = cls;
