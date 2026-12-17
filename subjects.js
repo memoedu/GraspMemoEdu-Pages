@@ -1,4 +1,4 @@
-import { getLanguage, t } from './i18n.js?v=89ee5fb446c3b7f6';
+import { getLanguage, t } from './i18n.js?v=1cefcc88c4441eb1';
 import {
   DEFAULT_COLLECTIONS,
   DEFAULT_DOMAINS,
@@ -8,7 +8,7 @@ import {
   localizedDescription,
   localizedSecondaryTitle,
   localizedTitle,
-} from './taxonomy.js?v=89ee5fb446c3b7f6';
+} from './taxonomy.js?v=1cefcc88c4441eb1';
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag);
@@ -35,6 +35,7 @@ export const subjectHues = {
   pl: 38,
   se: 204,
   linguistics: 168,
+  economics: 335,
 };
 // Violet needs less chroma to remain a restrained deep purple at the same luminance.
 const subjectChroma = { english: .55, japanese: .4, pl: .85, se: .9, linguistics: .85 };
@@ -47,6 +48,7 @@ const subjectEmphasis = {
   pl: .74,
   se: .84,
   linguistics: .76,
+  economics: .80,
 };
 const monochromeInk = new Set(['--ma-navy', '--ma-blue', '--link-color', '--score-color', '--progress-complete']);
 export const mathPalette = {
@@ -127,9 +129,11 @@ const emblems = {
   pl: 'λ',
   se: 'SE',
   linguistics: 'ɸ',
+  economics: 'E',
 };
 // Selected together for homepage cards and the subject navbar: P2 / B3 / C2 plus vector marks for CS & Linguistics tracks.
 const subjectMarks = {
+  economics: '<path d="M7 7v26h26M11 28Q24 27 31 8M11 9Q18 24 31 27"/><circle cx="22" cy="21" r="2" fill="currentColor"/>',
   physics: '<path d="M9 8h22M20 8v3l9 17M10 28a19 19 0 0 0 17 4" /><circle cx="29" cy="28" r="4" fill="currentColor" stroke="none"/>',
   biology: '<path d="M33 20c0 9-5 14-14 13S6 30 6 21 9 7 18 7 33 10 33 20Z"/><circle cx="20" cy="20" r="5"/><path d="m11 16 2-2m13 13 2-2m-15 2 2 1"/>',
   chemistry: '<path d="m20 5 13 7v16l-13 7-13-7V12ZM20 10l8 5m0 10-8 5M12 15v10"/>',
@@ -370,7 +374,7 @@ export function applySubjectTheme(subject, { home = false } = {}) {
 }
 
 export function subjectLogo(subject) {
-  if (!subject) return new URL('./favicon.svg?v=89ee5fb446c3b7f6', import.meta.url).href;
+  if (!subject) return new URL('./favicon.svg?v=1cefcc88c4441eb1', import.meta.url).href;
   const color = subjectPalette(subject.id)[subjectMarks[subject.id] ? '--link-color' : '--ma-navy'];
   const fontSize = (emblems[subject.id] || '').length > 1 ? '18' : '22';
   const fontWeight = (emblems[subject.id] || '').length > 1 ? ' font-weight="700"' : '';
