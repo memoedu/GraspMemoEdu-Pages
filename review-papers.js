@@ -1,24 +1,24 @@
-import {t, translateMessage} from './i18n.js?v=18eb98b0d9483e47';
-import {setQuestionTools} from './question-tools.js?v=18eb98b0d9483e47';
-import {voiceAnswerPending} from './voice-input.js?v=18eb98b0d9483e47';
-import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=18eb98b0d9483e47';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=18eb98b0d9483e47';
-import {createLearningCache} from './learning-cache.js?v=18eb98b0d9483e47';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=18eb98b0d9483e47';
-import {prepareMathContent} from './math-presentation.js?v=18eb98b0d9483e47';
+import {t, translateMessage} from './i18n.js?v=db5071e0c19135cf';
+import {setQuestionTools} from './question-tools.js?v=db5071e0c19135cf';
+import {voiceAnswerPending} from './voice-input.js?v=db5071e0c19135cf';
+import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=db5071e0c19135cf';
+import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=db5071e0c19135cf';
+import {createLearningCache} from './learning-cache.js?v=db5071e0c19135cf';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=db5071e0c19135cf';
+import {prepareMathContent} from './math-presentation.js?v=db5071e0c19135cf';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=18eb98b0d9483e47';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=18eb98b0d9483e47';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=18eb98b0d9483e47';
-import {chunkPeek} from './memory-chunk.js?v=18eb98b0d9483e47';
-import {pointAssessment} from './point-assessment.js?v=18eb98b0d9483e47';
-import {trainingAudio} from './training-audio.js?v=18eb98b0d9483e47';
-import {learningHint} from './beginner-hints.js?v=18eb98b0d9483e47';
-import {trainingNotebook} from './training-notebook.js?v=18eb98b0d9483e47';
-import {createClipMaterialRenderer} from './clipper-library.js?v=18eb98b0d9483e47';
+import {createContentTimer} from './content-timer.js?v=db5071e0c19135cf';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=db5071e0c19135cf';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=db5071e0c19135cf';
+import {chunkPeek} from './memory-chunk.js?v=db5071e0c19135cf';
+import {pointAssessment} from './point-assessment.js?v=db5071e0c19135cf';
+import {trainingAudio} from './training-audio.js?v=db5071e0c19135cf';
+import {learningHint} from './beginner-hints.js?v=db5071e0c19135cf';
+import {trainingNotebook} from './training-notebook.js?v=db5071e0c19135cf';
+import {createClipMaterialRenderer} from './clipper-library.js?v=db5071e0c19135cf';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -111,7 +111,7 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
   function content(item, kind, value) {
     if (item.clip) {
       const element = item.clip.structured ? html(value) : node('div', 'courseContent');
-      if (!item.clip.structured) element.append(clipMaterial.render(item.clip, kind === 'question' ? 'front' : 'back'));
+      if (!item.clip.structured) element.append(clipMaterial.face(item.clip, kind === 'question' ? 'front' : 'back'));
       if (kind === 'question' && item.clip.source.route) {
         element.append(anchor(item.clip.source.title || t('freeStudy.source'), item.clip.source.route, 'textButton'));
       }
