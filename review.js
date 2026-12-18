@@ -1,18 +1,18 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=8d6e1bfe1e9f4fca';
-import {appendCarelessMark, pageTurn} from './learning-ui.js?v=8d6e1bfe1e9f4fca';
-import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=8d6e1bfe1e9f4fca';
-import {attachFormulaEditing} from './formula-input.js?v=8d6e1bfe1e9f4fca';
-import {setQuestionTools} from './question-tools.js?v=8d6e1bfe1e9f4fca';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=8d6e1bfe1e9f4fca';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=8d6e1bfe1e9f4fca';
-import {mountAnswerConversion} from './answer-conversion.js?v=8d6e1bfe1e9f4fca';
-import {submissionButtons, canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=8d6e1bfe1e9f4fca';
-import {reportableContent} from './content-report.js?v=8d6e1bfe1e9f4fca';
-import {createLearningCache} from './learning-cache.js?v=8d6e1bfe1e9f4fca';
-import {enhanceTopicContent} from './topic-content.js?v=8d6e1bfe1e9f4fca';
-import {practiceHint} from './beginner-hints.js?v=8d6e1bfe1e9f4fca';
-import {questionWhiteboard} from './whiteboard-answer.js?v=8d6e1bfe1e9f4fca';
-import {checkpointWhiteboard} from './whiteboard.js?v=8d6e1bfe1e9f4fca';
+import {bindReadingSelectionPage} from './content-lines.js?v=d39661e5e582c641';
+import {appendCarelessMark, pageTurn} from './learning-ui.js?v=d39661e5e582c641';
+import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=d39661e5e582c641';
+import {attachFormulaEditing} from './formula-input.js?v=d39661e5e582c641';
+import {setQuestionTools} from './question-tools.js?v=d39661e5e582c641';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=d39661e5e582c641';
+import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=d39661e5e582c641';
+import {mountAnswerConversion} from './answer-conversion.js?v=d39661e5e582c641';
+import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=d39661e5e582c641';
+import {reportableContent} from './content-report.js?v=d39661e5e582c641';
+import {createLearningCache} from './learning-cache.js?v=d39661e5e582c641';
+import {enhanceTopicContent} from './topic-content.js?v=d39661e5e582c641';
+import {practiceHint} from './beginner-hints.js?v=d39661e5e582c641';
+import {questionWhiteboard} from './whiteboard-answer.js?v=d39661e5e582c641';
+import {checkpointWhiteboard} from './whiteboard.js?v=d39661e5e582c641';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -175,7 +175,7 @@ export function createReviewView(bridge) {
   function submit(event, unknown = false) {
     event?.preventDefault();
     const input = root.querySelector('#reviewAnswerInput');
-    if (busy || (!unknown && !answerReady(input)) || !state?.actions.includes('submit') || !can('submit_answer')) return;
+    if (busy || (!unknown && (!answerReady(input) || root.querySelector('#reviewSubmitButton')?.type === 'button')) || !state?.actions.includes('submit') || !can('submit_answer')) return;
     const answer = unknown ? false : input.value.trim(); const previous = json(submissionKey());
     const body = previous?.question_id === state.practice.id && previous.answer === answer ? previous : {...payload(), answer, elapsed_ms: tick(true)};
     write(submissionKey(), JSON.stringify(body));
@@ -271,6 +271,7 @@ export function createReviewView(bridge) {
         prepareAnswerContent(reportableContent(content(question.explanation_html, state.content_references), reportContext, `explanation:${questionId}`, question.content_version || state.course_version), {explanation: true}));
       checkAnswer = appendAnswerSide(card, answerSide, {collapsed: !selfRated && canCheckAnswer(question.interaction)});
     }
+    let refreshSubmit;
     if (editable) {
       const form = node('form', 'learningActions answerForm'); form.id = 'reviewAnswerForm'; form.addEventListener('submit', submit);
       enableVoiceAnswer(form, {defer: !structured && question.interaction?.grading !== 'exact'});
@@ -278,16 +279,19 @@ export function createReviewView(bridge) {
         value: read(draftKey()) || '', formId: 'reviewAnswerForm', disabled: busy || !can('submit_answer')}) : null;
       const label = node(structured ? 'p' : 'label', '', t('你的答案')); label.htmlFor = 'reviewAnswerInput'; label.dataset.selectionTemplate = '';
       const input = control?.input || node('textarea', 'answerInput'); input.id = 'reviewAnswerInput'; input.rows = 3; input.maxLength = 2000; input.spellcheck = false;
-      input.value = read(draftKey()) || ''; input.disabled = busy || !can('submit_answer');
-      const refreshSubmit = () => {
+      if (!structured) input.value = read(draftKey()) || '';
+      input.disabled = busy || !can('submit_answer');
+      refreshSubmit = () => {
         const send = card.querySelector('#reviewSubmitButton');
-        if (send) send.disabled = busy || (!answerReady(input) && !voiceAnswerPending(form)) || !can('submit_answer');
+        if (send) refreshSubmission(send, input, () => submit(null, true), {
+          disabled: busy || !can('submit_answer') || Boolean(state.pending_submission_id), voice: voiceAnswerPending(form),
+        });
       };
       form.addEventListener('voiceinputchange', refreshSubmit);
-      input.addEventListener('input', () => { write(draftKey(), input.value); refreshSubmit(); });
+      input.addEventListener('input', () => { write(draftKey(), answerDraft(input)); refreshSubmit(); });
       input.addEventListener('keydown', event => {
         if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !event.isComposing) {
-          event.preventDefault(); form.requestSubmit(card.querySelector('#reviewSubmitButton') || undefined);
+          event.preventDefault(); form.requestSubmit(card.querySelector('#reviewSubmitButton[type=submit]') || undefined);
         }
       });
       form.append(label, control?.element || input);
@@ -320,8 +324,7 @@ export function createReviewView(bridge) {
     else if (state.actions.includes('submit')) {
       const send = node('button', 'primaryButton', t('Submit')); send.id = 'reviewSubmitButton'; send.type = 'submit'; send.disabled = busy;
       send.setAttribute('form', 'reviewAnswerForm');
-      nav.append(question.revealed ? send : submissionButtons(send, () => submit(null, true),
-        busy || !can('submit_answer') || Boolean(state.pending_submission_id)).group);
+      nav.append(send);
     } else if (state.status !== 'in_progress') {
       const finish = home();
       nav.append(state.status === 'completed' && bridge.completionAction ? bridge.completionAction(finish) : finish);
@@ -343,7 +346,7 @@ export function createReviewView(bridge) {
     }));
     layout.append(renderHistory(), main); root.replaceChildren(layout);
     const input = root.querySelector('#reviewAnswerInput'), send = root.querySelector('#reviewSubmitButton');
-    if (send) send.disabled = busy || !answerReady(input) || !can('submit_answer');
+    refreshSubmit?.();
     if (send && state.practice.revealed) send.hidden = true;
     if (focus && input && !input.disabled) { input.focus({preventScroll: true}); input.setSelectionRange(...focus); }
     let css = document.getElementById('reviewMathStyle'); if (!css) { css = node('style'); css.id = 'reviewMathStyle'; document.head.append(css); }

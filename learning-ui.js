@@ -1,20 +1,20 @@
-import {mountCourseVisual} from './interactive-demo.js?v=8d6e1bfe1e9f4fca';
-import {pairEditions} from './study-tools.js?v=8d6e1bfe1e9f4fca';
-import {bindReadingSelectionPage} from './content-lines.js?v=8d6e1bfe1e9f4fca';
-import {t, learningTitle} from './i18n.js?v=8d6e1bfe1e9f4fca';
-import {attachFormulaEditing} from './formula-input.js?v=8d6e1bfe1e9f4fca';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=8d6e1bfe1e9f4fca';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=8d6e1bfe1e9f4fca';
-import {enhanceTopicContent} from './topic-content.js?v=8d6e1bfe1e9f4fca';
-import {prepareMathContent} from './math-presentation.js?v=8d6e1bfe1e9f4fca';
-import {sourceAttributions} from './memory-chunk.js?v=8d6e1bfe1e9f4fca';
-import {mountPassageBlanks} from './composite-input.js?v=8d6e1bfe1e9f4fca';
-import {placeContentActions} from './content-report.js?v=8d6e1bfe1e9f4fca';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=8d6e1bfe1e9f4fca';
-import {setQuestionTools} from './question-tools.js?v=8d6e1bfe1e9f4fca';
-import {enableVoiceAnswer} from './voice-input.js?v=8d6e1bfe1e9f4fca';
-import {mountAnswerConversion} from './answer-conversion.js?v=8d6e1bfe1e9f4fca';
-import {fromWhiteboard} from './whiteboard-answer.js?v=8d6e1bfe1e9f4fca';
+import {mountCourseVisual} from './interactive-demo.js?v=d39661e5e582c641';
+import {pairEditions} from './study-tools.js?v=d39661e5e582c641';
+import {bindReadingSelectionPage} from './content-lines.js?v=d39661e5e582c641';
+import {t, learningTitle} from './i18n.js?v=d39661e5e582c641';
+import {attachFormulaEditing} from './formula-input.js?v=d39661e5e582c641';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=d39661e5e582c641';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=d39661e5e582c641';
+import {enhanceTopicContent} from './topic-content.js?v=d39661e5e582c641';
+import {prepareMathContent} from './math-presentation.js?v=d39661e5e582c641';
+import {sourceAttributions} from './memory-chunk.js?v=d39661e5e582c641';
+import {mountPassageBlanks} from './composite-input.js?v=d39661e5e582c641';
+import {placeContentActions} from './content-report.js?v=d39661e5e582c641';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=d39661e5e582c641';
+import {setQuestionTools} from './question-tools.js?v=d39661e5e582c641';
+import {enableVoiceAnswer} from './voice-input.js?v=d39661e5e582c641';
+import {mountAnswerConversion} from './answer-conversion.js?v=d39661e5e582c641';
+import {fromWhiteboard} from './whiteboard-answer.js?v=d39661e5e582c641';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -661,7 +661,7 @@ export function renderReviewReader(refs, {items, selected = 0, phase, onSelect})
     row.dataset.questionIndex = index;
     if (index === selected) row.setAttribute('aria-current', 'step');
     const status = item.completed ? (item.result?.correct ? 'training.correct' : 'training.incorrect')
-      : item.answer ? 'paper.answered' : 'paper.unanswered';
+      : item.answer || item.unknown ? 'paper.answered' : 'paper.unanswered';
     row.append(node('span', 'historyMark', t(status))); questions.append(row);
   });
   const completed = items.filter(item => item.completed).length;

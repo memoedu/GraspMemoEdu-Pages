@@ -1,12 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=8d6e1bfe1e9f4fca';
-import {t} from './i18n.js?v=8d6e1bfe1e9f4fca';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=8d6e1bfe1e9f4fca';
-import {kanaInputOptions} from './kana-input.js?v=8d6e1bfe1e9f4fca';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=8d6e1bfe1e9f4fca';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=8d6e1bfe1e9f4fca';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=8d6e1bfe1e9f4fca';
-import {orderingInput} from './ordering-input.js?v=8d6e1bfe1e9f4fca';
-import {gitGraphInput} from './git-graph-input.js?v=8d6e1bfe1e9f4fca';
+import {assessmentInput} from './assessment-input.js?v=d39661e5e582c641';
+import {t} from './i18n.js?v=d39661e5e582c641';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=d39661e5e582c641';
+import {kanaInputOptions} from './kana-input.js?v=d39661e5e582c641';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=d39661e5e582c641';
+import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=d39661e5e582c641';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=d39661e5e582c641';
+import {orderingInput} from './ordering-input.js?v=d39661e5e582c641';
+import {gitGraphInput} from './git-graph-input.js?v=d39661e5e582c641';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -18,6 +18,22 @@ export const answerReady = input => Boolean(input && !input.disabled && input.va
   && (!input.questionControl || input.questionControl.complete()));
 export const answerEmpty = input => Boolean(input && (input.questionControl
   ? input.questionControl.empty() : !input.value.trim()));
+// Empty answers require an explicit click. Implicit Enter, Ctrl+Enter and
+// requestSubmit() must never turn an unfinished draft into a wrong answer.
+export function refreshSubmission(button, input, onUnknown, {disabled = false, voice = false, status = ''} = {}) {
+  const unknown = !status && !voice && answerEmpty(input);
+  button.type = unknown ? 'button' : 'submit';
+  button.classList.toggle('unknownAnswer', unknown);
+  button.textContent = status || (unknown ? "I don't know" : t('training.submit'));
+  button.disabled = disabled || (!status && !voice && !unknown && !answerReady(input));
+  button.onclick = unknown ? event => {
+    event.preventDefault();
+    if (!button.disabled && answerEmpty(input)) onUnknown();
+  } : null;
+}
+
+export const answerDraft = input => answerEmpty(input) ? '' : input.value;
+
 export const choiceLetter = index => String.fromCharCode(65 + index);
 
 // Shared by all learning views, including submitted-answer history.
@@ -30,7 +46,30 @@ export function choiceTypeField(spec) {
 
 // The serialized answer uses the existing draft, retry and idempotency path.
 // This component receives presentation metadata only, never answer keys.
-export function questionInput(spec, {id, value = '', stem, disabled = false, formId, feedback, assessment} = {}) {
+export function questionInput(spec, options = {}) {
+  const widget = createInput(spec, options);
+  const {input, element} = widget;
+  if (!options.disabled && spec.type !== 'choice' && spec.type !== 'true_false') {
+    const reset = node('button', 'textButton answerReset', 'Reset');
+    reset.type = 'button';
+    reset.addEventListener('click', () => {
+      if (input.disabled) return;
+      input.value = input.questionControl.initialValue ?? '';
+      input.dispatchEvent(new Event('input', {bubbles: true}));
+    });
+    const control = input.questionControl;
+    const setDisabled = control.setDisabled;
+    control.setDisabled = value => {
+      reset.disabled = value;
+      setDisabled(value);
+    };
+    if (spec.type === 'matching') element.append(reset);
+    else element.prepend(reset);
+  }
+  return widget;
+}
+
+function createInput(spec, {id, value = '', stem, disabled = false, formId, feedback, assessment} = {}) {
   if (spec.type === 'git_graph') return gitGraphInput(spec, {id,value,disabled,formId,assessment});
   if (['template_fields', 'table_choice', 'code'].includes(spec.type)) return assessmentInput(spec, {value, disabled, formId});
   if (spec.type === 'composite') return compositeInput(spec, {id, value, stem, disabled, formId, feedback, assessment});
@@ -199,7 +238,8 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       banks.append(bank);
     }
     const status = node('span', 'matchingStatus srOnly'); status.setAttribute('role', 'status');
-    board.append(banks, status); root.append(board);
+    board.append(banks, status);
+    root.insertBefore(board, root.querySelector('.answerReset'));
     syncPassage();
   }
   function renderChoices() {
@@ -212,11 +252,10 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
       radio.disabled = disabled; radio.checked = spec.multiple ? values.selected.includes(option.id) : values.selected === option.id;
       if (formId) radio.setAttribute('form', formId);
       const body = node('span', 'choiceBody'); renderQuestionOption(body, option, {rich: true});
-      radio.addEventListener('change', () => {
-        if (disabled) return;
+      bindChoice(radio, () => values.selected === option.id, checked => {
         values.selected = spec.multiple
-          ? spec.options.filter(item => item.id === option.id ? radio.checked : values.selected.includes(item.id)).map(item => item.id)
-          : option.id;
+          ? spec.options.filter(item => item.id === option.id ? checked : values.selected.includes(item.id)).map(item => item.id)
+          : checked ? option.id : null;
         emit(); syncPassage();
       });
       const letter = node('span', 'choiceLetter', choiceLetter(index));
@@ -252,7 +291,10 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
         radio.name = `${id}-${statement.id}`; radio.value = String(choice); radio.disabled = disabled;
         if (formId) radio.setAttribute('form', formId);
         radio.checked = values[statement.id] === choice;
-        radio.addEventListener('change', () => { values[statement.id] = choice; emit(); });
+        bindChoice(radio, () => values[statement.id] === choice, checked => {
+          values[statement.id] = checked ? choice : null;
+          emit();
+        });
         label.append(radio, node('span', '', t(choice ? 'question.true' : 'question.false'))); group.append(label);
       }
       list.append(group);
@@ -335,7 +377,13 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
   normalize();
   input.questionControl = {
     complete,
-    empty: () => spec.type === 'fill_blank' && Object.values(values).every(value => !value.trim()),
+    empty: () => {
+      if (spec.type === 'matching') return values.every(pair =>
+        (spec.fixed_side === 'left' || !pair.left) && (spec.fixed_side === 'right' || !pair.right));
+      if (spec.type === 'choice') return spec.multiple ? !values.selected.length : values.selected === null;
+      if (spec.type === 'true_false') return Object.values(values).every(value => value === null);
+      return Object.values(values).every(value => !value.trim());
+    },
     focus: () => focusPassageField(passageFields.find(item => !item.field.disabled && item.field.matches('input,select,textarea'))?.field
       || root.querySelector('input,button')),
     setDisabled: value => {

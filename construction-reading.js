@@ -1,7 +1,7 @@
-import {getLanguage} from './i18n.js?v=8d6e1bfe1e9f4fca';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=8d6e1bfe1e9f4fca';
-import {prepareMathContent} from './math-presentation.js?v=8d6e1bfe1e9f4fca';
-import {prepareAnswerContent} from './self-assessment.js?v=8d6e1bfe1e9f4fca';
+import {getLanguage} from './i18n.js?v=d39661e5e582c641';
+import {refreshSubmission, answerReady, questionInput, choiceTypeField} from './question-input.js?v=d39661e5e582c641';
+import {prepareMathContent} from './math-presentation.js?v=d39661e5e582c641';
+import {prepareAnswerContent} from './self-assessment.js?v=d39661e5e582c641';
 
 const tr = (zh, en) => getLanguage() === 'en' ? en : zh;
 const node = (tag, cls = '', text) => {
@@ -359,12 +359,11 @@ export function mountConstructionReading({root, id, paragraph, readingPath, read
       timer = elapsedTime(box, signal, item.elapsed_ms);
       const timing = timer;
       const requestId = crypto.randomUUID();
-      const submit = button(tr('提交', 'Submit'), async () => {
-        if (!answerReady(input.input)) { resultMessage.textContent = tr('请选择答案。', 'Select an answer.'); return; }
+      const sendAnswer = async unknown => {
         submit.disabled = help.disabled = skip.disabled = true;
         try {
           const draft = await send('review-papers/draft', {paper_id: paper.id, expected_revision: paper.revision,
-            answers: [{index: 0, answer: input.input.value, elapsed_ms: timing.read()}]});
+            answers: [{index: 0, answer: unknown ? '' : input.input.value, unknown, elapsed_ms: timing.read()}]});
           const state = await send('review-papers/submit', {
             paper_id: paper.id, expected_revision: draft.revision, request_id: requestId,
           });
@@ -379,7 +378,14 @@ export function mountConstructionReading({root, id, paragraph, readingPath, read
             } catch (stateError) { if (active()) resultMessage.textContent = stateError.message; }
           } else resultMessage.textContent = error.message;
         } finally { submit.disabled = help.disabled = skip.disabled = false; }
-      }, 'primaryButton');
+      };
+      const submit = node('button', 'primaryButton');
+      const refresh = () => {
+        refreshSubmission(submit, input.input, () => sendAnswer(true));
+        if (submit.type === 'submit') submit.onclick = () => sendAnswer(false);
+      };
+      input.input.addEventListener('input', refresh);
+      refresh();
       const dismiss = async (reason, annotation = instances.get(offer.instance_id)) => {
         if (submit.disabled) return;
         submit.disabled = help.disabled = skip.disabled = true;

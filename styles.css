@@ -387,12 +387,11 @@ mjx-container[jax="SVG"] text { font-family: "Microsoft YaHei", sans-serif; }
 .historyPagination { display: flex; gap: 8px; }
 .pageButton { min-height: 37px; padding: 7px 15px; font-size: 13px; }
 .pageButton:disabled { opacity: .4; }
-.submissionButtons { display: flex; justify-content: flex-end; gap: 10px; }
-.submissionButtons .unknownAnswer { background: #c62828; color: #fff; white-space: nowrap; }
-.submissionButtons .unknownAnswer:hover:not(:disabled) { background: #a51d1d; }
-.atomicMain .unknownAnswer { margin-top: 18px; }
-@media (max-width: 480px) {
-  .submissionButtons > button:is(.unknownAnswer, .primaryButton) { min-width: 0; padding-inline: 12px; }
+.primaryButton.unknownAnswer { background: #c62828; color: #fff; white-space: nowrap; }
+.primaryButton.unknownAnswer:hover:not(:disabled) { background: #a51d1d; }
+.questionInteraction .answerReset { justify-self: end; align-self: flex-end; font-size: 13px; }
+@media (max-width: 600px) {
+  .primaryButton.unknownAnswer { min-width: 0; padding-inline: 12px; }
 }
 .continueRow { display: flex; justify-content: flex-end; }
 .continueRow .primaryButton { min-width: 123px; }

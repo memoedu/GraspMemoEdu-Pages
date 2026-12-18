@@ -263,6 +263,7 @@ export const readerMessages = {
   "question.didRight": ["做对", "Correct"],
   "question.didWrong": ["做错", "Incorrect"],
   "question.stepFailed": ["本步有误，后续各问与完整解答已展开", "Incorrect step. Remaining questions and the full solution are shown."],
+  "question.keepOrder": ["保留当前顺序", "Keep this order"],
   "question.submitStep": ["检查本步", "Check this step"],
   "question.moveUp": ["将{side}第 {number} 项上移", "Move {side} item {number} up"],
   "question.moveDown": ["将{side}第 {number} 项下移", "Move {side} item {number} down"],
