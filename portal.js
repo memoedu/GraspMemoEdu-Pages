@@ -1,51 +1,51 @@
-import {createAvatarMenu} from './avatars.js?v=a2f004940f123ac9';
-import {installAnnouncements} from './announcements.js?v=a2f004940f123ac9';
-import {mountProjectReader, offerProjectReader} from './project-reader.js?v=a2f004940f123ac9';
-import {bindProcessingTarget, readingHref, workbenchEntry} from './reading-workbench.js?v=a2f004940f123ac9';
-import { t, getLanguage, setLanguage, locale, translateMessage, learningTitle } from "./i18n.js?v=a2f004940f123ac9";
-import {attachFormulaEditing} from './formula-input.js?v=a2f004940f123ac9';
-import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=a2f004940f123ac9';
-import {remnoteTopicLink, topicBindingPath} from './topic-sync-navigation.js?v=a2f004940f123ac9';
-import { createReviewView } from "./review.js?v=a2f004940f123ac9";
-import { renderCourseGraph } from "./course-graph.js?v=a2f004940f123ac9";
-import {questionInput, choiceTypeField} from './question-input.js?v=a2f004940f123ac9';
-import {lessonTaskLabel, readingBlockTitle, readingFields, readingSectionHeading, configureCarelessMarks, carelessLearner, carelessStored, saveCarelessSetting} from './learning-ui.js?v=a2f004940f123ac9';
-import {enhanceTopicContent, optionCodeBlocksEnabled, setOptionCodeBlocksEnabled} from './topic-content.js?v=a2f004940f123ac9';
-import {bindTopicCode, mountCodeBlocks} from './code-blocks.js?v=a2f004940f123ac9';
-import {bindReadingSelectionPage} from './content-lines.js?v=a2f004940f123ac9';
-import {reportableContent, placeContentActions, installContentReporting, installHelpRequests, installReadingPageToggle, correctionShortcuts} from './content-report.js?v=a2f004940f123ac9';
+import {createAvatarMenu} from './avatars.js?v=39a7fd3e234565ee';
+import {installAnnouncements} from './announcements.js?v=39a7fd3e234565ee';
+import {mountProjectReader, offerProjectReader} from './project-reader.js?v=39a7fd3e234565ee';
+import {bindProcessingTarget, readingHref, workbenchEntry} from './reading-workbench.js?v=39a7fd3e234565ee';
+import { t, getLanguage, setLanguage, locale, translateMessage, learningTitle } from "./i18n.js?v=39a7fd3e234565ee";
+import {attachFormulaEditing} from './formula-input.js?v=39a7fd3e234565ee';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=39a7fd3e234565ee';
+import {remnoteTopicLink, topicBindingPath} from './topic-sync-navigation.js?v=39a7fd3e234565ee';
+import { createReviewView } from "./review.js?v=39a7fd3e234565ee";
+import { renderCourseGraph } from "./course-graph.js?v=39a7fd3e234565ee";
+import {questionInput, choiceTypeField} from './question-input.js?v=39a7fd3e234565ee';
+import {lessonTaskLabel, readingBlockTitle, readingFields, readingSectionHeading, configureCarelessMarks, carelessLearner, carelessStored, saveCarelessSetting} from './learning-ui.js?v=39a7fd3e234565ee';
+import {enhanceTopicContent, optionCodeBlocksEnabled, setOptionCodeBlocksEnabled} from './topic-content.js?v=39a7fd3e234565ee';
+import {bindTopicCode, mountCodeBlocks} from './code-blocks.js?v=39a7fd3e234565ee';
+import {bindReadingSelectionPage} from './content-lines.js?v=39a7fd3e234565ee';
+import {reportableContent, placeContentActions, installContentReporting, installHelpRequests, installReadingPageToggle, correctionShortcuts} from './content-report.js?v=39a7fd3e234565ee';
 import {createProgressiveReading, mountReadingLibrary, progressiveReadingEnabled, progressiveSettingText,
-  readingLibraryEntry, readingQueueEntry, flashcardQueueEntry, staticReadingContent} from './progressive-reading.js?v=a2f004940f123ac9';
-import {createCatalogPicker} from './catalog-picker.js?v=a2f004940f123ac9';
-import {catalogPath, courseWorkspaceId, createWorkspaceLocations, catalogCard, catalogView, workspaceLayout, courseDisplayEntries} from './catalog-workspace.js?v=a2f004940f123ac9';
-import {createAtomicView} from './atomic.js?v=a2f004940f123ac9';
-import {ideaFeedback, ideaFeedbackHash, ideaFeedbackId, ideaSetupSection, renderIdeaSetupSection} from './idea-setup.js?v=a2f004940f123ac9';
-import {sourceAttributions} from './memory-chunk.js?v=a2f004940f123ac9';
-import {createTrainingView} from './training.js?v=a2f004940f123ac9';
-import {createReadingAppearance} from './reading-appearance.js?v=a2f004940f123ac9';
-import {createFocusMode, focusReaderRoute, freeReadingFocusRoute, pendingFocusNext} from './focus-mode.js?v=a2f004940f123ac9';
-import {topicCutColorEnabled, setTopicCutColorEnabled} from './outline-frame.js?v=a2f004940f123ac9';
-import {beginQuestionToolTransition, finishQuestionToolTransition} from './question-tools.js?v=a2f004940f123ac9';
+  readingLibraryEntry, readingQueueEntry, flashcardQueueEntry, staticReadingContent} from './progressive-reading.js?v=39a7fd3e234565ee';
+import {createCatalogPicker} from './catalog-picker.js?v=39a7fd3e234565ee';
+import {catalogPath, courseWorkspaceId, createWorkspaceLocations, catalogCard, catalogView, workspaceLayout, courseDisplayEntries} from './catalog-workspace.js?v=39a7fd3e234565ee';
+import {createAtomicView} from './atomic.js?v=39a7fd3e234565ee';
+import {ideaFeedback, ideaFeedbackHash, ideaFeedbackId, ideaSetupSection, renderIdeaSetupSection} from './idea-setup.js?v=39a7fd3e234565ee';
+import {sourceAttributions} from './memory-chunk.js?v=39a7fd3e234565ee';
+import {createTrainingView} from './training.js?v=39a7fd3e234565ee';
+import {createReadingAppearance} from './reading-appearance.js?v=39a7fd3e234565ee';
+import {createFocusMode, focusReaderRoute, freeReadingFocusRoute, pendingFocusNext} from './focus-mode.js?v=39a7fd3e234565ee';
+import {topicCutColorEnabled, setTopicCutColorEnabled} from './outline-frame.js?v=39a7fd3e234565ee';
+import {beginQuestionToolTransition, finishQuestionToolTransition} from './question-tools.js?v=39a7fd3e234565ee';
 import { collectionHref, subjectHref, parsePlatformRoute, freeStudySection, freeStudyTab, freeStudyHref, withFreeStudyTab,
-  renderSubjectHome, applySubjectTheme, subjectLabel, subjectLogo } from "./subjects.js?v=a2f004940f123ac9";
-import { DEFAULT_COLLECTIONS, DEFAULT_DLC_MOUNTS, DEFAULT_DOMAINS, hasSubjectNavDlc, localizedTitle, mountDlcSlot, normalizeCollectionsData } from './taxonomy.js?v=a2f004940f123ac9';
-import { createCollectionsView } from './collections.js?v=a2f004940f123ac9';
-import {renderSubjectLanding} from './subject-landing.js?v=a2f004940f123ac9';
+  renderSubjectHome, applySubjectTheme, subjectLabel, subjectLogo } from "./subjects.js?v=39a7fd3e234565ee";
+import { DEFAULT_COLLECTIONS, DEFAULT_DLC_MOUNTS, DEFAULT_DOMAINS, hasSubjectNavDlc, localizedTitle, mountDlcSlot, normalizeCollectionsData } from './taxonomy.js?v=39a7fd3e234565ee';
+import { createCollectionsView } from './collections.js?v=39a7fd3e234565ee';
+import {renderSubjectLanding} from './subject-landing.js?v=39a7fd3e234565ee';
 
-import {createPaperView} from './review-papers.js?v=a2f004940f123ac9';
-import {createFreeStudyView} from './free-study.js?v=a2f004940f123ac9';
-import {mountCodeLibrary} from './code-workspace.js?v=a2f004940f123ac9';
-import {attachSourceAssist} from './code-assistant.js?v=a2f004940f123ac9';
-import {createContextLibraryView} from './context-library.js?v=a2f004940f123ac9';
+import {createPaperView} from './review-papers.js?v=39a7fd3e234565ee';
+import {createFreeStudyView} from './free-study.js?v=39a7fd3e234565ee';
+import {mountCodeLibrary} from './code-workspace.js?v=39a7fd3e234565ee';
+import {attachSourceAssist} from './code-assistant.js?v=39a7fd3e234565ee';
+import {createContextLibraryView} from './context-library.js?v=39a7fd3e234565ee';
 
-import {createOutlineGroup, createOutlineExpansion, renderTaskTree, enhanceMarkdownOutline, orderTopicSiblings} from './task-tree.js?v=a2f004940f123ac9';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=a2f004940f123ac9';
-import {createHelpFeedback, feedbackDetails} from './help-feedback.js?v=a2f004940f123ac9';
-import {createStudentDashboard} from './student-dashboard.js?v=a2f004940f123ac9';
-import {autocompleteGroups, autocompleteEnabled, setAutocompleteEnabled, setInputCompletions} from './autocomplete.js?v=a2f004940f123ac9';
-import {whiteboardCasEnabled, setWhiteboardCasEnabled} from './whiteboard.js?v=a2f004940f123ac9';
-import {whiteboardTutorMode, setWhiteboardTutorMode} from './whiteboard-tutor.js?v=a2f004940f123ac9';
-import {currentPwa, isStandalone, installEntry, routeInPwaScope, pwaLocationKey, restorableHash, observeScopeDeparture} from './pwa-location.js?v=a2f004940f123ac9';
+import {createOutlineGroup, createOutlineExpansion, renderTaskTree, enhanceMarkdownOutline, orderTopicSiblings} from './task-tree.js?v=39a7fd3e234565ee';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=39a7fd3e234565ee';
+import {createHelpFeedback, feedbackDetails} from './help-feedback.js?v=39a7fd3e234565ee';
+import {createStudentDashboard} from './student-dashboard.js?v=39a7fd3e234565ee';
+import {autocompleteGroups, autocompleteEnabled, setAutocompleteEnabled, setInputCompletions} from './autocomplete.js?v=39a7fd3e234565ee';
+import {whiteboardCasEnabled, setWhiteboardCasEnabled} from './whiteboard.js?v=39a7fd3e234565ee';
+import {whiteboardTutorMode, setWhiteboardTutorMode} from './whiteboard-tutor.js?v=39a7fd3e234565ee';
+import {currentPwa, isStandalone, installEntry, routeInPwaScope, pwaLocationKey, restorableHash, observeScopeDeparture} from './pwa-location.js?v=39a7fd3e234565ee';
 
 const $ = (id) => document.getElementById(id);
 const node = (tag, className = "", text) => {
@@ -71,7 +71,7 @@ export function initPortal(bridge) {
   configureCarelessMarks(bridge);
   let chatModule, attachChatEditor, renderChatMarkdown;
   async function loadChat() {
-    const module = await (chatModule ||= import('./vendor/chat/chat.js?v=a2f004940f123ac9').catch(error => { chatModule = null; throw error; }));
+    const module = await (chatModule ||= import('./vendor/chat/chat.js?v=39a7fd3e234565ee').catch(error => { chatModule = null; throw error; }));
     ({attachChatEditor, renderChatMarkdown} = module);
     module.configureChatImages(ident => bridge.request('help-images?image_id=' + encode(ident)));
   }
@@ -330,7 +330,7 @@ export function initPortal(bridge) {
       navigate(freeStudyHref('reading')); return true;
     }});
   const progressive = createProgressiveReading({...bridge, subject: () => currentRoute?.subjectId, course: () => taskCourse(currentRoute),
-    request: call, href: localHref, mathStyle, readerHref: focusMode.readerHref, courseEntryFooter});
+    request: call, href: localHref, mathStyle, readerHref: focusMode.readerHref, courseEntryFooter, coursePlacement});
   installReadingPageToggle(progressive.toggle);
   const training = createTrainingView({...bridge, request: call, root, href: localHref,
     readerHref: path => focusMode.readerHref(localHref(path)),
@@ -852,7 +852,7 @@ export function initPortal(bridge) {
           root.replaceChildren(node('p', 'notice', getLanguage() === 'en'
             ? 'Sign in to the account for your personal reading documents.' : '请登录用于保存个人阅读文稿的账号。'), signIn);
         } else {
-          const {readingSyncSettings} = await import('./reading-sync-settings.js?v=a2f004940f123ac9');
+          const {readingSyncSettings} = await import('./reading-sync-settings.js?v=39a7fd3e234565ee');
           if (ticket === sequence) root.replaceChildren(readingSyncSettings({node, link, access,
             challenge:params.get('desktop'), request:call, active:() => ticket === sequence}));
         }
@@ -863,7 +863,7 @@ export function initPortal(bridge) {
         root.replaceChildren(node('p', 'notice', getLanguage() === 'en' ?
           'Sign in to choose which account receives your desktop clips.' : '请登录要接收桌面剪藏的账号。'), signIn);
       } else if (path === "/settings/knowledge-clipper" && bridge.getAccess()?.role === "account") {
-        const {clipperSettings} = await import('./clipper-settings.js?v=a2f004940f123ac9');
+        const {clipperSettings} = await import('./clipper-settings.js?v=39a7fd3e234565ee');
         document.title = pageTitle(getLanguage() === 'en' ? 'Knowledge Clipper' : '零碎知识简藏');
         const access = bridge.getAccess();
         const page = await clipperSettings({request:call,node,owner:access.learner_id,
@@ -1136,7 +1136,7 @@ export function initPortal(bridge) {
   async function mountCourseReadings(ticket, subjectId, before = null) {
     if (!subjectId || bridge.getAccess()?.role !== 'account') return;
     const isCurrent = () => ticket === sequence;
-    const {mountLuteBookLibrary} = await import('./lute-book.js?v=a2f004940f123ac9');
+    const {mountLuteBookLibrary} = await import('./lute-book.js?v=39a7fd3e234565ee');
     if (!isCurrent()) return;
     const books = node('section', 'clipperLibrary');
     root.insertBefore(books, before);
@@ -1146,7 +1146,7 @@ export function initPortal(bridge) {
 
   async function renderLuteBook(ticket, id, page, subjectId = null) {
     const isCurrent = () => ticket === sequence;
-    const {mountLuteBookReader} = await import('./lute-book.js?v=a2f004940f123ac9');
+    const {mountLuteBookReader} = await import('./lute-book.js?v=39a7fd3e234565ee');
     if (!isCurrent()) return;
     const paths = subjectId ? {
       readingPath: subjectHref(subjectId, '/reading'), backPath: subjectHref(subjectId, '/courses'),
@@ -1160,7 +1160,7 @@ export function initPortal(bridge) {
 
   async function renderConstruction(ticket, subjectId, id = null, paragraph = null) {
     const isCurrent = () => ticket === sequence;
-    const {mountConstructionReading} = await import('./construction-reading.js?v=a2f004940f123ac9');
+    const {mountConstructionReading} = await import('./construction-reading.js?v=39a7fd3e234565ee');
     if (!isCurrent()) return;
     const access = bridge.getAccess();
     const {stop, ready} = mountConstructionReading({root, id, paragraph,
@@ -1310,7 +1310,7 @@ export function initPortal(bridge) {
       const library = node('section', 'codeLibraryPage');
       root.append(tabs, library);
       if (notebook) {
-        const {mountNotebooks} = await import('./notebooks.js?v=a2f004940f123ac9');
+        const {mountNotebooks} = await import('./notebooks.js?v=39a7fd3e234565ee');
         if (isCurrent()) return mountNotebooks({root: notebook === 'library' ? library : root,
           request: bridge.request, isCurrent, id: notebook});
         return;
@@ -1337,7 +1337,7 @@ export function initPortal(bridge) {
       if (path === '/free-study/reviews') {
         const deck = currentRoute.params.get('deck');
         if (deck) {
-          const {mountStudyDeck} = await import('./clipper-library.js?v=a2f004940f123ac9');
+          const {mountStudyDeck} = await import('./clipper-library.js?v=39a7fd3e234565ee');
           if (isCurrent()) stopClipLibrary = mountStudyDeck({root, deck, request: bridge.request, node, link, isCurrent});
           return;
         }
@@ -1353,7 +1353,7 @@ export function initPortal(bridge) {
     const libraryEnabled = progressiveReadingEnabled(bridge.getAccess());
     if (section === 'reading') {
       if (params.has('cards') && account && (libraryEnabled || !params.has('card'))) {
-        const {mountFlashcardQueue} = await import('./flashcard-queue.js?v=a2f004940f123ac9');
+        const {mountFlashcardQueue} = await import('./flashcard-queue.js?v=39a7fd3e234565ee');
         if (isCurrent()) mountFlashcardQueue({root, params, libraryEnabled, openDialogue:bridge.openDialogue, request: bridge.request, node, link, control,
           isCurrent, registerStop: stop => { stopReadingLibrary = stop; }});
         return;
@@ -1403,12 +1403,12 @@ export function initPortal(bridge) {
       if (!archive) {
         const books = node('section', 'clipperLibrary');
         root.append(books, node('h2', 'trainingSectionTitle', t('freeStudy.excerpts')));
-        const {mountLuteBookLibrary} = await import('./lute-book.js?v=a2f004940f123ac9');
+        const {mountLuteBookLibrary} = await import('./lute-book.js?v=39a7fd3e234565ee');
         if (!isCurrent()) return;
         stopLuteBook = mountLuteBookLibrary({root: books, request: bridge.request, node, link, control, isCurrent});
       }
       root.append(library);
-      const {mountClipperLibrary} = await import('./clipper-library.js?v=a2f004940f123ac9');
+      const {mountClipperLibrary} = await import('./clipper-library.js?v=39a7fd3e234565ee');
       if (isCurrent()) stopClipLibrary = mountClipperLibrary({root: library, kind: archive ? 'card' : 'excerpt',
         request: bridge.request, node, control, link, loading, isCurrent});
     } else {
@@ -1988,6 +1988,10 @@ export function initPortal(bridge) {
   const entryText = (zh, en) => getLanguage() === 'en' ? en : zh;
   const entryMode = mode => mode === 'inline' ? entryText('随文卡片', 'Inline cards')
     : mode === 'reading' ? entryText('渐进阅读', 'Progressive reading') : entryText('独立主题', 'Standalone topic');
+  const placementName = choice => choice === 'inline' ? entryText('A 内联补充', 'A · Inline supplement')
+    : entryText('B 独立主题', 'B · Standalone topic');
+  const entryLabel = entry => entry.adaptive && !entry.pending && ['inline', 'lesson'].includes(entry.mode)
+    ? entryText('我的选择 · ', 'My choice · ') + placementName(entry.mode) : entryMode(entry.mode);
   const entryHome = id => subjectHref(currentRoute.subjectId, catalogPath('courses', id));
   const entryBack = id => link(entryText('返回课程', 'Back to course'), entryHome(id), 'textButton');
 
@@ -2032,28 +2036,53 @@ export function initPortal(bridge) {
     const entry = data.course_entry;
     const panel = node('section', 'courseEntryPanel');
     const heading = node('div', 'courseEntryHeading');
-    heading.append(node('span', 'courseEntryLabel', entryMode(entry.mode)), node('h2', '', entry.title));
+    heading.append(node('span', 'courseEntryLabel', entryLabel(entry)), node('h2', '', entry.title));
     const actions = node('div', 'courseEntryActions');
-    panel.append(heading, actions);
+    panel.append(heading);
+    if (entry.adaptive && entry.pending) {
+      const steps = node('ol', 'placementSteps');
+      const labels = [entryText('阅读', 'Read'), entryText('AI 建议', 'AI recommendation'), entryText('本人确认', 'You decide')];
+      const stage = entry.has_proposal ? 2 : entry.page_count > 0 && entry.read_count === entry.page_count ? 1 : 0;
+      labels.forEach((label, index) => {
+        const item = node('li', '', label);
+        if (index === stage) item.setAttribute('aria-current', 'step');
+        steps.append(item);
+      });
+      panel.append(steps, node('p', 'courseEntryNote', entryText(
+        '读完全文后，你可以根据 AI 建议选择学习方式。确认前，训练和知识图谱保持不变。',
+        'Read the full text, then review the AI recommendation. Your training and graph stay the same until you confirm.')));
+    }
+    panel.append(actions);
     if (entry.pending) {
       if (progressive.enabled()) {
         const owner = bridge.getAccess()?.learner_id;
         const current = () => ticket === sequence && !bridge.getIdentityProblem() &&
           owner === bridge.getAccess()?.learner_id && panel.isConnected;
-        const open = control(entryText('加入队列并阅读', 'Add to queue and read'), 'primaryButton', async () => {
+        const label = !entry.adaptive ? entryText('加入队列并阅读', 'Add to queue and read')
+          : entry.read_count > 0 ? entryText('继续阅读', 'Continue reading') : entryText('开始阅读', 'Start reading');
+        const open = control(label, 'primaryButton', () => read(false));
+        const review = entry.adaptive && entry.has_proposal &&
+          control(entryText('重看 AI 建议', 'Review AI recommendation'), 'secondaryButton', () => read(true));
+        async function read(reopen) {
           if (!current() || open.disabled) return;
           open.disabled = true;
+          if (review) review.disabled = true;
           panel.querySelector('.fieldError')?.remove();
-          try { await progressive.openCourseReading(entry, current); }
+          try { await progressive.openCourseReading(entry, current, reopen); }
           catch (error) {
             if (current()) {
               const message = node('p', 'fieldError', translateMessage(error.message));
               message.setAttribute('role', 'alert');
               panel.append(message);
             }
-          } finally { open.disabled = false; }
-        });
+          } finally {
+            open.disabled = false;
+            if (review) review.disabled = false;
+          }
+        }
         actions.append(open);
+        if (review) actions.append(review);
+        if (entry.adaptive && entry.page_count > 0) actions.append(readCount(entry));
       } else {
         actions.append(link(entryText('在设置中开启渐进学习', 'Enable progressive reading in Settings'),
           '/settings', 'primaryButton'));
@@ -2126,7 +2155,7 @@ export function initPortal(bridge) {
     actions.append(entryBack(data.course_id));
     entryStudyAction(data, actions);
     article.append(actions, node('h1', '', data.title),
-      node('p', 'courseEntryNote', entryMode(data.mode) + ' · ' +
+      node('p', 'courseEntryNote', entryLabel(data) + ' · ' +
         entryText('只读浏览，不计入成绩。', 'Read only. Browsing does not affect your score.')));
     for (const block of data.body) {
       const section = node('section', 'courseEntryText');
@@ -2140,12 +2169,39 @@ export function initPortal(bridge) {
   }
 
   const entryWrites = new Set();
-  function courseEntryFooter(entry, action, onConfirmed) {
+  function courseEntrySession(entry) {
     const {topic_id, course_id, version} = entry;
     const ticket = sequence, owner = bridge.getAccess()?.learner_id, subject = currentRoute?.subjectId;
     const scope = taskCourse(currentRoute);
     if (!topic_id || !course_id || !version || !owner || !subject || !allowed('learn') ||
         (scope && scope !== course_id)) return null;
+    const active = () => ticket === sequence && owner === bridge.getAccess()?.learner_id &&
+      subject === currentRoute?.subjectId && scope === taskCourse(currentRoute) &&
+      !bridge.getIdentityProblem() && allowed('learn');
+    const key = action => JSON.stringify([owner, subject, course_id, topic_id, version, action]);
+    const post = (action, fields = {}) => scopedRequest('course-entry?' + query({course_id, topic_id}),
+      {method: 'POST', body: {action, version, ...fields}}, subject);
+    async function returnToCourse(current = active) {
+      const access = await bridge.request('access', {fresh: true});
+      if (!current() || access?.learner_id !== owner) return;
+      bridge.setAccess(access);
+      navigate(entryHome(course_id), true);
+    }
+    return {active, key, post, returnToCourse};
+  }
+
+  function clearCourseEntryCaches() {
+    catalogPicker.reset();
+    catalog = null;
+    dashboards.clear();
+    answerCache.clear();
+    focusMode.invalidateNext();
+  }
+
+  function courseEntryFooter(entry, action, onConfirmed) {
+    const session = courseEntrySession(entry);
+    if (!session) return null;
+    const {topic_id, course_id} = entry;
     const promote = action === 'promote';
     const footer = node('div', 'courseEntryActions');
     if (action === 'incomplete') {
@@ -2163,8 +2219,7 @@ export function initPortal(bridge) {
       done();
       return footer;
     }
-    const key = JSON.stringify([owner, subject, course_id, topic_id, version, action]);
-    const active = () => ticket === sequence && owner === bridge.getAccess()?.learner_id && !bridge.getIdentityProblem();
+    const key = session.key(action), {active} = session;
     const caption = promote ? entryText('确认纳入知识图谱', 'Add to knowledge graph')
       : entryText('确认已读', 'Mark as read');
     const button = control(caption, 'primaryButton', async () => {
@@ -2174,27 +2229,19 @@ export function initPortal(bridge) {
       button.dataset.navAvailable = 'false';
       footer.querySelector('.fieldError')?.remove();
       try {
-        const updated = await scopedRequest('course-entry?' + query({course_id, topic_id}),
-          {method: 'POST', body: {version, action}}, subject);
+        const updated = await session.post(action);
         if (!active()) return;
         if (updated?.course_id !== course_id || updated.topic_id !== topic_id ||
             (promote ? updated.pending !== false : updated.confirmed !== true)) {
           throw new Error(entryText('未能确认，请刷新后重试。', 'Unable to confirm. Refresh and try again.'));
         }
-        catalogPicker.reset();
-        catalog = null;
-        dashboards.clear();
-        answerCache.clear();
-        focusMode.invalidateNext();
+        clearCourseEntryCaches();
         done();
         if (!promote) {
           onConfirmed();
           return;
         }
-        const access = await bridge.request('access', {fresh: true});
-        if (!active() || access?.learner_id !== owner) return;
-        bridge.setAccess(access);
-        navigate(entryHome(course_id), true);
+        await session.returnToCourse();
       } catch (error) {
         if (active() && footer.isConnected) {
           const message = node('span', 'fieldError', translateMessage(error.message));
@@ -2209,6 +2256,219 @@ export function initPortal(bridge) {
     });
     footer.append(button);
     return footer;
+  }
+
+  function readCount({read_count: read, page_count: total}) {
+    const count = node('span', 'courseEntryNote placementCount',
+      entryText(`已读 ${read} / ${total} 页`, `${read} / ${total} pages read`));
+    const progress = node('progress');
+    progress.max = total;
+    progress.value = read;
+    progress.setAttribute('aria-hidden', 'true');
+    count.prepend(progress);
+    return count;
+  }
+
+  function placementOptions(entry, proposal, confirm) {
+    const {choice, prerequisites, node_count: nodes, edge_count: edges, examples, model,
+      inline_cards: inlineCards, lesson_cards: lessonCards, practices} = proposal;
+    const host = proposal.host_title || entry.host_title;
+    const reasons = getLanguage() === 'en' ? proposal.reasons_en : proposal.reasons;
+    if (!proposal.proposal_id || !['inline', 'lesson'].includes(choice) || !host || !Array.isArray(reasons) ||
+        !reasons.length || !Array.isArray(prerequisites) || !model ||
+        ![nodes, edges, inlineCards, lessonCards, practices, examples].every(n => Number.isInteger(n) && n >= 0)) {
+      throw new Error(entryText('建议不完整，请重试。', 'The recommendation is incomplete. Please retry.'));
+    }
+    const graph = (n, e) => entryText(`${n} 个节点 · ${e} 条边`, `${n} nodes · ${e} edges`);
+    const header = node('header', 'placementAdvice');
+    const heading = node('h2', '', entryText('AI 建议采用 ', 'AI recommends ') + placementName(choice));
+    heading.tabIndex = -1;
+    const points = node('ul');
+    for (const reason of reasons) points.append(node('li', '', reason));
+    const details = node('details', 'courseEntryNote');
+    details.append(node('summary', '', entryText('建议是怎么得出的？', 'How was this recommendation made?')),
+      node('p', '', entryText(
+        `本地模型 ${model} 参考了本课程中 ${examples} 个编排示例，比较正文与可见图谱中的先修关系。模型不读取答案或你的作答记录。`,
+        `The local ${model} model compared the text and visible prerequisites with ${examples} examples from this course. It does not use answer keys or your responses.`)));
+    header.append(heading, points, details);
+    const options = node('fieldset', 'placementOptions');
+    const legend = node('legend', '', entryText('选择学习方式', 'Choose how to study'));
+    const baseline = node('span', 'courseEntryNote', entryText('当前图谱 · ', 'Current graph · ') + graph(nodes, edges));
+    const grid = node('div', 'placementGrid');
+    options.append(legend, baseline, grid);
+    const submit = control('', 'primaryButton', () => confirm(selected, proposal.proposal_id));
+    let selected;
+    function select(value) {
+      selected = value;
+      submit.textContent = entryText('确认采用 ', 'Confirm ') + placementName(value);
+    }
+    for (const mode of ['inline', 'lesson']) {
+      const inline = mode === 'inline';
+      const item = node('label', 'placementOption');
+      const row = node('span', 'placementHeading');
+      const radio = node('input');
+      radio.type = 'radio';
+      radio.name = 'course-placement';
+      radio.value = mode;
+      radio.checked = mode === choice;
+      radio.addEventListener('change', () => { if (radio.checked) select(mode); });
+      row.append(radio, node('strong', '', placementName(mode)));
+      if (mode === choice) row.append(node('span', 'courseEntryLabel', entryText('AI 推荐', 'AI pick')));
+      item.append(row, node('span', '', inline
+        ? entryText(`在「${host}」末尾补充一节正文和 ${inlineCards} 张卡片，保留原有指导和例题。`,
+          `Append a section and ${inlineCards} cards to “${host}”. Keep the original guidance and worked examples.`)
+        : entryText(`将「${entry.title}」单独成课，包含全文、${lessonCards} 张卡片、例题和 ${practices} 道可判分练习。`,
+          `Study “${entry.title}” separately with the full text, ${lessonCards} cards, a worked example and ${practices} graded exercises.`)));
+      if (!inline) item.append(node('span', 'courseEntryNote',
+        entryText('须先学习 ', 'Prerequisites · ') + prerequisites.join(entryText('、', ', '))));
+      const effect = node('span', 'placementEffect');
+      effect.append(node('span', '', inline ? entryText('图谱不变', 'Graph unchanged') :
+        entryText(`新增 1 个节点和 ${prerequisites.length} 条先修关系`, `Adds 1 node and ${prerequisites.length} prerequisite links`)),
+      node('strong', '', inline ? graph(nodes, edges) : graph(nodes + 1, edges + prerequisites.length)));
+      item.append(effect);
+      grid.append(item);
+    }
+    select(choice);
+    const note = node('p', 'courseEntryNote', entryText(
+      '选择只对你生效。确认后仍需完成相应的先修和训练。',
+      'This choice only affects you. You will still need to complete the prerequisites and training.'));
+    const actions = node('div', 'courseEntryActions');
+    const defer = link(entryText('暂不纳入', 'Decide later'), entryHome(entry.course_id), 'textButton');
+    actions.append(submit, defer);
+    return {parts: [header, options, note, actions], heading, id: proposal.proposal_id, busy(value) {
+      options.disabled = submit.disabled = value;
+      defer.hidden = value;
+    }};
+  }
+
+  const pageVisits = new Map();
+  function coursePlacement(entry, {pageId, last, firstHref, reopen}) {
+    const session = courseEntrySession(entry);
+    if (!session || !entry.adaptive || !entry.pending || entry.mode !== 'reading' || !pageId) return null;
+    const panel = node('section', 'coursePlacement');
+    const active = () => session.active() && panel.isConnected && progressive.enabled();
+    const bar = node('div', 'courseEntryActions placementBar');
+    const status = node('div', 'courseEntryNote', entryText('正在记录阅读进度…', 'Saving reading progress…'));
+    status.setAttribute('role', 'status');
+    const offer = entryText('读完，查看 AI 建议', 'Finish reading and see AI recommendation');
+    const ask = control(offer, 'primaryButton', () => recommend());
+    ask.disabled = true;
+    const output = node('div', 'placementResult');
+    const issue = node('div', 'courseEntryActions placementError');
+    issue.setAttribute('role', 'alert');
+    bar.append(status);
+    if (last) bar.append(ask);
+    bar.append(entryBack(entry.course_id));
+    panel.append(bar, output, issue);
+    let visited = false, busy = false, options, saved = false;
+    function fail(error) {
+      if (saved) {
+        issue.replaceChildren(node('span', 'fieldError', entryText(
+          '选择已保存。请返回课程刷新学习安排。', 'Your choice is saved. Return to the course to refresh your study plan.')));
+        return;
+      }
+      const messages = {
+        reading_incomplete: entryText('还有正文页未读，请读完后再查看建议。', 'Read all remaining pages before requesting a recommendation.'),
+        reading_required: entryText('请返回课程，重新将全文加入阅读队列。', 'Return to the course to add the full text to your reading queue.'),
+        reading_page_unknown: entryText('未找到本页，请返回课程重新打开。', 'This page is unavailable. Reopen the text from the course.'),
+        reading_changed: entryText('正文已更新，请返回课程重新阅读。', 'The text has changed. Return to the course to read the new version.'),
+        placement_changed: entryText('图谱或内容有变化，请重新获取建议。', 'The graph or text has changed. Please request a new recommendation.'),
+        placement_decided: entryText('你已经确认过学习方式，请返回课程查看。', 'Your choice was already saved. Return to the course to see it.'),
+        placement_unavailable: entryText('暂时无法生成建议。阅读进度已保存，请稍后重试。',
+          'A recommendation is temporarily unavailable. Your reading progress is saved. Please try again later.'),
+        inline_progress_conflict: entryText('现有进度无法合并。你可以选择独立主题或暂不纳入。',
+          'Your current progress cannot be merged. You can choose a standalone topic or decide later.'),
+        inline_progress_busy: entryText('请先完成当前任务或解除暂停，再尝试内联补充。',
+          'Finish or resume the current task before adding an inline supplement.'),
+      };
+      issue.replaceChildren(node('span', 'fieldError', messages[error.code] || translateMessage(error.message)));
+      if (error.code === 'reading_incomplete') {
+        issue.append(link(entryText('回到第一页', 'Go to the first page'), firstHref, 'textButton'));
+      }
+      if (error.code === 'placement_decided') clearCourseEntryCaches();
+      if (['reading_required', 'reading_page_unknown', 'reading_changed', 'placement_decided'].includes(error.code)) {
+        ask.hidden = true;
+      }
+      if (ask.hidden || error.code === 'placement_changed' || error.code === 'reading_incomplete') {
+        output.replaceChildren();
+        options = null;
+        bar.hidden = false;
+      }
+    }
+    async function visit() {
+      if (!active() || busy || visited) return;
+      busy = true;
+      issue.replaceChildren();
+      const key = session.key(['visit', pageId]);
+      try {
+        // A refresh of the same page can overlap its first save. Share that result.
+        if (!pageVisits.has(key)) pageVisits.set(key, session.post('visit', {page_id: pageId})
+          .finally(() => pageVisits.delete(key)));
+        const progress = await pageVisits.get(key);
+        if (!active()) return;
+        if (!Number.isInteger(progress?.read_count) || !Number.isInteger(progress.page_count) ||
+            progress.read_count < 1 || progress.page_count < progress.read_count) {
+          throw new Error(entryText('未能记录本页。', 'Could not save this page.'));
+        }
+        visited = true;
+        status.replaceChildren(readCount(progress));
+        ask.disabled = false;
+      } catch (error) {
+        if (!active()) return;
+        status.textContent = entryText('本页进度未确认', 'Progress not confirmed');
+        fail(error);
+        if (!ask.hidden) issue.append(control(entryText('重新记录本页', 'Retry saving this page'), 'secondaryButton', visit));
+      } finally { busy = false; }
+      if (visited && last && reopen) await recommend();
+    }
+    async function recommend() {
+      if (!active() || !last || !visited || busy || options || saved || ask.hidden) return;
+      busy = ask.disabled = true;
+      ask.textContent = entryText('正在比较两种方案…', 'Comparing both options…');
+      issue.replaceChildren();
+      try {
+        const proposal = await session.post('recommend');
+        if (!active()) return;
+        options = placementOptions(entry, proposal, place);
+        bar.hidden = true;
+        output.replaceChildren(...options.parts);
+        options.heading.focus({preventScroll: true});
+        options.heading.scrollIntoView({block: 'start'});
+      } catch (error) {
+        if (active()) fail(error);
+      } finally {
+        busy = ask.disabled = false;
+        ask.textContent = offer;
+      }
+    }
+    async function place(choice, proposal_id) {
+      const key = session.key('place');
+      if (!active() || busy || options?.id !== proposal_id || saved || entryWrites.has(key)) return;
+      busy = true;
+      entryWrites.add(key);
+      options.busy(true);
+      issue.replaceChildren();
+      try {
+        const updated = await session.post('place', {choice, proposal_id});
+        if (!active()) return;
+        if (updated?.course_id !== entry.course_id || updated.topic_id !== entry.topic_id ||
+            updated.confirmed !== true || updated.pending !== false || updated.choice !== choice) {
+          throw new Error(entryText('未能核实你的选择，请返回课程查看。', 'Could not verify your choice. Check your course.'));
+        }
+        saved = true;
+        clearCourseEntryCaches();
+        output.replaceChildren(node('strong', '', entryText('已采用 ', 'Confirmed ') + placementName(choice)),
+          entryBack(entry.course_id));
+        await session.returnToCourse(active);
+      } catch (error) {
+        if (active()) fail(error);
+      } finally {
+        entryWrites.delete(key);
+        busy = false;
+        if (!saved) options?.busy(false);
+      }
+    }
+    return {panel, visit};
   }
 
   function renderCourseWorkspace(data, taskId, ticket) {
@@ -3188,7 +3448,7 @@ export function initPortal(bridge) {
     }
     root.replaceChildren(loading());
     const [{learningDashboard}, data] = await Promise.all([
-      import('./learning-dashboard.js?v=a2f004940f123ac9'),
+      import('./learning-dashboard.js?v=39a7fd3e234565ee'),
       bridge.request('student-report/dashboard?timezone=' + encode(timezone()), {timeout: 45000}),
     ]);
     if (ticket !== sequence || access.learner_id !== bridge.getAccess()?.learner_id) return;
@@ -3303,7 +3563,7 @@ export function initPortal(bridge) {
         if (!data.student.enabled) detail.append(node('p', 'fieldError', t('students.accountDisabled')));
         if (!own) {
           detail.append(qualifications(data.student));
-          const {studentTopicGroups} = await import('./topic-sync-groups.js?v=a2f004940f123ac9');
+          const {studentTopicGroups} = await import('./topic-sync-groups.js?v=39a7fd3e234565ee');
           if (!current()) return;
           detail.append(studentTopicGroups({request:bridge.request, learnerId, node, control}));
         }

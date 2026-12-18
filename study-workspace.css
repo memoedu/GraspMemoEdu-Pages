@@ -780,9 +780,9 @@ body.studyWorkspace.topicPage #stepCard:has(.notebookFileOnly) > .stepHeader .qu
 [data-course-lab] button:enabled:hover { background:#5533ff; }
 [data-course-lab] .labFile::before, :is([data-course-lab], .practiceTasks) summary::before {
   display:inline-block; width:1em; height:1em; content:""; background:currentColor;
-  vertical-align:middle; margin-inline-end:.4em; mask:url("./lab-folder.svg?v=a2f004940f123ac9") center/contain no-repeat;
+  vertical-align:middle; margin-inline-end:.4em; mask:url("./lab-folder.svg?v=39a7fd3e234565ee") center/contain no-repeat;
 }
-:is([data-course-lab], .practiceTasks) summary::before { mask-image:url("./lab-info.svg?v=a2f004940f123ac9"); }
+:is([data-course-lab], .practiceTasks) summary::before { mask-image:url("./lab-info.svg?v=39a7fd3e234565ee"); }
 .courseContent .labGap { font:inherit; min-width:5ch; border:1px dashed currentColor; color:inherit;
   background:transparent; border-radius:4px; vertical-align:baseline; cursor:pointer; }
 
