@@ -206,6 +206,7 @@ export const readerMessages = {
   'evidence.return': ['返回之前的学习步骤', 'Return to the previous learning step'],
   'evidence.practice': ['等效检查 · {title}', 'Equivalent check · {title}'],
   'evidence.checkBlocked': ['待补先修', 'Prerequisite needed'],
+  'reader.startExample': ['点选选项即可开始作答，提交前可修改。', 'Select an option to start answering. You can change it before submitting.'],
   'source.practiceDraft': ['可在此试答。本次作答保存在当前标签页，供自己核对。', 'Try the question here. Your draft stays in this tab for self-checking.'],
   'reader.completeTask': ['完成学习任务', 'Complete learning task'],
   'reader.backToReading': ['返回阅读', 'Back to reading'],
