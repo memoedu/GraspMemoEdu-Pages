@@ -1,32 +1,32 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=8d6e1bfe1e9f4fca';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=8d6e1bfe1e9f4fca';
-import {localHyperskill} from './hyperskill.js?v=8d6e1bfe1e9f4fca';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=8d6e1bfe1e9f4fca';
-import {createLearningCache} from './learning-cache.js?v=8d6e1bfe1e9f4fca';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=8d6e1bfe1e9f4fca';
-import {helpableContent} from './content-report.js?v=8d6e1bfe1e9f4fca';
-import {submissionButtons, canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=8d6e1bfe1e9f4fca';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=8d6e1bfe1e9f4fca';
-import {prerequisiteStudy} from './memory-chunk.js?v=8d6e1bfe1e9f4fca';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=8d6e1bfe1e9f4fca';
-import {learningHint} from './beginner-hints.js?v=8d6e1bfe1e9f4fca';
-import {trainingNotebook} from './training-notebook.js?v=8d6e1bfe1e9f4fca';
+import {t, translateMessage, getLanguage} from './i18n.js?v=d39661e5e582c641';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=d39661e5e582c641';
+import {localHyperskill} from './hyperskill.js?v=d39661e5e582c641';
+import {answerDraft, refreshSubmission, answerEmpty, questionInput} from './question-input.js?v=d39661e5e582c641';
+import {createLearningCache} from './learning-cache.js?v=d39661e5e582c641';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=d39661e5e582c641';
+import {helpableContent} from './content-report.js?v=d39661e5e582c641';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=d39661e5e582c641';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=d39661e5e582c641';
+import {prerequisiteStudy} from './memory-chunk.js?v=d39661e5e582c641';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=d39661e5e582c641';
+import {learningHint} from './beginner-hints.js?v=d39661e5e582c641';
+import {trainingNotebook} from './training-notebook.js?v=d39661e5e582c641';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=8d6e1bfe1e9f4fca';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=8d6e1bfe1e9f4fca';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=8d6e1bfe1e9f4fca';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=d39661e5e582c641';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=d39661e5e582c641';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=d39661e5e582c641';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=8d6e1bfe1e9f4fca';
-import {setQuestionTools} from './question-tools.js?v=8d6e1bfe1e9f4fca';
-import {voiceAnswerPending} from './voice-input.js?v=8d6e1bfe1e9f4fca';
-import {questionWhiteboard} from './whiteboard-answer.js?v=8d6e1bfe1e9f4fca';
-import {checkpointWhiteboard} from './whiteboard.js?v=8d6e1bfe1e9f4fca';
-import {rubberDuck} from './rubber-duck.js?v=8d6e1bfe1e9f4fca';
+import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=d39661e5e582c641';
+import {setQuestionTools} from './question-tools.js?v=d39661e5e582c641';
+import {voiceAnswerPending} from './voice-input.js?v=d39661e5e582c641';
+import {questionWhiteboard} from './whiteboard-answer.js?v=d39661e5e582c641';
+import {checkpointWhiteboard} from './whiteboard.js?v=d39661e5e582c641';
+import {rubberDuck} from './rubber-duck.js?v=d39661e5e582c641';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -665,7 +665,6 @@ export function createTrainingView(bridge) {
       const pending = ['pending', 'running'].includes(state.submission_status);
       const failed = state.submission_status === 'error';
       let sending = false;
-      const {group: buttons, unknown} = submissionButtons(submit, () => send(false, true));
       const show = state.can_self_rate && showAnswerButton(() => send(true));
       if (show) extra.push(show);
       const refresh = () => {
@@ -674,19 +673,19 @@ export function createTrainingView(bridge) {
           show.hidden = voice || !answerEmpty(input) || Boolean(state.submission_id || savedPayload);
           show.disabled = sending || pending || !state.can_submit;
         }
-        unknown.hidden = pending || failed || Boolean(savedPayload);
-        unknown.disabled = sending || !state.can_submit;
-        submit.textContent = pending ? t('training.checking') : failed || savedPayload ? t('training.retry') : t(state.multi_step ? 'question.submitStep' : 'training.submit');
-        submit.disabled = sending || pending || !state.can_submit || (!failed && !savedPayload && !voice && !answerReady(input));
+        refreshSubmission(submit, input, () => send(false, true), {
+          disabled: sending || pending || !state.can_submit, voice,
+          status: pending ? t('training.checking') : failed || savedPayload ? t('training.retry') : '',
+        });
       };
       disable(pending || failed || Boolean(savedPayload) || !state.can_submit);
-      form.append(bottom); main.append(form); primary = buttons;
+      form.append(bottom); main.append(form); primary = submit;
       form.addEventListener('voiceinputchange', refresh);
-      input.addEventListener('input', () => { save('draft', draftKey, input.value); refresh(); });
+      input.addEventListener('input', () => { save('draft', draftKey, answerDraft(input)); refresh(); });
       input.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !event.isComposing) { event.preventDefault(); form.requestSubmit(); } });
       form.addEventListener('submit', event => {
         event.preventDefault();
-        if (!submit.disabled) void send(false);
+        if (!submit.disabled && submit.type === 'submit') void send(false);
       });
       async function send(reveal, unknownAnswer = false) {
         if (sending) return;

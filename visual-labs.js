@@ -1,5 +1,5 @@
 // Original visual experiments. Only the selected model is presented inside the sandbox.
-import {gitStart, gitStep} from './git-model.js?v=8d6e1bfe1e9f4fca';
+import {gitStart, gitStep} from './git-model.js?v=d39661e5e582c641';
 
 const gitOps=m=>['branch feature','checkout feature','commit','checkout main','commit',['merge feature','rebase feature','checkout C2'][m]];
 

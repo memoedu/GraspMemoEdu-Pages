@@ -1,24 +1,24 @@
-import {t, translateMessage} from './i18n.js?v=8d6e1bfe1e9f4fca';
-import {setQuestionTools} from './question-tools.js?v=8d6e1bfe1e9f4fca';
-import {voiceAnswerPending} from './voice-input.js?v=8d6e1bfe1e9f4fca';
-import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress, appendCarelessMark} from './learning-ui.js?v=8d6e1bfe1e9f4fca';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=8d6e1bfe1e9f4fca';
-import {createLearningCache} from './learning-cache.js?v=8d6e1bfe1e9f4fca';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=8d6e1bfe1e9f4fca';
-import {prepareMathContent} from './math-presentation.js?v=8d6e1bfe1e9f4fca';
+import {t, translateMessage} from './i18n.js?v=d39661e5e582c641';
+import {setQuestionTools} from './question-tools.js?v=d39661e5e582c641';
+import {voiceAnswerPending} from './voice-input.js?v=d39661e5e582c641';
+import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress, appendCarelessMark} from './learning-ui.js?v=d39661e5e582c641';
+import {answerDraft, refreshSubmission, questionInput, choiceTypeField} from './question-input.js?v=d39661e5e582c641';
+import {createLearningCache} from './learning-cache.js?v=d39661e5e582c641';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=d39661e5e582c641';
+import {prepareMathContent} from './math-presentation.js?v=d39661e5e582c641';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=8d6e1bfe1e9f4fca';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=8d6e1bfe1e9f4fca';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=8d6e1bfe1e9f4fca';
-import {chunkPeek} from './memory-chunk.js?v=8d6e1bfe1e9f4fca';
-import {pointAssessment} from './point-assessment.js?v=8d6e1bfe1e9f4fca';
-import {trainingAudio} from './training-audio.js?v=8d6e1bfe1e9f4fca';
-import {learningHint} from './beginner-hints.js?v=8d6e1bfe1e9f4fca';
-import {trainingNotebook} from './training-notebook.js?v=8d6e1bfe1e9f4fca';
-import {createClipMaterialRenderer} from './clipper-library.js?v=8d6e1bfe1e9f4fca';
+import {createContentTimer} from './content-timer.js?v=d39661e5e582c641';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=d39661e5e582c641';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=d39661e5e582c641';
+import {chunkPeek} from './memory-chunk.js?v=d39661e5e582c641';
+import {pointAssessment} from './point-assessment.js?v=d39661e5e582c641';
+import {trainingAudio} from './training-audio.js?v=d39661e5e582c641';
+import {learningHint} from './beginner-hints.js?v=d39661e5e582c641';
+import {trainingNotebook} from './training-notebook.js?v=d39661e5e582c641';
+import {createClipMaterialRenderer} from './clipper-library.js?v=d39661e5e582c641';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -136,11 +136,13 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       since = null;
     }
   }
-  function remember() {
+  function remember(edited = false) {
     if (!input || !state || state.phase !== 'answer' || state.can_edit === false || state.items[selected].completed) return;
     if (state.items[selected].revealed) return;
-    clock(); const item = state.items[selected]; item.answer = input.value;
-    const draft = {index: selected, answer: item.answer, elapsed_ms: item.elapsed_ms,
+    clock(); const item = state.items[selected];
+    if (edited) item.unknown = false;
+    item.answer = answerDraft(input);
+    const draft = {index: selected, answer: item.answer, elapsed_ms: item.elapsed_ms, unknown: Boolean(item.unknown),
       ...(item.multi_step ? {step_id: item.multi_step.current_step_id} : {})};
     dirty.set(selected, draft); save('draft', selected, JSON.stringify(draft));
     if (!document.hidden) since = performance.now();
@@ -439,13 +441,24 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       main.append(open, node('p', 'inputHint', t('paper.ideaCheckHint')));
     } else if (state.phase === 'answer' && state.can_edit !== false && !item.completed) {
       const editor = answerEditor(item, stem, item.answer, {formId: 'paperAnswerForm', inputId: 'paperAnswer', submitId: 'paperSubmit'}); input = editor.input;
-      const label = item.multi_step ? 'question.submitStep' : state.mode === 'question' ? 'paper.submitOne' : selected < state.items.length - 1 ? 'paper.next' : 'paper.submitAll'; editor.submit.textContent = t(label);
       editor.form.append(editor.bottom); main.append(editor.form);
-      const refresh = () => { editor.submit.disabled = !state.can_submit || (!answerReady(input) && !voiceAnswerPending(editor.form)); };
+      const advance = () => {
+        if (item.multi_step || state.mode === 'question') void submit(selected);
+        else if (selected < state.items.length - 1) void select(selected + 1);
+        else void submit();
+      };
+      const refresh = () => refreshSubmission(editor.submit, input, () => {
+        if (busy) return;
+        state.items[selected].unknown = true;
+        advance();
+      }, {disabled: !state.can_submit, voice: voiceAnswerPending(editor.form)});
       editor.form.addEventListener('voiceinputchange', refresh);
-      input.addEventListener('input', () => { remember(); refresh(); clearTimeout(saveTimer); saveTimer = setTimeout(() => { void flush().catch(error); }, 650); });
+      input.addEventListener('input', () => { remember(true); refresh(); clearTimeout(saveTimer); saveTimer = setTimeout(() => { void flush().catch(error); }, 650); });
       input.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !event.isComposing) { event.preventDefault(); editor.form.requestSubmit(); } });
-      editor.form.addEventListener('submit', event => { event.preventDefault(); if (editor.submit.disabled) return; if (item.multi_step || state.mode === 'question') void submit(selected); else if (selected < state.items.length - 1) void select(selected + 1); else void submit(); });
+      editor.form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!editor.submit.disabled && editor.submit.type === 'submit') advance();
+      });
       if (!state.can_submit) { if (input.questionControl) input.questionControl.setDisabled(true); else input.disabled = true; }
       refresh(); if (!document.hidden) since = performance.now();
       const controls = selfAssessment(item, input, {disabled: !state.can_submit,

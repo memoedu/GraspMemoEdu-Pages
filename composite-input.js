@@ -1,10 +1,10 @@
 // Hallmark · component: composite-answer · genre: editorial · theme: existing learning UI
 // States: default, hover, focus, active, disabled, loading (parent), error, success.
-import {optionLabel, optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=8d6e1bfe1e9f4fca';
-import {answerCodeEditor, answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=8d6e1bfe1e9f4fca';
-import {codeEditor} from './code-workspace.js?v=8d6e1bfe1e9f4fca';
-import {renderQuestionOption} from './topic-content.js?v=8d6e1bfe1e9f4fca';
-import {codeLanguage} from './shell-examples.js?v=8d6e1bfe1e9f4fca';
+import {optionLabel, optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=d39661e5e582c641';
+import {answerCodeEditor, answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=d39661e5e582c641';
+import {codeEditor} from './code-workspace.js?v=d39661e5e582c641';
+import {renderQuestionOption} from './topic-content.js?v=d39661e5e582c641';
+import {codeLanguage} from './shell-examples.js?v=d39661e5e582c641';
 
 const node = (tag, cls, text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -421,6 +421,19 @@ export function answerShortcut(event, formId, disabled = false) {
   }
 }
 
+// Native radios fire change only for a new selection. On a repeat click
+// compare with the saved value because the browser has already set checked.
+export function bindChoice(field, selected, update) {
+  field.addEventListener('change', () => {
+    if (!field.disabled && (field.type === 'checkbox' || field.checked)) update(field.checked);
+  });
+  if (field.type === 'radio') field.addEventListener('click', () => {
+    if (field.disabled || !selected()) return;
+    field.checked = false;
+    update(false);
+  });
+}
+
 export function compositeInput(spec, {id, value = '', stem, disabled = false, formId, feedback, assessment} = {}) {
   const root = node('div', 'questionInteraction compositeInteraction');
   const input = node('textarea', 'structuredAnswer'); input.id = id; input.name = 'answer';
@@ -528,7 +541,8 @@ export function compositeInput(spec, {id, value = '', stem, disabled = false, fo
             if (formId) radio.setAttribute('form', formId);
             const content = node('span', 'choiceBody');
             renderQuestionOption(content, option);
-            radio.addEventListener('change', () => { if (radio.checked) changed(control, option.id); });
+            bindChoice(radio, () => values[control.id] === option.id,
+                checked => changed(control, checked ? option.id : ''));
             choice.append(radio, node('span', 'choiceLetter', String.fromCharCode(65 + optionIndex)), content); list.append(choice);
           });
           group.append(label, list); panel.append(group);
@@ -560,7 +574,7 @@ export function compositeInput(spec, {id, value = '', stem, disabled = false, fo
     && spec.sections.every((_, i) => completeSection(i)) && input.value.length <= 16384;
   const focus = () => focusPassageField([...stemFields, ...sectionFields].find(item => !item.field.disabled)?.field
     || [...root.querySelectorAll('select,input')].find(field => !field.disabled));
-  input.questionControl = {complete, empty: () => Object.values(values).every(v => !v.trim()),
+  input.questionControl = {complete, initialValue: '{}', empty: () => Object.values(values).every(v => !v.trim()),
     conversionSection: () => section,
     focus,
     setDisabled: value => {

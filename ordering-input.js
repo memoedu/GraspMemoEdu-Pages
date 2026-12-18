@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=8d6e1bfe1e9f4fca';
-import {renderQuestionOption} from './topic-content.js?v=8d6e1bfe1e9f4fca';
-import {answerShortcut, bindAnswerKeyboard} from './composite-input.js?v=8d6e1bfe1e9f4fca';
+import {t} from './i18n.js?v=d39661e5e582c641';
+import {renderQuestionOption} from './topic-content.js?v=d39661e5e582c641';
+import {answerShortcut, bindAnswerKeyboard} from './composite-input.js?v=d39661e5e582c641';
 
 const MAX_LEVEL = 10;
 const node = (tag, className, text) => {
@@ -181,6 +181,13 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
   element.append(input, hint, list, status);
   let current = read(value), emitting = false;
 
+  // The initial sequence can itself be the intended answer.
+  const keep = node('button', 'textButton keepOrder', t('question.keepOrder'));
+  keep.type = 'button';
+  keep.addEventListener('click', () => update(0, '.questionOrderGrip'));
+  element.append(keep);
+  let untouched = !value;
+
   function read(raw) {
     let entries;
     try { entries = JSON.parse(raw); } catch { entries = null; }
@@ -194,6 +201,7 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
   }
 
   function update(index, focus) {
+    untouched = false;
     input.value = JSON.stringify(current);
     draw();
     const row = list.children[index];
@@ -217,6 +225,7 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
 
   function draw() {
     stopDrag();
+    keep.hidden = input.disabled || !untouched;
     hint.hidden = input.disabled;
     list.replaceChildren();
     current.forEach((entry, index) => {
@@ -268,7 +277,7 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
   input.value = JSON.stringify(current);
   input.questionControl = {
     complete: () => Boolean(current.length) && input.value.length <= 8000,
-    empty: () => false,
+    empty: () => untouched,
     focus: () => list.querySelector('button:enabled')?.focus(),
     setDisabled(value) {
       if (input.disabled === value) return;
@@ -278,6 +287,7 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
   };
   input.addEventListener('input', () => {
     if (emitting || input.disabled) return;
+    untouched = !input.value;
     current = read(input.value);
     input.value = JSON.stringify(current);
     draw();

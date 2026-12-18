@@ -1,7 +1,7 @@
-import {assessmentInput} from './assessment-input.js?v=8d6e1bfe1e9f4fca';
-import {questionInput,answerReady,choiceTypeField} from './question-input.js?v=8d6e1bfe1e9f4fca';
-import {attachFormulaEditing} from './formula-input.js?v=8d6e1bfe1e9f4fca';
-import {mountAnswerConversion} from './answer-conversion.js?v=8d6e1bfe1e9f4fca';
+import {assessmentInput} from './assessment-input.js?v=d39661e5e582c641';
+import {questionInput,answerDraft,refreshSubmission,answerReady,choiceTypeField} from './question-input.js?v=d39661e5e582c641';
+import {attachFormulaEditing} from './formula-input.js?v=d39661e5e582c641';
+import {mountAnswerConversion} from './answer-conversion.js?v=d39661e5e582c641';
 
 export async function localHyperskill(action,body,{timeout=120000}={}) {
   let response;
@@ -22,7 +22,7 @@ export function hyperskillInput(spec, options) {
   const type = {hyperskill_fill:'template_fields',hyperskill_table:'table_choice',hyperskill_code:'code'}[spec.type];
   return assessmentInput({...spec,type}, options);
 }
-export function hyperskillQuestion(box,{question,history,disabled,data,draft,onDraft,action,finish,next,topic=false,
+export function hyperskillQuestion(box,{question,history,disabled,data,draft,onDraft,action,onUnknown,finish,next,topic=false,
     retryManaged=false,retryControls=null}) {
   const button=(text,fn,primary=false)=>{
     const b=node('button',primary?'primaryButton':'secondaryButton',text);b.type='button';
@@ -114,15 +114,22 @@ export function hyperskillQuestion(box,{question,history,disabled,data,draft,onD
     if (!disabled) attachFormulaEditing(input,{group:'answer'});
   }
   mountAnswerConversion(form,input,interaction,{topic,question});
-  const send=node('button','primaryButton',data.local?'提交答案':'提交至 Hyperskill');
-  send.dataset.hyperskillSubmit='';send.type='submit';send.disabled=disabled||!answerReady(input);
-  input.addEventListener('input',()=>{onDraft(input.value);send.disabled=disabled||!answerReady(input);});
-  form.addEventListener('submit',event=>{event.preventDefault();if(!disabled&&answerReady(input))action('submit',input.value);});
+  const send=node('button','primaryButton');
+  send.dataset.hyperskillSubmit='';
+  const refresh=()=>refreshSubmission(send,input,onUnknown,{disabled});
+  input.addEventListener('input',()=>{onDraft(answerDraft(input));refresh();});
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    if(send.type==='submit'&&!disabled&&answerReady(input))action('submit',input.value);
+  });
+  refresh();
   form.append(send);box.append(form);return box;
 }
 
 // Older installed presentations and cached bridge responses retain their original type names.
 function currentInteraction(spec) {
+  if (spec?.type === 'hyperskill_table') return {...spec, type: 'table_choice'};
+  if (spec?.type === 'hyperskill_fill') return {...spec, type: 'template_fields'};
   if (spec?.type === 'hyperskill_sorting') return {...spec, type: 'sorting', version: 1};
   if (spec?.type === 'hyperskill_parsons') return {...spec, type: 'parsons', version: 1, code: true};
   return spec;

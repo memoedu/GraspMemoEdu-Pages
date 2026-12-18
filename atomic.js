@@ -1,24 +1,24 @@
-import {mountCourseVisual} from './interactive-demo.js?v=8d6e1bfe1e9f4fca';
-import {bindReadingSelectionPage} from './content-lines.js?v=8d6e1bfe1e9f4fca';
-import {t, translateMessage, getLanguage, learningTitle} from './i18n.js?v=8d6e1bfe1e9f4fca';
-import {attachFormulaEditing} from './formula-input.js?v=8d6e1bfe1e9f4fca';
-import {setQuestionTools} from './question-tools.js?v=8d6e1bfe1e9f4fca';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=8d6e1bfe1e9f4fca';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=8d6e1bfe1e9f4fca';
-import {mountAnswerConversion} from './answer-conversion.js?v=8d6e1bfe1e9f4fca';
-import {submissionButtons, canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=8d6e1bfe1e9f4fca';
-import {reportableContent} from './content-report.js?v=8d6e1bfe1e9f4fca';
-import {createLearningCache} from './learning-cache.js?v=8d6e1bfe1e9f4fca';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=8d6e1bfe1e9f4fca';
-import {enhanceSourceContent} from './topic-content.js?v=8d6e1bfe1e9f4fca';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=8d6e1bfe1e9f4fca';
-import {topicProgress, topicHistory, readerHistoryGroup, markHistoryLocked, appendHistoryPageIcons, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=8d6e1bfe1e9f4fca';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=8d6e1bfe1e9f4fca';
-import {trainingAudio} from './training-audio.js?v=8d6e1bfe1e9f4fca';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=8d6e1bfe1e9f4fca';
-import {learningHint} from './beginner-hints.js?v=8d6e1bfe1e9f4fca';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=8d6e1bfe1e9f4fca';
-import {checkpointWhiteboard} from './whiteboard.js?v=8d6e1bfe1e9f4fca';
+import {mountCourseVisual} from './interactive-demo.js?v=d39661e5e582c641';
+import {bindReadingSelectionPage} from './content-lines.js?v=d39661e5e582c641';
+import {t, translateMessage, getLanguage, learningTitle} from './i18n.js?v=d39661e5e582c641';
+import {attachFormulaEditing} from './formula-input.js?v=d39661e5e582c641';
+import {setQuestionTools} from './question-tools.js?v=d39661e5e582c641';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=d39661e5e582c641';
+import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=d39661e5e582c641';
+import {mountAnswerConversion} from './answer-conversion.js?v=d39661e5e582c641';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=d39661e5e582c641';
+import {reportableContent} from './content-report.js?v=d39661e5e582c641';
+import {createLearningCache} from './learning-cache.js?v=d39661e5e582c641';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=d39661e5e582c641';
+import {enhanceSourceContent} from './topic-content.js?v=d39661e5e582c641';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=d39661e5e582c641';
+import {topicProgress, topicHistory, readerHistoryGroup, markHistoryLocked, appendHistoryPageIcons, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=d39661e5e582c641';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=d39661e5e582c641';
+import {trainingAudio} from './training-audio.js?v=d39661e5e582c641';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=d39661e5e582c641';
+import {learningHint} from './beginner-hints.js?v=d39661e5e582c641';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=d39661e5e582c641';
+import {checkpointWhiteboard} from './whiteboard.js?v=d39661e5e582c641';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -140,7 +140,8 @@ export function createAtomicView(bridge) {
     } finally { if (active(ticket)) { busy = false; schedule(); } }
   }
   async function submit(input, {rating = null, whiteboard = '', unknown = false} = {}) {
-    if (busy || !unknown && rating === null && !whiteboard && !answerReady(input)) return;
+    if (busy || !unknown && rating === null && !whiteboard && !answerReady(input)
+        && savedSubmission()?.step_id !== state.active_step_id) return;
     const ticket = epoch;
     const saved = savedSubmission();
     const body = saved?.step_id === state.active_step_id ? saved : {...payload(),
@@ -272,7 +273,7 @@ export function createAtomicView(bridge) {
     if(question.hyperskill)return hyperskillQuestion(box,{question,history,topic:true,
       disabled:history||busy||Boolean(state.pause)||!state.can_submit,
       data:history?null:hyperskillData(),draft:history?'':read(draftKey())||'',
-      onDraft:value=>write(draftKey(),value),action:hyperskillAction,
+      onDraft:value=>write(draftKey(),value),action:hyperskillAction,onUnknown:()=>submit(null,{unknown:true}),
       finish:()=>mutate('academy/finish'),next:()=>mutate('continue')});
     if (question.academy) return academyQuestion(box, question, history);
     const form = node('form', 'atomicAnswerForm'); form.id = 'atomicAnswerForm';
@@ -290,20 +291,22 @@ export function createAtomicView(bridge) {
       form.append(label, input);
       if (!disabled && question.interaction?.grading !== 'exact') attachFormulaEditing(input, {group: 'answer'});
     }
-    const send = node('button', 'primaryButton', t(state.pending_submission_id ? 'atomic.judging' : 'atomic.submit'));
-    const refreshSubmit = () => { send.disabled = disabled || (!answerReady(input) && !voiceAnswerPending(form)); };
-    send.type = 'submit'; refreshSubmit();
+    const send = node('button', 'primaryButton');
+    const saved = savedSubmission();
+    const refreshSubmit = () => refreshSubmission(send, input, () => submit(input, {unknown: true}), {
+      disabled, voice: voiceAnswerPending(form),
+      status: state.pending_submission_id ? t('atomic.judging') : saved?.step_id === state.active_step_id ? t('training.retry') : '',
+    });
+    refreshSubmit();
     form.addEventListener('voiceinputchange', refreshSubmit);
-    input.addEventListener('input', () => { if (!history) write(draftKey(), input.value); refreshSubmit(); });
+    input.addEventListener('input', () => { if (!history) write(draftKey(), answerDraft(input)); refreshSubmit(); });
     input.addEventListener('keydown', event => {
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !event.isComposing) { event.preventDefault(); form.requestSubmit(); }
     });
-    form.addEventListener('submit', event => { event.preventDefault(); if (!disabled) void submit(input); });
+    form.addEventListener('submit', event => { event.preventDefault(); if (!disabled && send.type === 'submit') void submit(input); });
     if (!history && question.phase === 'answer') {
       mountAnswerConversion(form, input, question.interaction, {topic: true, question});
-      const saved = savedSubmission();
-      form.append(question.revealed ? send : submissionButtons(send, () => submit(input, {unknown: true}),
-        disabled || (saved?.step_id === state.active_step_id && saved.answer !== false)).group);
+      form.append(send);
     }
     box.append(form);
     audioControl = trainingAudio(question, {request: bridge.request, contentVersion: state.course_version, disabled,

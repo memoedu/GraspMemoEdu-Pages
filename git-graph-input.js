@@ -1,7 +1,7 @@
-import {getLanguage} from './i18n.js?v=8d6e1bfe1e9f4fca';
-import {diagram,mountGitLab} from './git-lab.js?v=8d6e1bfe1e9f4fca';
-import {gitStep} from './git-model.js?v=8d6e1bfe1e9f4fca';
-import {editGraph} from './git-drawing.js?v=8d6e1bfe1e9f4fca';
+import {getLanguage} from './i18n.js?v=d39661e5e582c641';
+import {diagram,mountGitLab} from './git-lab.js?v=d39661e5e582c641';
+import {gitStep} from './git-model.js?v=d39661e5e582c641';
+import {editGraph} from './git-drawing.js?v=d39661e5e582c641';
 
 const tx = (zh,en)=>getLanguage()==='en'?en:zh;
 function node(tag,text,cls) {
@@ -176,15 +176,10 @@ export function gitGraphInput(spec,{id,value,disabled,formId,assessment}) {
       else boards.length=index;
       undo=[]; giveUp=false; emit(); render();
     });
-    const miss=button(tx('我不会','I don’t know'),()=>{
-      giveUp=true; emit();
-      const form=document.getElementById(formId) || input.form;
-      if (form) form.requestSubmit();
-    });
-    panel.append(row(back,reset,miss),node('p',tx('选择操作与节点，画好后点下一步。下一步从标准起点开始。可随时提交部分图。「我不会」也提交已画部分。','Choose an action and nodes. Next starts from the expected prior state. Submit at any time. I don’t know keeps completed work.')));
+    panel.append(row(back,reset),node('p',tx('选择操作与节点，画好后点下一步。下一步从标准起点开始。可随时提交部分图。','Choose an action and nodes. Next starts from the expected prior state. Submit at any time.')));
   }
   input.questionControl={
-    complete:ready,empty:()=>!ready(),focus:()=>panel.querySelector('button:enabled,select')?.focus(),
+    complete:ready,empty:()=>!boards.length,focus:()=>panel.querySelector('button:enabled,select')?.focus(),
     setDisabled(v){if(input.disabled!==v){input.disabled=v;render();}}
   };
   input.addEventListener('input',()=>{if(!writing)load();});

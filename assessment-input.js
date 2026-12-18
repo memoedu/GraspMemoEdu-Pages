@@ -1,8 +1,8 @@
-import {optionLabel} from './math-presentation.js?v=8d6e1bfe1e9f4fca';
-import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=8d6e1bfe1e9f4fca';
-import {attachLiteralAnswer} from './formula-input.js?v=8d6e1bfe1e9f4fca';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=8d6e1bfe1e9f4fca';
-import {codeEditor} from './code-workspace.js?v=8d6e1bfe1e9f4fca';
+import {optionLabel} from './math-presentation.js?v=d39661e5e582c641';
+import {bindChoice, mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=d39661e5e582c641';
+import {attachLiteralAnswer} from './formula-input.js?v=d39661e5e582c641';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=d39661e5e582c641';
+import {codeEditor} from './code-workspace.js?v=d39661e5e582c641';
 
 const node=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const parsed=value=>{try{return JSON.parse(value);}catch{return null;}};
@@ -60,8 +60,9 @@ export function assessmentInput(spec,{value='',disabled=false,formId}={}) {
       controls.push(spec.columns.map((column,j)=>{
         const td=node('td'),c=node('input');c.type=spec.multiple?'checkbox':'radio';c.name=`assessment-row-${i}`;
         c.checked=!!current[i]?.[j];c.disabled=disabled;c.setAttribute('aria-label',`${optionLabel(row.text)}：${optionLabel(column.text)}`);
-        c.addEventListener('change',()=>{
-          if(spec.multiple)current[i][j]=c.checked;else current[i]=spec.columns.map((_,k)=>k===j);
+        bindChoice(c, () => current[i][j], checked => {
+          if (spec.multiple) current[i][j] = checked;
+          else current[i] = spec.columns.map((_, k) => checked && k === j);
           emit();
         });td.append(c);tr.append(td);return c;
       }));tbody.append(tr);
@@ -94,7 +95,13 @@ export function assessmentInput(spec,{value='',disabled=false,formId}={}) {
     complete=()=>!!current.code.trim();
     sync=()=>{select.value=current.language;editor.setLanguage(current.language);editor.value=current.code;showLimits();};
   } else throw Error('练习控件尚未加载。');
-  input.questionControl={complete,empty:()=>false,focus,setDisabled(value) {
+  const initialValue = JSON.stringify(spec.type === 'template_fields' ? spec.fields.map(() => '')
+    : spec.type === 'table_choice' ? spec.rows.map(() => spec.columns.map(() => false))
+    : {language: Object.keys(spec.templates)[0], code: spec.templates[Object.keys(spec.templates)[0]]});
+  const empty = () => spec.type === 'template_fields' ? current.every(value => !value.trim())
+    : spec.type === 'table_choice' ? current.every(row => !row.some(Boolean))
+    : !current.code.trim() || current.code === spec.templates[current.language];
+  input.questionControl={complete,empty,initialValue,focus,setDisabled(value) {
     for (const control of element.querySelectorAll('input, textarea, select, button')) control.disabled=value;
     setCodeDisabled?.(value);
     sync();
