@@ -1,4 +1,4 @@
-import { portalMessages } from './portal-messages.js?v=aab09358a2824656';
+import { portalMessages } from './portal-messages.js?v=d850209204e36c2b';
 
 // The website and self-contained graph previews share this renderer. Layout and
 // gestures follow the roadmap_atlas template in GraspMemoEduProduction.
@@ -41,9 +41,55 @@ function sectionsFor(nodes, units, t, title) {
   return sections;
 }
 
+function mark(state) {
+  const dot = document.createElement('i');
+  dot.className = 'atlas-mark ' + state;
+  dot.setAttribute('aria-hidden', 'true');
+  if (state === 'done') dot.textContent = '✓';
+  return dot;
+}
+
+function progressStrip(learning, message, next) {
+  const strip = document.createElement('div');
+  strip.className = 'atlas-progress';
+  const count = document.createElement('strong');
+  count.textContent = message('map.progress', learning);
+  const meter = document.createElement('progress');
+  meter.max = learning.total;
+  meter.value = learning.done;
+  meter.setAttribute('aria-label', count.textContent);
+  count.append(meter);
+  const key = document.createElement('div');
+  key.className = 'atlas-key';
+  for (const [state, label] of Object.entries(learning.labels)) {
+    const item = document.createElement('span');
+    item.append(mark(state), message(label));
+    key.append(item);
+  }
+  strip.append(count, key);
+  if (next) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'atlas-next';
+    const title = document.createElement('span');
+    title.textContent = next.querySelector('.node-title').textContent;
+    button.append(mark('recommended'), message('map.next'), title);
+    button.title = message('map.locateNext') + ' · ' + next.title;
+    button.addEventListener('click', () => {
+      // The atlas owns selection, filters, camera movement and the inspector.
+      next.click();
+      next.focus({preventScroll: true});
+    });
+    strip.append(button);
+  }
+  return strip;
+}
+
 export function renderCourseGraph(target, graph, {language = 'zh', units = [], onOpenTopic, onOpenNode, bindProcessingTarget} = {}) {
-  const t = (name, values = {}) => portalMessages['graph.' + name][language === 'en' ? 1 : 0]
+  const message = (name, values = {}) => portalMessages[name][language === 'en' ? 1 : 0]
     .replace(/\{(\w+)\}/g, (_, key) => values[key]);
+  const t = (name, values) => message('graph.' + name, values);
+  const {learning} = graph;
   const title = graph.title || t('title');
   const nodes = new Map((graph.nodes || []).map(node => {
     const id = node.id || node.topic_id;
@@ -71,6 +117,17 @@ export function renderCourseGraph(target, graph, {language = 'zh', units = [], o
   const regions = sectionsFor(rows, units || [], t, title);
   const statusText = node => {
     if (node.content_status === 'not_imported') return t('pending');
+    if (learning) {
+      const parts = [message(learning.labels[node.mapState])];
+      if (Number.isFinite(node.progress)) parts.push(node.progress + '%');
+      if (node.id === learning.nextId) parts.push(message('map.next'));
+      if (node.member === false) parts.push(t('external'));
+      if (node.blocker) parts.push(message(learning.reasons[node.blocker]));
+      if (node.point_prerequisite_count) {
+        parts.push(message('training.graphPointPrerequisites', {count: node.point_prerequisite_count}));
+      }
+      return parts.join(' · ');
+    }
     const name = {completed:'completed', in_progress:'inProgress', paused:'paused', read_only:'readOnly'}[node.status];
     if (node.point_prerequisite_count) {
       return portalMessages['training.graphPointPrerequisites'][language === 'en' ? 1 : 0]
@@ -103,7 +160,8 @@ export function renderCourseGraph(target, graph, {language = 'zh', units = [], o
     ['#out','zoomOut'], ['#in','zoomIn'], ['#zoom','zoomLevel'], ['#view','diagram'],
   ]) at(selector).setAttribute('aria-label', t(key));
   at('#query').placeholder = t('placeholder');
-  return mountRoadmapAtlas(target, {nodes: items, regions, edges}, {
+  let next;
+  const dispose = mountRoadmapAtlas(target, {nodes: items, regions, edges}, {
     labels: {
       facts: t('facts', {nodes: items.length, regions: regions.length}), all: t('all'), map: t('title'),
       relationship: {prerequisite: t('dependency'), planned: t('points')}, material: {pending: t('pending')},
@@ -116,6 +174,21 @@ export function renderCourseGraph(target, graph, {language = 'zh', units = [], o
       card.dataset.status = node.content_status === 'not_imported' ? 'pending' : node.status || 'imported';
       card.title = item.title + ' · ' + item.context;
       card.setAttribute('aria-label', card.title);
+      if (learning && node.blocker !== 'pending') {
+        card.dataset.state = node.mapState;
+        const badge = document.createElement('span');
+        badge.className = 'atlas-score';
+        badge.append(mark(node.mapState));
+        if (Number.isFinite(node.progress)) {
+          badge.append(node.progress + '%');
+          card.style.setProperty('--earned', node.progress + '%');
+        }
+        card.append(badge);
+        if (item.id === learning.nextId) {
+          next = card;
+          card.classList.add('recommended');
+        }
+      }
       if (node.content_status === 'available' && !node.bank_id && node.kind !== 'group') {
         bindProcessingTarget?.(card, {kind:'topic', id:item.id}, item.title);
       }
@@ -126,6 +199,25 @@ export function renderCourseGraph(target, graph, {language = 'zh', units = [], o
       else onOpenTopic(item.id);
     },
   });
+  if (learning?.total) {
+    at('.mast').after(progressStrip(learning, message, next));
+    const counts = new Map(regions.map(r => [r.key, {done: 0, total: 0}]));
+    for (const node of nodes.values()) {
+      if (!node.counted) continue;
+      const count = counts.get(node.region);
+      count.total++;
+      if (node.mapState === 'done') count.done++;
+    }
+    for (const tab of target.querySelectorAll('.rg')) {
+      const count = counts.get(tab.dataset.region);
+      if (count.total) {
+        const label = tab.querySelector('.rg-count');
+        label.textContent = count.done + '/' + count.total;
+        label.title = message('map.progress', count);
+      }
+    }
+  }
+  return dispose;
 }
 
 /* Generated by scripts/sync_roadmap_atlas.py 4fb6cef6d6e1361995b5423f3fea3b1c803c3878 */
