@@ -1,8 +1,8 @@
-import {getLanguage, t} from './i18n.js?v=88d99f03cb904579';
-import {errorHelp} from './code-assistant.js?v=88d99f03cb904579';
-import {createToolSidebar} from './tool-sidebar.js?v=88d99f03cb904579';
+import {getLanguage, t} from './i18n.js?v=6969a422f8324dde';
+import {errorHelp} from './code-assistant.js?v=6969a422f8324dde';
+import {createToolSidebar} from './tool-sidebar.js?v=6969a422f8324dde';
 import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabStrip, codeTabs, fileRuntime, programFiles, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=88d99f03cb904579';
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=6969a422f8324dde';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -388,7 +388,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=88d99f03cb904579'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=6969a422f8324dde'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');
@@ -481,7 +481,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       let key, completion;
       try {
         [key, completion] = await Promise.all([blockKey(), ['java', 'c', 'cpp'].includes(runtime)
-          ? import('./code-completion.js?v=88d99f03cb904579') : undefined, pending.ready || load(pending)]);
+          ? import('./code-completion.js?v=6969a422f8324dde') : undefined, pending.ready || load(pending)]);
       } catch {
         announce(pending, 'code.workspaceLoadFailed');
         return;

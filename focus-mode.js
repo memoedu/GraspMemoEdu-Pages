@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=88d99f03cb904579';
+import {t} from './i18n.js?v=6969a422f8324dde';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
@@ -72,6 +72,7 @@ function setupFullscreen(button, notice) {
 
 export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, nextHref, locationChanged, modeChanged, appearance}) {
   let enabled = false, reading = false, pending = null;
+  let locked = false, advance = false;
   const showFullscreen = setupFullscreen(fullscreen, fullscreenNotice);
   const readerView = () => reading ? document.querySelector('#portalContent .readerView') : null;
   const render = () => {
@@ -79,6 +80,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
       document.body.classList.toggle('learningFocus', enabled);
       modeChanged?.();
     }
+    toggle.hidden = locked;
     toggle.textContent = t(enabled ? 'focus.exit' : 'focus.enter');
     toggle.setAttribute('aria-pressed', String(enabled));
     appearance.focus(enabled && !toolbar.hidden ? readerView() : null);
@@ -95,6 +97,33 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
   }
   function syncAction(action) {
     if (action.closest('[hidden]')) return;
+    if (action.dataset.automatic) {
+      if (!locked || !advance) return;
+      const [status, retry] = action.children;
+      const origin = location.href;
+      status.textContent = t('focus.finding');
+      retry.hidden = true;
+      const request = pending ||= nextHref();
+      const current = () => pending === request && action.isConnected && origin === location.href && advance;
+      request.then(href => {
+        if (!current()) return;
+        const target = href && new URL(readerHref(href), origin).href;
+        if (target && target !== origin) {
+          advance = false;
+          nextLocation = target;
+          location.replace(target);
+          return;
+        }
+        status.textContent = t('focus.noNext');
+        retry.hidden = false;
+      }, () => {
+        if (!current()) return;
+        status.textContent = t('focus.lookupFailed');
+        retry.hidden = false;
+      });
+      return;
+    }
+    if (locked) return;
     const [fallback, next, retry] = action.children;
     const showNext = href => {
       if (href) next.href = readerHref(href);
@@ -132,7 +161,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     restorePosition?.();
     syncActions();
   }
-  toggle.addEventListener('click', () => setEnabled(!enabled));
+  toggle.addEventListener('click', () => { if (!locked) setEnabled(!enabled); });
   window.addEventListener('keydown', event => {
     if (!enabled || toolbar.hidden || event.defaultPrevented || event.isComposing || event.repeat ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
@@ -154,13 +183,16 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     toolbar.hidden = !visible;
     appearance.show(reader);
     showFullscreen(visible);
-    if (!visible) enabled = false;
+    if (!visible) enabled = locked = advance = false;
     render();
     if (visible) syncActions();
   }
   return {
     start(route, continuing = false) {
       nextLocation = undefined;
+      // Keep the previous toolbar locked until the new reader has loaded.
+      locked = locked && continuing;
+      advance = false;
       reading = false;
       pending = null;
       const supported = Boolean(route && (focusReaderRoute(route) || freeReadingFocusRoute(route)));
@@ -170,6 +202,13 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
       showFullscreen(supported);
       render();
     },
+    lock(autoAdvance) {
+      locked = enabled = true;
+      advance = autoAdvance;
+      render();
+    },
+    extreme: () => locked,
+    advancing: () => locked && advance,
     show,
     readingReady(route) {
       if (toolbar.hidden) enabled = route.params.get('focus') === '1';
@@ -180,15 +219,6 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     completion(fallback, {keepFallback = false} = {}) {
       const action = document.createElement('span');
       action.className = 'focusCompletion';
-      if (keepFallback) action.setAttribute('data-keep-fallback', '');
-      const next = document.createElement('a');
-      next.className = 'primaryButton';
-      next.textContent = t('focus.next');
-      next.addEventListener('click', event => {
-        if (!enabled || event.defaultPrevented || event.button !== 0 ||
-            event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        nextLocation = next.href;
-      });
       const retry = document.createElement('button');
       retry.type = 'button';
       retry.className = 'textButton';
@@ -198,8 +228,26 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
         pending = null;
         syncAction(action);
       });
-      next.hidden = retry.hidden = true;
-      action.append(fallback, next, retry);
+      retry.hidden = true;
+      if (locked) {
+        action.dataset.automatic = 'true';
+        const status = document.createElement('span');
+        status.setAttribute('role', 'status');
+        status.textContent = t('学习完成');
+        action.append(status, retry);
+      } else {
+        if (keepFallback) action.setAttribute('data-keep-fallback', '');
+        const next = document.createElement('a');
+        next.className = 'primaryButton';
+        next.textContent = t('focus.next');
+        next.addEventListener('click', event => {
+          if (!enabled || event.defaultPrevented || event.button !== 0 ||
+              event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          nextLocation = next.href;
+        });
+        next.hidden = true;
+        action.append(fallback, next, retry);
+      }
       queueMicrotask(() => { if (action.isConnected && !toolbar.hidden) syncAction(action); });
       return action;
     },

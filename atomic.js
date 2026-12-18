@@ -1,24 +1,24 @@
-import {mountCourseVisual} from './interactive-demo.js?v=88d99f03cb904579';
-import {bindReadingSelectionPage} from './content-lines.js?v=88d99f03cb904579';
-import {t, translateMessage, getLanguage, learningTitle} from './i18n.js?v=88d99f03cb904579';
-import {attachFormulaEditing} from './formula-input.js?v=88d99f03cb904579';
-import {setQuestionTools} from './question-tools.js?v=88d99f03cb904579';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=88d99f03cb904579';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=88d99f03cb904579';
-import {mountAnswerConversion} from './answer-conversion.js?v=88d99f03cb904579';
-import {submissionButtons, canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=88d99f03cb904579';
-import {reportableContent} from './content-report.js?v=88d99f03cb904579';
-import {createLearningCache} from './learning-cache.js?v=88d99f03cb904579';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=88d99f03cb904579';
-import {enhanceSourceContent} from './topic-content.js?v=88d99f03cb904579';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=88d99f03cb904579';
-import {topicProgress, topicHistory, readerHistoryGroup, markHistoryLocked, appendHistoryPageIcons, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=88d99f03cb904579';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=88d99f03cb904579';
-import {trainingAudio} from './training-audio.js?v=88d99f03cb904579';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=88d99f03cb904579';
-import {learningHint} from './beginner-hints.js?v=88d99f03cb904579';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=88d99f03cb904579';
-import {checkpointWhiteboard} from './whiteboard.js?v=88d99f03cb904579';
+import {mountCourseVisual} from './interactive-demo.js?v=6969a422f8324dde';
+import {bindReadingSelectionPage} from './content-lines.js?v=6969a422f8324dde';
+import {t, translateMessage, getLanguage, learningTitle} from './i18n.js?v=6969a422f8324dde';
+import {attachFormulaEditing} from './formula-input.js?v=6969a422f8324dde';
+import {setQuestionTools} from './question-tools.js?v=6969a422f8324dde';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=6969a422f8324dde';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=6969a422f8324dde';
+import {mountAnswerConversion} from './answer-conversion.js?v=6969a422f8324dde';
+import {submissionButtons, canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=6969a422f8324dde';
+import {reportableContent} from './content-report.js?v=6969a422f8324dde';
+import {createLearningCache} from './learning-cache.js?v=6969a422f8324dde';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=6969a422f8324dde';
+import {enhanceSourceContent} from './topic-content.js?v=6969a422f8324dde';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=6969a422f8324dde';
+import {topicProgress, topicHistory, readerHistoryGroup, markHistoryLocked, appendHistoryPageIcons, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=6969a422f8324dde';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=6969a422f8324dde';
+import {trainingAudio} from './training-audio.js?v=6969a422f8324dde';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=6969a422f8324dde';
+import {learningHint} from './beginner-hints.js?v=6969a422f8324dde';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=6969a422f8324dde';
+import {checkpointWhiteboard} from './whiteboard.js?v=6969a422f8324dde';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -469,7 +469,9 @@ export function createAtomicView(bridge) {
         gap.topic_id !== topic ? bridge.href('/topic/' + encodeURIComponent(gap.topic_id)) : null));
       if (state.evidence_practice) main.append(node('p', 'inputHint evidencePracticeNotice', t('evidence.practiceHint')));
       if (access) main.append(access);
-      if (completionView) {
+      if (completionView && bridge.extremeFocus?.() && state.completed_at && !state.pause) {
+        reading.append(bridge.completionAction());
+      } else if (completionView) {
         const completed = Boolean(state.completed_at);
         reading.append(node('p', 'atomicComplete', t(completed ? 'atomic.completed' : 'reader.completionPending')));
         const actions = node('div', 'stepNavigation');
@@ -482,6 +484,7 @@ export function createAtomicView(bridge) {
         }
         const home = node('a', 'secondaryButton', t('reader.returnHome'));
         home.href = bridge.homeHref();
+        home.hidden = Boolean(bridge.extremeFocus?.());
         actions.append(completed && !state.pause && bridge.completionAction
           ? bridge.completionAction(home, {keepFallback: true}) : home);
         reading.append(actions);
