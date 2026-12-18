@@ -1,20 +1,20 @@
-import {mountCourseVisual} from './interactive-demo.js?v=91cf16c84f3554e4';
-import {pairEditions} from './study-tools.js?v=91cf16c84f3554e4';
-import {bindReadingSelectionPage} from './content-lines.js?v=91cf16c84f3554e4';
-import {t, learningTitle} from './i18n.js?v=91cf16c84f3554e4';
-import {attachFormulaEditing} from './formula-input.js?v=91cf16c84f3554e4';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=91cf16c84f3554e4';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=91cf16c84f3554e4';
-import {enhanceTopicContent} from './topic-content.js?v=91cf16c84f3554e4';
-import {prepareMathContent} from './math-presentation.js?v=91cf16c84f3554e4';
-import {sourceAttributions} from './memory-chunk.js?v=91cf16c84f3554e4';
-import {mountPassageBlanks} from './composite-input.js?v=91cf16c84f3554e4';
-import {placeContentActions} from './content-report.js?v=91cf16c84f3554e4';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=91cf16c84f3554e4';
-import {setQuestionTools} from './question-tools.js?v=91cf16c84f3554e4';
-import {enableVoiceAnswer} from './voice-input.js?v=91cf16c84f3554e4';
-import {mountAnswerConversion} from './answer-conversion.js?v=91cf16c84f3554e4';
-import {fromWhiteboard} from './whiteboard-answer.js?v=91cf16c84f3554e4';
+import {mountCourseVisual} from './interactive-demo.js?v=34f8c4cc8eabb08c';
+import {pairEditions} from './study-tools.js?v=34f8c4cc8eabb08c';
+import {bindReadingSelectionPage} from './content-lines.js?v=34f8c4cc8eabb08c';
+import {t, learningTitle} from './i18n.js?v=34f8c4cc8eabb08c';
+import {attachFormulaEditing} from './formula-input.js?v=34f8c4cc8eabb08c';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=34f8c4cc8eabb08c';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=34f8c4cc8eabb08c';
+import {enhanceTopicContent} from './topic-content.js?v=34f8c4cc8eabb08c';
+import {prepareMathContent} from './math-presentation.js?v=34f8c4cc8eabb08c';
+import {sourceAttributions} from './memory-chunk.js?v=34f8c4cc8eabb08c';
+import {mountPassageBlanks} from './composite-input.js?v=34f8c4cc8eabb08c';
+import {placeContentActions} from './content-report.js?v=34f8c4cc8eabb08c';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=34f8c4cc8eabb08c';
+import {setQuestionTools} from './question-tools.js?v=34f8c4cc8eabb08c';
+import {enableVoiceAnswer} from './voice-input.js?v=34f8c4cc8eabb08c';
+import {mountAnswerConversion} from './answer-conversion.js?v=34f8c4cc8eabb08c';
+import {fromWhiteboard} from './whiteboard-answer.js?v=34f8c4cc8eabb08c';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -245,6 +245,11 @@ export function readingSectionHeading(section) {
   return heading;
 }
 
+export function pageTurn(control, key) {
+  control.dataset.pageKey = key;
+  return control;
+}
+
 export function renderSourceReader(target, state, index = 0, onNavigate = () => {}, draft = {}) {
   const blocks = state.blocks || [], block = blocks[index];
   target.replaceChildren();
@@ -261,9 +266,9 @@ export function renderSourceReader(target, state, index = 0, onNavigate = () => 
     if (state.availability.readable) void mountCourseVisual(article, state.topic_id, block);
     target.append(article);
     const nav = node('nav', 'stepNavigation'); nav.setAttribute('aria-label', '阅读内容');
-    nav.append(action('上一页', 'secondaryButton', () => onNavigate(index - 1), index === 0),
+    nav.append(pageTurn(action('上一页', 'secondaryButton', () => onNavigate(index - 1), index === 0), 'ArrowLeft'),
       node('span', 'stepCounter', `${index + 1} / ${blocks.length}`),
-      action('下一页', 'primaryButton', () => onNavigate(index + 1), index === blocks.length - 1));
+      pageTurn(action('下一页', 'primaryButton', () => onNavigate(index + 1), index === blocks.length - 1), 'ArrowRight'));
     for (const control of nav.querySelectorAll('button')) control.dataset.navAvailable = String(!control.disabled);
     target.append(nav);
   } else {
@@ -552,7 +557,8 @@ export function readerNavigation(target, {previous, next, onSelect, canNavigate 
     const label = t(forward ? nextLabel : previousLabel);
     const control = action(label, forward && nextAsPrimary ? 'primaryButton' : 'secondaryButton pageButton', () => onSelect(page), disabled);
     control.id = idPrefix + (forward ? 'nextPageButton' : 'previousPageButton'); control.dataset.navAvailable = 'true';
-    control.title = t('reader.pageControlTitle', {label, title: titleOf(page)}); return control;
+    control.title = t('reader.pageControlTitle', {label, title: titleOf(page)});
+    return pageTurn(control, forward ? 'ArrowRight' : 'ArrowLeft');
   };
   const navigation = controls => {
     const nav = node('nav', 'historyPagination'); nav.setAttribute('aria-label', t('已学内容翻页')); nav.append(...controls); return nav;
