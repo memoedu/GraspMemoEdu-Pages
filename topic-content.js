@@ -1,9 +1,9 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=733834914f11945b';
-import {t} from './i18n.js?v=733834914f11945b';
-import {prepareMathContent, setOptionContent} from './math-presentation.js?v=733834914f11945b';
-import {mountInteractiveDemos} from './interactive-demo.js?v=733834914f11945b';
-import {mountCodeBlocks} from './code-blocks.js?v=733834914f11945b';
-import {attachSourceAssist} from './code-assistant.js?v=733834914f11945b';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=263853d623589ca6';
+import {t} from './i18n.js?v=263853d623589ca6';
+import {prepareMathContent, setOptionContent} from './math-presentation.js?v=263853d623589ca6';
+import {mountInteractiveDemos} from './interactive-demo.js?v=263853d623589ca6';
+import {mountCodeBlocks} from './code-blocks.js?v=263853d623589ca6';
+import {attachSourceAssist} from './code-assistant.js?v=263853d623589ca6';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -193,6 +193,29 @@ export function enhanceSourceContent(root, {staticReading = false, whenVisible, 
         } else if (stack.length) stack.at(-1).body.append(child);
       }
     }
+  }
+  for (const diagram of root.querySelectorAll('.sourceDiagram > svg')) {
+    const frame = diagram.parentElement;
+    if (staticReading || frame.closest('button,label,a')) continue;
+    const toggle = document.createElement('button');
+    toggle.className = 'diagramScale';
+    toggle.type = 'button';
+    toggle.dataset.contentActions = '';
+    toggle.textContent = t('reader.enlargeDiagram');
+    toggle.setAttribute('aria-expanded', 'false');
+    const viewport = document.createElement('div');
+    viewport.className = 'diagramViewport';
+    viewport.tabIndex = 0;
+    viewport.setAttribute('role', 'region');
+    viewport.setAttribute('aria-label', diagram.getAttribute('aria-label') || t('reader.enlargeDiagram'));
+    diagram.before(toggle, viewport);
+    viewport.append(diagram);
+    toggle.addEventListener('click', () => {
+      const enlarged = viewport.classList.toggle('enlarged');
+      toggle.textContent = t(enlarged ? 'reader.fitDiagram' : 'reader.enlargeDiagram');
+      toggle.setAttribute('aria-expanded', String(enlarged));
+      viewport.scrollLeft = 0;
+    }, {signal});
   }
   mountCodeBlocks(root, {staticReading, whenVisible, signal});
   attachSourceAssist(root);

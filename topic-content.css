@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=733834914f11945b');
+@import url('./vendor/book-font/font.css?v=263853d623589ca6');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -486,3 +486,25 @@ body > div > .cm-tooltip-autocomplete li[aria-selected="true"] {
 .courseVisual[open] > summary { margin-bottom: 8px; }
 .courseVisual > .courseVisualFrame { display: block; width: 100%; height: 580px; border: 0; }
 @media print { .courseVisual { display: none; } }
+
+/* Compact recaps share the reading column and the current subject's palette. */
+.sourceReading .sourceSummary {
+  margin-block: 1.25em; padding: .8rem 1.1rem; border: 1px solid var(--control-border);
+  border-radius: 14px; background: color-mix(in srgb, var(--link-color) 4%, transparent);
+  font-size: .93em; line-height: 1.65; overflow-wrap: anywhere;
+}
+.sourceSummary > strong:first-child { display: block; color: var(--muted); font: 600 .82rem/1.5 system-ui; }
+.sourceSummary > :last-child { margin-bottom: 0; }
+.sourceReading .sourceDiagram { max-width: 100%; margin-block: 1em; }
+.diagramViewport { overflow: auto; background: white; border-radius: 8px; }
+.diagramViewport > svg { display: block; width: 100%; height: auto; margin-inline: auto; }
+.diagramViewport.enlarged > svg { width: max(160%, 760px); max-width: none; }
+.diagramScale, .expressionTools button {
+  border: 1px solid var(--control-border); color: var(--link-color); background: transparent;
+  border-radius: 8px; padding: .35rem .65rem; min-height: 36px; cursor: pointer;
+}
+.diagramScale { display: block; margin: 0 0 .35rem auto; font: 500 .8rem/1.4 system-ui; }
+.expressionTools { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .45rem; }
+.expressionTools button { min-width: 36px; overflow-wrap: anywhere; }
+.expressionTools button, .answerInput.codeFragmentAnswer { font-family: ui-monospace, monospace; }
+.expressionTools button:hover, .diagramScale:hover { border-color: currentColor; }
