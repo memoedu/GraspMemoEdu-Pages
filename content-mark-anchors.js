@@ -1,5 +1,5 @@
-import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=91cf16c84f3554e4';
-import {wholeContentRange} from './content-lines.js?v=91cf16c84f3554e4';
+import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=34f8c4cc8eabb08c';
+import {wholeContentRange} from './content-lines.js?v=34f8c4cc8eabb08c';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';

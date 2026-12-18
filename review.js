@@ -1,18 +1,18 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=91cf16c84f3554e4';
-import {appendCarelessMark} from './learning-ui.js?v=91cf16c84f3554e4';
-import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=91cf16c84f3554e4';
-import {attachFormulaEditing} from './formula-input.js?v=91cf16c84f3554e4';
-import {setQuestionTools} from './question-tools.js?v=91cf16c84f3554e4';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=91cf16c84f3554e4';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=91cf16c84f3554e4';
-import {mountAnswerConversion} from './answer-conversion.js?v=91cf16c84f3554e4';
-import {submissionButtons, canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=91cf16c84f3554e4';
-import {reportableContent} from './content-report.js?v=91cf16c84f3554e4';
-import {createLearningCache} from './learning-cache.js?v=91cf16c84f3554e4';
-import {enhanceTopicContent} from './topic-content.js?v=91cf16c84f3554e4';
-import {practiceHint} from './beginner-hints.js?v=91cf16c84f3554e4';
-import {questionWhiteboard} from './whiteboard-answer.js?v=91cf16c84f3554e4';
-import {checkpointWhiteboard} from './whiteboard.js?v=91cf16c84f3554e4';
+import {bindReadingSelectionPage} from './content-lines.js?v=34f8c4cc8eabb08c';
+import {appendCarelessMark, pageTurn} from './learning-ui.js?v=34f8c4cc8eabb08c';
+import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=34f8c4cc8eabb08c';
+import {attachFormulaEditing} from './formula-input.js?v=34f8c4cc8eabb08c';
+import {setQuestionTools} from './question-tools.js?v=34f8c4cc8eabb08c';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=34f8c4cc8eabb08c';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=34f8c4cc8eabb08c';
+import {mountAnswerConversion} from './answer-conversion.js?v=34f8c4cc8eabb08c';
+import {submissionButtons, canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=34f8c4cc8eabb08c';
+import {reportableContent} from './content-report.js?v=34f8c4cc8eabb08c';
+import {createLearningCache} from './learning-cache.js?v=34f8c4cc8eabb08c';
+import {enhanceTopicContent} from './topic-content.js?v=34f8c4cc8eabb08c';
+import {practiceHint} from './beginner-hints.js?v=34f8c4cc8eabb08c';
+import {questionWhiteboard} from './whiteboard-answer.js?v=34f8c4cc8eabb08c';
+import {checkpointWhiteboard} from './whiteboard.js?v=34f8c4cc8eabb08c';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -307,10 +307,11 @@ export function createReviewView(bridge) {
     if (!state.actions.length && state.dependency_ready === false) card.append(node('p', 'featureNotice', translateMessage('请先完成前置知识的学习和待复习内容，并解除前置知识的暂停状态。')));
     else if (isCurrent && state.status === 'in_progress' && !state.pending_submission_id && !state.actions.length) card.append(node('p', 'featureNotice', t('review.featureUnavailable')));
     const nav = node('div', 'stepNavigation');
-    if (index > 0) nav.append(button(t('上一页'), 'secondaryButton pageButton', () => choose(pageIds[index - 1])));
+    if (index > 0) nav.append(pageTurn(button(t('上一页'), 'secondaryButton pageButton', () => choose(pageIds[index - 1])), 'ArrowLeft'));
     if (checkAnswer) nav.append(checkAnswer);
-    if (!isCurrent) nav.append(button(t('下一页'), 'primaryButton', () => choose(pageIds[index + 1])));
-    else if (state.actions.includes('continue')) nav.append(button(t('下一页'), 'primaryButton', () => mutate('continue', payload()), 'reviewContinueButton'));
+    if (!isCurrent) nav.append(pageTurn(button(t('下一页'), 'primaryButton', () => choose(pageIds[index + 1])), 'ArrowRight'));
+    else if (state.actions.includes('continue')) nav.append(pageTurn(
+      button(t('下一页'), 'primaryButton', () => mutate('continue', payload()), 'reviewContinueButton'), 'ArrowRight'));
     else if (state.actions.includes('submit')) {
       const send = node('button', 'primaryButton', t('Submit')); send.id = 'reviewSubmitButton'; send.type = 'submit'; send.disabled = busy;
       send.setAttribute('form', 'reviewAnswerForm');

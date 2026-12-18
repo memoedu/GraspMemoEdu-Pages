@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=91cf16c84f3554e4';
+import {t} from './i18n.js?v=34f8c4cc8eabb08c';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
@@ -133,6 +133,22 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     syncActions();
   }
   toggle.addEventListener('click', () => setEnabled(!enabled));
+  window.addEventListener('keydown', event => {
+    if (!enabled || toolbar.hidden || event.defaultPrevented || event.isComposing || event.repeat ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+    const target = event.target;
+    if (!(target instanceof Element) || target.isContentEditable ||
+        target.closest('input, textarea, select, audio, video, [role="textbox"], [role="slider"], [role="toolbar"], [role="tablist"]') ||
+        document.querySelector('dialog:modal, :popover-open') ||
+        (target !== document.body && !toolbar.contains(target) && !target.closest('#lessonContent, #portalContent'))) return;
+    // An embedded exercise can have its own pager before the outer lesson controls.
+    const controls = document.querySelectorAll(`.stepNavigation button[data-page-key="${event.key}"]`);
+    const control = [...controls].find(button => !button.closest('[hidden], [inert]') && button.getClientRects().length);
+    if (!control || control.matches(':disabled')) return;
+    event.preventDefault();
+    control.click();
+  });
   function show(visible, reader = false) {
     reading = reader && visible;
     toolbar.hidden = !visible;
