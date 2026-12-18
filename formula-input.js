@@ -1,8 +1,8 @@
-import {autocompleteEnabled, refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=365e1bf59cde0e01';
-import {formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=365e1bf59cde0e01';
-import {codeEditor} from './code-workspace.js?v=365e1bf59cde0e01';
-import {getLanguage} from './i18n.js?v=365e1bf59cde0e01';
-import previews from './vendor/formula/previews.mjs?v=365e1bf59cde0e01';
+import {autocompleteEnabled, refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=a2f004940f123ac9';
+import {answerMatrix, formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=a2f004940f123ac9';
+import {codeEditor} from './code-workspace.js?v=a2f004940f123ac9';
+import {getLanguage} from './i18n.js?v=a2f004940f123ac9';
+import previews from './vendor/formula/previews.mjs?v=a2f004940f123ac9';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 const style = 'formulaSourceHidden';
@@ -11,14 +11,10 @@ const hosts = new WeakMap();
 const sourceAnchors = new WeakMap();
 let runtime, observer;
 const matrixPreview = '<span class="formulaMatrixPreview" aria-hidden="true"><span>□ □</span><span>□ □</span></span>';
-const choices = formulaTemplates.map(item => ({
-  ...item, value: item.sample, preview: previews[item.sample] || (item.label === 'matrix' ? matrixPreview : null),
-})).filter(item => item.preview);
-
-function candidates(query) {
-  if (!query) return [];
-  return choices.filter(item => matchesCompletion(item, query)).slice(0, 8);
-}
+const sharedChoices = formulaTemplates.filter(item => previews[item.sample]).map(item => ({
+  ...item, value: item.sample, preview: previews[item.sample],
+}));
+const freeAnswerChoices = [{...answerMatrix, value: answerMatrix.sample, preview: matrixPreview}, ...sharedChoices];
 
 export function activeFormulaField(element) {
   const source = sourceAnchors.get(element);
@@ -46,7 +42,7 @@ export function focusAnswerFormula(input) {
 }
 
 function load() {
-  runtime ||= import('./vendor/formula/editor.mjs?v=365e1bf59cde0e01').catch(error => { runtime = null; throw error; });
+  runtime ||= import('./vendor/formula/editor.mjs?v=a2f004940f123ac9').catch(error => { runtime = null; throw error; });
   return runtime;
 }
 
@@ -180,6 +176,8 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
   host.hidden = true;
   after.after(host);
   const directAnswer = group === 'answer' && source === input;
+  const choices = directAnswer && launch ? freeAnswerChoices : sharedChoices;
+  const candidates = query => query ? choices.filter(item => matchesCompletion(item, query)).slice(0, 8) : [];
   modes ??= completionModes(directAnswer && launch);
   const {element: controls, math: mode, code} = modes;
   if (launch) host.after(controls);

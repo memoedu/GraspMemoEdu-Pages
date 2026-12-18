@@ -1,4 +1,4 @@
-import {expressionCompletions} from './calculator-policy.js?v=365e1bf59cde0e01';
+import {expressionCompletions} from './calculator-policy.js?v=a2f004940f123ac9';
 
 export const formulaToken = /(\\?[\p{L}_][\p{L}\p{M}\p{Nd}_₀-₉⁰¹²³⁴⁵⁶⁷⁸⁹]*|[+−*×/÷^!(),.π√=\-])$/iu;
 
@@ -9,11 +9,13 @@ const functionTemplate = (name, head = name) => ({
 const template = (name, latex, sample = latex.replaceAll('#?', '\\square'), keys = [name, '\\' + name]) =>
   ({label: name, keys, latex, sample});
 
+// A structural answer shortcut, separate from the shared calculator/KaTeX catalog.
+export const answerMatrix = template('matrix', '\\begin{pmatrix}#? & #? \\\\ #? & #?\\end{pmatrix}', undefined,
+  ['matrix', '\\matrix', 'pmatrix', '\\pmatrix', 'mat2', '矩阵']);
+
 const genericFunctions = ['f', 'g', 'h'].map(name => functionTemplate(name));
 const explicit = [
   ...genericFunctions,
-  template('matrix', '\\begin{pmatrix}#? & #? \\\\ #? & #?\\end{pmatrix}', undefined,
-    ['matrix', '\\matrix', 'pmatrix', '\\pmatrix', 'mat2', '矩阵']),
   template('frac', '\\frac{#?}{#?}'), template('sqrt', '\\sqrt{#?}'),
   template('floor', '\\left\\lfloor#?\\right\\rfloor', '\\lfloor\\square\\rfloor'),
   template('ceil', '\\left\\lceil#?\\right\\rceil', '\\lceil\\square\\rceil'),
