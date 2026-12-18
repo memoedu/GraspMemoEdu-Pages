@@ -85,6 +85,8 @@ export const trainingMessages = {
   'training.correct': ['回答正确', 'Correct'],
   'training.incorrect': ['回答有误', 'Incorrect'],
   'training.tryAgain': ['再次尝试', 'Try again'],
+  'training.trialRequired': ['先试运行当前代码，结果符合要求后即可提交。', 'Run your current code and meet the task requirements before submitting.'],
+  'training.trialReady': ['试运行符合要求，可以提交判题。', 'The test run passed. You can submit for grading.'],
   'training.codeRun': ['试运行', 'Test run'],
   'training.codeSubmit': ['提交判题', 'Submit for grading'],
   'training.codeAccount': ['请登录后运行或提交代码。', 'Sign in to run or submit code.'],

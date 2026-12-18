@@ -1,8 +1,8 @@
-import {optionLabel} from './math-presentation.js?v=ef1f119baad65880';
-import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=ef1f119baad65880';
-import {attachLiteralAnswer} from './formula-input.js?v=ef1f119baad65880';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=ef1f119baad65880';
-import {codeEditor} from './code-workspace.js?v=ef1f119baad65880';
+import {optionLabel} from './math-presentation.js?v=aab09358a2824656';
+import {mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=aab09358a2824656';
+import {attachLiteralAnswer} from './formula-input.js?v=aab09358a2824656';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=aab09358a2824656';
+import {codeEditor} from './code-workspace.js?v=aab09358a2824656';
 
 const node=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const parsed=value=>{try{return JSON.parse(value);}catch{return null;}};
