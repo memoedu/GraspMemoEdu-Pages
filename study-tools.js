@@ -1,6 +1,6 @@
-import {hasCodeHistory, openCodeHistory} from './code-assistant.js?v=d39661e5e582c641';
-import {toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=d39661e5e582c641';
-import {getLanguage} from './i18n.js?v=d39661e5e582c641';
+import {hasCodeHistory, openCodeHistory} from './code-assistant.js?v=fa4fb42a3c04f2ad';
+import {toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=fa4fb42a3c04f2ad';
+import {getLanguage} from './i18n.js?v=fa4fb42a3c04f2ad';
 
 const text = (zh, en) => getLanguage() === 'en' ? en : zh;
 const show = (item, visible) => { if (item.hidden === visible) item.hidden = !visible; };
@@ -67,7 +67,7 @@ export function installStudyTools({request, identity, account}) {
     }
     const loading = workspace;
     try {
-      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=d39661e5e582c641'), loading.task]);
+      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=fa4fb42a3c04f2ad'), loading.task]);
       if (!live()) { mounted.delete(root); return; }
       if (!runtimes.has(data.id)) runtimes.set(data.id, {
         session:crypto.randomUUID().replaceAll('-', ''), drafts:new Map(), outputs:new Map(),
@@ -118,7 +118,7 @@ export function installStudyTools({request, identity, account}) {
       const entry = {owner};
       const live = () => labs.get(marker) === entry && scope() === entry.owner && marker.isConnected;
       labs.set(marker, entry);
-      import('./course-labs.js?v=d39661e5e582c641').then(({mountLab}) => {
+      import('./course-labs.js?v=fa4fb42a3c04f2ad').then(({mountLab}) => {
         if (live()) return mountLab(marker, request, live);
       }).then(destroy => { entry.destroy = destroy; }).catch(error => {
         if (live()) marker.textContent = error.message;

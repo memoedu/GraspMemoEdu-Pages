@@ -1,32 +1,33 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=d39661e5e582c641';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=d39661e5e582c641';
-import {localHyperskill} from './hyperskill.js?v=d39661e5e582c641';
-import {answerDraft, refreshSubmission, answerEmpty, questionInput} from './question-input.js?v=d39661e5e582c641';
-import {createLearningCache} from './learning-cache.js?v=d39661e5e582c641';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=d39661e5e582c641';
-import {helpableContent} from './content-report.js?v=d39661e5e582c641';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=d39661e5e582c641';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=d39661e5e582c641';
-import {prerequisiteStudy} from './memory-chunk.js?v=d39661e5e582c641';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=d39661e5e582c641';
-import {learningHint} from './beginner-hints.js?v=d39661e5e582c641';
-import {trainingNotebook} from './training-notebook.js?v=d39661e5e582c641';
+import {t, translateMessage, getLanguage} from './i18n.js?v=fa4fb42a3c04f2ad';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=fa4fb42a3c04f2ad';
+import {localHyperskill} from './hyperskill.js?v=fa4fb42a3c04f2ad';
+import {answerDraft, refreshSubmission, answerEmpty, questionInput} from './question-input.js?v=fa4fb42a3c04f2ad';
+import {createLearningCache} from './learning-cache.js?v=fa4fb42a3c04f2ad';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=fa4fb42a3c04f2ad';
+import {helpableContent} from './content-report.js?v=fa4fb42a3c04f2ad';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=fa4fb42a3c04f2ad';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=fa4fb42a3c04f2ad';
+import {prerequisiteStudy} from './memory-chunk.js?v=fa4fb42a3c04f2ad';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=fa4fb42a3c04f2ad';
+import {learningHint} from './beginner-hints.js?v=fa4fb42a3c04f2ad';
+import {trainingNotebook} from './training-notebook.js?v=fa4fb42a3c04f2ad';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=d39661e5e582c641';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=d39661e5e582c641';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=d39661e5e582c641';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=fa4fb42a3c04f2ad';
+import {mountCodeBlocks} from './code-blocks.js?v=fa4fb42a3c04f2ad';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=fa4fb42a3c04f2ad';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=fa4fb42a3c04f2ad';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=d39661e5e582c641';
-import {setQuestionTools} from './question-tools.js?v=d39661e5e582c641';
-import {voiceAnswerPending} from './voice-input.js?v=d39661e5e582c641';
-import {questionWhiteboard} from './whiteboard-answer.js?v=d39661e5e582c641';
-import {checkpointWhiteboard} from './whiteboard.js?v=d39661e5e582c641';
-import {rubberDuck} from './rubber-duck.js?v=d39661e5e582c641';
+import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=fa4fb42a3c04f2ad';
+import {setQuestionTools} from './question-tools.js?v=fa4fb42a3c04f2ad';
+import {voiceAnswerPending} from './voice-input.js?v=fa4fb42a3c04f2ad';
+import {questionWhiteboard} from './whiteboard-answer.js?v=fa4fb42a3c04f2ad';
+import {checkpointWhiteboard} from './whiteboard.js?v=fa4fb42a3c04f2ad';
+import {rubberDuck} from './rubber-duck.js?v=fa4fb42a3c04f2ad';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -116,7 +117,13 @@ export function createTrainingView(bridge) {
       for (const kind of ['draft', 'submission', 'elapsed']) save(kind, answerKey(previous), null);
       if (clockKey === answerKey(previous)) { activeSince = null; startClock(value); }
     }
-    if (value?.attempt_id) attempts.set(value.attempt_id, value);
+    if (value?.attempt_id) {
+      attempts.set(value.attempt_id, value);
+      if (embedded && group?.reader_states && value.version === group.version &&
+          value.bank_id === group.bank_id && value.group_id === group.id) {
+        group.reader_states[value.question_id] = value;
+      }
+    }
     return value;
   }
   async function ensureAttempt(id) {
@@ -618,7 +625,9 @@ export function createTrainingView(bridge) {
           return next;
         }});
     } else if (state.assessment?.code) {
-      const {target, openEditor} = webCodeAnswer(state, e, s, stem);
+      const solution = main.querySelector('.referenceAnswerBody');
+      if (solution) mountCodeBlocks(solution);
+      const {target, openEditor} = webCodeAnswer(state, e, s, stem, revealAnswer);
       bindCodeProblem(stem, target, state.question);
       if (reviewCard && !embedded && state.phase === 'answer' && !state.read_only && state.can_submit) {
         primary = button(t('training.openEditor'), 'primaryButton', openEditor);
@@ -630,11 +639,6 @@ export function createTrainingView(bridge) {
       } else if (state.phase === 'answer' && !state.read_only &&
           (state.assessment.official_idea || state.assessment.official_browser)) {
         officialHyperskillAnswer(state, e, s, target);
-      }
-      if (state.retry) {
-        const feedback = state.assessment.code.feedback;
-        if (feedback) target.append(node('p', 'inputHint', feedback));
-        target.append(...retryControls(state, e, s, () => chooseRetry(state, e, s, 'retry')));
       }
     } else if (state.phase === 'answer' && state.retry && state.assessment?.ide) {
       main.append(...retryControls(state, e, s, () => chooseRetry(state, e, s, 'retry')));
@@ -803,13 +807,20 @@ export function createTrainingView(bridge) {
       redo.disabled = ['pending', 'running'].includes(state.submission_status); extra.push(redo);
     }
     navigationFor(state.question_id, primary, extra);
-    if (revealAnswer) main.querySelector('.answerSide')?.scrollIntoView({block: 'nearest'});
+    if (revealAnswer) {
+      const hints = state.assessment?.code && !state.has_reference_answer
+        ? [...main.querySelectorAll('.practiceTask details')] : [];
+      for (const hint of hints) hint.open = true;
+      const answer = hints[0] || main.querySelector('.answerSide, .referenceAnswer') || main.querySelector('.trainingVerdict');
+      answer?.scrollIntoView({block: state.assessment?.code ? 'start' : 'nearest'});
+    }
   }
   async function chooseRetry(state, e, s, choice) {
-    const showAnswer = choice === 'show' && state.has_reference_answer;
-    const next = choice === 'show' && !showAnswer
+    const showAnswer = choice !== 'retry' && Boolean(state.has_reference_answer || state.assessment?.code);
+    const revision = choice === 'unknown' ? state.assessment.code.revision : state.retry.revision;
+    const next = choice === 'show' && !state.has_reference_answer
       ? await request('academy/training/finish', {method: 'POST', body: {attempt_id: state.attempt_id}})
-      : await post('retry', {attempt_id: state.attempt_id, choice, revision: state.retry.revision});
+      : await post('retry', {attempt_id: state.attempt_id, choice, revision});
     if (!alive(e, s)) return;
     current = next;
     settled(state, next);
@@ -840,7 +851,7 @@ export function createTrainingView(bridge) {
     controls.forEach(control => { control.disabled = !state.can_submit; });
     return controls;
   }
-  function webCodeAnswer(state, e, s, stem) {
+  function webCodeAnswer(state, e, s, stem, revealAnswer) {
     const id = state.attempt_id, spec = state.assessment.interaction;
     const {bank_id, group_id, question_id} = state;
     const language = state.assessment.code.language;
@@ -915,7 +926,20 @@ export function createTrainingView(bridge) {
       mount();
       editor.editorFor(entry).focus();
     });
-    actions.append(saveVersion, run, reset, submit);
+    // A nonempty starter or a partially written program must still allow giving up.
+    const unknown = button("I don't know", 'secondaryButton unknownAnswer', async () => {
+      if (disabled || busy) return;
+      busy = true;
+      refresh();
+      try { await chooseRetry(state, e, s, 'unknown'); }
+      catch (failure) { if (alive(e, s)) error(output, failure); }
+      finally { busy = false; refresh(); }
+    });
+    unknown.hidden = disabled;
+    if (state.retry) {
+      actions.append(...retryControls(state, e, s, () => chooseRetry(state, e, s, 'retry')));
+      output.append(node('p', 'inputHint', state.assessment.code.feedback || t('training.incorrect')));
+    } else actions.append(saveVersion, run, reset, unknown, submit);
     const runtime = node('div');
     if (tasks.length) {
       const input = node('details', 'practiceStdin');
@@ -923,6 +947,9 @@ export function createTrainingView(bridge) {
       input.append(node('summary', '', t('code.stdin')), stdin);
       runtime.append(actions, saveStatus, output, input);
     } else runtime.append(label, actions, saveStatus, output);
+    if (!disabled && !state.has_reference_answer) {
+      actions.after(node('p', 'inputHint', t('training.noCodeSolution')));
+    }
     if (!signedIn) runtime.append(node('p', 'inputHint', t('training.codeAccount')));
     if (state.read_only) runtime.append(node('p', 'inputHint', t('training.questionReadOnly')));
     box.append(codeProgramLayout(editorHost, runtime, run, reset));
@@ -930,7 +957,7 @@ export function createTrainingView(bridge) {
     let busy = false, editor, trial;
     const trialStatus = node('p', 'inputHint');
     trialStatus.setAttribute('role', 'status');
-    if (gated) actions.after(trialStatus);
+    if (gated && !disabled) actions.after(trialStatus);
     const entry = java ? 'Main.java' : python ? 'main.py' : language === 'git' ? 'git.txt' : 'main.sh';
     const template = spec?.templates?.[language] ?? '';
     const limit = spec?.limits?.[language];
@@ -968,19 +995,26 @@ export function createTrainingView(bridge) {
       if (gated) {
         if (trial && (trial.source !== payloadFor().source || trial.stdin !== stdin.value)) trial = null;
         if (!trial) submit.disabled = true;
-        trialStatus.textContent = t(trial ? 'training.trialReady' : 'training.trialRequired');
+        trialStatus.textContent = t(!trial ? 'training.trialRequired'
+          : trial.passed ? 'training.trialReady' : 'training.trialFailed');
       }
       if (marked.some(tick => !tick.checked)) submit.disabled = true;
-      reset.disabled = saveVersion.disabled = disabled || busy;
+      unknown.disabled = reset.disabled = saveVersion.disabled = disabled || busy;
     }
     let savedDraft;
     try { savedDraft = JSON.parse(draft); } catch {}
-    mount(savedDraft?.language === language ? savedDraft : undefined);
+    const restore = signedIn && (!review || previous && embedded && state.mode !== 'review') && draft == null;
+    const sources = embedded && group.practice_sources;
+    const latest = restore && sources && (sources[question_id] ?? (previous && sources[previous]));
+    mount(savedDraft?.language === language ? savedDraft : latest ? {code: latest.source, files: latest.files} : undefined);
+    function archived(source, files) {
+      if (alive(e, s) && group.practice_sources) group.practice_sources[question_id] = {source, files};
+    }
     const binding = {anchor, id: state.question_id, element: box, title: state.question.title || t('code.exerciseProgram'),
       owner: workbenchOwner()};
-    attachCodeExercise(binding);
+    attachCodeExercise({...binding, revealAnswer});
     stdin.addEventListener('input', () => { save('draft', stdinKey, stdin.value); refresh(); });
-    if (signedIn && (!review || previous && embedded && state.mode !== 'review') && draft == null) {
+    if (restore && !sources) {
       void request('training/code-versions?' + query({bank_id, group_id, question_id}), {fresh: true})
         .then(async ({items}) => {
           let latest = items.find(item => item.language === language);
@@ -1000,6 +1034,7 @@ export function createTrainingView(bridge) {
         await ensureAttempt(id);
         if (!alive(e, s) || cacheAccess?.learner_id !== getAccess()?.learner_id) return;
         await request('training/code-versions', {method: 'POST', body: {attempt_id: id, language, source, files}});
+        archived(source, files);
         if (alive(e, s)) saveStatus.textContent = t('code.versionSaved');
       } catch (failure) {
         if (alive(e, s)) saveStatus.textContent = translateMessage(failure.message);
@@ -1024,9 +1059,10 @@ export function createTrainingView(bridge) {
         if (action === 'run') {
           await ensureAttempt(id);
           const result = await request('training/code', {method: 'POST', body: payload, timeout: 65000});
+          archived(source, files);
           if (!alive(e, s)) return;
-          if (gated && result.category === 'passed' && result.run_receipt) {
-            trial = {source, stdin:payload.stdin, receipt:result.run_receipt};
+          if (gated && result.run_receipt) {
+            trial = {source, stdin:payload.stdin, receipt:result.run_receipt, passed:result.category === 'passed'};
           }
           output.replaceChildren(node('p', 'inputHint', result.feedback));
           for (const field of ['stdout', 'stderr']) {
@@ -1044,6 +1080,7 @@ export function createTrainingView(bridge) {
           if (ask) output.append(ask);
         } else {
           const next = await post('code', payload, {timeout: 65000});
+          archived(source, files);
           save('submission', codeKey, null);
           if (!alive(e, s)) return;
           current = next; settled(state, next); renderQuestion();
@@ -1207,6 +1244,12 @@ export function createTrainingView(bridge) {
     } catch (failure) { if (alive(e, s)) error(main, failure, () => pollAcademy(e, s, state)); }
   }
   async function refreshGroup(e, s) {
+    if (embedded && reviewCard) {
+      if (!alive(e, s)) return;
+      histories.clear();
+      embedded.onChange();
+      return;
+    }
     const updated = await request('training/group?' + query({bank_id: group.bank_id, group_id: group.id}));
     if (!alive(e, s)) return;
     group = {...group, ...cardGroup(updated)};
@@ -1252,11 +1295,13 @@ export function createTrainingView(bridge) {
       const e = epoch, revision = change;
       try {
         if (document.hidden || opening.size || writes || outlineControl?.busy || root.inert || !group) return;
-        const next = await request('training/group?' + query({bank_id: group.bank_id, group_id: group.id, reader: 1}), {fresh: true});
+        const next = await request('training/group?' + query({bank_id: group.bank_id, group_id: group.id, reader: 1,
+          ...(embedded && bridge.topicReaders ? {embedded: 1} : {})}), {fresh: true});
         if (e !== epoch || revision !== change || writes || outlineControl?.busy) return;
         main?.querySelector('.trainingConnection')?.remove();
         const old = current;
         const nextGroup = cardGroup(next);
+        if (embedded) bridge.topicReaders?.remember(next);
         const sidebarChanged = JSON.stringify(group.questions) !== JSON.stringify(nextGroup.questions);
         const versionChanged = group.version !== next.version;
         if (versionChanged) { attempts.clear(); histories.clear(); }
@@ -1328,9 +1373,10 @@ export function createTrainingView(bridge) {
     embedded = {reference, onChange, toolAnchor, topicId, page: navigation?.initialPage, onSelect: navigation?.onSelect};
     reviewCard = Boolean(reference.question_id); reviewQuestion = reference.question_id;
     const e = epoch;
-    host.replaceChildren(node('p', '', t('training.loading')));
     try {
-      const next = await request('training/group?' + query({bank_id: reference.bank_id, group_id: reference.group_id, reader: 1}), {fresh: true});
+      const prepared = bridge.topicReaders?.load(reference);
+      const next = prepared && !prepared.then ? prepared : await (prepared ?? request('training/group?' +
+        query({bank_id: reference.bank_id, group_id: reference.group_id, reader: 1}), {fresh: true}));
       if (e !== epoch) return;
       group = cardGroup(next);
       for (const value of Object.values(next.reader_states || {})) remember(value);
