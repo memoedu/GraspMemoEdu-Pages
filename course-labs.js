@@ -1,5 +1,5 @@
-import {notebookEditor} from './notebook-editor.js?v=ef1f119baad65880';
-import {getLanguage} from './i18n.js?v=ef1f119baad65880';
+import {notebookEditor} from './notebook-editor.js?v=aab09358a2824656';
+import {getLanguage} from './i18n.js?v=aab09358a2824656';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const node = (tag, text = '') => {

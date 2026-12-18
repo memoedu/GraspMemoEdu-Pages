@@ -1,32 +1,32 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=ef1f119baad65880';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=ef1f119baad65880';
-import {localHyperskill} from './hyperskill.js?v=ef1f119baad65880';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=ef1f119baad65880';
-import {createLearningCache} from './learning-cache.js?v=ef1f119baad65880';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=ef1f119baad65880';
-import {helpableContent} from './content-report.js?v=ef1f119baad65880';
-import {submissionButtons, canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=ef1f119baad65880';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=ef1f119baad65880';
-import {prerequisiteStudy} from './memory-chunk.js?v=ef1f119baad65880';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=ef1f119baad65880';
-import {learningHint} from './beginner-hints.js?v=ef1f119baad65880';
-import {trainingNotebook} from './training-notebook.js?v=ef1f119baad65880';
+import {t, translateMessage, getLanguage} from './i18n.js?v=aab09358a2824656';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=aab09358a2824656';
+import {localHyperskill} from './hyperskill.js?v=aab09358a2824656';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=aab09358a2824656';
+import {createLearningCache} from './learning-cache.js?v=aab09358a2824656';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=aab09358a2824656';
+import {helpableContent} from './content-report.js?v=aab09358a2824656';
+import {submissionButtons, canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=aab09358a2824656';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=aab09358a2824656';
+import {prerequisiteStudy} from './memory-chunk.js?v=aab09358a2824656';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=aab09358a2824656';
+import {learningHint} from './beginner-hints.js?v=aab09358a2824656';
+import {trainingNotebook} from './training-notebook.js?v=aab09358a2824656';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=ef1f119baad65880';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=ef1f119baad65880';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=ef1f119baad65880';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=aab09358a2824656';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=aab09358a2824656';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=aab09358a2824656';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=ef1f119baad65880';
-import {setQuestionTools} from './question-tools.js?v=ef1f119baad65880';
-import {voiceAnswerPending} from './voice-input.js?v=ef1f119baad65880';
-import {questionWhiteboard} from './whiteboard-answer.js?v=ef1f119baad65880';
-import {checkpointWhiteboard} from './whiteboard.js?v=ef1f119baad65880';
-import {rubberDuck} from './rubber-duck.js?v=ef1f119baad65880';
+import {answerEditor, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=aab09358a2824656';
+import {setQuestionTools} from './question-tools.js?v=aab09358a2824656';
+import {voiceAnswerPending} from './voice-input.js?v=aab09358a2824656';
+import {questionWhiteboard} from './whiteboard-answer.js?v=aab09358a2824656';
+import {checkpointWhiteboard} from './whiteboard.js?v=aab09358a2824656';
+import {rubberDuck} from './rubber-duck.js?v=aab09358a2824656';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -918,6 +918,7 @@ export function createTrainingView(bridge) {
       save('draft', stdinKey, null);
       stdin.value = initialInput;
       saveStatus.textContent = '';
+      trial = null;
       output.replaceChildren();
       mount();
       editor.editorFor(entry).focus();
@@ -933,7 +934,11 @@ export function createTrainingView(bridge) {
     if (!signedIn) runtime.append(node('p', 'inputHint', t('training.codeAccount')));
     if (state.read_only) runtime.append(node('p', 'inputHint', t('training.questionReadOnly')));
     box.append(codeProgramLayout(editorHost, runtime, run, reset));
-    let busy = false, editor;
+    const gated = state.assessment.code.requires_run === true;
+    let busy = false, editor, trial;
+    const trialStatus = node('p', 'inputHint');
+    trialStatus.setAttribute('role', 'status');
+    if (gated) actions.after(trialStatus);
     const entry = java ? 'Main.java' : python ? 'main.py' : language === 'git' ? 'git.txt' : 'main.sh';
     const template = spec?.templates?.[language] ?? '';
     const limit = spec?.limits?.[language];
@@ -968,6 +973,11 @@ export function createTrainingView(bridge) {
       editor.setDisabled(disabled || busy);
       stdin.disabled = disabled || busy;
       run.disabled = submit.disabled = disabled || busy || !payloadFor().source.trim();
+      if (gated) {
+        if (trial && (trial.source !== payloadFor().source || trial.stdin !== stdin.value)) trial = null;
+        if (!trial) submit.disabled = true;
+        trialStatus.textContent = t(trial ? 'training.trialReady' : 'training.trialRequired');
+      }
       if (marked.some(tick => !tick.checked)) submit.disabled = true;
       reset.disabled = saveVersion.disabled = disabled || busy;
     }
@@ -977,7 +987,7 @@ export function createTrainingView(bridge) {
     const binding = {anchor, id: state.question_id, element: box, title: state.question.title || t('code.exerciseProgram'),
       owner: workbenchOwner()};
     attachCodeExercise(binding);
-    stdin.addEventListener('input', () => save('draft', stdinKey, stdin.value));
+    stdin.addEventListener('input', () => { save('draft', stdinKey, stdin.value); refresh(); });
     if (signedIn && (!review || previous && embedded && state.mode !== 'review') && draft == null) {
       void request('training/code-versions?' + query({bank_id, group_id, question_id}), {fresh: true})
         .then(async ({items}) => {
@@ -1006,6 +1016,8 @@ export function createTrainingView(bridge) {
     async function perform(action) {
       if (busy || disabled) return;
       const {source, files} = payloadFor();
+      if (gated && action === 'submit' && (!trial || trial.source !== source || trial.stdin !== stdin.value)) return;
+      if (action === 'run') trial = null;
       const project = JSON.stringify([source, files || {}]);
       let saved;
       try { saved = JSON.parse(read('submission', codeKey)); } catch {}
@@ -1014,12 +1026,16 @@ export function createTrainingView(bridge) {
       if (action === 'submit') save('submission', codeKey, JSON.stringify({project, request_id}));
       busy = true; refresh(); output.replaceChildren(node('p', 'inputHint', t(action === 'run' ? 'code.running' : 'training.checking')));
       try {
-        const payload = {attempt_id: id, action, request_id, source, files, stdin: action === 'run' ? stdin.value : ''};
+        const payload = {attempt_id: id, action, request_id, source, files, stdin: action === 'run' || gated ? stdin.value : ''};
+        if (gated && action === 'submit') payload.run_receipt = trial.receipt;
         if (projectTasks && action === 'submit') payload.completed = marked.flatMap((tick, i) => tick.checked ? [i] : []);
         if (action === 'run') {
           await ensureAttempt(id);
           const result = await request('training/code', {method: 'POST', body: payload, timeout: 65000});
           if (!alive(e, s)) return;
+          if (gated && result.category === 'passed' && result.run_receipt) {
+            trial = {source, stdin:payload.stdin, receipt:result.run_receipt};
+          }
           output.replaceChildren(node('p', 'inputHint', result.feedback));
           for (const field of ['stdout', 'stderr']) {
             if (result[field]) output.append(node('strong', '', t('code.' + field)), node('pre', 'codeOutput', result[field]));
