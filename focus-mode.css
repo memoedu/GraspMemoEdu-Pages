@@ -19,6 +19,15 @@
 .focusFullscreenNotice { margin: 0 auto 0 0; color: var(--muted); font-size: .8rem; }
 
 .focusCompletion { display: contents; }
+.learningFocus .focusCompletion[data-automatic] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  color: var(--muted);
+}
 body:not(.learningFocus) .focusCompletion {
   display: inline-flex;
   flex-wrap: wrap;

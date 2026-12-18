@@ -1,18 +1,18 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=88d99f03cb904579';
-import {appendCarelessMark, pageTurn} from './learning-ui.js?v=88d99f03cb904579';
-import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=88d99f03cb904579';
-import {attachFormulaEditing} from './formula-input.js?v=88d99f03cb904579';
-import {setQuestionTools} from './question-tools.js?v=88d99f03cb904579';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=88d99f03cb904579';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=88d99f03cb904579';
-import {mountAnswerConversion} from './answer-conversion.js?v=88d99f03cb904579';
-import {submissionButtons, canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=88d99f03cb904579';
-import {reportableContent} from './content-report.js?v=88d99f03cb904579';
-import {createLearningCache} from './learning-cache.js?v=88d99f03cb904579';
-import {enhanceTopicContent} from './topic-content.js?v=88d99f03cb904579';
-import {practiceHint} from './beginner-hints.js?v=88d99f03cb904579';
-import {questionWhiteboard} from './whiteboard-answer.js?v=88d99f03cb904579';
-import {checkpointWhiteboard} from './whiteboard.js?v=88d99f03cb904579';
+import {bindReadingSelectionPage} from './content-lines.js?v=6969a422f8324dde';
+import {appendCarelessMark, pageTurn} from './learning-ui.js?v=6969a422f8324dde';
+import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=6969a422f8324dde';
+import {attachFormulaEditing} from './formula-input.js?v=6969a422f8324dde';
+import {setQuestionTools} from './question-tools.js?v=6969a422f8324dde';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=6969a422f8324dde';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=6969a422f8324dde';
+import {mountAnswerConversion} from './answer-conversion.js?v=6969a422f8324dde';
+import {submissionButtons, canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=6969a422f8324dde';
+import {reportableContent} from './content-report.js?v=6969a422f8324dde';
+import {createLearningCache} from './learning-cache.js?v=6969a422f8324dde';
+import {enhanceTopicContent} from './topic-content.js?v=6969a422f8324dde';
+import {practiceHint} from './beginner-hints.js?v=6969a422f8324dde';
+import {questionWhiteboard} from './whiteboard-answer.js?v=6969a422f8324dde';
+import {checkpointWhiteboard} from './whiteboard.js?v=6969a422f8324dde';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -181,7 +181,12 @@ export function createReviewView(bridge) {
     write(submissionKey(), JSON.stringify(body));
     void mutate('submit', body);
   }
-  function home() { const item = node('a', 'primaryButton', t('nav.backHome')); item.href = bridge.homeHref(); return item; }
+  function home() {
+    const item = node('a', 'primaryButton', t('nav.backHome'));
+    item.hidden = Boolean(bridge.extremeFocus?.());
+    item.href = bridge.homeHref();
+    return item;
+  }
   function choose(question) { selected = question; tick(true); render(); tick(); }
   function pages() {
     const prior = can('review_history') ? state.answers || [] : [];
