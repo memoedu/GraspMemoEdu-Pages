@@ -1,6 +1,7 @@
-import {t, locale} from './i18n.js?v=39a7fd3e234565ee';
-import {subjectHref} from './subjects.js?v=39a7fd3e234565ee';
-import {activityDays, activityGrid, activityTotals, dateLabel, dayLabel, gradedRate, heatLegend} from './activity-calendar.js?v=39a7fd3e234565ee';
+import {t, locale} from './i18n.js?v=ef1f119baad65880';
+import {subjectHref} from './subjects.js?v=ef1f119baad65880';
+import {learningMap} from './learning-map.js?v=ef1f119baad65880';
+import {activityDays, activityGrid, activityTotals, dateLabel, dayLabel, gradedRate, heatLegend} from './activity-calendar.js?v=ef1f119baad65880';
 
 const number = value => value.toLocaleString(locale());
 const attempts = count => t(count === 1 ? 'dashboard.oneAttempt' : 'dashboard.attempts', {count: number(count)});
@@ -62,7 +63,7 @@ function completionChart(series) {
   return svg;
 }
 
-export function learningDashboard(data, {node, link, control, learner, refresh, formatDate, canLearn}) {
+export function learningDashboard(data, {node, link, control, learner, refresh, formatDate, canLearn, map}) {
   const days = activityDays(data.today, data.activity);
   const week = days.slice(-7), today = week.at(-1);
   const page = node('section', 'learningDashboard');
@@ -70,6 +71,12 @@ export function learningDashboard(data, {node, link, control, learner, refresh, 
   const intro = node('div');
   intro.append(node('h1', '', t('dashboard.title')), node('p', 'dashMuted', dateText(data.today) + ' · ' + data.timezone));
   const shortcuts = node('div', 'dashActions');
+  const courseMap = canLearn && data.map_courses && map
+    ? learningMap(data.map_courses, {node, link, control, resume: data.resume, ...map}) : null;
+  if (courseMap) shortcuts.append(control(t('graph.title'), 'dashLink', () => {
+    courseMap.scrollIntoView({block: 'start'});
+    courseMap.querySelector('.mapPicker')?.focus({preventScroll: true});
+  }));
   shortcuts.append(control(t('dashboard.heatmap'), 'dashLink', () => {
     calendar.scrollIntoView({block: 'start'});
     calendar.querySelector('.studentHeatCell[aria-pressed="true"]').focus({preventScroll: true});
@@ -189,6 +196,7 @@ export function learningDashboard(data, {node, link, control, learner, refresh, 
   });
   updateGoal();
   pair.append(mission, weekly); page.append(pair);
+  if (courseMap) page.append(courseMap);
 
   const calendar = node('section', 'dashPanel dashCalendar');
   const toolbar = node('div', 'dashHeading');
