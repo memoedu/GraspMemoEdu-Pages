@@ -1,32 +1,32 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=6969a422f8324dde';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=6969a422f8324dde';
-import {localHyperskill} from './hyperskill.js?v=6969a422f8324dde';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=6969a422f8324dde';
-import {createLearningCache} from './learning-cache.js?v=6969a422f8324dde';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=6969a422f8324dde';
-import {helpableContent} from './content-report.js?v=6969a422f8324dde';
-import {submissionButtons, canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=6969a422f8324dde';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=6969a422f8324dde';
-import {prerequisiteStudy} from './memory-chunk.js?v=6969a422f8324dde';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=6969a422f8324dde';
-import {learningHint} from './beginner-hints.js?v=6969a422f8324dde';
-import {trainingNotebook} from './training-notebook.js?v=6969a422f8324dde';
+import {t, translateMessage, getLanguage} from './i18n.js?v=8d6e1bfe1e9f4fca';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=8d6e1bfe1e9f4fca';
+import {localHyperskill} from './hyperskill.js?v=8d6e1bfe1e9f4fca';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=8d6e1bfe1e9f4fca';
+import {createLearningCache} from './learning-cache.js?v=8d6e1bfe1e9f4fca';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=8d6e1bfe1e9f4fca';
+import {helpableContent} from './content-report.js?v=8d6e1bfe1e9f4fca';
+import {submissionButtons, canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=8d6e1bfe1e9f4fca';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=8d6e1bfe1e9f4fca';
+import {prerequisiteStudy} from './memory-chunk.js?v=8d6e1bfe1e9f4fca';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=8d6e1bfe1e9f4fca';
+import {learningHint} from './beginner-hints.js?v=8d6e1bfe1e9f4fca';
+import {trainingNotebook} from './training-notebook.js?v=8d6e1bfe1e9f4fca';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=6969a422f8324dde';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=6969a422f8324dde';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=6969a422f8324dde';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=8d6e1bfe1e9f4fca';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=8d6e1bfe1e9f4fca';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=8d6e1bfe1e9f4fca';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=6969a422f8324dde';
-import {setQuestionTools} from './question-tools.js?v=6969a422f8324dde';
-import {voiceAnswerPending} from './voice-input.js?v=6969a422f8324dde';
-import {questionWhiteboard} from './whiteboard-answer.js?v=6969a422f8324dde';
-import {checkpointWhiteboard} from './whiteboard.js?v=6969a422f8324dde';
-import {rubberDuck} from './rubber-duck.js?v=6969a422f8324dde';
+import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=8d6e1bfe1e9f4fca';
+import {setQuestionTools} from './question-tools.js?v=8d6e1bfe1e9f4fca';
+import {voiceAnswerPending} from './voice-input.js?v=8d6e1bfe1e9f4fca';
+import {questionWhiteboard} from './whiteboard-answer.js?v=8d6e1bfe1e9f4fca';
+import {checkpointWhiteboard} from './whiteboard.js?v=8d6e1bfe1e9f4fca';
+import {rubberDuck} from './rubber-duck.js?v=8d6e1bfe1e9f4fca';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -855,16 +855,16 @@ export function createTrainingView(bridge) {
     const marked = [];
     if (tasks.length) {
       const panel = node('section', 'practiceTasks');
-      const progress = node('h3', 'exampleExplanationHeader');
-      panel.append(progress);
+      const progress = projectTasks && node('h3', 'exampleExplanationHeader');
+      if (progress) panel.append(progress);
       const update = () => {
-        progress.textContent = projectTasks ? t('training.selfCheck', {done:marked.filter(c => c.checked).length,
-          total:tasks.length}) : t('training.instructions');
+        if (progress) progress.textContent = t('training.selfCheck', {done:marked.filter(c => c.checked).length,
+          total:tasks.length});
       };
       for (const [index, task] of tasks.entries()) {
-        const row = node('div', 'practiceTask');
+        let tick;
         if (projectTasks) {
-          const tick = node('input');
+          tick = node('input');
           tick.type = 'checkbox';
           tick.disabled = disabled;
           tick.setAttribute('aria-label', t('training.confirmTask', {number:index + 1}));
@@ -875,16 +875,9 @@ export function createTrainingView(bridge) {
             update(); refresh();
           });
           marked.push(tick);
-          row.append(tick);
         }
-        const content = readerContent(task.html);
-        if (task.hint) {
-          const hints = node('details');
-          hints.append(node('summary', '', t('training.taskHint')), readerContent(task.hint));
-          content.append(hints);
-        }
-        row.append(content);
-        panel.append(row);
+        panel.append(practiceTask(readerContent(task.html), task.hint && readerContent(task.hint),
+          tick ? {checkbox: tick} : {title: t('training.instructions')}));
       }
       update();
       stem.after(panel);
