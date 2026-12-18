@@ -1,11 +1,12 @@
-import {codeCopyControls, fenced} from './code-clipboard.js?v=9932d3ea9d2b00b3';
-import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=9932d3ea9d2b00b3';
-import {getLanguage, t} from './i18n.js?v=9932d3ea9d2b00b3';
+import {clozeSourceRoute} from './content-mark-anchors.js?v=733834914f11945b';
+import {codeCopyControls, fenced} from './code-clipboard.js?v=733834914f11945b';
+import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=733834914f11945b';
+import {getLanguage, t} from './i18n.js?v=733834914f11945b';
 
-import {markMergeChoice, markMergeActions} from './mark-history.js?v=9932d3ea9d2b00b3';
-import {codeConversation, splitClipperCloze} from './clipper-host.js?v=9932d3ea9d2b00b3';
+import {markMergeChoice, markMergeActions} from './mark-history.js?v=733834914f11945b';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=733834914f11945b';
 
-import {visibleQuestionText, voiceContext} from './voice-context.js?v=9932d3ea9d2b00b3';
+import {visibleQuestionText, voiceContext} from './voice-context.js?v=733834914f11945b';
 
 export {fenced};
 
@@ -492,6 +493,74 @@ async function clozeParts(source, ranges) {
   return {before: first.before, answer: first.answer, after: source.slice(cursor), ...(more.length ? {more} : {})};
 }
 
+async function viewCloze(id, owner) {
+  const {createReadingToolWindow} = await import('./clipper-workspace.js?v=733834914f11945b');
+  const current = () => service.account() && owner === service.identity();
+  if (!current()) return;
+  const view = createReadingToolWindow(() => label('挖空卡', 'Cloze card'), {
+    className: 'clozeWindow', newTab: true, onClose() { clearInterval(check); },
+  });
+  const check = setInterval(() => { if (!current()) view.close(); }, 500);
+  view.attach(null);
+  const status = node('p', 'inputHint', label('正在加载…', 'Loading…'));
+  status.setAttribute('role', 'status');
+  view.panels.append(status);
+  try {
+    const {item, language, context, answers} = await service.request('clipper/items?edit_cloze=' + encodeURIComponent(id));
+    if (!view.host || !current()) return;
+    const form = node('form', 'clozeEdit'), preview = node('pre', 'clozePreview');
+    const fields = [], buttons = node('div', 'clipperButtons');
+    let revealed = false;
+    function update() {
+      preview.replaceChildren(...fields.map((field, i) => i % 2
+        ? node('mark', '', revealed ? field.value : '[…]') : field.value));
+    }
+    function add(text, title, answer) {
+      const group = node('label', answer ? 'clozeAnswer' : '', title);
+      const field = node('textarea');
+      field.value = text;
+      field.rows = Math.min(12, text.split('\n').length);
+      field.spellcheck = false;
+      field.required = answer;
+      field.addEventListener('input', () => { update(); status.textContent = ''; });
+      fields.push(field);
+      group.append(field);
+      form.append(group);
+    }
+    context.forEach((part, index) => {
+      add(part, label('正文', 'Text') + ' ' + (index + 1), false);
+      if (index < answers.length) add(answers[index], label('挖空', 'Blank') + ' ' + (index + 1), true);
+    });
+    const flip = action(label('显示答案', 'Show answer'), () => {
+      revealed = !revealed;
+      flip.textContent = revealed ? label('隐藏答案', 'Hide answer') : label('显示答案', 'Show answer');
+      update();
+    }, 'secondaryButton');
+    const save = node('button', 'primaryButton', label('保存修改', 'Save changes'));
+    save.type = 'submit';
+    buttons.append(flip, save, status);
+    form.prepend(node('h3', '', item.source.title), preview, buttons);
+    view.panels.append(form);
+    update();
+    status.textContent = '';
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!current() || save.disabled) return;
+      const [first, ...more] = answers.map((_, i) => ({before: fields[2*i].value, answer: fields[2*i+1].value}));
+      form.inert = save.disabled = true;
+      try {
+        const saved = await service.request('clipper/items', {method: 'POST', body: {
+          kind: 'code-cloze', id, language, source: item.source, revision: item.revision,
+          ...first, more, after: fields.at(-1).value,
+        }});
+        item.revision = saved.revision;
+        status.textContent = label('已保存', 'Saved');
+      } catch (error) { status.textContent = error.message; }
+      finally { form.inert = save.disabled = false; }
+    });
+  } catch (error) { status.textContent = error.message; }
+}
+
 function attachCloze(editor, target, tools) {
   const status = node('span', 'inputHint codeClozeStatus');
   status.setAttribute('role', 'status');
@@ -522,7 +591,7 @@ function attachCloze(editor, target, tools) {
     status.textContent = message ?? (!session ? '' : ranges.length
       ? t('code.clozeCount', {blanks:ranges.length, cards:count()}) : t('code.selectCloze'));
     if (session || editor.input.readOnly) editor.setMarks(session ? ranges.map((r, index) =>
-      ({from:r.from, to:r.to, index, classes: chosen.has(keyOf(r)) ? 'contentMarkCode-merge' : 'contentMarkCode-card'})) : null);
+      ({from:r.from, to:r.to, index, classes: chosen.has(keyOf(r)) ? 'contentMarkCode-merge' : 'contentMarkCode-cloze'})) : null);
   }
   function finish(message) {
     session?.events.abort();
@@ -644,17 +713,24 @@ function attachCloze(editor, target, tools) {
     if (!ranges.length) return;
     const {source, language} = session;
     if (pending?.ranges !== ranges) pending = {ranges, id:crypto.randomUUID(),
-      source:{title:target.name || t('code.clozeTitle'), route:location.hash.slice(0, 1020)}};
+      source:{title:target.name || t('code.clozeTitle'), route:clozeSourceRoute(
+        [...document.querySelectorAll('[data-marking-key]')].find(block => block.getClientRects().length)?.dataset.markingKey)}};
     busy = true;
     paint(t('code.savingCloze'));
     try {
       const parts = await clozeParts(source, ranges);
       if (!current()) return;
-      await service.request('clipper/items', {method:'POST', body:{
+      const result = await service.request('clipper/items', {method:'POST', body:{
         kind:'code-cloze', id:pending.id, language, ...parts,
         source:pending.source,
       }});
-      if (current()) finish(t('code.clozeSaved'));
+      if (current()) {
+        const owner = session.owner, cards = result.saved || [result];
+        finish();
+        status.replaceChildren(...cards.map(({id}, index) => action(
+          t('code.viewCloze') + (cards.length > 1 ? ' ' + (index + 1) : ''),
+          () => void viewCloze(id, owner), 'textButton')));
+      }
     } catch (error) {
       if (current()) { busy = false; paint(error.message); }
     } finally {

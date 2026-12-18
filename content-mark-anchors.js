@@ -1,5 +1,5 @@
-import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=9932d3ea9d2b00b3';
-import {wholeContentRange} from './content-lines.js?v=9932d3ea9d2b00b3';
+import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=733834914f11945b';
+import {wholeContentRange} from './content-lines.js?v=733834914f11945b';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
@@ -143,6 +143,43 @@ export function selectionAnchor(selection = document.getSelection(), projection)
     start: before.length, end: before.length + size, exact,
     prefix: before.slice(-48).join(''), suffix: [...text.slice(to)].slice(0, 48).join(''),
   }};
+}
+
+// Use the same text projection and Unicode offsets for the blank and its ancestors.
+export function automaticContext({range, block, anchor, text}) {
+  const root = blockFor(range.startContainer);
+  if (!root) return anchor;
+  function parent(node) {
+    const element = elementOf(node);
+    let unit = element.closest('li') || element.closest(PARAGRAPH);
+    if (!unit || !root.contains(unit)) return root;
+    for (let outer = unit.parentElement?.closest('li'); outer && root.contains(outer);
+         outer = outer.parentElement?.closest('li')) unit = outer;
+    return unit;
+  }
+  const start = parent(range.startContainer), end = parent(range.endContainer);
+  const outer = document.createRange();
+  outer.setStart(start, 0);
+  outer.setEnd(end, end.childNodes.length);
+  if (end !== root && end.nextElementSibling?.matches('ol,ul')) outer.setEndAfter(end.nextElementSibling);
+  const selection = selectionAnchor({rangeCount: 1, isCollapsed: false, getRangeAt: () => outer}, block);
+  if (selection && selection.anchor.start <= anchor.start && selection.anchor.end >= anchor.end) return selection.anchor;
+  // Very large trees can exceed the quotation limit. Keep a bounded window around the selection.
+  const margin = Math.floor((MAX_QUOTE - (anchor.end - anchor.start)) / 2);
+  const from = Math.max(0, anchor.start - margin), chars = Array.from(text);
+  const to = Math.min(chars.length, anchor.end + margin);
+  return {start: from, end: to, exact: chars.slice(from, to).join('')};
+}
+
+export function clozeSourceRoute(block, fallback = location.hash) {
+  const [, topic, page] = (block || '').replace(/^images\//, '').split('/');
+  const subject = location.hash.match(/^#\/subjects\/[^/?]+/)?.[0] || '#';
+  if (topic && page && /^(images\/)?page\//.test(block) &&
+      (fallback.split('?')[0].endsWith('/topic/' + topic) || location.hash.includes('progressive=1'))) {
+    const path = subject + '/topic/' + topic + '?study=1&cloze_page=' + page;
+    if (path.length <= 1020) return path;
+  }
+  return fallback.slice(0, 1020);
 }
 
 export async function pageMarkCommands(root, kind, fallbackRoute, marks) {

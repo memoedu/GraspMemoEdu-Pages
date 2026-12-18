@@ -1,5 +1,5 @@
-import {clipText as tx, openClipperPopup} from './clipper.js?v=9932d3ea9d2b00b3';
-import {mountFloating, pauseClipperRecording, prepareClipperFrame, replayRecording, warmFloating} from './clipper-host.js?v=9932d3ea9d2b00b3';
+import {clipText as tx, openClipperPopup} from './clipper.js?v=733834914f11945b';
+import {mountFloating, pauseClipperRecording, prepareClipperFrame, replayRecording, warmFloating} from './clipper-host.js?v=733834914f11945b';
 
 const title = () => tx('零碎知识简藏', 'Knowledge Clipper');
 const toolName = {
@@ -39,7 +39,7 @@ function installStyles(doc, caption) {
   }
 }
 
-export function createReadingToolWindow(caption, {className = '', onClose, allowPopup = true} = {}) {
+export function createReadingToolWindow(caption, {className = '', onClose, allowPopup = true, newTab = false} = {}) {
   let surface, host, controls, panels;
   let collapsed = false, expanded = false;
 
@@ -103,8 +103,8 @@ export function createReadingToolWindow(caption, {className = '', onClose, allow
     const status = create(doc, 'span', '', 'clipperStatus');
     status.setAttribute('role', 'status');
     if (!surface) {
-      if (allowPopup) actions.append(button(doc, tx('普通窗口', 'Regular window'), () => {
-        const win = openClipperPopup(true);
+      if (allowPopup) actions.append(button(doc, newTab ? tx('在新标签页打开', 'Open in new tab') : tx('普通窗口', 'Regular window'), () => {
+        const win = newTab ? window.open('', '_blank') : openClipperPopup(true);
         if (win) { attach(win); win.focus(); }
         else status.textContent = tx('浏览器拦截了新窗口。', 'Your browser blocked the new window.');
       }, 'textButton'));
