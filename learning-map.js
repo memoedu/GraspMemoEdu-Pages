@@ -1,5 +1,5 @@
-import {t} from './i18n.js?v=d850209204e36c2b';
-import {subjectHref} from './subjects.js?v=d850209204e36c2b';
+import {t} from './i18n.js?v=9932d3ea9d2b00b3';
+import {subjectHref} from './subjects.js?v=9932d3ea9d2b00b3';
 
 const labels = {done: 'graph.completed', learning: 'graph.inProgress', open: 'graph.available', locked: 'map.locked'};
 const reasons = {paused: 'graph.paused', prerequisites: 'map.prerequisites', pending: 'graph.pending',
@@ -50,13 +50,28 @@ export function courseMapLayout(graph, resumeId) {
   }));
   const members = columns.flat().filter(n => counted(n.item));
   const eligible = members.filter(n => n.state === 'learning' || n.state === 'open');
-  const next = eligible.find(n => n.item.id === resumeId) || eligible.find(n => n.state === 'learning') || eligible[0];
-  return {nodes, columns, next, rows, total: members.length, done: members.filter(n => n.state === 'done').length};
+  const inProgress = eligible.filter(n => n.state === 'learning');
+  const next = eligible.find(n => n.item.id === resumeId) || inProgress[0] || eligible[0];
+  return {nodes, columns, next, inProgress, rows, total: members.length, done: members.filter(n => n.state === 'done').length};
+}
+
+// Only the fresh, scoped graph decides which lessons can be resumed. The
+// course's existing tasks can break ties but cannot introduce another node.
+function currentLesson(inProgress, courseId, tasks) {
+  if (inProgress.length < 2) return inProgress[0]?.item.id;
+  const starts = new Map();
+  for (const task of tasks) {
+    if (task.course_id !== courseId || task.type !== 'Lesson' || task.status !== 'in_progress') continue;
+    const time = Date.parse(task.started_at);
+    if (Number.isFinite(time)) starts.set(task.topic_id, time);
+  }
+  const started = n => starts.get(n.item.id) ?? -Infinity;
+  return inProgress.reduce((a, b) => started(b) > started(a) ? b : a).item.id;
 }
 
 // The atlas keeps its own geometry. Share the dashboard's eligibility, ordering
 // and counts without loading the personal report or creating a second diagram.
-export function courseGraphWithProgress(graph, section) {
+export function courseGraphWithProgress(graph, section, tasks = []) {
   if (section) {
     if (section.course_id !== graph.course_id || section.subject_id !== graph.subject_id) throw Error('wrong_course');
     // A section can retain outside prerequisites. Neither response can grant
@@ -68,8 +83,9 @@ export function courseGraphWithProgress(graph, section) {
     const edges = section.edges.filter(e => visible.has(e.from) && visible.has(e.to));
     graph = {...graph, title: section.title, nodes, edges};
   }
-  const {nodes, next, done, total} = courseMapLayout(graph);
-  return {...graph, learning: {done, total, nextId: next?.item.id, labels, reasons},
+  const {nodes, next, inProgress, done, total} = courseMapLayout(graph);
+  const currentId = currentLesson(inProgress, graph.course_id, tasks);
+  return {...graph, learning: {done, total, currentId, nextId: next?.item.id, labels, reasons},
     nodes: graph.nodes.map(item => ({...item, counted: counted(item), mapState: nodes.get(item.id).state}))};
 }
 

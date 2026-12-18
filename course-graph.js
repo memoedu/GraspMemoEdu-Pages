@@ -1,4 +1,4 @@
-import { portalMessages } from './portal-messages.js?v=d850209204e36c2b';
+import { portalMessages } from './portal-messages.js?v=9932d3ea9d2b00b3';
 
 // The website and self-contained graph previews share this renderer. Layout and
 // gestures follow the roadmap_atlas template in GraspMemoEduProduction.
@@ -160,7 +160,7 @@ export function renderCourseGraph(target, graph, {language = 'zh', units = [], o
     ['#out','zoomOut'], ['#in','zoomIn'], ['#zoom','zoomLevel'], ['#view','diagram'],
   ]) at(selector).setAttribute('aria-label', t(key));
   at('#query').placeholder = t('placeholder');
-  let next;
+  let current, next;
   const dispose = mountRoadmapAtlas(target, {nodes: items, regions, edges}, {
     labels: {
       facts: t('facts', {nodes: items.length, regions: regions.length}), all: t('all'), map: t('title'),
@@ -184,6 +184,7 @@ export function renderCourseGraph(target, graph, {language = 'zh', units = [], o
           card.style.setProperty('--earned', node.progress + '%');
         }
         card.append(badge);
+        if (item.id === learning.currentId) current = card;
         if (item.id === learning.nextId) {
           next = card;
           card.classList.add('recommended');
@@ -215,6 +216,14 @@ export function renderCourseGraph(target, graph, {language = 'zh', units = [], o
         label.textContent = count.done + '/' + count.total;
         label.title = message('map.progress', count);
       }
+    }
+    // Select once per mount, after the progress strip has sized the viewport.
+    // Only the separate arrow opens a lesson. Keep keyboard focus in place.
+    const initial = current || next;
+    if (initial) {
+      initial.click();
+      at('#mobile-detail').open = false;
+      at('.rg[aria-pressed="true"]')?.scrollIntoView({block: 'nearest', inline: 'nearest'});
     }
   }
   return dispose;
