@@ -175,7 +175,7 @@ export async function mountCourseVisual(target, topic, block, reading = false) {
     if (pending || section.querySelector('iframe')) return;
     pending = true;
     try {
-      const {visualDocument} = await import('./visual-labs.js?v=34f8c4cc8eabb08c');
+      const {visualDocument} = await import('./visual-labs.js?v=88d99f03cb904579');
       if (!section.open || !section.isConnected) return;
       listenForLabHeight();
       const frame = document.createElement('iframe');
