@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=aab09358a2824656';
+import {t} from './i18n.js?v=d850209204e36c2b';
 
 const asElement = node => node?.nodeType === 1 ? node : node?.parentElement;
 

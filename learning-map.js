@@ -1,5 +1,5 @@
-import {t} from './i18n.js?v=aab09358a2824656';
-import {subjectHref} from './subjects.js?v=aab09358a2824656';
+import {t} from './i18n.js?v=d850209204e36c2b';
+import {subjectHref} from './subjects.js?v=d850209204e36c2b';
 
 const labels = {done: 'graph.completed', learning: 'graph.inProgress', open: 'graph.available', locked: 'map.locked'};
 const reasons = {paused: 'graph.paused', prerequisites: 'map.prerequisites', pending: 'graph.pending',
@@ -10,6 +10,10 @@ function stateOf(item) {
   if (item.status === 'completed') return 'done';
   if (!item.can_learn) return 'locked';
   return item.status === 'in_progress' ? 'learning' : 'open';
+}
+
+function counted(item) {
+  return item.member !== false && item.blocker !== 'pending';
 }
 
 // Each layer follows all of its prerequisites. Stable author order is preserved
@@ -44,10 +48,29 @@ export function courseMapLayout(graph, resumeId) {
     n.x = (col + .5) * spacing;
     n.y = 33 + row * pitch;
   }));
-  const members = columns.flat().filter(n => n.item.member !== false && n.item.blocker !== 'pending');
+  const members = columns.flat().filter(n => counted(n.item));
   const eligible = members.filter(n => n.state === 'learning' || n.state === 'open');
   const next = eligible.find(n => n.item.id === resumeId) || eligible.find(n => n.state === 'learning') || eligible[0];
   return {nodes, columns, next, rows, total: members.length, done: members.filter(n => n.state === 'done').length};
+}
+
+// The atlas keeps its own geometry. Share the dashboard's eligibility, ordering
+// and counts without loading the personal report or creating a second diagram.
+export function courseGraphWithProgress(graph, section) {
+  if (section) {
+    if (section.course_id !== graph.course_id || section.subject_id !== graph.subject_id) throw Error('wrong_course');
+    // A section can retain outside prerequisites. Neither response can grant
+    // membership or visibility that the other one withheld.
+    const scope = new Map(section.nodes.map(n => [n.id || n.topic_id, n]));
+    const nodes = graph.nodes.filter(n => scope.has(n.id)).map(n =>
+      scope.get(n.id).member === false ? {...n, member: false, can_learn: false} : n);
+    const visible = new Set(nodes.map(n => n.id));
+    const edges = section.edges.filter(e => visible.has(e.from) && visible.has(e.to));
+    graph = {...graph, title: section.title, nodes, edges};
+  }
+  const {nodes, next, done, total} = courseMapLayout(graph);
+  return {...graph, learning: {done, total, nextId: next?.item.id, labels, reasons},
+    nodes: graph.nodes.map(item => ({...item, counted: counted(item), mapState: nodes.get(item.id).state}))};
 }
 
 function connector(a, b) {
