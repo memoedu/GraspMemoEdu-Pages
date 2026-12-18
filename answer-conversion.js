@@ -1,6 +1,6 @@
-import {setVoiceContext, voiceContext} from './voice-context.js?v=733834914f11945b';
-import {getLanguage} from './i18n.js?v=733834914f11945b';
-import {attachLiteralAnswer} from './formula-input.js?v=733834914f11945b';
+import {setVoiceContext, voiceContext} from './voice-context.js?v=263853d623589ca6';
+import {getLanguage} from './i18n.js?v=263853d623589ca6';
+import {attachLiteralAnswer} from './formula-input.js?v=263853d623589ca6';
 
 const targets = new WeakMap();
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
@@ -258,7 +258,46 @@ function plan(spec, input) {
   };
 }
 
+function mountScalarTools(input, spec) {
+  if (spec?.type !== 'text' || !spec.comparison || input.disabled || input.readOnly) return;
+  const mode = spec.comparison;
+  if (mode === 'numeric') {
+    input.placeholder = local('可输入小数、分数或科学计数法，例如 3/4、7.5e-1',
+      'Enter a decimal, fraction or scientific notation, e.g. 3/4 or 7.5e-1');
+  } else if (mode === 'code_fragment') {
+    input.placeholder = local('只填写空缺的代码', 'Enter only the missing code');
+    input.classList.add('codeFragmentAnswer');
+    input.autocapitalize = 'off';
+  } else if (mode === 'expression') {
+    input.placeholder = local('输入表达式，用 * 表示乘法，^ 表示乘方', 'Use * to multiply and ^ for powers');
+    input.autocapitalize = 'off';
+    const tools = document.createElement('div');
+    tools.className = 'expressionTools';
+    tools.dataset.selectionTemplate = '';
+    tools.setAttribute('role', 'group');
+    tools.setAttribute('aria-label', local('插入变量或运算符', 'Insert a variable or operator'));
+    for (const token of [...spec.symbols, '+', '−', '*', '/', '^', '()']) {
+      const key = document.createElement('button');
+      key.type = 'button';
+      key.textContent = token;
+      key.addEventListener('click', () => {
+        if (input.disabled || input.readOnly) return;
+        const start = input.selectionStart, end = input.selectionEnd;
+        const text = token === '()' ? '(' + input.value.slice(start, end) + ')' : token;
+        if (input.maxLength >= 0 && input.value.length + text.length - end + start > input.maxLength) return;
+        input.focus();
+        input.setRangeText(text, start, end, 'end');
+        if (token === '()' && start === end) input.setSelectionRange(start + 1, start + 1);
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+      });
+      tools.append(key);
+    }
+    input.after(tools);
+  }
+}
+
 export function mountAnswerConversion(form, input, spec, {topic = false, question} = {}) {
+  mountScalarTools(input, spec);
   setVoiceContext(form, question, ['code','hyperskill_code'].includes(spec?.type) ? 'code' : spec?.grading === 'exact' ? 'literal' : 'mixed');
   const box = document.createElement('div');
   box.className = 'answerConversion';

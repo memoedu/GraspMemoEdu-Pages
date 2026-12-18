@@ -150,6 +150,8 @@ export const readerMessages = {
   'reader.appearance.saved': ['已保存默认排版', 'Default appearance saved'],
   'reader.appearance.saveFailed': ['浏览器未能保存默认排版。', 'The browser could not save your default appearance.'],
   'reader.focusProgress': ['本页阅读进度', 'Reading progress on this page'],
+  'reader.enlargeDiagram': ['放大图示', 'Enlarge diagram'],
+  'reader.fitDiagram': ['适应宽度', 'Fit to width'],
   'reader.imageFailed': ['图片未能加载', 'Image could not load'],
   'reader.imageFailedAlt': ['图片未能加载：{alt}', 'Image could not load: {alt}'],
   'reader.appearance.theme': ['底色', 'Background'],
