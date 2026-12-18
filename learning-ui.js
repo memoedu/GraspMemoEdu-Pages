@@ -1,20 +1,20 @@
-import {mountCourseVisual} from './interactive-demo.js?v=365e1bf59cde0e01';
-import {pairEditions} from './study-tools.js?v=365e1bf59cde0e01';
-import {bindReadingSelectionPage} from './content-lines.js?v=365e1bf59cde0e01';
-import {t, learningTitle} from './i18n.js?v=365e1bf59cde0e01';
-import {attachFormulaEditing} from './formula-input.js?v=365e1bf59cde0e01';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=365e1bf59cde0e01';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=365e1bf59cde0e01';
-import {enhanceTopicContent} from './topic-content.js?v=365e1bf59cde0e01';
-import {prepareMathContent} from './math-presentation.js?v=365e1bf59cde0e01';
-import {sourceAttributions} from './memory-chunk.js?v=365e1bf59cde0e01';
-import {mountPassageBlanks} from './composite-input.js?v=365e1bf59cde0e01';
-import {placeContentActions} from './content-report.js?v=365e1bf59cde0e01';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=365e1bf59cde0e01';
-import {setQuestionTools} from './question-tools.js?v=365e1bf59cde0e01';
-import {enableVoiceAnswer} from './voice-input.js?v=365e1bf59cde0e01';
-import {mountAnswerConversion} from './answer-conversion.js?v=365e1bf59cde0e01';
-import {fromWhiteboard} from './whiteboard-answer.js?v=365e1bf59cde0e01';
+import {mountCourseVisual} from './interactive-demo.js?v=a2f004940f123ac9';
+import {pairEditions} from './study-tools.js?v=a2f004940f123ac9';
+import {bindReadingSelectionPage} from './content-lines.js?v=a2f004940f123ac9';
+import {t, learningTitle} from './i18n.js?v=a2f004940f123ac9';
+import {attachFormulaEditing} from './formula-input.js?v=a2f004940f123ac9';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=a2f004940f123ac9';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=a2f004940f123ac9';
+import {enhanceTopicContent} from './topic-content.js?v=a2f004940f123ac9';
+import {prepareMathContent} from './math-presentation.js?v=a2f004940f123ac9';
+import {sourceAttributions} from './memory-chunk.js?v=a2f004940f123ac9';
+import {mountPassageBlanks} from './composite-input.js?v=a2f004940f123ac9';
+import {placeContentActions} from './content-report.js?v=a2f004940f123ac9';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=a2f004940f123ac9';
+import {setQuestionTools} from './question-tools.js?v=a2f004940f123ac9';
+import {enableVoiceAnswer} from './voice-input.js?v=a2f004940f123ac9';
+import {mountAnswerConversion} from './answer-conversion.js?v=a2f004940f123ac9';
+import {fromWhiteboard} from './whiteboard-answer.js?v=a2f004940f123ac9';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -26,6 +26,87 @@ const action = (label, cls, onClick, disabled = false) => {
   const item = node('button', cls, label); item.type = 'button'; item.disabled = disabled;
   item.addEventListener('click', onClick); return item;
 };
+
+let carelessBridge = null, carelessEpoch = 0;
+
+export function configureCarelessMarks(bridge) {
+  carelessBridge = bridge;
+  carelessEpoch += 1;
+  document.querySelectorAll('[data-careless-control]').forEach(item => item.remove());
+}
+
+export function carelessLearner(access) {
+  return access?.role === 'account' && access.is_student === true && access.is_advanced_learner === true
+    && access.learner_id || null;
+}
+
+// Keep existing browser marks readable. Question IDs are unique within a bank.
+function carelessQuestion(context) {
+  if (!context?.question_id) return null;
+  const {bank_id, group_id, topic_id, question_id} = context;
+  if (bank_id) return group_id ? JSON.stringify(['training', bank_id, question_id]) : null;
+  return topic_id ? JSON.stringify(['review', topic_id, question_id]) : null;
+}
+
+function carelessKey(learner, question = null) {
+  return 'graspmemoedu:careless:' + JSON.stringify([learner, question]);
+}
+
+export function carelessStored(learner, question = null) {
+  if (!learner) return false;
+  try { return localStorage.getItem(carelessKey(learner, question)) === '1'; } catch { return false; }
+}
+
+async function carelessAllowed(learner, epoch) {
+  const bridge = carelessBridge;
+  const current = () => bridge && epoch === carelessEpoch && learner && !bridge.getIdentityProblem() && carelessLearner(bridge.getAccess()) === learner;
+  if (!current()) return false;
+  try {
+    const verified = await bridge.request('access', {fresh: true});
+    return current() && carelessLearner(verified) === learner;
+  } catch { return false; }
+}
+
+export async function saveCarelessSetting(learner, enabled) {
+  if (!await carelessAllowed(learner, carelessEpoch)) return false;
+  const key = carelessKey(learner);
+  if (enabled) localStorage.setItem(key, '1');
+  else localStorage.removeItem(key);
+  return true;
+}
+
+export async function appendCarelessMark(host, context, correct) {
+  const learner = carelessLearner(carelessBridge?.getAccess());
+  const question = carelessQuestion(context);
+  if (correct !== false || !learner || !question || !carelessStored(learner)) return;
+  const epoch = carelessEpoch;
+  const button = action('', 'secondaryButton', async () => {
+    if (button.disabled || !button.isConnected) return;
+    button.disabled = true;
+    try {
+      if (!await carelessAllowed(learner, epoch) || !button.isConnected || !carelessStored(learner)) {
+        button.remove(); return;
+      }
+      const key = carelessKey(learner, question);
+      if (carelessStored(learner, question)) localStorage.removeItem(key);
+      else localStorage.setItem(key, '1');
+      refresh();
+    } catch { button.textContent = t('training.carelessStorageError'); }
+    finally { button.disabled = false; }
+  });
+  function refresh() {
+    const marked = carelessStored(learner, question);
+    button.textContent = t(marked ? 'training.carelessUndo' : 'training.carelessMark');
+    button.setAttribute('aria-pressed', String(marked));
+  }
+  button.dataset.carelessControl = 'mark';
+  button.hidden = true;
+  host.append(button);
+  if (!await carelessAllowed(learner, epoch) || !button.isConnected || !carelessStored(learner)) {
+    button.remove(); return;
+  }
+  refresh(); button.hidden = false;
+}
 
 export function lessonTaskLabel(task, fallback) {
   if (task.topic_kind === 'introduction' && !task.has_practice) {
@@ -204,7 +285,7 @@ export function renderReaderStep(target, step, {titleId = 'stepTitle', title = r
   references, decorate = body => body, submittedId = 'submittedInteraction',
   showSubmittedInteraction = !step.actions?.includes('submit'), submittedValue = step.answer || '',
   showAnswer = step.answer !== null && step.answer !== undefined && step.answer !== '',
-  feedback = step.feedback, feedbackClass = '', referenceSource = step,
+  feedback = step.feedback, feedbackClass = '', markContext = null, referenceSource = step,
   showExplanation = !(step.revealed && step.actions?.includes('submit')), collapseAnswer = false, answerDisclosure,
   notice, editInteraction = null, toolAnchor = target, whiteboard, topicBody} = {}) {
   setQuestionTools(toolAnchor, step, whiteboard, topicBody);
@@ -257,6 +338,7 @@ export function renderReaderStep(target, step, {titleId = 'stepTitle', title = r
       body.append(node('div', 'feedbackReason', reason));
     }
     verdict.append(node('span', 'feedbackIcon', feedback.correct ? '✓' : '!'), body); target.append(verdict);
+    if (markContext) void appendCarelessMark(body, markContext, feedback.correct);
   }
   const answerSide = document.createDocumentFragment();
   if (showExplanation && !referenceSource.result?.assessment_result && !referenceSource.assessment_result && assessment?.items?.length) {

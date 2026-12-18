@@ -1,17 +1,18 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=365e1bf59cde0e01';
-import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=365e1bf59cde0e01';
-import {attachFormulaEditing} from './formula-input.js?v=365e1bf59cde0e01';
-import {setQuestionTools} from './question-tools.js?v=365e1bf59cde0e01';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=365e1bf59cde0e01';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=365e1bf59cde0e01';
-import {mountAnswerConversion} from './answer-conversion.js?v=365e1bf59cde0e01';
-import {submissionButtons, canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=365e1bf59cde0e01';
-import {reportableContent} from './content-report.js?v=365e1bf59cde0e01';
-import {createLearningCache} from './learning-cache.js?v=365e1bf59cde0e01';
-import {enhanceTopicContent} from './topic-content.js?v=365e1bf59cde0e01';
-import {practiceHint} from './beginner-hints.js?v=365e1bf59cde0e01';
-import {questionWhiteboard} from './whiteboard-answer.js?v=365e1bf59cde0e01';
-import {checkpointWhiteboard} from './whiteboard.js?v=365e1bf59cde0e01';
+import {bindReadingSelectionPage} from './content-lines.js?v=a2f004940f123ac9';
+import {appendCarelessMark} from './learning-ui.js?v=a2f004940f123ac9';
+import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=a2f004940f123ac9';
+import {attachFormulaEditing} from './formula-input.js?v=a2f004940f123ac9';
+import {setQuestionTools} from './question-tools.js?v=a2f004940f123ac9';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=a2f004940f123ac9';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=a2f004940f123ac9';
+import {mountAnswerConversion} from './answer-conversion.js?v=a2f004940f123ac9';
+import {submissionButtons, canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=a2f004940f123ac9';
+import {reportableContent} from './content-report.js?v=a2f004940f123ac9';
+import {createLearningCache} from './learning-cache.js?v=a2f004940f123ac9';
+import {enhanceTopicContent} from './topic-content.js?v=a2f004940f123ac9';
+import {practiceHint} from './beginner-hints.js?v=a2f004940f123ac9';
+import {questionWhiteboard} from './whiteboard-answer.js?v=a2f004940f123ac9';
+import {checkpointWhiteboard} from './whiteboard.js?v=a2f004940f123ac9';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -258,6 +259,7 @@ export function createReviewView(bridge) {
       const detail = node('div'); detail.append(node('strong', 'feedbackTitle', feedback.correct ? t('回答正确') : t('本题回答有误')));
       if (feedback.reason && !selfRated) detail.append(node('p', 'feedbackReason', feedback.reason));
       box.append(node('span', 'feedbackIcon', feedback.correct ? '✓' : '!'), detail); card.append(box);
+      if (!selfRated) void appendCarelessMark(detail, reportContext, feedback.correct);
       const answerSide = document.createDocumentFragment();
       const reference = referenceAnswer(question); if (reference) answerSide.append(reference);
       if (question.explanation_html) answerSide.append(node('h3', 'exampleExplanationHeader', t('Explanation · 解析')),

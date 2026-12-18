@@ -1,24 +1,24 @@
-import {t, translateMessage} from './i18n.js?v=365e1bf59cde0e01';
-import {setQuestionTools} from './question-tools.js?v=365e1bf59cde0e01';
-import {voiceAnswerPending} from './voice-input.js?v=365e1bf59cde0e01';
-import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress} from './learning-ui.js?v=365e1bf59cde0e01';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=365e1bf59cde0e01';
-import {createLearningCache} from './learning-cache.js?v=365e1bf59cde0e01';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=365e1bf59cde0e01';
-import {prepareMathContent} from './math-presentation.js?v=365e1bf59cde0e01';
+import {t, translateMessage} from './i18n.js?v=a2f004940f123ac9';
+import {setQuestionTools} from './question-tools.js?v=a2f004940f123ac9';
+import {voiceAnswerPending} from './voice-input.js?v=a2f004940f123ac9';
+import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress, appendCarelessMark} from './learning-ui.js?v=a2f004940f123ac9';
+import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=a2f004940f123ac9';
+import {createLearningCache} from './learning-cache.js?v=a2f004940f123ac9';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=a2f004940f123ac9';
+import {prepareMathContent} from './math-presentation.js?v=a2f004940f123ac9';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=365e1bf59cde0e01';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=365e1bf59cde0e01';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=365e1bf59cde0e01';
-import {chunkPeek} from './memory-chunk.js?v=365e1bf59cde0e01';
-import {pointAssessment} from './point-assessment.js?v=365e1bf59cde0e01';
-import {trainingAudio} from './training-audio.js?v=365e1bf59cde0e01';
-import {learningHint} from './beginner-hints.js?v=365e1bf59cde0e01';
-import {trainingNotebook} from './training-notebook.js?v=365e1bf59cde0e01';
-import {createClipMaterialRenderer} from './clipper-library.js?v=365e1bf59cde0e01';
+import {createContentTimer} from './content-timer.js?v=a2f004940f123ac9';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=a2f004940f123ac9';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=a2f004940f123ac9';
+import {chunkPeek} from './memory-chunk.js?v=a2f004940f123ac9';
+import {pointAssessment} from './point-assessment.js?v=a2f004940f123ac9';
+import {trainingAudio} from './training-audio.js?v=a2f004940f123ac9';
+import {learningHint} from './beginner-hints.js?v=a2f004940f123ac9';
+import {trainingNotebook} from './training-notebook.js?v=a2f004940f123ac9';
+import {createClipMaterialRenderer} from './clipper-library.js?v=a2f004940f123ac9';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -464,6 +464,9 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       const points = pointAssessment(item.result.assessment_result, item.interaction); if (points) main.append(points);
       main.append(node('p', item.result.correct ? 'correctResult' : 'fieldError', t(item.result.correct ? 'training.correct' : 'training.incorrect')),
         node('p', '', item.result.reason === '限时已到，本题未完成作答。' ? t('paper.unansweredTimeout') : item.result.reason));
+      if (item.completed && !item.self_rated_only && item.self_rating == null && item.result.reason !== '限时已到，本题未完成作答。') {
+        void appendCarelessMark(main, item.content_context, item.result.correct);
+      }
       const answerSide = document.createDocumentFragment();
       const reference = referenceAnswer(item); if (reference) answerSide.append(reference);
       if (item.explanation_html) answerSide.append(prepareAnswerContent(content(item, 'explanation', item.explanation_html), {explanation: true}));
