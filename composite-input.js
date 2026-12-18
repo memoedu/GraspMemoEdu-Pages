@@ -1,10 +1,10 @@
 // Hallmark · component: composite-answer · genre: editorial · theme: existing learning UI
 // States: default, hover, focus, active, disabled, loading (parent), error, success.
-import {optionLabel, optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=34f8c4cc8eabb08c';
-import {answerCodeEditor, answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=34f8c4cc8eabb08c';
-import {codeEditor} from './code-workspace.js?v=34f8c4cc8eabb08c';
-import {renderQuestionOption} from './topic-content.js?v=34f8c4cc8eabb08c';
-import {codeLanguage} from './shell-examples.js?v=34f8c4cc8eabb08c';
+import {optionLabel, optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=88d99f03cb904579';
+import {answerCodeEditor, answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=88d99f03cb904579';
+import {codeEditor} from './code-workspace.js?v=88d99f03cb904579';
+import {renderQuestionOption} from './topic-content.js?v=88d99f03cb904579';
+import {codeLanguage} from './shell-examples.js?v=88d99f03cb904579';
 
 const node = (tag, cls, text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -185,8 +185,8 @@ export function bindPassageShortcut(field, formId, blanks) {
   }, Boolean(editor));
 }
 
-export function bindAnswerKeyboard(root, input, formId, {enterFromPage = false, choice = false} = {}) {
-  answerKeyboards.set(root, {input, formId, enterFromPage, choice});
+export function bindAnswerKeyboard(root, input, formId, {enterFromPage = false, choice = false, enterSelectsOption = false} = {}) {
+  answerKeyboards.set(root, {input, formId, enterFromPage, choice, enterSelectsOption});
   if (!listeningForAnswerKeys) {
     document.addEventListener('keydown', handleAnswerKey);
     listeningForAnswerKeys = true;
@@ -261,7 +261,12 @@ function handleAnswerKey(event) {
   const submit = [...answerForm.elements].find(control => control.type === 'submit');
   if (radio || blank || keyboard.enterFromPage) {
     event.preventDefault();
-    if (!event.repeat && submit?.getClientRects().length && !submit.matches(':disabled')) answerForm.requestSubmit(submit);
+    if (event.repeat) return;
+    if (keyboard.enterSelectsOption && target.matches('.choiceList input[type="radio"]:not(:checked)')) {
+      target.click();
+      return;
+    }
+    if (submit?.getClientRects().length && !submit.matches(':disabled')) answerForm.requestSubmit(submit);
   }
 }
 

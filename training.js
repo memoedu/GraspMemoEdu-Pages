@@ -1,32 +1,32 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=34f8c4cc8eabb08c';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=34f8c4cc8eabb08c';
-import {localHyperskill} from './hyperskill.js?v=34f8c4cc8eabb08c';
-import {answerReady, answerEmpty, questionInput} from './question-input.js?v=34f8c4cc8eabb08c';
-import {createLearningCache} from './learning-cache.js?v=34f8c4cc8eabb08c';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=34f8c4cc8eabb08c';
-import {helpableContent} from './content-report.js?v=34f8c4cc8eabb08c';
-import {submissionButtons, canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=34f8c4cc8eabb08c';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=34f8c4cc8eabb08c';
-import {prerequisiteStudy} from './memory-chunk.js?v=34f8c4cc8eabb08c';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=34f8c4cc8eabb08c';
-import {learningHint} from './beginner-hints.js?v=34f8c4cc8eabb08c';
-import {trainingNotebook} from './training-notebook.js?v=34f8c4cc8eabb08c';
+import {t, translateMessage, getLanguage} from './i18n.js?v=88d99f03cb904579';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=88d99f03cb904579';
+import {localHyperskill} from './hyperskill.js?v=88d99f03cb904579';
+import {answerReady, answerEmpty, questionInput} from './question-input.js?v=88d99f03cb904579';
+import {createLearningCache} from './learning-cache.js?v=88d99f03cb904579';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=88d99f03cb904579';
+import {helpableContent} from './content-report.js?v=88d99f03cb904579';
+import {submissionButtons, canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=88d99f03cb904579';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=88d99f03cb904579';
+import {prerequisiteStudy} from './memory-chunk.js?v=88d99f03cb904579';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=88d99f03cb904579';
+import {learningHint} from './beginner-hints.js?v=88d99f03cb904579';
+import {trainingNotebook} from './training-notebook.js?v=88d99f03cb904579';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=34f8c4cc8eabb08c';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=34f8c4cc8eabb08c';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=34f8c4cc8eabb08c';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=88d99f03cb904579';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=88d99f03cb904579';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=88d99f03cb904579';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=34f8c4cc8eabb08c';
-import {setQuestionTools} from './question-tools.js?v=34f8c4cc8eabb08c';
-import {voiceAnswerPending} from './voice-input.js?v=34f8c4cc8eabb08c';
-import {questionWhiteboard} from './whiteboard-answer.js?v=34f8c4cc8eabb08c';
-import {checkpointWhiteboard} from './whiteboard.js?v=34f8c4cc8eabb08c';
-import {rubberDuck} from './rubber-duck.js?v=34f8c4cc8eabb08c';
+import {answerEditor, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=88d99f03cb904579';
+import {setQuestionTools} from './question-tools.js?v=88d99f03cb904579';
+import {voiceAnswerPending} from './voice-input.js?v=88d99f03cb904579';
+import {questionWhiteboard} from './whiteboard-answer.js?v=88d99f03cb904579';
+import {checkpointWhiteboard} from './whiteboard.js?v=88d99f03cb904579';
+import {rubberDuck} from './rubber-duck.js?v=88d99f03cb904579';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;

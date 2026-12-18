@@ -1,5 +1,5 @@
-import {t, translateMessage} from './i18n.js?v=34f8c4cc8eabb08c';
-import {actionHint, learningHint} from './beginner-hints.js?v=34f8c4cc8eabb08c';
+import {t, translateMessage} from './i18n.js?v=88d99f03cb904579';
+import {actionHint, learningHint} from './beginner-hints.js?v=88d99f03cb904579';
 
 export function trainingNotebook(state, {access, setEnrolled, disabled = false}) {
   const actions = document.createElement('div');

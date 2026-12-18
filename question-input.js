@@ -1,12 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=34f8c4cc8eabb08c';
-import {t} from './i18n.js?v=34f8c4cc8eabb08c';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=34f8c4cc8eabb08c';
-import {kanaInputOptions} from './kana-input.js?v=34f8c4cc8eabb08c';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=34f8c4cc8eabb08c';
-import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=34f8c4cc8eabb08c';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=34f8c4cc8eabb08c';
-import {orderingInput} from './ordering-input.js?v=34f8c4cc8eabb08c';
-import {gitGraphInput} from './git-graph-input.js?v=34f8c4cc8eabb08c';
+import {assessmentInput} from './assessment-input.js?v=88d99f03cb904579';
+import {t} from './i18n.js?v=88d99f03cb904579';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=88d99f03cb904579';
+import {kanaInputOptions} from './kana-input.js?v=88d99f03cb904579';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=88d99f03cb904579';
+import {compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=88d99f03cb904579';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=88d99f03cb904579';
+import {orderingInput} from './ordering-input.js?v=88d99f03cb904579';
+import {gitGraphInput} from './git-graph-input.js?v=88d99f03cb904579';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -371,6 +371,7 @@ export function questionInput(spec, {id, value = '', stem, disabled = false, for
   bindAnswerKeyboard(root, input, formId, {
     enterFromPage: ['choice', 'true_false', 'matching'].includes(spec.type),
     choice: spec.type === 'choice',
+    enterSelectsOption: spec.type === 'choice' && !spec.multiple && spec.enter_selects_option === true,
   });
   return {element:root, input};
 }
