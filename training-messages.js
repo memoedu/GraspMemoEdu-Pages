@@ -89,7 +89,6 @@ export const trainingMessages = {
   'training.trialFailed': ['试运行未通过。可以修改后再运行，也可以提交判题。', 'The test run failed. You can edit and run again or submit for grading.'],
   'training.trialReady': ['试运行符合要求，可以提交判题。', 'The test run passed. You can submit for grading.'],
   'training.codeRun': ['试运行', 'Test run'],
-  'training.codeSubmit': ['提交判题', 'Submit for grading'],
   'training.noCodeSolution': ["本题暂无参考代码。选择 I don't know 会按答错结束本轮。", "No reference code is available. Choosing I don't know ends this attempt as incorrect."],
   'training.codeAccount': ['请登录后运行或提交代码。', 'Sign in to run or submit code.'],
   'training.selfResult': ['自评：{rating}', 'Self rating: {rating}'],

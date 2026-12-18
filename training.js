@@ -1,33 +1,33 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=fa4fb42a3c04f2ad';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=fa4fb42a3c04f2ad';
-import {localHyperskill} from './hyperskill.js?v=fa4fb42a3c04f2ad';
-import {answerDraft, refreshSubmission, answerEmpty, questionInput} from './question-input.js?v=fa4fb42a3c04f2ad';
-import {createLearningCache} from './learning-cache.js?v=fa4fb42a3c04f2ad';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=fa4fb42a3c04f2ad';
-import {helpableContent} from './content-report.js?v=fa4fb42a3c04f2ad';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=fa4fb42a3c04f2ad';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=fa4fb42a3c04f2ad';
-import {prerequisiteStudy} from './memory-chunk.js?v=fa4fb42a3c04f2ad';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=fa4fb42a3c04f2ad';
-import {learningHint} from './beginner-hints.js?v=fa4fb42a3c04f2ad';
-import {trainingNotebook} from './training-notebook.js?v=fa4fb42a3c04f2ad';
+import {t, translateMessage, getLanguage} from './i18n.js?v=1b003d5ef3e761fc';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=1b003d5ef3e761fc';
+import {localHyperskill} from './hyperskill.js?v=1b003d5ef3e761fc';
+import {answerDraft, refreshSubmission, setSubmissionLabel, answerEmpty, questionInput} from './question-input.js?v=1b003d5ef3e761fc';
+import {createLearningCache} from './learning-cache.js?v=1b003d5ef3e761fc';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=1b003d5ef3e761fc';
+import {helpableContent} from './content-report.js?v=1b003d5ef3e761fc';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=1b003d5ef3e761fc';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=1b003d5ef3e761fc';
+import {prerequisiteStudy} from './memory-chunk.js?v=1b003d5ef3e761fc';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=1b003d5ef3e761fc';
+import {learningHint} from './beginner-hints.js?v=1b003d5ef3e761fc';
+import {trainingNotebook} from './training-notebook.js?v=1b003d5ef3e761fc';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=fa4fb42a3c04f2ad';
-import {mountCodeBlocks} from './code-blocks.js?v=fa4fb42a3c04f2ad';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=fa4fb42a3c04f2ad';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=fa4fb42a3c04f2ad';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=1b003d5ef3e761fc';
+import {mountCodeBlocks} from './code-blocks.js?v=1b003d5ef3e761fc';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=1b003d5ef3e761fc';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=1b003d5ef3e761fc';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=fa4fb42a3c04f2ad';
-import {setQuestionTools} from './question-tools.js?v=fa4fb42a3c04f2ad';
-import {voiceAnswerPending} from './voice-input.js?v=fa4fb42a3c04f2ad';
-import {questionWhiteboard} from './whiteboard-answer.js?v=fa4fb42a3c04f2ad';
-import {checkpointWhiteboard} from './whiteboard.js?v=fa4fb42a3c04f2ad';
-import {rubberDuck} from './rubber-duck.js?v=fa4fb42a3c04f2ad';
+import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=1b003d5ef3e761fc';
+import {setQuestionTools} from './question-tools.js?v=1b003d5ef3e761fc';
+import {voiceAnswerPending} from './voice-input.js?v=1b003d5ef3e761fc';
+import {questionWhiteboard} from './whiteboard-answer.js?v=1b003d5ef3e761fc';
+import {checkpointWhiteboard} from './whiteboard.js?v=1b003d5ef3e761fc';
+import {rubberDuck} from './rubber-duck.js?v=1b003d5ef3e761fc';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -910,7 +910,7 @@ export function createTrainingView(bridge) {
     const actions = node('div', 'webCodeActions'), output = node('section', 'webCodeOutput');
     output.setAttribute('aria-live', 'polite');
     const run = button(t('training.codeRun'), 'secondaryButton', () => perform('run'));
-    const submit = button(t('training.codeSubmit'), 'primaryButton', () => perform('submit'));
+    const submit = button('', 'primaryButton', submitCode);
     const saveVersion = button(t('code.saveVersion'), 'secondaryButton codeExerciseSave', () => void saveDraft());
     const saveStatus = node('p', 'inputHint');
     saveStatus.setAttribute('role', 'status');
@@ -920,26 +920,30 @@ export function createTrainingView(bridge) {
       save('draft', codeKey, JSON.stringify({language, code: template}));
       save('draft', stdinKey, null);
       stdin.value = initialInput;
+      for (const tick of marked) {
+        if (!tick.checked) continue;
+        tick.checked = false;
+        tick.dispatchEvent(new Event('change'));
+      }
       saveStatus.textContent = '';
       trial = null;
       output.replaceChildren();
       mount();
       editor.editorFor(entry).focus();
     });
-    // A nonempty starter or a partially written program must still allow giving up.
-    const unknown = button("I don't know", 'secondaryButton unknownAnswer', async () => {
-      if (disabled || busy) return;
+    async function submitCode() {
+      if (disabled || busy || submit.disabled) return;
+      if (!emptyProgram()) return perform('submit');
       busy = true;
       refresh();
       try { await chooseRetry(state, e, s, 'unknown'); }
       catch (failure) { if (alive(e, s)) error(output, failure); }
       finally { busy = false; refresh(); }
-    });
-    unknown.hidden = disabled;
+    }
     if (state.retry) {
       actions.append(...retryControls(state, e, s, () => chooseRetry(state, e, s, 'retry')));
       output.append(node('p', 'inputHint', state.assessment.code.feedback || t('training.incorrect')));
-    } else actions.append(saveVersion, run, reset, unknown, submit);
+    } else actions.append(saveVersion, run, reset, submit);
     const runtime = node('div');
     if (tasks.length) {
       const input = node('details', 'practiceStdin');
@@ -988,18 +992,29 @@ export function createTrainingView(bridge) {
       const {files: {[value.entry]: source, ...files}} = value;
       return {source, ...(Object.keys(files).length ? {files} : {})};
     }
+    function emptyProgram({source, files} = payloadFor()) {
+      // Starter files and sample input are supplied by the question. Running an
+      // unchanged starter explicitly selects it, even if the test run failed.
+      return !trial && (!source.trim() || source === template) &&
+        !Object.values(files || {}).some(code => code.trim()) &&
+        (!stdin.value.trim() || stdin.value === initialInput) && !marked.some(tick => tick.checked);
+    }
     function refresh() {
       editor.setDisabled(disabled || busy);
       stdin.disabled = disabled || busy;
-      run.disabled = submit.disabled = disabled || busy || !payloadFor().source.trim();
+      const program = payloadFor();
+      if (trial && (trial.project !== JSON.stringify([program.source, program.files || {}]) ||
+          trial.stdin !== stdin.value)) trial = null;
+      const empty = !disabled && emptyProgram(program);
+      setSubmissionLabel(submit, empty);
+      run.disabled = disabled || busy || !program.source.trim();
+      submit.disabled = disabled || busy || (!empty &&
+        (run.disabled || (gated && !trial) || marked.some(tick => !tick.checked)));
       if (gated) {
-        if (trial && (trial.source !== payloadFor().source || trial.stdin !== stdin.value)) trial = null;
-        if (!trial) submit.disabled = true;
         trialStatus.textContent = t(!trial ? 'training.trialRequired'
           : trial.passed ? 'training.trialReady' : 'training.trialFailed');
       }
-      if (marked.some(tick => !tick.checked)) submit.disabled = true;
-      unknown.disabled = reset.disabled = saveVersion.disabled = disabled || busy;
+      reset.disabled = saveVersion.disabled = disabled || busy;
     }
     let savedDraft;
     try { savedDraft = JSON.parse(draft); } catch {}
@@ -1043,9 +1058,9 @@ export function createTrainingView(bridge) {
     async function perform(action) {
       if (busy || disabled) return;
       const {source, files} = payloadFor();
-      if (gated && action === 'submit' && (!trial || trial.source !== source || trial.stdin !== stdin.value)) return;
-      if (action === 'run') trial = null;
       const project = JSON.stringify([source, files || {}]);
+      if (gated && action === 'submit' && (!trial || trial.project !== project || trial.stdin !== stdin.value)) return;
+      if (action === 'run') trial = null;
       let saved;
       try { saved = JSON.parse(read('submission', codeKey)); } catch {}
       const hasMatchingSubmission = saved?.project === project || (!files && saved?.source === source);
@@ -1061,8 +1076,8 @@ export function createTrainingView(bridge) {
           const result = await request('training/code', {method: 'POST', body: payload, timeout: 65000});
           archived(source, files);
           if (!alive(e, s)) return;
-          if (gated && result.run_receipt) {
-            trial = {source, stdin:payload.stdin, receipt:result.run_receipt, passed:result.category === 'passed'};
+          if (!gated || result.run_receipt) {
+            trial = {project, stdin:payload.stdin, receipt:result.run_receipt, passed:result.category === 'passed'};
           }
           output.replaceChildren(node('p', 'inputHint', result.feedback));
           for (const field of ['stdout', 'stderr']) {
