@@ -1,5 +1,6 @@
-import {notebookEditor} from './notebook-editor.js?v=6969a422f8324dde';
-import {getLanguage} from './i18n.js?v=6969a422f8324dde';
+import {notebookEditor} from './notebook-editor.js?v=8d6e1bfe1e9f4fca';
+import {practiceTask} from './learning-ui.js?v=8d6e1bfe1e9f4fca';
+import {getLanguage} from './i18n.js?v=8d6e1bfe1e9f4fca';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const node = (tag, text = '') => {
@@ -92,13 +93,8 @@ export async function mountLab(root, request, live) {
     const evidence = task.evidence === 'local' ? label('自建检查', 'Local check') :
       task.evidence === 'manual' ? label('项目自查', 'Self-check') : label('来源检查', 'Source check');
     line.append(node('span', (i+1) + '. ' + task.text + ' · ' + evidence + ' · #' + task.through), b);
-    if (task.hint) {
-      const details = node('details');
-      details.append(node('summary', label('提示', 'Hint')), node('p', task.hint));
-      line.append(details);
-    }
     tasks.push({task,b});
-    root.append(line);
+    root.append(practiceTask(line, task.hint && node('p', task.hint)));
   });
   for (const [name, source] of Object.entries(state.work.files)) {
     const title = node('h4', name);

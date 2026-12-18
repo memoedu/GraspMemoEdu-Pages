@@ -1,20 +1,20 @@
-import {mountCourseVisual} from './interactive-demo.js?v=6969a422f8324dde';
-import {pairEditions} from './study-tools.js?v=6969a422f8324dde';
-import {bindReadingSelectionPage} from './content-lines.js?v=6969a422f8324dde';
-import {t, learningTitle} from './i18n.js?v=6969a422f8324dde';
-import {attachFormulaEditing} from './formula-input.js?v=6969a422f8324dde';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=6969a422f8324dde';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=6969a422f8324dde';
-import {enhanceTopicContent} from './topic-content.js?v=6969a422f8324dde';
-import {prepareMathContent} from './math-presentation.js?v=6969a422f8324dde';
-import {sourceAttributions} from './memory-chunk.js?v=6969a422f8324dde';
-import {mountPassageBlanks} from './composite-input.js?v=6969a422f8324dde';
-import {placeContentActions} from './content-report.js?v=6969a422f8324dde';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=6969a422f8324dde';
-import {setQuestionTools} from './question-tools.js?v=6969a422f8324dde';
-import {enableVoiceAnswer} from './voice-input.js?v=6969a422f8324dde';
-import {mountAnswerConversion} from './answer-conversion.js?v=6969a422f8324dde';
-import {fromWhiteboard} from './whiteboard-answer.js?v=6969a422f8324dde';
+import {mountCourseVisual} from './interactive-demo.js?v=8d6e1bfe1e9f4fca';
+import {pairEditions} from './study-tools.js?v=8d6e1bfe1e9f4fca';
+import {bindReadingSelectionPage} from './content-lines.js?v=8d6e1bfe1e9f4fca';
+import {t, learningTitle} from './i18n.js?v=8d6e1bfe1e9f4fca';
+import {attachFormulaEditing} from './formula-input.js?v=8d6e1bfe1e9f4fca';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=8d6e1bfe1e9f4fca';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=8d6e1bfe1e9f4fca';
+import {enhanceTopicContent} from './topic-content.js?v=8d6e1bfe1e9f4fca';
+import {prepareMathContent} from './math-presentation.js?v=8d6e1bfe1e9f4fca';
+import {sourceAttributions} from './memory-chunk.js?v=8d6e1bfe1e9f4fca';
+import {mountPassageBlanks} from './composite-input.js?v=8d6e1bfe1e9f4fca';
+import {placeContentActions} from './content-report.js?v=8d6e1bfe1e9f4fca';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=8d6e1bfe1e9f4fca';
+import {setQuestionTools} from './question-tools.js?v=8d6e1bfe1e9f4fca';
+import {enableVoiceAnswer} from './voice-input.js?v=8d6e1bfe1e9f4fca';
+import {mountAnswerConversion} from './answer-conversion.js?v=8d6e1bfe1e9f4fca';
+import {fromWhiteboard} from './whiteboard-answer.js?v=8d6e1bfe1e9f4fca';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -158,6 +158,39 @@ export function readerContent(html, references) {
   const body = node('div', 'courseContent'); body.innerHTML = html || '';
   if (!body.querySelector('[data-notebook-topic]')) enhanceTopicContent(body, references);
   return body;
+}
+
+// Both readers supply DOM nodes so lab text stays literal and practice HTML keeps its enhancements.
+export function practiceTask(content, hint, {title, checkbox} = {}) {
+  const row = node('div', 'practiceTask reading-outline');
+  const requirement = node('aside', 'inline-document-callout callout');
+  requirement.dataset.callout = 'requirement';
+  requirement.tabIndex = 0;
+  if (title) {
+    requirement.setAttribute('aria-label', title);
+    const label = node('div', 'callout-label');
+    label.append(node('strong', '', title));
+    requirement.append(label);
+  }
+  const body = node('div', 'callout-content');
+  if (checkbox) {
+    const item = node('div', 'practiceChecklistItem');
+    item.append(checkbox, content);
+    body.append(item);
+  } else body.append(content);
+  requirement.append(body);
+  row.append(requirement);
+  if (hint) {
+    const details = node('details', 'inline-document-callout callout');
+    details.dataset.callout = 'hint';
+    const summary = node('summary', 'callout-label');
+    summary.append(node('strong', '', t('training.taskHint')));
+    const answer = node('div', 'callout-content');
+    answer.append(hint);
+    details.append(summary, answer);
+    row.append(details);
+  }
+  return row;
 }
 
 // Revealed, self-rated and unattempted steps keep their source gaps without
