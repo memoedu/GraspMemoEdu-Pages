@@ -693,3 +693,27 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
   .studyDeck.withOutline { grid-template-columns: minmax(0, 1fr); }
   .deckTree { max-height: 48vh; padding: .4rem; }
 }
+
+::highlight(content-mark-context) { background-color: color-mix(in srgb, #42a5eb 13%, transparent); }
+.contentMarkCode-cloze, .contentMarkFormula-cloze, ::highlight(content-mark-cloze), .clozePreview mark {
+  background-color: #cfe5ff;
+  color: #103e78;
+  text-decoration: underline solid #4589cd 1px;
+}
+.contentMarkImage-cloze { outline: 2px solid #4589cd; }
+.clozePassage { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.9; }
+.clipperDock.clozeWindow { inset: 12.5dvh auto auto 12.5vw; width: 75vw; height: 75dvh; }
+.clozeEdit { padding: 1rem 5% 2rem; display: grid; gap: .8rem; grid-template-columns: minmax(0, 1fr); }
+.clozeEdit h3, .clozeEdit .inputHint { margin: 0; }
+.clozeEdit .clipperButtons { position: sticky; top: 0; background: var(--clipper-surface); padding: .5rem 0; }
+.clozePreview, .clozeEdit textarea {
+  box-sizing: border-box; width: 100%; margin: 0; padding: .7rem; tab-size: 4;
+  font: .94rem/1.65 var(--source-code-font, monospace); white-space: pre; overflow: auto;
+  border: 1px solid var(--clipper-line); border-radius: .45rem; color: inherit; background: var(--clipper-surface);
+}
+.clozePreview { max-height: 30vh; background: var(--clipper-tint); }
+.clozeEdit label { display: grid; gap: .25rem; font-size: .86rem; }
+.clozeEdit .clozeAnswer textarea { border-inline-start: 4px solid #4589cd; }
+@media (max-width: 640px) {
+  .clipperDock.clozeWindow { inset: 5dvh auto auto 3vw; width: 94vw; height: 90dvh; }
+}

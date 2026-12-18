@@ -1,24 +1,24 @@
-import {t, translateMessage} from './i18n.js?v=9932d3ea9d2b00b3';
-import {setQuestionTools} from './question-tools.js?v=9932d3ea9d2b00b3';
-import {voiceAnswerPending} from './voice-input.js?v=9932d3ea9d2b00b3';
-import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress, appendCarelessMark} from './learning-ui.js?v=9932d3ea9d2b00b3';
-import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=9932d3ea9d2b00b3';
-import {createLearningCache} from './learning-cache.js?v=9932d3ea9d2b00b3';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=9932d3ea9d2b00b3';
-import {prepareMathContent} from './math-presentation.js?v=9932d3ea9d2b00b3';
+import {t, translateMessage} from './i18n.js?v=733834914f11945b';
+import {setQuestionTools} from './question-tools.js?v=733834914f11945b';
+import {voiceAnswerPending} from './voice-input.js?v=733834914f11945b';
+import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress, appendCarelessMark} from './learning-ui.js?v=733834914f11945b';
+import {answerReady, questionInput, choiceTypeField} from './question-input.js?v=733834914f11945b';
+import {createLearningCache} from './learning-cache.js?v=733834914f11945b';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=733834914f11945b';
+import {prepareMathContent} from './math-presentation.js?v=733834914f11945b';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=9932d3ea9d2b00b3';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=9932d3ea9d2b00b3';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=9932d3ea9d2b00b3';
-import {chunkPeek} from './memory-chunk.js?v=9932d3ea9d2b00b3';
-import {pointAssessment} from './point-assessment.js?v=9932d3ea9d2b00b3';
-import {trainingAudio} from './training-audio.js?v=9932d3ea9d2b00b3';
-import {learningHint} from './beginner-hints.js?v=9932d3ea9d2b00b3';
-import {trainingNotebook} from './training-notebook.js?v=9932d3ea9d2b00b3';
-import {createClipMaterialRenderer} from './clipper-library.js?v=9932d3ea9d2b00b3';
+import {createContentTimer} from './content-timer.js?v=733834914f11945b';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=733834914f11945b';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=733834914f11945b';
+import {chunkPeek} from './memory-chunk.js?v=733834914f11945b';
+import {pointAssessment} from './point-assessment.js?v=733834914f11945b';
+import {trainingAudio} from './training-audio.js?v=733834914f11945b';
+import {learningHint} from './beginner-hints.js?v=733834914f11945b';
+import {trainingNotebook} from './training-notebook.js?v=733834914f11945b';
+import {createClipMaterialRenderer} from './clipper-library.js?v=733834914f11945b';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -113,7 +113,14 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       const element = item.clip.structured ? html(value) : node('div', 'courseContent');
       if (!item.clip.structured) element.append(clipMaterial.face(item.clip, kind === 'question' ? 'front' : 'back'));
       if (kind === 'question' && item.clip.source.route) {
-        element.append(anchor(item.clip.source.title || t('freeStudy.source'), item.clip.source.route, 'textButton'));
+        const source = anchor(item.clip.source.title || t('freeStudy.source'), item.clip.source.route, 'textButton');
+        if (item.clip.type_id === 'excerpt-cloze') {
+          source.target = '_blank';
+          source.rel = 'noopener';
+          source.textContent = t('freeStudy.source') + ' ↗';
+          source.title = item.clip.source.title;
+        }
+        element.append(source);
       }
       return element;
     }
@@ -468,9 +475,11 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
         void appendCarelessMark(main, item.content_context, item.result.correct);
       }
       const answerSide = document.createDocumentFragment();
-      const reference = referenceAnswer(item); if (reference) answerSide.append(reference);
+      const cloze = item.clip?.structured && item.clip.type_id === 'excerpt-cloze';
+      const reference = !cloze && referenceAnswer(item);
+      if (reference) answerSide.append(reference);
       if (item.explanation_html) answerSide.append(prepareAnswerContent(content(item, 'explanation', item.explanation_html), {explanation: true}));
-      checkAnswer = appendAnswerSide(main, answerSide, {collapsed: !item.revealed && item.self_rating == null && canCheckAnswer(item.interaction)});
+      checkAnswer = appendAnswerSide(main, answerSide, {collapsed: !cloze && !item.revealed && item.self_rating == null && canCheckAnswer(item.interaction)});
       const due = item.notebook ? item.notebook.due_at : item.result.due_at;
       if (item.notebook?.stopped) main.append(node('p', 'inputHint', t('training.stopped')));
       else if (due) main.append(node('p', 'inputHint', t('atomic.availableAt', {time: formatDate(due)})));

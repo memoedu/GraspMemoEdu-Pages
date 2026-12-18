@@ -1,23 +1,23 @@
-import {clipText as tx} from './clipper.js?v=9932d3ea9d2b00b3';
-import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=9932d3ea9d2b00b3';
-import {prepareMathContent} from './math-presentation.js?v=9932d3ea9d2b00b3';
-import {createReadingToolWindow} from './clipper-workspace.js?v=9932d3ea9d2b00b3';
-import {currentModal, toolbarExtensionItem} from './question-tools.js?v=9932d3ea9d2b00b3';
-import {selectionActions} from './selection-actions.js?v=9932d3ea9d2b00b3';
-import {coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedPageContext, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=9932d3ea9d2b00b3';
-import {annotationChange, markMergeChoice, markMergeActions} from './mark-history.js?v=9932d3ea9d2b00b3';
-import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=9932d3ea9d2b00b3';
-import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=9932d3ea9d2b00b3';
-import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=9932d3ea9d2b00b3';
-import {getLanguage} from './i18n.js?v=9932d3ea9d2b00b3';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=9932d3ea9d2b00b3';
+import {clipText as tx} from './clipper.js?v=733834914f11945b';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=733834914f11945b';
+import {prepareMathContent} from './math-presentation.js?v=733834914f11945b';
+import {createReadingToolWindow} from './clipper-workspace.js?v=733834914f11945b';
+import {currentModal, toolbarExtensionItem} from './question-tools.js?v=733834914f11945b';
+import {selectionActions} from './selection-actions.js?v=733834914f11945b';
+import {automaticContext, clozeSourceRoute, coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedPageContext, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=733834914f11945b';
+import {annotationChange, markMergeChoice, markMergeActions} from './mark-history.js?v=733834914f11945b';
+import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=733834914f11945b';
+import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=733834914f11945b';
+import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=733834914f11945b';
+import {getLanguage} from './i18n.js?v=733834914f11945b';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=733834914f11945b';
 
 const CARD_QUEUE = 'clipper/flashcard-queue';
 const cardQueueHref = mark => '#/free-study/reading?' + new URLSearchParams({cards: '1', card: mark});
 const ENDPOINT = 'clipper/content-marks';
-const KINDS = ['highlight', 'card', 'delete'];
+const KINDS = ['highlight', 'card', 'cloze', 'delete'];
 const COMMENT_PARAGRAPH = 'p,li,td,th,pre,blockquote,figure,figcaption,h1,h2,h3,h4,h5,h6,summary,[data-paragraph]';
-const labels = kind => ({highlight: tx('高亮', 'Highlight'), card: tx('制卡', 'Make cards'),
+const labels = kind => ({highlight: tx('高亮', 'Highlight'), card: tx('制卡', 'Make cards'), cloze: tx('挖空', 'Cloze'),
   delete: tx('删除', 'Delete')})[kind];
 const queueActionLabel = () => tx('调整分类', 'Change reading status');
 const markQueue = item => item.queue || 'reading';
@@ -203,8 +203,10 @@ export function installContentMarking({request, identity, scope, origin, toggle,
     painted = active() ? resolveMarks(items.values(), reading ?
       {root: reading.root, legacy: true, legacyLocations: reading.legacyLocations} : undefined) : [];
     paintComments();
-    for (const [priority, kind] of [...KINDS, 'merge'].entries()) {
-      const entries = painted.filter(({item}) => kind === 'merge' ? mergeIds.has(item.id) : item.kind === kind);
+    const contexts = resolveMarks([...items.values()].flatMap(item => item.context ? [item.context] : []),
+      reading ? {root: reading.root} : undefined);
+    for (const [priority, kind] of ['context', ...KINDS, 'merge'].entries()) {
+      const entries = kind === 'context' ? contexts : painted.filter(({item}) => kind === 'merge' ? mergeIds.has(item.id) : item.kind === kind);
       if (!entries.length) { CSS.highlights.delete('content-mark-' + kind); continue; }
       const highlight = new Highlight(...entries.flatMap(entry => entry.ranges));
       highlight.priority = priority;
@@ -243,11 +245,19 @@ export function installContentMarking({request, identity, scope, origin, toggle,
     actions.replaceChildren(...markButtons);
   }
 
-  function contextTargets(current) {
+  function contextTargets(current, kind = 'cloze') {
     const targets = [];
     if (!current || current.held) return targets;
     for (const {item, parts} of painted) {
-      if (!item.can_context) continue;
+      if (!item.can_context || item.kind !== kind) continue;
+      if (kind === 'cloze') {
+        const selected = current.picks.map(({pick}) => pick);
+        if (parts.length === (item.fragments?.length || 1) && parts.every(part => selected.some(pick =>
+            pick.block === part.key && pick.anchor.start <= part.start && pick.anchor.end >= part.end))) {
+          targets.push({item, fragments: selected});
+        }
+        continue;
+      }
       const fragments = new Map();
       for (const {pick} of current.picks) {
         for (const part of parts) {
@@ -296,6 +306,10 @@ export function installContentMarking({request, identity, scope, origin, toggle,
       contextButton.textContent = tx('上下文', 'Context');
       if (!contextButton.isConnected) actions.append(contextButton);
     } else contextButton.remove();
+    if (!queueGesture && contextTargets(current, 'highlight').length) {
+      excerptButton.textContent = tx('高亮引文', 'Highlight excerpt');
+      if (!excerptButton.isConnected) actions.append(excerptButton);
+    } else excerptButton.remove();
     const anchor = contextMenu.hidden && current &&
       (current.control?.getBoundingClientRect() || current.picks.at(-1).pick.range.getBoundingClientRect());
     place(anchor, Boolean(current?.control));
@@ -389,7 +403,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
     const onAccount = connection;
     uploading.add(version);
     try {
-      const {captureMarkedImages} = await import('./clipper-host.js?v=9932d3ea9d2b00b3');
+      const {captureMarkedImages} = await import('./clipper-host.js?v=733834914f11945b');
       const images = await captureMarkedImages(entry.images);
       if (scope() !== onAccount) return;
       await request(CARD_QUEUE, {method: 'POST', body: {action: 'images', mark, version, images, context}});
@@ -537,7 +551,10 @@ export function installContentMarking({request, identity, scope, origin, toggle,
         const commands = await Promise.all(current.picks.map(async record => {
           const {pick} = record;
           record.digest ||= snapshot(pick.text);
-          return {action: 'mark', route: pick.sourceRoute || route, block: pick.block,
+          const source = pick.sourceRoute || route;
+          return {action: 'mark', route: source, block: pick.block,
+            ...(kind === 'cloze' ? {automatic: automaticContext(pick), source_route: clozeSourceRoute(pick.block, source),
+              title: [...document.title].slice(0, 400).join('')} : {}),
             snapshot: await record.digest, kind, anchor: pick.anchor, selection: record.id, step: record.step + 1};
         }));
         const context = kind === 'card' ? cardContext(resolveMarks(
@@ -643,6 +660,10 @@ export function installContentMarking({request, identity, scope, origin, toggle,
         const link = element('a', 'textButton', tx('在制卡队列中查看', 'Open in flashcard queue'));
         link.href = cardQueueHref(item.id);
         classification.replaceChildren(link);
+        return;
+      }
+      if (item.kind === 'cloze') {
+        classification.textContent = tx('挖空卡 · 个人复习', 'Cloze · Personal review');
         return;
       }
       classification.replaceChildren(...markQueueOptions([item], move));
@@ -804,11 +825,12 @@ export function installContentMarking({request, identity, scope, origin, toggle,
   }
 
   const shortcuts = {highlight: 'Control+H', card: 'Control+U', delete: 'Delete Backspace'};
+  const excerptButton = button('', () => void setContext(contextTargets(selected(), 'highlight')));
   const contextButton = button('', () => void setContext(contextTargets(selected())));
   const markButtons = KINDS.map(kind => {
     const control = button(labels(kind), event =>
       void apply(kind, selected(), {toggleCovered: true, focusQueues: event.detail === 0}));
-    control.setAttribute('aria-keyshortcuts', shortcuts[kind]);
+    if (shortcuts[kind]) control.setAttribute('aria-keyshortcuts', shortcuts[kind]);
     return control;
   });
   actions.append(...markButtons);
@@ -863,7 +885,12 @@ export function installContentMarking({request, identity, scope, origin, toggle,
   function renderExtension(panel, hide) {
     const topicPage = !reading || reading.sourceRoute.startsWith('#/topic/');
     panel.replaceChildren(...KINDS.map(kind => toolbarExtensionItem(topicPage ? labels(kind) : labelFor(kind), () => {
-      void applyPage(kind);
+      if (kind === 'cloze') {
+        const selection = selected({allowDisabled: true});
+        if (!enabled) setEnabled(true);
+        if (selection) void apply(kind, selection, {toggleCovered: true});
+        else showStatus(tx('请框选要挖空的内容，再点「挖空」。', 'Select the text to hide, then choose Cloze.'));
+      } else void applyPage(kind);
       hide();
     })));
     const bookmark = currentPageBookmark();
@@ -1019,7 +1046,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
         event.shiftKey) return;
     const marks = at(event).map(({item}) => item);
     if (marks.some(item => item.kind === 'delete')) return;
-    const mark = marks.find(item => item.kind === 'card') || marks.find(item => item.kind === 'highlight');
+    const mark = marks.find(item => item.kind === 'cloze') || marks.find(item => item.kind === 'card') || marks.find(item => item.kind === 'highlight');
     if (!mark) return;
     event.preventDefault();
     event.stopPropagation();
@@ -1057,6 +1084,8 @@ export function installContentMarking({request, identity, scope, origin, toggle,
         busy: merging, choose() { hideMenu(); chooseForMerge(entry); }})];
     });
     const targets = inSelection ? contextTargets({picks: [{pick: selection}]}) : [];
+    const excerpts = inSelection ? contextTargets({picks: [{pick: selection}]}, 'highlight') : [];
+    if (excerpts.length) controls.push(button(tx('高亮引文', 'Highlight excerpt'), () => void setContext(excerpts)));
     if (targets.length) controls.push(button(tx('上下文', 'Context'), () => void setContext(targets)));
     const contextual = entries.filter(({item}) => item.contexts?.length);
     if (contextual.length) controls.push(button(tx('清除上下文', 'Clear context'), () =>

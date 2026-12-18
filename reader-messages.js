@@ -29,7 +29,7 @@ export const readerMessages = {
   'code.clozeCountLimit': ['一次最多挖 20 个空。', 'Select up to 20 blanks at a time.'],
   'code.clozeLimit': ['每个空最多可包含 2,000 个字符。', 'Select at most 2,000 characters per blank.'],
   'code.savingCloze': ['正在保存挖空卡…', 'Saving cloze card…'],
-  'code.clozeSaved': ['挖空卡已保存到自由学习的复习分区。', 'Cloze card saved to Free Study → Review.'],
+  'code.viewCloze': ['查看卡片', 'View card'],
   'code.clozeTitle': ['补全代码中的空位', 'Fill in the missing code'],
   'code.resizeFiles': ['调整文件树宽度', 'Resize file tree'],
   'code.resizeRuntime': ['调整运行区高度', 'Resize run panel'],
