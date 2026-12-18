@@ -1,8 +1,8 @@
-import {getLanguage, t} from './i18n.js?v=d39661e5e582c641';
-import {errorHelp} from './code-assistant.js?v=d39661e5e582c641';
-import {createToolSidebar} from './tool-sidebar.js?v=d39661e5e582c641';
+import {getLanguage, t} from './i18n.js?v=fa4fb42a3c04f2ad';
+import {errorHelp} from './code-assistant.js?v=fa4fb42a3c04f2ad';
+import {createToolSidebar} from './tool-sidebar.js?v=fa4fb42a3c04f2ad';
 import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabStrip, codeTabs, fileRuntime, programFiles, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=d39661e5e582c641';
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=fa4fb42a3c04f2ad';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -388,7 +388,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=d39661e5e582c641'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=fa4fb42a3c04f2ad'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');
@@ -461,7 +461,8 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       exercise = binding;
       active = null;
       refresh();
-      show();
+      if (binding.revealAnswer) close(false);
+      else show();
     },
     attachGroup(binding) {
       exerciseGroup = binding;
@@ -481,7 +482,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       let key, completion;
       try {
         [key, completion] = await Promise.all([blockKey(), ['java', 'c', 'cpp'].includes(runtime)
-          ? import('./code-completion.js?v=d39661e5e582c641') : undefined, pending.ready || load(pending)]);
+          ? import('./code-completion.js?v=fa4fb42a3c04f2ad') : undefined, pending.ready || load(pending)]);
       } catch {
         announce(pending, 'code.workspaceLoadFailed');
         return;

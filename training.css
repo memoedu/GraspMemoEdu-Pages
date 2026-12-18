@@ -38,6 +38,9 @@
 .trainingRating[aria-pressed="true"] { outline: 2px solid var(--ma-navy); outline-offset: 2px; opacity: 1; }
 .selfAssessment .trainingRatings { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .referenceAnswer { overflow-wrap: anywhere; font: inherit; }
+:is(.answerSide, .referenceAnswer):has(.referenceAnswerBody pre) {
+  scroll-margin-top: calc(var(--site-header-height, 50px) + 12px);
+}
 .referenceAnswerBody .choiceAnswer { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: .5em; }
 .referencePair { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .referencePair p { margin: 0; }

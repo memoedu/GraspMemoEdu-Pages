@@ -1,5 +1,5 @@
-import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=d39661e5e582c641';
-import {clipText as tx} from './clipper.js?v=d39661e5e582c641';
+import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=fa4fb42a3c04f2ad';
+import {clipText as tx} from './clipper.js?v=fa4fb42a3c04f2ad';
 
 const shared = new URL('./vendor/knowledge-clipper/', import.meta.url);
 let renderer;
