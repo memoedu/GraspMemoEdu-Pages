@@ -1,20 +1,20 @@
-import {mountCourseVisual} from './interactive-demo.js?v=263853d623589ca6';
-import {pairEditions} from './study-tools.js?v=263853d623589ca6';
-import {bindReadingSelectionPage} from './content-lines.js?v=263853d623589ca6';
-import {t, learningTitle} from './i18n.js?v=263853d623589ca6';
-import {attachFormulaEditing} from './formula-input.js?v=263853d623589ca6';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=263853d623589ca6';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=263853d623589ca6';
-import {enhanceTopicContent} from './topic-content.js?v=263853d623589ca6';
-import {prepareMathContent} from './math-presentation.js?v=263853d623589ca6';
-import {sourceAttributions} from './memory-chunk.js?v=263853d623589ca6';
-import {mountPassageBlanks} from './composite-input.js?v=263853d623589ca6';
-import {placeContentActions} from './content-report.js?v=263853d623589ca6';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=263853d623589ca6';
-import {setQuestionTools} from './question-tools.js?v=263853d623589ca6';
-import {enableVoiceAnswer} from './voice-input.js?v=263853d623589ca6';
-import {mountAnswerConversion} from './answer-conversion.js?v=263853d623589ca6';
-import {fromWhiteboard} from './whiteboard-answer.js?v=263853d623589ca6';
+import {mountCourseVisual} from './interactive-demo.js?v=5a32c0daa555518e';
+import {pairEditions} from './study-tools.js?v=5a32c0daa555518e';
+import {bindReadingSelectionPage} from './content-lines.js?v=5a32c0daa555518e';
+import {t, learningTitle} from './i18n.js?v=5a32c0daa555518e';
+import {attachFormulaEditing} from './formula-input.js?v=5a32c0daa555518e';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=5a32c0daa555518e';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=5a32c0daa555518e';
+import {enhanceTopicContent} from './topic-content.js?v=5a32c0daa555518e';
+import {prepareMathContent} from './math-presentation.js?v=5a32c0daa555518e';
+import {sourceAttributions} from './memory-chunk.js?v=5a32c0daa555518e';
+import {mountPassageBlanks} from './composite-input.js?v=5a32c0daa555518e';
+import {placeContentActions} from './content-report.js?v=5a32c0daa555518e';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=5a32c0daa555518e';
+import {setQuestionTools} from './question-tools.js?v=5a32c0daa555518e';
+import {enableVoiceAnswer} from './voice-input.js?v=5a32c0daa555518e';
+import {mountAnswerConversion} from './answer-conversion.js?v=5a32c0daa555518e';
+import {fromWhiteboard} from './whiteboard-answer.js?v=5a32c0daa555518e';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -319,7 +319,7 @@ export function renderReaderStep(target, step, {titleId = 'stepTitle', title = r
       value: editable ? editInteraction.value : submittedValue, disabled: !editable,
       feedback: showExplanation ? referenceSource.choice_feedback : null, assessment});
     if (editable) {
-      target.append(node('p', 'inputHint', t('source.practiceDraft')));
+      target.append(node('p', 'inputHint', t(editInteraction.hint || 'source.practiceDraft')));
       if (editInteraction.save) input.addEventListener('input', () => editInteraction.save(input.value));
     }
     target.append(element);
