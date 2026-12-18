@@ -16,7 +16,7 @@ export async function formulaLatex(text, originalLatex, knownMath = false) {
   if (/\\(?:[a-zA-Z]+|\\)/.test(source)) return source;
   if (!/^[\p{L}\p{M}\d\s_+*/^%.,()[\]=!<>×÷−≤≥≠-]+$/u.test(source) ||
       (!knownMath && !/[\d+*/^%()[\]=<>×÷≤≥≠]/u.test(source))) return '';
-  const {parse} = await import('./vendor/calculator/core.mjs?v=fa4fb42a3c04f2ad');
+  const {parse} = await import('./vendor/calculator/core.mjs?v=1b003d5ef3e761fc');
   const handler = (node, options) => {
     if (node.isArrayNode && node.items.every(item => !item.isArrayNode)) {
       return '\\begin{bmatrix}' + node.items.map(item => item.toTex(options)).join('&') + '\\end{bmatrix}';
@@ -39,6 +39,6 @@ export async function formulaLatex(text, originalLatex, knownMath = false) {
 export async function boardFormula(text, originalLatex) {
   const latex = await formulaLatex(text, originalLatex);
   if (!latex) return null;
-  const {renderBoardFormula} = await import('./vendor/whiteboard-svg/renderer.mjs?v=fa4fb42a3c04f2ad');
+  const {renderBoardFormula} = await import('./vendor/whiteboard-svg/renderer.mjs?v=1b003d5ef3e761fc');
   return {text, formula: renderBoardFormula(latex)};
 }

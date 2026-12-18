@@ -1,12 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=fa4fb42a3c04f2ad';
-import {t} from './i18n.js?v=fa4fb42a3c04f2ad';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=fa4fb42a3c04f2ad';
-import {kanaInputOptions} from './kana-input.js?v=fa4fb42a3c04f2ad';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=fa4fb42a3c04f2ad';
-import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=fa4fb42a3c04f2ad';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=fa4fb42a3c04f2ad';
-import {orderingInput} from './ordering-input.js?v=fa4fb42a3c04f2ad';
-import {gitGraphInput} from './git-graph-input.js?v=fa4fb42a3c04f2ad';
+import {assessmentInput} from './assessment-input.js?v=1b003d5ef3e761fc';
+import {t} from './i18n.js?v=1b003d5ef3e761fc';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=1b003d5ef3e761fc';
+import {kanaInputOptions} from './kana-input.js?v=1b003d5ef3e761fc';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=1b003d5ef3e761fc';
+import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=1b003d5ef3e761fc';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=1b003d5ef3e761fc';
+import {orderingInput} from './ordering-input.js?v=1b003d5ef3e761fc';
+import {gitGraphInput} from './git-graph-input.js?v=1b003d5ef3e761fc';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -18,13 +18,17 @@ export const answerReady = input => Boolean(input && !input.disabled && input.va
   && (!input.questionControl || input.questionControl.complete()));
 export const answerEmpty = input => Boolean(input && (input.questionControl
   ? input.questionControl.empty() : !input.value.trim()));
+export function setSubmissionLabel(button, unknown, status = '') {
+  button.classList.toggle('unknownAnswer', unknown);
+  button.textContent = status || (unknown ? "I don't know" : t('training.submit'));
+}
+
 // Empty answers require an explicit click. Implicit Enter, Ctrl+Enter and
 // requestSubmit() must never turn an unfinished draft into a wrong answer.
 export function refreshSubmission(button, input, onUnknown, {disabled = false, voice = false, status = ''} = {}) {
   const unknown = !status && !voice && answerEmpty(input);
   button.type = unknown ? 'button' : 'submit';
-  button.classList.toggle('unknownAnswer', unknown);
-  button.textContent = status || (unknown ? "I don't know" : t('training.submit'));
+  setSubmissionLabel(button, unknown, status);
   button.disabled = disabled || (!status && !voice && !unknown && !answerReady(input));
   button.onclick = unknown ? event => {
     event.preventDefault();
