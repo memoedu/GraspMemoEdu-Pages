@@ -1,20 +1,20 @@
-import {mountCourseVisual} from './interactive-demo.js?v=1b003d5ef3e761fc';
-import {pairEditions} from './study-tools.js?v=1b003d5ef3e761fc';
-import {bindReadingSelectionPage} from './content-lines.js?v=1b003d5ef3e761fc';
-import {t, learningTitle} from './i18n.js?v=1b003d5ef3e761fc';
-import {attachFormulaEditing} from './formula-input.js?v=1b003d5ef3e761fc';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=1b003d5ef3e761fc';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=1b003d5ef3e761fc';
-import {enhanceTopicContent} from './topic-content.js?v=1b003d5ef3e761fc';
-import {prepareMathContent} from './math-presentation.js?v=1b003d5ef3e761fc';
-import {sourceAttributions} from './memory-chunk.js?v=1b003d5ef3e761fc';
-import {mountPassageBlanks} from './composite-input.js?v=1b003d5ef3e761fc';
-import {placeContentActions} from './content-report.js?v=1b003d5ef3e761fc';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=1b003d5ef3e761fc';
-import {setQuestionTools} from './question-tools.js?v=1b003d5ef3e761fc';
-import {enableVoiceAnswer} from './voice-input.js?v=1b003d5ef3e761fc';
-import {mountAnswerConversion} from './answer-conversion.js?v=1b003d5ef3e761fc';
-import {fromWhiteboard} from './whiteboard-answer.js?v=1b003d5ef3e761fc';
+import {mountCourseVisual} from './interactive-demo.js?v=748ce7bece3debf7';
+import {pairEditions} from './study-tools.js?v=748ce7bece3debf7';
+import {bindReadingSelectionPage} from './content-lines.js?v=748ce7bece3debf7';
+import {t, learningTitle} from './i18n.js?v=748ce7bece3debf7';
+import {attachFormulaEditing} from './formula-input.js?v=748ce7bece3debf7';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=748ce7bece3debf7';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=748ce7bece3debf7';
+import {enhanceTopicContent} from './topic-content.js?v=748ce7bece3debf7';
+import {prepareMathContent} from './math-presentation.js?v=748ce7bece3debf7';
+import {sourceAttributions} from './memory-chunk.js?v=748ce7bece3debf7';
+import {mountPassageBlanks} from './composite-input.js?v=748ce7bece3debf7';
+import {placeContentActions} from './content-report.js?v=748ce7bece3debf7';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=748ce7bece3debf7';
+import {setQuestionTools} from './question-tools.js?v=748ce7bece3debf7';
+import {enableVoiceAnswer} from './voice-input.js?v=748ce7bece3debf7';
+import {mountAnswerConversion} from './answer-conversion.js?v=748ce7bece3debf7';
+import {fromWhiteboard} from './whiteboard-answer.js?v=748ce7bece3debf7';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
