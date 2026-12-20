@@ -1,6 +1,9 @@
-const player = new URL('./vendor/easy-vibe/index.html', import.meta.url);
+const players = {
+  easyVibe: './vendor/easy-vibe/index.html',
+  erudia: './vendor/erudia/index.html',
+};
+const erudiaDemos = new Set(['ErudiaBinaryEntropy', 'ErudiaSourceHistogram']);
 const version = new URL(import.meta.url).searchParams.get('v');
-if (version) player.searchParams.set('v', version);
 const frameSelector = 'iframe.interactiveDemoFrame';
 const topicRoute = /^#\/subjects\/cs\/topic\/easy-vibe-[a-z0-9-]+$/;
 let listening = false;
@@ -21,7 +24,8 @@ export function mountInteractiveDemos(root) {
       if (!frame) return;
       if (data.type === 'graspmemoedu:demo-height' && Number.isFinite(data.height)) {
         frame.style.height = `${Math.max(48, Math.min(12000, Math.ceil(data.height)))}px`;
-      } else if (data.type === 'graspmemoedu:demo-topic' && typeof data.route === 'string' && topicRoute.test(data.route)) {
+      } else if (frame.dataset.demoProvider === 'easyVibe' && data.type === 'graspmemoedu:demo-topic'
+          && typeof data.route === 'string' && topicRoute.test(data.route)) {
         window.location.hash = data.route;
       }
     });
@@ -30,9 +34,12 @@ export function mountInteractiveDemos(root) {
     const id = demoIdentifier(placeholder.dataset.interactiveDemo);
     if (!id || placeholder.querySelector(frameSelector)) continue;
     const frame = document.createElement('iframe');
-    const url = new URL(player);
+    const provider = erudiaDemos.has(id) ? 'erudia' : 'easyVibe';
+    const url = new URL(players[provider], import.meta.url);
+    if (version) url.searchParams.set('v', version);
     url.searchParams.set('demo', id);
     frame.className = 'interactiveDemoFrame';
+    frame.dataset.demoProvider = provider;
     frame.title = `交互演示 · ${id}`;
     frame.loading = 'lazy';
     frame.setAttribute('sandbox', 'allow-scripts');
@@ -175,7 +182,7 @@ export async function mountCourseVisual(target, topic, block, reading = false) {
     if (pending || section.querySelector('iframe')) return;
     pending = true;
     try {
-      const {visualDocument} = await import('./visual-labs.js?v=8448c5037137f51b');
+      const {visualDocument} = await import('./visual-labs.js?v=fcd51f1517659dad');
       if (!section.open || !section.isConnected) return;
       listenForLabHeight();
       const frame = document.createElement('iframe');

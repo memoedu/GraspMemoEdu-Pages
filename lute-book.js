@@ -1,8 +1,8 @@
-import {clipText as tx} from './clipper.js?v=8448c5037137f51b';
+import {clipText as tx} from './clipper.js?v=fcd51f1517659dad';
 
-import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=8448c5037137f51b';
-import {isTerm, wordSegments} from './vocabulary-text.js?v=8448c5037137f51b';
-import {selectionActions} from './selection-actions.js?v=8448c5037137f51b';
+import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=fcd51f1517659dad';
+import {isTerm, wordSegments} from './vocabulary-text.js?v=fcd51f1517659dad';
+import {selectionActions} from './selection-actions.js?v=fcd51f1517659dad';
 
 let phraseActions;
 const privateReadingPath = '#/free-study/reading';
