@@ -1,5 +1,5 @@
-import {t} from './i18n.js?v=a12b040b0159825c';
-import {subjectHref} from './subjects.js?v=a12b040b0159825c';
+import {t} from './i18n.js?v=0c1eac2679ed6341';
+import {subjectHref} from './subjects.js?v=0c1eac2679ed6341';
 
 const labels = {done: 'graph.completed', learning: 'graph.inProgress', open: 'graph.available', locked: 'map.locked'};
 const reasons = {paused: 'graph.paused', prerequisites: 'map.prerequisites', pending: 'graph.pending',
@@ -81,7 +81,7 @@ export function courseGraphWithProgress(graph, section, tasks = []) {
       scope.get(n.id).member === false ? {...n, member: false, can_learn: false} : n);
     const visible = new Set(nodes.map(n => n.id));
     const edges = section.edges.filter(e => visible.has(e.from) && visible.has(e.to));
-    graph = {...graph, title: section.title, nodes, edges};
+    graph = {...graph, title: section.title, outline: section.outline, nodes, edges};
   }
   const {nodes, next, inProgress, done, total} = courseMapLayout(graph);
   const currentId = currentLesson(inProgress, graph.course_id, tasks);
