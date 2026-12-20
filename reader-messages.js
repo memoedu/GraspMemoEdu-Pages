@@ -169,7 +169,7 @@ export const readerMessages = {
   'reader.appearance.widest': ['最宽', 'Widest'],
   'focus.enter': ['专注模式', 'Focus Mode'],
   'focus.extreme': ['极度专注', 'Extreme focus'],
-  'focus.extremeHint': ['进入 Topic 时自动收起导航。学完后自动标记完成并进入下一项。要关闭，请在另一个标签页打开设置，取消勾选并刷新学习页。此选项保存在当前浏览器。', 'Hide navigation during Topic study. Automatically mark each Topic complete and open the next task. To turn this off, open Settings in another tab, clear this option and reload the lesson. Saved in this browser.'],
+  'focus.extremeHint': ['Topic 学习和课程复习会自动收起导航。学完 Topic 后自动进入下一项。复习作答后会显示答案，点「下一页」继续。要关闭，请在另一个标签页打开设置，取消勾选并刷新学习页。此选项保存在当前浏览器。', 'Hide navigation during Topic study and course review. Finishing a Topic opens the next task automatically. In a review, read the answer and select Next Page to continue. To turn this off, open Settings in another tab, clear this option and reload the lesson. Saved in this browser.'],
   'focus.finding': ['正在打开下一项…', 'Opening the next task…'],
   'focus.noNext': ['学习已完成，当前范围内暂无可继续的任务。', 'Learning complete. No further tasks are available here.'],
   'focus.lookupFailed': ['进度已保存，未能读取下一项。', 'Progress saved. Could not load the next task.'],

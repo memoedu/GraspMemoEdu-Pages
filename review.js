@@ -1,18 +1,18 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=b53aea083518b5ff';
-import {appendCarelessMark, pageTurn} from './learning-ui.js?v=b53aea083518b5ff';
-import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=b53aea083518b5ff';
-import {attachFormulaEditing} from './formula-input.js?v=b53aea083518b5ff';
-import {setQuestionTools} from './question-tools.js?v=b53aea083518b5ff';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=b53aea083518b5ff';
-import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=b53aea083518b5ff';
-import {mountAnswerConversion} from './answer-conversion.js?v=b53aea083518b5ff';
-import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=b53aea083518b5ff';
-import {reportableContent} from './content-report.js?v=b53aea083518b5ff';
-import {createLearningCache} from './learning-cache.js?v=b53aea083518b5ff';
-import {enhanceTopicContent} from './topic-content.js?v=b53aea083518b5ff';
-import {practiceHint} from './beginner-hints.js?v=b53aea083518b5ff';
-import {questionWhiteboard} from './whiteboard-answer.js?v=b53aea083518b5ff';
-import {checkpointWhiteboard} from './whiteboard.js?v=b53aea083518b5ff';
+import {bindReadingSelectionPage} from './content-lines.js?v=3eb6d7ed6a392b2f';
+import {appendCarelessMark, pageTurn} from './learning-ui.js?v=3eb6d7ed6a392b2f';
+import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=3eb6d7ed6a392b2f';
+import {attachFormulaEditing} from './formula-input.js?v=3eb6d7ed6a392b2f';
+import {setQuestionTools} from './question-tools.js?v=3eb6d7ed6a392b2f';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=3eb6d7ed6a392b2f';
+import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=3eb6d7ed6a392b2f';
+import {mountAnswerConversion} from './answer-conversion.js?v=3eb6d7ed6a392b2f';
+import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=3eb6d7ed6a392b2f';
+import {reportableContent} from './content-report.js?v=3eb6d7ed6a392b2f';
+import {createLearningCache} from './learning-cache.js?v=3eb6d7ed6a392b2f';
+import {enhanceTopicContent} from './topic-content.js?v=3eb6d7ed6a392b2f';
+import {practiceHint} from './beginner-hints.js?v=3eb6d7ed6a392b2f';
+import {questionWhiteboard} from './whiteboard-answer.js?v=3eb6d7ed6a392b2f';
+import {checkpointWhiteboard} from './whiteboard.js?v=3eb6d7ed6a392b2f';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -269,7 +269,7 @@ export function createReviewView(bridge) {
       const reference = referenceAnswer(question); if (reference) answerSide.append(reference);
       if (question.explanation_html) answerSide.append(node('h3', 'exampleExplanationHeader', t('Explanation · 解析')),
         prepareAnswerContent(reportableContent(content(question.explanation_html, state.content_references), reportContext, `explanation:${questionId}`, question.content_version || state.course_version), {explanation: true}));
-      checkAnswer = appendAnswerSide(card, answerSide, {collapsed: !selfRated && canCheckAnswer(question.interaction)});
+      checkAnswer = appendAnswerSide(card, answerSide, {collapsed: !bridge.extremeFocus?.() && !selfRated && canCheckAnswer(question.interaction)});
     }
     let refreshSubmit;
     if (editable) {
@@ -327,7 +327,7 @@ export function createReviewView(bridge) {
       nav.append(send);
     } else if (state.status !== 'in_progress') {
       const finish = home();
-      nav.append(state.status === 'completed' && bridge.completionAction ? bridge.completionAction(finish) : finish);
+      nav.append(state.status === 'completed' && bridge.completionAction ? bridge.completionAction(finish, {review: true}) : finish);
     }
     for (const item of nav.querySelectorAll('button')) if (busy) item.disabled = true;
     card.append(nav); main.append(card);
