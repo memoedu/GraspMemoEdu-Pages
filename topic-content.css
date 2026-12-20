@@ -1,4 +1,4 @@
-@import url('./vendor/book-font/font.css?v=8448c5037137f51b');
+@import url('./vendor/book-font/font.css?v=fcd51f1517659dad');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -84,6 +84,17 @@
 }
 .sourceReading .sourceOutlineSection > summary::marker { color: var(--muted); font-size: .7em; }
 .sourceReading .sourceOutlineSection > summary:hover { color: var(--ma-blue); }
+/* Erudia deeper-body and trap geometry with the reader's theme tokens. */
+.sourceReading .sourceFoldout { margin: 14px 0 2px; }
+.sourceReading .sourceFoldout > div {
+  margin-top: 10px; padding: 12px 15px; background: var(--answer-background);
+  border: 1px solid var(--ma-border); border-radius: 10px;
+}
+.sourceReading .sourceCallout {
+  margin: .7em 0; padding: .6em .85em; border: 1px solid var(--accent, #806449);
+  background: var(--answer-background); border-radius: 10px;
+}
+.sourceReading .sourceCallout > strong { display: block; font-size: .85em; margin-bottom: .3em; }
 .sourceReading .sourceSectionTitle {
   display: inline; margin: 0; font: inherit; font-size: 1.18rem;
   font-weight: 700; color: inherit; font-style: normal; overflow-wrap: anywhere;

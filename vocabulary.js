@@ -1,5 +1,5 @@
-import {getLanguage} from './i18n.js?v=8448c5037137f51b';
-import {contextFor, isTerm, languageTag, wordIndex} from './vocabulary-text.js?v=8448c5037137f51b';
+import {getLanguage} from './i18n.js?v=fcd51f1517659dad';
+import {contextFor, isTerm, languageTag, wordIndex} from './vocabulary-text.js?v=fcd51f1517659dad';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const levels = [

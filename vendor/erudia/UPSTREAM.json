@@ -1,0 +1,17 @@
+{
+  "source": "https://erudia.org/#/ch/information",
+  "files": {
+    "visuals.js": {"url": "https://erudia.org/js/visuals.js?v=1d79ee5e21", "sha256": "1d79ee5e2103407c422fe078bca57bce7ab7e0b4cb4fef1fc6161ed865bdad6b"},
+    "plot.js": {"url": "https://erudia.org/js/plot.js?v=d463e1f1f6", "sha256": "d463e1f1f628ff068ec64cc8366ed219409bb88da1af7c075de56f6ebf518c73"},
+    "app.css": {"url": "https://erudia.org/css/app.css?v=d832b3f992", "sha256": "d832b3f992b073600d5c8f4350629b310fb1c718aef480dcd637f2e8f5a0d810"},
+    "widget.css": {"url": "https://erudia.org/css/widget.css?v=9a9eb3d4fd", "sha256": "9a9eb3d4fdaecf6e7e56944957d67dc33598b6e39568ce09716471514d599258"},
+    "math.min.js": {"url": "https://erudia.org/vendor/math.min.js", "sha256": "15dc3c12a50ecb604fcf6b772c17df97911fa733b35f87a57ee1b3573f9afc21"},
+    "math.js.LICENSE.txt": {"url": "https://unpkg.com/mathjs@12.4.3/lib/browser/math.js.LICENSE.txt", "sha256": "6826ca8c6889727a1390402d882f516698733d40c4b3787abde71e6a110136a3"},
+    "mathbox.js": {"url": "https://erudia.org/js/mathbox.js?v=0ec0585024", "sha256": "0ec05850241cbe5d5aae2be33977fe7429fdf171bf5dd7e6687a5fbee7408614"},
+    "checker.js": {"url": "https://erudia.org/js/checker.js?v=0eab06ab09", "sha256": "0eab06ab09eba31b555484a08390f22a81adb5f734a226e2e74ae2f4e1eb32e4"}
+  },
+  "widgets": {
+    "ErudiaBinaryEntropy": {"lesson": "inf-l1", "source_kind": "plot"},
+    "ErudiaSourceHistogram": {"lesson": "inf-l4", "source_kind": "histogram"}
+  }
+}
