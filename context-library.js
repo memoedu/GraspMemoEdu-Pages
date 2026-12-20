@@ -1,7 +1,7 @@
-import {ct, contextError} from './context-library-messages.js?v=0c1eac2679ed6341';
-import {sourceAttributions} from './memory-chunk.js?v=0c1eac2679ed6341';
-import {markablePage, readingPageToggle} from './content-report.js?v=0c1eac2679ed6341';
-import {downloadText, readingMarkdown} from './study-export.js?v=0c1eac2679ed6341';
+import {ct, contextError} from './context-library-messages.js?v=b53aea083518b5ff';
+import {sourceAttributions} from './memory-chunk.js?v=b53aea083518b5ff';
+import {markablePage, readingPageToggle} from './content-report.js?v=b53aea083518b5ff';
+import {downloadText, readingMarkdown} from './study-export.js?v=b53aea083518b5ff';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -325,8 +325,9 @@ export function createContextLibraryView(bridge) {
     records = node('section', 'readingSaved'); view.append(records); root.append(view); renderRecords();
     bridge.readingReady?.();
   }
-  function directory(items, {open = item => show(item.topic_id, item.id), empty, title = ct('阅读材料')} = {}) {
-    const view = node('section', 'contextLibrary'); view.append(node('h1', 'lessonTitle', title));
+  function directory(items, {open = item => show(item.topic_id, item.id), empty, title = ct('阅读材料'), target = root} = {}) {
+    const view = node('section', 'contextLibrary');
+    if (title) view.append(node('h1', 'lessonTitle', title));
     if (!items.length) {
       view.append(node('p', 'inputHint readingDirectoryEmpty', empty || ct('当前课程还没有阅读材料。可以先从学习页进入课程。')));
     }
@@ -336,7 +337,7 @@ export function createContextLibraryView(bridge) {
       row.append(node('p', 'inputHint', item.subject_title ? item.subject_title + ' · ' + item.topic_title : item.topic_title));
       list.append(row);
     }
-    view.append(list); root.replaceChildren(view);
+    view.append(list); target.replaceChildren(view);
     return view;
   }
   async function show(topicId = null, materialId = null) {

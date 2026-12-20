@@ -1,23 +1,23 @@
-import {mountCourseVisual} from './interactive-demo.js?v=0c1eac2679ed6341';
-import {pairEditions} from './study-tools.js?v=0c1eac2679ed6341';
-import {annotationChange} from './mark-history.js?v=0c1eac2679ed6341';
-import {bindReadingSelectionPage} from './content-lines.js?v=0c1eac2679ed6341';
+import {mountCourseVisual} from './interactive-demo.js?v=b53aea083518b5ff';
+import {pairEditions} from './study-tools.js?v=b53aea083518b5ff';
+import {annotationChange} from './mark-history.js?v=b53aea083518b5ff';
+import {bindReadingSelectionPage} from './content-lines.js?v=b53aea083518b5ff';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=0c1eac2679ed6341';
-import {getLanguage, t, translateMessage} from './i18n.js?v=0c1eac2679ed6341';
-import {enhanceTopicContent, renderQuestionOption} from './topic-content.js?v=0c1eac2679ed6341';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=0c1eac2679ed6341';
-import {setOptionContent} from './math-presentation.js?v=0c1eac2679ed6341';
-import {referenceAnswer} from './self-assessment.js?v=0c1eac2679ed6341';
-import {sourceAttributions} from './memory-chunk.js?v=0c1eac2679ed6341';
-import {markablePage} from './content-report.js?v=0c1eac2679ed6341';
-import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=0c1eac2679ed6341';
-import {createVisibleContent} from './visible-content.js?v=0c1eac2679ed6341';
-import {createToolSidebar} from './tool-sidebar.js?v=0c1eac2679ed6341';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=0c1eac2679ed6341';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=0c1eac2679ed6341';
-import {toolbarExtension} from './question-tools.js?v=0c1eac2679ed6341';
-import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=0c1eac2679ed6341';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=b53aea083518b5ff';
+import {getLanguage, t, translateMessage} from './i18n.js?v=b53aea083518b5ff';
+import {enhanceTopicContent, renderQuestionOption} from './topic-content.js?v=b53aea083518b5ff';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=b53aea083518b5ff';
+import {setOptionContent} from './math-presentation.js?v=b53aea083518b5ff';
+import {referenceAnswer} from './self-assessment.js?v=b53aea083518b5ff';
+import {sourceAttributions} from './memory-chunk.js?v=b53aea083518b5ff';
+import {markablePage} from './content-report.js?v=b53aea083518b5ff';
+import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=b53aea083518b5ff';
+import {createVisibleContent} from './visible-content.js?v=b53aea083518b5ff';
+import {createToolSidebar} from './tool-sidebar.js?v=b53aea083518b5ff';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=b53aea083518b5ff';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=b53aea083518b5ff';
+import {toolbarExtension} from './question-tools.js?v=b53aea083518b5ff';
+import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=b53aea083518b5ff';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -787,7 +787,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         ? topicHref(course?.subject_id, progressivePath(entry, kind, context, course?.course_scope)) : queueUrl({view: kind}), expanded);
     });
     if (source !== 'site') void showSource('library', async (section, heading, refresh) => {
-      const data = await request(libraryEndpoint + '?queue=true', {fresh: true, signal: controller.signal});
+      const data = await request(libraryEndpoint + '?queue=true&compact=true', {fresh: true, signal: controller.signal});
       if (!active()) return;
       section.replaceChildren(heading);
       const tabs = node('nav', 'readingQueueTabs');
@@ -859,8 +859,8 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
     if (!id && !shelf) return loadQueue();
     const version = ++loadVersion;
     if (!id && shelf === 'all' && params.get('personal') === '1') return showPersonalShelf();
-    const query = new URLSearchParams(id ? {article: id, image_delivery: 'lazy', layout: 'sections'} :
-      shelf !== 'all' ? {library: shelf} : {});
+    const query = new URLSearchParams(id ? {article: id, image_delivery: 'lazy', layout: 'sections', legacy_marks: 'true'} :
+      shelf !== 'all' ? {library: shelf, compact: 'true'} : {});
     const data = await request(libraryEndpoint + (query.size ? '?' + query : ''),
       {fresh: true, signal: controller.signal});
     if (!active() || version !== loadVersion) return;
@@ -895,10 +895,10 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       return;
     }
     if (id) {
-      const legacyMarks = data.guide_html || data.original_html ?
+      const legacyMarks = data.legacy_annotations ?? (data.guide_html || data.original_html ?
         await request('clipper/content-marks?' + new URLSearchParams({route: freeReading}),
-          {fresh: true, timeout: 5000, signal: controller.signal}).then(result => result.items, () => []) : [];
-      if (!active()) return;
+          {fresh: true, timeout: 5000, signal: controller.signal}).then(result => result.items, () => []) : []);
+      if (!active() || version !== loadVersion) return;
       const heading = node('h1', 'portalPageTitle', data.title);
       const parent = link(data.library_title, libraryUrl({library: data.library}), 'textButton');
       const source = link(tx('来源', 'Source'), data.url, 'textButton', {newTab: true});
