@@ -1,24 +1,24 @@
-import {t, translateMessage} from './i18n.js?v=3eb6d7ed6a392b2f';
-import {setQuestionTools} from './question-tools.js?v=3eb6d7ed6a392b2f';
-import {voiceAnswerPending} from './voice-input.js?v=3eb6d7ed6a392b2f';
-import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress, appendCarelessMark} from './learning-ui.js?v=3eb6d7ed6a392b2f';
-import {answerDraft, refreshSubmission, questionInput, choiceTypeField} from './question-input.js?v=3eb6d7ed6a392b2f';
-import {createLearningCache} from './learning-cache.js?v=3eb6d7ed6a392b2f';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=3eb6d7ed6a392b2f';
-import {prepareMathContent} from './math-presentation.js?v=3eb6d7ed6a392b2f';
+import {t, translateMessage} from './i18n.js?v=8448c5037137f51b';
+import {setQuestionTools} from './question-tools.js?v=8448c5037137f51b';
+import {voiceAnswerPending} from './voice-input.js?v=8448c5037137f51b';
+import {answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress, appendCarelessMark} from './learning-ui.js?v=8448c5037137f51b';
+import {answerDraft, refreshSubmission, questionInput, choiceTypeField} from './question-input.js?v=8448c5037137f51b';
+import {createLearningCache} from './learning-cache.js?v=8448c5037137f51b';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=8448c5037137f51b';
+import {prepareMathContent} from './math-presentation.js?v=8448c5037137f51b';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=3eb6d7ed6a392b2f';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=3eb6d7ed6a392b2f';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=3eb6d7ed6a392b2f';
-import {chunkPeek} from './memory-chunk.js?v=3eb6d7ed6a392b2f';
-import {pointAssessment} from './point-assessment.js?v=3eb6d7ed6a392b2f';
-import {trainingAudio} from './training-audio.js?v=3eb6d7ed6a392b2f';
-import {learningHint} from './beginner-hints.js?v=3eb6d7ed6a392b2f';
-import {trainingNotebook} from './training-notebook.js?v=3eb6d7ed6a392b2f';
-import {createClipMaterialRenderer} from './clipper-library.js?v=3eb6d7ed6a392b2f';
+import {createContentTimer} from './content-timer.js?v=8448c5037137f51b';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=8448c5037137f51b';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=8448c5037137f51b';
+import {chunkPeek} from './memory-chunk.js?v=8448c5037137f51b';
+import {pointAssessment} from './point-assessment.js?v=8448c5037137f51b';
+import {trainingAudio} from './training-audio.js?v=8448c5037137f51b';
+import {learningHint} from './beginner-hints.js?v=8448c5037137f51b';
+import {trainingNotebook} from './training-notebook.js?v=8448c5037137f51b';
+import {createClipMaterialRenderer} from './clipper-library.js?v=8448c5037137f51b';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -311,12 +311,16 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
     });
     return chain;
   }
-  async function select(index) {
+  function select(index) {
     if (busy) return;
-    remember(); clock(); busy = true;
-    try { await flush(); selected = index; reader.closeOnMobile(); render(); }
-    catch (failure) { error(failure); }
-    finally { busy = false; }
+    const e = epoch;
+    remember(); clock();
+    selected = index;
+    reader.closeOnMobile();
+    render();
+    // The questions and drafts are already in memory. Keep the same serialized
+    // write queue, which submit and reveal still await.
+    void flush().catch(failure => { if (e === epoch) error(failure); });
   }
   async function submit(index = null, retry = false) {
     if (busy) return;

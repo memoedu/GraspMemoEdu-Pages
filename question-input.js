@@ -1,12 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=3eb6d7ed6a392b2f';
-import {t} from './i18n.js?v=3eb6d7ed6a392b2f';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=3eb6d7ed6a392b2f';
-import {kanaInputOptions} from './kana-input.js?v=3eb6d7ed6a392b2f';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=3eb6d7ed6a392b2f';
-import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=3eb6d7ed6a392b2f';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=3eb6d7ed6a392b2f';
-import {orderingInput} from './ordering-input.js?v=3eb6d7ed6a392b2f';
-import {gitGraphInput} from './git-graph-input.js?v=3eb6d7ed6a392b2f';
+import {assessmentInput} from './assessment-input.js?v=8448c5037137f51b';
+import {t} from './i18n.js?v=8448c5037137f51b';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=8448c5037137f51b';
+import {kanaInputOptions} from './kana-input.js?v=8448c5037137f51b';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=8448c5037137f51b';
+import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=8448c5037137f51b';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=8448c5037137f51b';
+import {orderingInput} from './ordering-input.js?v=8448c5037137f51b';
+import {gitGraphInput} from './git-graph-input.js?v=8448c5037137f51b';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
