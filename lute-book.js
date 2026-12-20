@@ -1,8 +1,8 @@
-import {clipText as tx} from './clipper.js?v=3eb6d7ed6a392b2f';
+import {clipText as tx} from './clipper.js?v=8448c5037137f51b';
 
-import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=3eb6d7ed6a392b2f';
-import {isTerm, wordSegments} from './vocabulary-text.js?v=3eb6d7ed6a392b2f';
-import {selectionActions} from './selection-actions.js?v=3eb6d7ed6a392b2f';
+import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=8448c5037137f51b';
+import {isTerm, wordSegments} from './vocabulary-text.js?v=8448c5037137f51b';
+import {selectionActions} from './selection-actions.js?v=8448c5037137f51b';
 
 let phraseActions;
 const privateReadingPath = '#/free-study/reading';
@@ -196,25 +196,35 @@ function createVocabularyReview({request, node, link, control, loading, signal, 
     if (live(current)) await loadCard(current);
   }
 
-  async function loadCloze(current) {
+  function prepareCloze(current) {
+    if (current.opening) return current.opening;
     current.attempt ??= crypto.randomUUID();
+    // Track the in-flight reservation so closing the dialog can release it.
+    const opening = request(courseClozePath, {
+      method: 'POST', body: {...current.scope, action: 'open', attempt: current.attempt},
+    }).then(({card}) => {
+      current.attempt = card?.attempt;
+      return card;
+    });
+    current.opening = opening;
+    void opening.catch(() => {
+      if (current.opening === opening) current.opening = null;
+    });
+    return opening;
+  }
+
+  async function loadCloze(current) {
     content.replaceChildren(loading());
     status.textContent = '';
     try {
-      // Allow an in-flight open to identify its reservation after navigation so it can be released.
-      current.opening = request(courseClozePath, {
-        method: 'POST', body: {...current.scope, action: 'open', attempt: current.attempt},
-      });
-      const {card} = await current.opening;
-      current.attempt = card?.attempt;
+      const card = await prepareCloze(current);
       if (!live(current)) return;
+      current.opening = null;
       if (card) renderCloze(current, card);
       else content.replaceChildren(node('p', '', tx(
         '现在没有可用于原文填空的到期词汇。', 'No words are due for sentence practice.')), flipButton());
     } catch (error) {
       if (live(current)) retryCloze(error, () => loadCloze(current));
-    } finally {
-      current.opening = null;
     }
   }
 
@@ -276,8 +286,10 @@ function createVocabularyReview({request, node, link, control, loading, signal, 
       });
       current.attempt = null;
       if (!live(current)) return;
-      await onRated();
-      if (live(current)) renderClozeResult(current, result);
+      renderClozeResult(current, result);
+      void Promise.resolve().then(onRated).catch(() => {});
+      // Prefetch only after the previous answer has been committed.
+      void prepareCloze(current).catch(() => {});
     } catch (error) {
       if (!live(current)) { void release(current); return; }
       if ([404, 409].includes(error.status)) {
