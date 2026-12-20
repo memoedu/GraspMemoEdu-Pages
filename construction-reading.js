@@ -1,7 +1,7 @@
-import {getLanguage} from './i18n.js?v=748ce7bece3debf7';
-import {refreshSubmission, answerReady, questionInput, choiceTypeField} from './question-input.js?v=748ce7bece3debf7';
-import {prepareMathContent} from './math-presentation.js?v=748ce7bece3debf7';
-import {prepareAnswerContent} from './self-assessment.js?v=748ce7bece3debf7';
+import {getLanguage} from './i18n.js?v=ee9b3347ec893f05';
+import {refreshSubmission, answerReady, questionInput, choiceTypeField} from './question-input.js?v=ee9b3347ec893f05';
+import {prepareMathContent} from './math-presentation.js?v=ee9b3347ec893f05';
+import {prepareAnswerContent} from './self-assessment.js?v=ee9b3347ec893f05';
 
 const tr = (zh, en) => getLanguage() === 'en' ? en : zh;
 const node = (tag, cls = '', text) => {
@@ -102,7 +102,7 @@ function rangeField(text) {
   }};
 }
 
-export function mountConstructionReading({root, id, paragraph, readingPath, readerHref, request,
+export function mountConstructionReading({root, id, paragraph, readingPath, readerHref, request, vocabulary,
   isCurrent, learner, canPractice, onReady, progressChanged}) {
   const controller = new AbortController(), {signal} = controller;
   const active = () => !signal.aborted && isCurrent();
@@ -160,7 +160,8 @@ export function mountConstructionReading({root, id, paragraph, readingPath, read
     const marks = new Map((data.marks || []).map(record => [record.id, record]));
     const instances = new Map(data.constructions.map(instance => [instance.id, instance]));
     const pieces = [], passages = new Map(), offers = new Map(), confirmed = new Set(), pending = new Set();
-    let timer, currentDetail, currentAttempt;
+    let timer, currentDetail, currentAttempt, closeWord;
+    signal.addEventListener('abort', () => closeWord?.(), {once: true});
 
     const matches = (record, part, start, end, kind) => !record.stale &&
       record.paragraph_id === part && record.quote?.start === start && record.quote?.end === end &&
@@ -203,12 +204,14 @@ export function mountConstructionReading({root, id, paragraph, readingPath, read
     }
 
     function clearPanel() {
+      closeWord?.();
       setRoles(pieces, null);
       currentDetail = null;
       panel.replaceChildren(node('p', 'inputHint', tr('点词查义，也可选择构式查看成分关系。', 'Select a word or a construction.')));
     }
 
     function showWord(segment, part, start) {
+      closeWord?.();
       currentDetail = segment;
       const remember = () => { if (currentDetail === segment) showWord(segment, part, start); };
       setRoles(pieces, null);
@@ -219,6 +222,10 @@ export function mountConstructionReading({root, id, paragraph, readingPath, read
         node('p', '', segment.reading || ''),
         node('p', '', segment.gloss || tr('暂无释义', 'No definition available')),
         markControl(part, start, start + Array.from(segment.text).length, 'word', segment.lemma || segment.text, remember));
+      const paragraph = data.paragraphs.find(item => item.id === part);
+      const chars = [...paragraph.segments.map(item => item.text).join('')];
+      closeWord = vocabulary?.mountInline(panel, {title: data.title, language: article.lang, text: segment.text,
+        prefix: chars.slice(0, start).join(''), suffix: chars.slice(start + [...segment.text].length).join('')}, segment.gloss);
     }
 
     function renderDrill(drill, container) {
@@ -249,6 +256,7 @@ export function mountConstructionReading({root, id, paragraph, readingPath, read
     }
 
     function showConstruction(item) {
+      closeWord?.();
       currentDetail = item;
       setRoles(pieces, item);
       const refresh = () => { if (currentDetail === item) showConstruction(item); };

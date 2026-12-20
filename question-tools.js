@@ -1,12 +1,12 @@
-import {setVoiceContext} from './voice-context.js?v=748ce7bece3debf7';
-import {getLanguage} from './i18n.js?v=748ce7bece3debf7';
-import {holdCalculator} from './calculator-panel.js?v=748ce7bece3debf7';
-import {focusNextLink} from './focus-mode.js?v=748ce7bece3debf7';
-import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=748ce7bece3debf7';
-import {unrestrictedCalculator} from './calculator-policy.js?v=748ce7bece3debf7';
+import {setVoiceContext} from './voice-context.js?v=ee9b3347ec893f05';
+import {getLanguage} from './i18n.js?v=ee9b3347ec893f05';
+import {holdCalculator} from './calculator-panel.js?v=ee9b3347ec893f05';
+import {focusNextLink} from './focus-mode.js?v=ee9b3347ec893f05';
+import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=ee9b3347ec893f05';
+import {unrestrictedCalculator} from './calculator-policy.js?v=ee9b3347ec893f05';
 import {configureWhiteboard, holdWhiteboard, openWhiteboard, pageAnnotationActive, prepareWhiteboard, questionToolSession,
-  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=748ce7bece3debf7';
-import {questionWhiteboard} from './whiteboard-answer.js?v=748ce7bece3debf7';
+  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=ee9b3347ec893f05';
+import {questionWhiteboard} from './whiteboard-answer.js?v=ee9b3347ec893f05';
 
 const toolbars = new WeakMap();
 const toolActions = new WeakMap();
@@ -94,6 +94,8 @@ export function toolbarAction(id, path) {
   return button;
 }
 
+const expandedTools = new WeakMap();
+
 export function toolbarExtension(button, render, {pen = false, preserveSelection = true,
   available = () => true, openOnFocus = true, clickToOpen = true, hoverDelay = 0, preferBelow = false,
   panelId = `tool-extension-${button.dataset.questionTool}`} = {}) {
@@ -110,7 +112,10 @@ export function toolbarExtension(button, render, {pen = false, preserveSelection
   button.setAttribute('aria-expanded', 'false');
   item.append(button, panel);
   if (preserveSelection) item.addEventListener('pointerdown', event => { if (event.button === 0) event.preventDefault(); });
-  let active = false, timer, hoverTimer, cleanup, waitForPointerMove = false;
+  // A queue submenu inside the marking panel belongs to that panel. It
+  // must not dismiss the panel that contains its own launcher.
+  const menuGroup = () => item.closest('.toolbarExtensionPanel,.questionTools');
+  let active = false, timer, hoverTimer, cleanup, waitForPointerMove = false, group;
   const place = () => {
     if (!active) return;
     const anchor = button.getBoundingClientRect(), bounds = panel.getBoundingClientRect();
@@ -130,6 +135,9 @@ export function toolbarExtension(button, render, {pen = false, preserveSelection
     clearTimeout(hoverTimer);
     if (!active) return;
     active = false;
+    expandedTools.get(panel)?.();
+    if (group && expandedTools.get(group) === hide) expandedTools.delete(group);
+    group = null;
     panelSize?.disconnect();
     cleanup?.();
     cleanup = null;
@@ -157,8 +165,16 @@ export function toolbarExtension(button, render, {pen = false, preserveSelection
     clearTimeout(hoverTimer);
     if (item.hidden || button.hidden || button.disabled || !available()) return;
     if (active && visible()) { place(); return; }
+    group = menuGroup();
+    // A manual popover stays in the top layer during the pointer-out delay.
+    // Close its sibling before placing another panel over the same controls.
+    if (group) {
+      const previous = expandedTools.get(group);
+      if (previous !== hide) previous?.();
+      expandedTools.set(group, hide);
+    }
     cleanup = render?.(panel, hide);
-    panel.setAttribute('aria-label', button.getAttribute('aria-label'));
+    panel.setAttribute('aria-label', button.getAttribute('aria-label') || button.textContent.trim());
     if (popover) panel.showPopover(); else panel.hidden = false;
     active = true;
     panelSize?.observe(panel);
@@ -179,6 +195,12 @@ export function toolbarExtension(button, render, {pen = false, preserveSelection
   item.addEventListener('pointerover', event => {
     if (!hover(event) || waitForPointerMove) return;
     if (hoverDelay) clearTimeout(timer);
+    else if (!active && expandedTools.has(menuGroup())) {
+      // Moving across an adjacent icon on the way to the current panel
+      // should not replace it before the pointer reaches the requested item.
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => { if (item.isConnected && item.matches(':hover')) show(); }, 100);
+    }
     else show();
   });
   item.addEventListener('pointermove', event => {
@@ -189,6 +211,7 @@ export function toolbarExtension(button, render, {pen = false, preserveSelection
   });
   item.addEventListener('pointerout', event => {
     if (hover(event) && !item.contains(event.relatedTarget)) {
+      clearTimeout(hoverTimer);
       timer = setTimeout(() => {
         if (!panel.contains(document.activeElement) && !transition &&
             !document.querySelector('.learningFocus .focusCompletion > a[href]:hover')) hide();

@@ -1,6 +1,8 @@
-import {codeCopyControls, copySelection} from './code-clipboard.js?v=748ce7bece3debf7';
-import {getLanguage} from './i18n.js?v=748ce7bece3debf7';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=748ce7bece3debf7';
+import {codeCopyControls, copySelection} from './code-clipboard.js?v=ee9b3347ec893f05';
+import {getLanguage} from './i18n.js?v=ee9b3347ec893f05';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=ee9b3347ec893f05';
+import {vocabularyChanged} from './vocabulary.js?v=ee9b3347ec893f05';
+import {isTerm} from './vocabulary-text.js?v=ee9b3347ec893f05';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
@@ -8,7 +10,7 @@ const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
 chatUrl.search = frameUrl.search;
-const readingStyle = new URL('./clipper.css?v=748ce7bece3debf7', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=ee9b3347ec893f05', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -382,7 +384,12 @@ export async function mountFloating(session,{request,identity,preferences,langua
     if(name==='save'){
       const origin={text:source.text.slice(0,18000),context:(data.context||'').slice(0,18000),title:source.title,route:source.route};
       const {context,...item}=data;
+      if (session.kind === 'read' && !session.source.hasVocabularyCard && isTerm(origin.text) &&
+          ['language-en', 'language-zh'].includes(item.type_id)) {
+        item.vocabulary_language = session.source.language || 'und';
+      }
       await request('clipper/items',{method:'POST',body:{...item,source:origin},timeout:90000});
+      if (item.vocabulary_language) vocabularyChanged();
       return true;
     }
     if(name==='reference')return request('clipper/reference',{method:'POST',body:{url:data},timeout:14000});

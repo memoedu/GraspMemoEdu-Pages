@@ -464,35 +464,89 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
   cursor: pointer;
   user-select: text;
 }
-.luteBookTerm[data-level="0"] { background: #a7daf7; color: #172b39; }
-.luteBookTerm[data-level="1"] { background: #f9b9ad; color: #31211d; }
-.luteBookTerm[data-level="2"] { background: #f6d0aa; color: #322416; }
-.luteBookTerm[data-level="3"] { background: #f6e89f; color: #312a15; }
-.luteBookTerm[data-level="4"] { background: #faf0bf; color: #312a15; }
-.luteBookTerm[data-level="5"] { background: #c6e5bc; color: #20301e; }
-.luteBookTerm[data-level="98"] { text-decoration: underline dotted; }
-.luteBookReader [data-linked-level] { background: var(--level-fill); color: #242420; }
-.luteBookReader [data-linked-level="0"] { --level-fill: #addfff; }
-.luteBookReader [data-linked-level="1"] { --level-fill: #f5b8a9; }
-.luteBookReader [data-linked-level="2"] { --level-fill: #f5cca9; }
-.luteBookReader [data-linked-level="3"] { --level-fill: #f5e1a9; }
-.luteBookReader [data-linked-level="4"] { --level-fill: #f5f3a9; }
-.luteBookReader [data-linked-level="5"] { --level-fill: #dfd; }
-.luteBookReader [data-linked-level="98"], .luteBookReader [data-linked-level="99"] { --level-fill: #f8f8f8; }
-.luteBookTerm[data-linked-level="98"] { text-decoration: underline dashed; }
-.luteBookTerm[data-linked-level="99"] { box-shadow: inset 0 -2px #cfc; }
-.luteBookSchedule { display: block; margin-block: .45rem; line-height: 1.5; }
+:root {
+  --vocab-1: #f5b8a9;
+  --vocab-2: #f5cca9;
+  --vocab-3: #f5e1a9;
+  --vocab-4: #f5f3a9;
+  --vocab-5: #dfd;
+}
+::highlight(vocabulary-1) { background-color: var(--vocab-1); color: #242420; }
+::highlight(vocabulary-2) { background-color: var(--vocab-2); color: #242420; }
+::highlight(vocabulary-3) { background-color: var(--vocab-3); color: #242420; }
+::highlight(vocabulary-4) { background-color: var(--vocab-4); color: #242420; }
+::highlight(vocabulary-5) { background-color: var(--vocab-5); color: #242420; }
+::highlight(vocabulary-98) { text-decoration: underline dashed; }
+::highlight(vocabulary-99) { text-decoration: underline #69a862; }
+::highlight(vocabulary-picked) { text-decoration: underline; }
+:is(.luteBookReader,.vocabularyPanel) [data-linked-level], .luteBookTerm[data-level] { background: var(--level-fill); color: #242420; }
+[data-linked-level="1"], .luteBookTerm[data-level="1"] { --level-fill: var(--vocab-1); }
+[data-linked-level="2"], .luteBookTerm[data-level="2"] { --level-fill: var(--vocab-2); }
+[data-linked-level="3"], .luteBookTerm[data-level="3"] { --level-fill: var(--vocab-3); }
+[data-linked-level="4"], .luteBookTerm[data-level="4"] { --level-fill: var(--vocab-4); }
+[data-linked-level="5"], .luteBookTerm[data-level="5"] { --level-fill: var(--vocab-5); }
+[data-linked-level="98"], [data-linked-level="99"], .luteBookTerm:is([data-level="98"],[data-level="99"]) { --level-fill: #f8f8f8; }
+.luteBookTerm[data-level="98"] { text-decoration: underline dashed; }
+.luteBookTerm[data-level="99"] { box-shadow: inset 0 -2px #cfc; }
 .luteBookTerm[aria-pressed="true"], .luteBookTerm:hover, .luteBookTerm:focus-visible { text-decoration: underline; }
 .luteBookControls {
   align-self: start;
   position: sticky;
   top: 5rem;
-  padding: .7rem;
-  border: 1px solid var(--control-border);
-  border-radius: .5rem;
-  background: var(--ma-paper, white);
+  max-height: calc(100dvh - 6rem);
+  overflow: auto;
 }
-.luteBookControls h2 { margin-block: 0 .4rem; font-size: 1.1rem; }
+.vocabularySelection, .vocabularyPopover, .luteBookControls {
+  border: 1px solid var(--ui-rule, var(--control-border, #d6e4ef));
+  border-radius: .8rem;
+  background: var(--ui-paper, var(--paper, #fff));
+  color: var(--ui-ink, var(--ma-ink, #243447));
+  box-sizing: border-box;
+  overscroll-behavior: contain;
+  padding: .85rem;
+}
+.vocabularyPopover, .vocabularySelection { box-shadow: 0 .3rem 1.2rem #142c2526; }
+.vocabularySelection { padding: .2rem .55rem; }
+.vocabularyPopover { position: fixed; z-index: 69; width: min(20rem, calc(100vw - 20px)); overflow: auto; }
+.vocabularyPanel { font: .93rem/1.5 var(--ui-font, system-ui); overflow-wrap: anywhere; text-align: start; }
+.vocabularyPanel [hidden], .vocabularyPopover[hidden], .vocabularySelection[hidden],
+.vocabularyPanel :is(.vocabularyStatus, .vocabularyPronunciation):empty { display: none; }
+.vocabularyHeading { display: flex; align-items: flex-start; gap: .5rem; justify-content: space-between; }
+.vocabularyPanel .vocabularyTitle { color: inherit; font: 650 1.16rem/1.45 var(--ui-font, system-ui); margin: 0; }
+.vocabularyPanel .vocabularyClose {
+  flex: none;
+  padding: 0;
+  margin: -.25rem -.25rem 0 0;
+  font: 1.35rem/1 var(--ui-font, system-ui);
+  min-width: 2rem;
+  min-height: 2rem;
+  color: inherit;
+}
+.vocabularyPanel .vocabularyPronunciation { display: block; margin-block: 0 .35rem; }
+.vocabularyPanel .luteBookGloss { margin-block: .3rem; }
+.vocabularyPanel .luteBookGloss:empty { display: none; }
+.vocabularyInline:not(:empty) { margin-block-start: .8rem; padding-block-start: .6rem; border-top: 1px solid var(--ui-rule, #d6e4ef); }
+.readingArticle :is(.readingWord,.constructionWord) { user-select: text; }
+.vocabularyTools { display: flex; gap: .2rem .7rem; flex-wrap: wrap; }
+.vocabularyPanel .vocabularyTools button { padding: .25rem 0; margin: 0; font-size: .88rem; }
+.vocabularyEdit { margin-block: .35rem .55rem; }
+.vocabularyEdit summary { font-size: .85rem; cursor: pointer; }
+.vocabularyEdit label { display: block; margin-block: .4rem; font-size: .88rem; }
+.vocabularyEdit :is(textarea,input) {
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  box-sizing: border-box;
+  border: 1px solid var(--ui-rule, var(--control-border, #b2bfc7));
+  border-radius: .35rem;
+  margin-top: .2rem;
+  padding: .4rem;
+}
+.vocabularyPanel .luteBookColors { border-top: 1px solid var(--ui-rule, var(--control-border, #d6e4ef)); }
+.vocabularyPanel .luteBookSwatch { margin-top: .4rem; }
+.vocabularyPanel .vocabularyStatus { font-size: .88rem; margin-block: .5rem 0; }
 .luteBookGloss { margin-block: 0 .65rem; white-space: pre-line; overflow-wrap: anywhere; }
 .luteBookSenses, .luteBookPassages { margin: .25rem 0 .55rem; padding-inline-start: 1.2rem; }
 .luteBookSenses li + li, .luteBookPassages li + li { margin-block-start: .45rem; }
@@ -501,11 +555,6 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 .luteBookPassageDetails { margin-block: .4rem; }
 .luteBookPassageDetails summary { cursor: pointer; }
 .luteBookPassageDetails .luteBookPassages { max-block-size: 14rem; overflow: auto; }
-.luteBookControls label, .luteBookControls select { display: block; width: 100%; }
-.luteBookMeaningLabel { margin-block-start: .5rem; }
-.luteBookControls .luteBookMeaningLabel[hidden] { display: none; }
-.luteBookMeaningLabel textarea { display: block; width: 100%; box-sizing: border-box; }
-.luteBookControls button { margin-block-start: .4rem; }
 .luteBookMessage:empty { display: none; }
 .luteBookColorHint { margin: .45rem 0 0; font-weight: 600; font-size: .92rem; }
 .luteBookScale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; }
@@ -538,15 +587,15 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 @media (max-width: 640px) {
   .luteBookBody { display: block; }
   .luteBookBody:has(.luteBookControls:not([hidden])) {
-    padding-bottom: calc(40vh + 1.5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(50dvh + 1.5rem + env(safe-area-inset-bottom));
   }
   .luteBookControls {
     position: fixed;
-    z-index: 2;
+    z-index: 60;
     inset-inline: .75rem;
     top: auto;
     bottom: max(.75rem, env(safe-area-inset-bottom));
-    max-height: 40vh;
+    max-height: 50dvh;
     overflow: auto;
     box-shadow: 0 .25rem 1rem #0002;
   }

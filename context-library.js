@@ -1,7 +1,7 @@
-import {ct, contextError} from './context-library-messages.js?v=748ce7bece3debf7';
-import {sourceAttributions} from './memory-chunk.js?v=748ce7bece3debf7';
-import {markablePage, readingPageToggle} from './content-report.js?v=748ce7bece3debf7';
-import {downloadText, readingMarkdown} from './study-export.js?v=748ce7bece3debf7';
+import {ct, contextError} from './context-library-messages.js?v=ee9b3347ec893f05';
+import {sourceAttributions} from './memory-chunk.js?v=ee9b3347ec893f05';
+import {markablePage, readingPageToggle} from './content-report.js?v=ee9b3347ec893f05';
+import {downloadText, readingMarkdown} from './study-export.js?v=ee9b3347ec893f05';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -39,7 +39,7 @@ function readingSpeechLanguage(text, paragraph) {
 
 export function createContextLibraryView(bridge) {
   const root = bridge.root;
-  let materialEvents = null;
+  let materialEvents = null, closeWord;
   let epoch = 0, selectionEpoch = 0, data = null, selection = null, detail = null, topic = null;
   let panel = null, records = null, lookupTrigger = null, busy = false, destroyed = false;
   const call = (path, options) => bridge.request(path, options);
@@ -50,6 +50,7 @@ export function createContextLibraryView(bridge) {
     : record?.memory_status === 'pending' ? ct('已加入初学队列；完成对应练习后进入复习。')
     : record?.memory_status === 'candidate' ? ct('已保存为待审核候选，保留原文语境；尚未进入复习。') : '';
   function stop() {
+    closeWord?.();
     materialEvents?.abort();
     materialEvents = null;
     epoch++; selectionEpoch++; destroyed = true; data = null; selection = null; detail = null; panel = null; lookupTrigger = null;
@@ -76,6 +77,7 @@ export function createContextLibraryView(bridge) {
     }
   }
   function resetLookup() {
+    closeWord?.();
     selectionEpoch++;
     selection = detail = null;
     delete panel.dataset.state;
@@ -83,6 +85,7 @@ export function createContextLibraryView(bridge) {
   }
   function renderDetail() {
     if (!panel || !selection) return;
+    closeWord?.();
     panel.replaceChildren(); panel.dataset.state = detail ? 'default' : 'loading';
     const header = node('div', 'readingLookupHeader');
     const close = button(ct('收起释义'), () => {
@@ -151,6 +154,9 @@ export function createContextLibraryView(bridge) {
     const message = node('p', 'readingStatus', actionStatus(record)); message.dataset.readingStatus = 'true';
     message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite'); panel.append(message);
     if (!detail.point_ids.length) panel.append(node('p', 'inputHint', ct('候选需先关联或补充知识点与练习，再进入原有学习和复习流程。')));
+    const {exact: text, prefix, suffix} = selection.quote;
+    closeWord = bridge.vocabulary?.mountInline(panel, {text, prefix, suffix, language: data.material.language,
+      title: data.material.title}, detail.definitions[0]?.meaning);
   }
   async function select(values) {
     lookupTrigger = document.activeElement;
