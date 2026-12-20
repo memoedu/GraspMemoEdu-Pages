@@ -702,24 +702,17 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
   border: 1px solid var(--control-border, #8899aa55);
   border-radius: .8rem;
 }
-.deckTree summary { cursor: pointer; padding: .4rem; font-weight: 600; }
-.deckTree details { padding-inline-start: .65rem; font-size: .95rem; }
+.deckTree > summary { font-weight: 600; }
+.deckTree.historyBranch > .historyItems { padding-inline-start: 0; border: 0; }
 .deckPoint {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  font: inherit;
-  color: inherit;
-  background: transparent;
-  border: 0;
-  border-radius: .4rem;
-  padding: .5rem .65rem .5rem 1rem;
-  text-align: start;
+  line-height: 1.55;
+  font-size: 13px;
   cursor: pointer;
 }
-.deckPoint:is([aria-current], :hover) { background: color-mix(in srgb, var(--accent) 13%, transparent); }
-.deckPoint[aria-current] { font-weight: 700; box-shadow: inset 3px 0 var(--accent); }
 .deckPath { font-size: .9rem; line-height: 1.6; margin-block: 1rem .5rem; }
 .studyDeckCard .selfAssessment { grid-template-columns: minmax(0, 1fr); }
 .deckDuration { margin-top: -.7rem; font-variant-numeric: tabular-nums; font-size: .85rem; }
