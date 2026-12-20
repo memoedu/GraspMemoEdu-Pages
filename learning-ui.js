@@ -1,20 +1,20 @@
-import {mountCourseVisual} from './interactive-demo.js?v=ee9b3347ec893f05';
-import {pairEditions} from './study-tools.js?v=ee9b3347ec893f05';
-import {bindReadingSelectionPage} from './content-lines.js?v=ee9b3347ec893f05';
-import {t, learningTitle} from './i18n.js?v=ee9b3347ec893f05';
-import {attachFormulaEditing} from './formula-input.js?v=ee9b3347ec893f05';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=ee9b3347ec893f05';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=ee9b3347ec893f05';
-import {enhanceTopicContent} from './topic-content.js?v=ee9b3347ec893f05';
-import {prepareMathContent} from './math-presentation.js?v=ee9b3347ec893f05';
-import {sourceAttributions} from './memory-chunk.js?v=ee9b3347ec893f05';
-import {mountPassageBlanks} from './composite-input.js?v=ee9b3347ec893f05';
-import {placeContentActions} from './content-report.js?v=ee9b3347ec893f05';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=ee9b3347ec893f05';
-import {setQuestionTools} from './question-tools.js?v=ee9b3347ec893f05';
-import {enableVoiceAnswer} from './voice-input.js?v=ee9b3347ec893f05';
-import {mountAnswerConversion} from './answer-conversion.js?v=ee9b3347ec893f05';
-import {fromWhiteboard} from './whiteboard-answer.js?v=ee9b3347ec893f05';
+import {mountCourseVisual} from './interactive-demo.js?v=a35c13882ba33e82';
+import {pairEditions} from './study-tools.js?v=a35c13882ba33e82';
+import {bindReadingSelectionPage} from './content-lines.js?v=a35c13882ba33e82';
+import {t, learningTitle} from './i18n.js?v=a35c13882ba33e82';
+import {attachFormulaEditing} from './formula-input.js?v=a35c13882ba33e82';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=a35c13882ba33e82';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=a35c13882ba33e82';
+import {enhanceTopicContent} from './topic-content.js?v=a35c13882ba33e82';
+import {prepareMathContent} from './math-presentation.js?v=a35c13882ba33e82';
+import {sourceAttributions} from './memory-chunk.js?v=a35c13882ba33e82';
+import {mountPassageBlanks} from './composite-input.js?v=a35c13882ba33e82';
+import {placeContentActions} from './content-report.js?v=a35c13882ba33e82';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=a35c13882ba33e82';
+import {setQuestionTools} from './question-tools.js?v=a35c13882ba33e82';
+import {enableVoiceAnswer} from './voice-input.js?v=a35c13882ba33e82';
+import {mountAnswerConversion} from './answer-conversion.js?v=a35c13882ba33e82';
+import {fromWhiteboard} from './whiteboard-answer.js?v=a35c13882ba33e82';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -408,14 +408,16 @@ export function markHistoryLocked(control) {
 
 const historyIconPaths = {
   read: 'M4 12l5 5L20 6',
+  pending: 'M4 4h16v16H4z',
   reading: 'M12 6C9.7 4.4 6.8 4 3 5v13c3.8-1 6.7-.6 9 1 2.3-1.6 5.2-2 9-1V5c-3.8-1-6.7-.6-9 1zm0 0v13',
   latest: 'M5 21V4m0 1c4-4 9 4 15 0v10c-6 4-11-4-15 0',
 };
 
-export function appendHistoryPageIcons(control, {read = false, latest = false, reading = true} = {}) {
+export function appendHistoryPageIcons(control, {read = false, latest = false, reading = true, pending = false,
+  labels = {}} = {}) {
   const icons = node('span', 'historyPageIcons');
   const add = (kind, labelKey) => {
-    const label = t(labelKey);
+    const label = labels[kind] ?? t(labelKey);
     const icon = node('span', 'historyPageIcon');
     icon.dataset.historyIcon = kind;
     icon.setAttribute('role', 'img');
@@ -431,6 +433,7 @@ export function appendHistoryPageIcons(control, {read = false, latest = false, r
     icons.append(icon);
   };
   if (read) add('read', '已读');
+  if (pending) add('pending', '未完成');
   if (reading) add('reading', '阅读中');
   if (latest) add('latest', 'history.latestUnlocked');
   if (icons.childElementCount) control.append(icons);

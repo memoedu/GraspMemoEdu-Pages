@@ -1,5 +1,6 @@
-import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=ee9b3347ec893f05';
-import {clipText as tx} from './clipper.js?v=ee9b3347ec893f05';
+import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=a35c13882ba33e82';
+import {clipText as tx} from './clipper.js?v=a35c13882ba33e82';
+import {appendHistoryPageIcons} from './learning-ui.js?v=a35c13882ba33e82';
 
 const shared = new URL('./vendor/knowledge-clipper/', import.meta.url);
 let renderer;
@@ -221,7 +222,7 @@ export function mountClipperLibrary({root, kind, request, node, control, link, l
 }
 
 export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
-  let material, player, stopped = false, loading = false;
+  let material, player, retryTimer, stopped = false, loading = false;
   const active = () => !stopped && isCurrent();
   const panel = node('section', 'studyDeck');
   const status = node('p', 'fieldError');
@@ -229,6 +230,7 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
   root.replaceChildren(link(tx('返回复习', 'Back to review'), '#/free-study/reviews', 'textButton'), panel, status);
   const url = 'free-study/decks?deck=' + encodeURIComponent(deck);
   function clear() {
+    clearTimeout(retryTimer);
     if (player) {
       player.onerror = null;
       player.pause();
@@ -251,29 +253,42 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
   }
 
   function outline(points, current) {
-    const tree = node('details', 'deckTree');
+    const tree = node('details', 'deckTree historyBranch');
     tree.open = !matchMedia('(max-width: 760px)').matches;
     const selected = points.find(p => p.id === current);
-    tree.append(node('summary', '', tx('学习大纲', 'Outline')));
+    const items = node('div', 'historyItems');
+    tree.append(node('summary', 'historyOverview', tx('学习大纲', 'Outline')), items);
+    const labels = {reading: tx('正在学习', 'Studying'), pending: tx('本轮待复习', 'Review pending'),
+      read: tx('本轮已完成', 'Session complete')};
     const groups = new Map();
     for (const point of points) {
-      let parent = tree;
+      let parent = items;
       for (let i = 0; i < point.path.length - 1; i++) {
         const key = JSON.stringify(point.path.slice(0, i + 1));
         if (!groups.has(key)) {
-          const group = node('details');
-          group.append(node('summary', '', point.path[i]));
+          const group = node('section', 'historyGroup');
+          const branch = node('details', 'historyBranch');
+          const summary = node('summary');
+          const heading = node('div', 'historyGroupHeader');
+          heading.append(node('span', 'moduleName', point.path[i]));
+          summary.append(heading);
+          const children = node('div', 'historyItems');
+          branch.append(summary, children);
+          group.append(branch);
           parent.append(group);
-          groups.set(key, group);
+          groups.set(key, {branch, children});
         }
-        parent = groups.get(key);
-        if (!selected || point.id === current) parent.open = true;
+        const {branch, children} = groups.get(key);
+        if (!selected || point.id === current) branch.open = true;
+        parent = children;
       }
-      const button = action(point.path.at(-1), () => load(null, point.id), 'deckPoint');
+      const button = action(point.path.at(-1), () => load(null, point.id), 'historyItem deckPoint');
       button.dataset.point = point.id;
-      if (point.id === current) button.setAttribute('aria-current', 'step');
-      if (point.status !== 'new') {
-        button.append(node('small', '', point.status === 'due' ? tx('到期', 'Due') : '✓'));
+      const reading = point.id === current;
+      if (reading) button.setAttribute('aria-current', 'step');
+      if (reading || point.status !== 'new') {
+        const pending = point.in_queue ?? point.status === 'due';
+        appendHistoryPageIcons(button, {reading, pending: !reading && pending, read: !reading && !pending, labels});
       }
       parent.append(button);
     }
@@ -296,7 +311,7 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
       const state = grade ? await request('free-study/decks', {method: 'POST', body: grade}) : await request(url + suffix);
       if (!active()) return;
       clear();
-      const {card, title, learned, total, due, version, next_due} = state;
+      const {card, title, learned, total, due, pending_reviews = due, version, next_due} = state;
       const heading = node('header', 'studyDeckHeading');
       const progress = node('progress');
       progress.max = total; progress.value = learned;
@@ -318,8 +333,13 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
           node('small', 'stepCounter', tx(' 自由练习 · 不计入进度', ' Practice · progress unchanged')));
       }
       if (!card) {
-        main.append(node('h2', 'trainingSectionTitle', tx('本轮已完成', 'Session complete')),
+        const waiting = pending_reviews > 0;
+        main.append(node('h2', 'trainingSectionTitle', waiting
+          ? tx('本轮待复习 ', 'Reviews remaining: ') + pending_reviews : tx('本轮已完成', 'Session complete')),
           node('p', 'inputHint', tx('下次复习时间 ', 'Next review ') + new Date(next_due).toLocaleString()));
+        if (waiting) {
+          retryTimer = setTimeout(() => { if (active()) void load(); }, Math.max(1000, state.retry_after * 1000));
+        }
         return;
       }
       const {blobFrom} = await import(new URL('storage.js', shared));
@@ -361,7 +381,7 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
         }
         void player.play().catch(() => {}); // Native controls remain available when autoplay is blocked.
       }
-      if (due) heading.append(node('small', 'stepCounter', tx('待复习 ', 'Due ') + due));
+      if (pending_reviews) heading.append(node('small', 'stepCounter', tx('待复习 ', 'Pending reviews ') + pending_reviews));
       controls.append(showAnswerButton(reveal));
     } catch (failure) { error(failure); }
     finally { loading = false; }

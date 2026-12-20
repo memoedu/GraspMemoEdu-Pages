@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=ee9b3347ec893f05';
+import {t} from './i18n.js?v=a35c13882ba33e82';
 
 const storageKey = 'graspmemoedu:terminal-binding';
 const endpoint = 'http://127.0.0.1:43168';

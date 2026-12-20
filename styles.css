@@ -281,6 +281,7 @@ button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke
 .historyPageIcon { display: inline-flex; }
 .historyPageIcon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .historyPageIcon[data-history-icon="read"] { color: var(--green); }
+.historyPageIcon[data-history-icon="pending"] { color: var(--red); }
 :not([aria-current="step"]) > .historyPageIcons > [data-history-icon="reading"],
 [aria-current="step"] > .historyPageIcons > [data-history-icon="read"] { display: none; }
 .historyItem .historyMark { display: inline-block; margin-left: 5px; font-size: 10px; color: #808080; }
