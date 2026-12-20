@@ -1,4 +1,4 @@
-import { portalMessages } from './portal-messages.js?v=a12b040b0159825c';
+import { portalMessages } from './portal-messages.js?v=0c1eac2679ed6341';
 
 // The website and self-contained graph previews share this renderer. Layout and
 // gestures follow the roadmap_atlas template in GraspMemoEduProduction.
@@ -114,7 +114,7 @@ export function renderCourseGraph(target, graph, {language = 'zh', units = [], o
   }
   if (order.length !== nodes.size) { target.textContent = t('cycle'); return; }
   const rows = units?.length ? [...nodes.values()] : order.map(id => nodes.get(id));
-  const regions = sectionsFor(rows, units || [], t, title);
+  const regions = sectionsFor(rows, graph.outline || units || [], t, title);
   const statusText = node => {
     if (node.content_status === 'not_imported') return t('pending');
     if (learning) {
