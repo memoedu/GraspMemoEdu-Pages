@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=b53aea083518b5ff';
+import {t} from './i18n.js?v=3eb6d7ed6a392b2f';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
@@ -123,13 +123,13 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
       });
       return;
     }
-    if (locked) return;
     const [fallback, next, retry] = action.children;
     const showNext = href => {
       if (href) next.href = readerHref(href);
       else next.removeAttribute('href');
       // Keep the return action if the learner has already tabbed to it.
-      if (!action.hasAttribute('data-keep-fallback')) {
+      if (locked) fallback.hidden = true;
+      else if (!action.hasAttribute('data-keep-fallback')) {
         fallback.hidden = enabled && Boolean(href) && document.activeElement !== fallback;
         fallback.classList.toggle('primaryButton', enabled || !href);
         fallback.classList.toggle('secondaryButton', !enabled && Boolean(href));
@@ -216,7 +216,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     },
     readerHref,
     invalidateNext() { pending = null; },
-    completion(fallback, {keepFallback = false} = {}) {
+    completion(fallback, {keepFallback = false, review = false} = {}) {
       const action = document.createElement('span');
       action.className = 'focusCompletion';
       const retry = document.createElement('button');
@@ -229,7 +229,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
         syncAction(action);
       });
       retry.hidden = true;
-      if (locked) {
+      if (locked && !review) {
         action.dataset.automatic = 'true';
         const status = document.createElement('span');
         status.setAttribute('role', 'status');
@@ -239,7 +239,8 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
         if (keepFallback) action.setAttribute('data-keep-fallback', '');
         const next = document.createElement('a');
         next.className = 'primaryButton';
-        next.textContent = t('focus.next');
+        next.textContent = t(locked && review ? '下一页' : 'focus.next');
+        if (locked) fallback.hidden = true;
         next.addEventListener('click', event => {
           if (!enabled || event.defaultPrevented || event.button !== 0 ||
               event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
