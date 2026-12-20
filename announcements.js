@@ -5,14 +5,23 @@ export function installAnnouncements({bridge, node, control, t, getLanguage, atH
   const dialog = node('dialog', 'newsDialog');
   dialog.setAttribute('aria-labelledby', 'newsHeading');
   document.body.append(dialog);
-  let owner, generation = 0, feed, ready = false, saving = false, prompt = false;
+  let owner, courseAccess, generation = 0, feed, section, ready = false, saving = false, prompt = false;
   let lastFetch = 0;
   const current = ticket => ticket === generation && owner && owner === bridge.getAccess()?.learner_id;
   const copy = item => getLanguage() === 'en' ? item.en : item.zh;
-  const pending = () => feed?.items.filter(item => item.pending) || [];
+  const isCourse = item => item.id.startsWith('content-course-');
+  const canSeeCourses = () => {
+    const access = bridge.getAccess();
+    return access?.role === 'account' && access.purpose === 'test';
+  };
+  const visible = () => {
+    const items = feed?.items || [];
+    return canSeeCourses() ? items : items.filter(item => !isCourse(item));
+  };
+  const pending = () => visible().filter(item => item.pending);
 
   function badge() {
-    const count = feed?.unread || 0;
+    const count = visible().filter(item => !item.read).length;
     const label = t('news.title') + (count ? ' · ' + t('news.unread', {count}) : '');
     bell.toggleAttribute('data-unread', count > 0);
     bell.setAttribute('aria-label', label);
@@ -25,11 +34,14 @@ export function installAnnouncements({bridge, node, control, t, getLanguage, atH
   }
 
   function identify(id) {
-    if (id !== owner) {
+    const nextCourseAccess = canSeeCourses();
+    if (id !== owner || nextCourseAccess !== courseAccess) {
       leave();
       ++generation;
       owner = id;
+      courseAccess = nextCourseAccess;
       feed = null;
+      section = null;
       saving = false;
       lastFetch = 0;
       dialog.replaceChildren();
@@ -48,21 +60,69 @@ export function installAnnouncements({bridge, node, control, t, getLanguage, atH
       close.setAttribute('aria-label', t('news.close'));
       head.append(close);
     }
-    dialog.replaceChildren(head);
+    const top = node('div', 'newsTop');
+    top.append(head);
+    dialog.replaceChildren(top);
     dialog.classList.toggle('newsPrompt', prompt);
+    return top;
   }
 
   function render() {
-    header(t(prompt ? 'news.important' : 'news.title'));
-    const items = prompt ? pending() : feed.items;
-    if (!prompt) {
-      const status = node('div', 'newsSummary');
-      status.append(node('span', '', t(feed.unread ? 'news.unread' : 'news.allRead', {count: feed.unread})));
-      if (feed.unread) status.append(control(t('news.readAll'), 'newsLink',
-        () => save('read', items.filter(item => !item.read))));
-      dialog.append(status);
+    const top = header(t(prompt ? 'news.important' : 'news.title'));
+    const all = visible();
+    const showCourses = canSeeCourses();
+    if (showCourses && !section) {
+      section = all.some(item => isCourse(item) && !item.read) ? 'courses' : 'features';
     }
-    if (!items.length) dialog.append(node('p', '', t('news.empty')));
+    const active = showCourses ? section : 'features';
+    const items = prompt ? pending() : all.filter(item => isCourse(item) === (active === 'courses'));
+    const panel = node('div', 'newsFeed');
+    if (!prompt) {
+      if (showCourses) {
+        const tabs = node('div', 'newsTabs');
+        tabs.setAttribute('role', 'tablist');
+        tabs.setAttribute('aria-label', t('news.title'));
+        panel.id = 'newsFeed';
+        panel.setAttribute('role', 'tabpanel');
+        panel.setAttribute('aria-labelledby', 'newsTab-' + active);
+        panel.tabIndex = 0;
+        const select = key => {
+          if (section !== key) {
+            section = key;
+            render();
+            dialog.scrollTop = 0;
+          }
+          dialog.querySelector('#newsTab-' + key).focus({preventScroll: true});
+        };
+        for (const key of ['courses', 'features']) {
+          const tab = control(t('news.' + key), 'newsTab', () => select(key));
+          tab.id = 'newsTab-' + key;
+          tab.setAttribute('role', 'tab');
+          tab.setAttribute('aria-selected', String(key === active));
+          tab.setAttribute('aria-controls', panel.id);
+          tab.tabIndex = key === active ? 0 : -1;
+          tab.addEventListener('keydown', event => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            select(event.key === 'Home' ? 'courses' : event.key === 'End' ? 'features'
+              : key === 'courses' ? 'features' : 'courses');
+          });
+          tabs.append(tab);
+        }
+        top.append(tabs);
+      } else {
+        top.append(node('h3', 'newsSection', t('news.features')));
+      }
+      const unread = items.filter(item => !item.read);
+      const status = node('div', 'newsSummary');
+      if (items.length) {
+        status.append(node('span', '', t(unread.length ? 'news.unread' : 'news.allRead', {count: unread.length})));
+        if (unread.length) status.append(control(t(showCourses ? 'news.readSection' : 'news.readAll'), 'newsLink',
+          () => save('read', unread)));
+        panel.append(status);
+      }
+    }
+    if (!items.length) panel.append(node('p', '', t(active === 'courses' ? 'news.coursesEmpty' : 'news.empty')));
     for (const item of items) {
       const [title, body] = copy(item);
       const article = node('article', 'newsItem');
@@ -85,8 +145,9 @@ export function installAnnouncements({bridge, node, control, t, getLanguage, atH
         anchor.rel = 'noopener';
         article.append(anchor);
       }
-      dialog.append(article);
+      panel.append(article);
     }
+    dialog.append(panel);
     if (prompt) {
       const actions = node('div', 'newsActions');
       actions.append(control(t('news.dismiss'), 'newsDismiss', () => save('dismiss', items)),

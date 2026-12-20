@@ -1,4 +1,4 @@
-@import url("./notebook-colab.css?v=e8465d32b0861a3e");
+@import url("./notebook-colab.css?v=a12b040b0159825c");
 
 /* Shared site surfaces. The home page retains its own typography and subject accents. */
 :root {
@@ -52,7 +52,11 @@ dialog.newsDialog::backdrop { background: rgb(14 24 34 / 40%); }
 dialog.newsDialog.newsPrompt { width: min(450px, calc(100vw - 28px)); }
 .newsDialog :is(.newsHeader, .newsActions, .newsSummary, .newsMeta) { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
 .newsDialog .newsHeader, .newsDialog .newsSummary { justify-content: space-between; }
-.newsDialog .newsHeader { position: sticky; top: 0; background: var(--ui-paper); padding: 18px 0 8px; }
+.newsDialog .newsTop { position: sticky; top: 0; z-index: 1; background: var(--ui-paper); padding: 18px 0 8px; }
+.newsDialog .newsTabs { display: flex; gap: 16px; border-bottom: 1px solid var(--ui-rule); margin-top: 4px; }
+.newsDialog .newsTabs .newsTab { border-bottom: 2px solid transparent; color: var(--ui-muted); padding-inline: 6px; }
+.newsDialog .newsTabs .newsTab[aria-selected="true"] { border-color: var(--ui-action); color: var(--ui-ink); font-weight: 600; }
+.newsDialog h3.newsSection { font-size: 14px; margin: 4px 0 0; }
 .newsDialog :is(h2, h3, p) { color: inherit; margin: 0; font-family: inherit; }
 .newsDialog h2 { font-size: 20px; line-height: 1.4; }
 .newsDialog h3 { font-size: 16px; line-height: 1.5; margin: 6px 0; }
