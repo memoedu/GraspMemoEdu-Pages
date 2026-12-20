@@ -1,4 +1,4 @@
-import {clipText as tx,clipperEnabled,setClipperEnabled} from './clipper.js?v=748ce7bece3debf7';
+import {clipText as tx,clipperEnabled,setClipperEnabled} from './clipper.js?v=ee9b3347ec893f05';
 
 const groups={
   floating:['浮点操作','Selection menu'],capture:['语言与上下文','Language and context'],images:['图片与识别','Images and OCR'],
@@ -67,6 +67,8 @@ export async function clipperSettings({request,node,current,owner,accountName,de
       window.addEventListener('clipper-toggle',update);window.addEventListener('storage',update);
       window.addEventListener('hashchange',detach,{once:true});
       field(block,tx('在此浏览器启用选区工具','Enable the selection tool in this browser'),toggle);
+      block.append(node('p', 'fieldHint', tx('开启后，点击各页正文中的词，或划选短语后点「词」。查词会按上下文设置使用内容模型。选择 1–5 级后加入个人复习。',
+        'Click words on any page or select a phrase and choose Word. Lookup uses the content model and your context settings. Choose a level from 1 to 5 to start reviewing.')));
     }
     for(const f of prefs.workflow.fields.filter(f=>f.group===group)){
       const tri=f.key==='originalImageMode';

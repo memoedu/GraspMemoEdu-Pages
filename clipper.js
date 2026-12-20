@@ -1,11 +1,14 @@
-import {pendingFocusNext} from './focus-mode.js?v=748ce7bece3debf7';
-import {getLanguage} from './i18n.js?v=748ce7bece3debf7';
-import {learningSelectionBlock} from './content-report.js?v=748ce7bece3debf7';
-import {captureClipboard, copySelection, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange, selectionTemplate} from './clipper-selection.js?v=748ce7bece3debf7';
-import {currentModal, toolbarAction, toolbarExtension} from './question-tools.js?v=748ce7bece3debf7';
-import {clipperAcquisition, textClipperActions} from './clipper-acquisition.js?v=748ce7bece3debf7';
-import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=748ce7bece3debf7';
-import {selectionActions} from './selection-actions.js?v=748ce7bece3debf7';
+import {pendingFocusNext} from './focus-mode.js?v=ee9b3347ec893f05';
+import {getLanguage} from './i18n.js?v=ee9b3347ec893f05';
+import {learningSelectionBlock} from './content-report.js?v=ee9b3347ec893f05';
+import {captureClipboard, copySelection, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange, selectionTemplate} from './clipper-selection.js?v=ee9b3347ec893f05';
+import {currentModal, toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=ee9b3347ec893f05';
+import {createVocabulary} from './vocabulary.js?v=ee9b3347ec893f05';
+import {installVocabularySurface} from './vocabulary-surface.js?v=ee9b3347ec893f05';
+import {isTerm, languageTag} from './vocabulary-text.js?v=ee9b3347ec893f05';
+import {clipperAcquisition, textClipperActions} from './clipper-acquisition.js?v=ee9b3347ec893f05';
+import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=ee9b3347ec893f05';
+import {selectionActions} from './selection-actions.js?v=ee9b3347ec893f05';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -50,7 +53,7 @@ function clipRoute() {
   if (!path?.startsWith('#/')) return '#/';
   const kept = new URLSearchParams();
   const full = new URLSearchParams(search);
-  for (const key of ['course', 'root', 'section', 'question', 'material']) {
+  for (const key of ['course', 'root', 'section', 'question', 'topic', 'material', 'construction', 'paragraph', 'lute_book', 'page']) {
     const value = full.get(key);
     if (value) kept.set(key, value);
   }
@@ -101,7 +104,8 @@ function captureSource({range, ranges, common, root, routeHash}) {
   }
   if (!selection) return null;
   const title = [...root.querySelectorAll('h1')].find(node => node.getClientRects().length)?.textContent || document.title;
-  return {...selection, title:limit(title.trim(),400),route:clipRoute()};
+  const language = languageTag(common?.closest('[lang]:not(html,body)')?.lang);
+  return {...selection, language, title:limit(title.trim(),400),route:clipRoute()};
 }
 
 function select(node) {
@@ -127,12 +131,30 @@ export function installClipper({request, identity, markedRange, readingSelection
       const picked = capture() || readingSelection.capture();
       return picked ? {source: captureSource(picked), anchor: () => anchor(picked)} : null;
     }});
-  const extension = toolbarExtension(toggle, (panel, hide) => acquisition.render(panel, hide));
+  function explainMarking() {
+    feedback.begin(() => toggle.getBoundingClientRect(), false)({dismiss: true, text: clipText(
+      '点击正文中的词，或划选短语后点「词」。', 'Click a word or select a phrase and choose Word.')});
+  }
+  const extension = toolbarExtension(toggle, (panel, hide) => {
+    acquisition.render(panel, hide);
+    const words = toolbarExtensionItem(clipText('点词标注', 'Mark words'), () => {
+      hide(true);
+      if (!enabled) setClipperEnabled(owner, true);
+      showSelection();
+      if (selection && invokeWord(true)) return;
+      explainMarking();
+    });
+    words.dataset.action = 'word';
+    panel.append(words);
+  }, {clickToOpen: false});
   let prefs, pending, imageSelection;
   let owner, enabled = false, selection, app, hover, loading = false, frame = 0;
   const surface = selectionActions('clipper', 1, 'clipperActions');
   const {element: actions} = surface;
   const feedback = createClipperFeedback();
+  const vocabulary = createVocabulary({request: guardedRequest, preferences, openSource, route: clipRoute});
+  const wordSurface = installVocabularySurface({service: vocabulary, route: clipRoute, identity, tx: clipText,
+    blocked: () => acquisition.selecting || tutorSelecting() || readingSelection.enabled || readingSelection.dragging});
   let feedbackRevision = 0, workspaceModule;
   function clearFeedback() { feedbackRevision++; feedback.hide(); }
   function anchor(picked) {
@@ -203,26 +225,64 @@ export function installClipper({request, identity, markedRange, readingSelection
   }
 
   function preload() {
-    workspaceModule ??= import('./clipper-workspace.js?v=748ce7bece3debf7').catch(error => { workspaceModule = null; throw error; });
+    workspaceModule ??= import('./clipper-workspace.js?v=ee9b3347ec893f05').catch(error => { workspaceModule = null; throw error; });
     return workspaceModule.then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
     });
   }
 
+  function canMark(picked) {
+    if (!picked?.range || picked.ranges || picked.image) return false;
+    const blocked = FORMULA + ',img,svg,button:not(.readingWord,.constructionWord),input,textarea,[contenteditable=true],.luteBookReader,[data-no-vocabulary]';
+    const {range} = picked;
+    if (elementOf(range.commonAncestorContainer)?.closest(blocked) || !isTerm(range.toString().trim())) return false;
+    return range.startContainer === range.endContainer && range.startContainer.nodeType === Node.TEXT_NODE ||
+      !range.cloneContents().querySelector(blocked);
+  }
   function renderActions(){
     const image=!!selection?.image;
     // Text actions are available locally. Only execution needs the account's quick-action settings.
     const definitions = !enabled ? [] : image ?
       (prefs?.values.clipboardImageDotEnabled ? prefs.workflow.image : []) :
       (prefs?.workflow.text ?? textClipperActions);
-    const signature=definitions.map(d=>d.id).join(',')+getLanguage();
+    const word = enabled && canMark(selection);
+    const signature=definitions.map(d=>d.id).join(',')+getLanguage()+Boolean(word);
     if(actions.dataset.signature===signature)return;
     actions.dataset.signature=signature;
     actions.replaceChildren(...definitions.map(def=>{
       const button=document.createElement('button');button.type='button';button.dataset.action=def.id;
       button.textContent=clipText(def.label,def.englishLabel);button.onclick=()=>invoke(def.id);return button;
     }));
+    if (word) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.action = 'word';
+      button.textContent = clipText('词', 'Word');
+      button.title = clipText('标注生词或短语', 'Mark a word or phrase');
+      button.addEventListener('click', event => invokeWord(event.detail === 0));
+      actions.append(button);
+    }
+  }
+  function invokeWord(keyboard) {
+    if (!canMark(selection) || selection.routeHash !== location.hash) return false;
+    const {range, common} = selection;
+    const paragraph = common.closest('.readingArticle p,.readingArticle [data-paragraph]');
+    if (paragraph?.querySelector('.readingWord,.constructionWord')) {
+      // Dictionary buttons contain authored text but are intentionally absent
+      // from the clipboard serializer. Preserve them in manually selected phrases.
+      const prefix = range.cloneRange(), suffix = range.cloneRange();
+      prefix.selectNodeContents(paragraph);
+      suffix.selectNodeContents(paragraph);
+      prefix.setEnd(range.startContainer, range.startOffset);
+      suffix.setStart(range.endContainer, range.endOffset);
+      return wordSurface.select({text: range.toString().trim(), title: limit(document.title, 400),
+        prefix: prefix.toString().slice(-4000), suffix: suffix.toString().slice(0, 4000),
+        assets: [], isImage: false, route: clipRoute()}, range, keyboard);
+    }
+    const source = captureSource(selection);
+    if (!source || source.assets.length || source.hasCompleteFormula) return false;
+    return wordSurface.select(source, selection.range, keyboard);
   }
   const tutorSelecting = () => document.body.hasAttribute('data-tutor-selecting');
   function externalSource(value) {
@@ -243,6 +303,10 @@ export function installClipper({request, identity, markedRange, readingSelection
     const settings = prefs ?? await preferences();
     if (owner !== initialOwner || owner !== identity() || route !== location.hash) return;
     const entry = settings.workflow[source.isImage ? 'image' : 'text'].find(item => item.id === id);
+    if (id === 'read' && isTerm(source.text)) {
+      source = {...source, hasVocabularyCard: source.hasVocabularyCard ||
+        Boolean(vocabulary.index.find(source.text, source.language))};
+    }
     const quick = id === 'excerpt' && source.originalExcerpt || entry?.quickSetting && settings.values[entry.quickSetting];
     if (quick) {
       const scope = owner, page = location.hash;
@@ -298,6 +362,7 @@ export function installClipper({request, identity, markedRange, readingSelection
       owner = next;
       enabled = clipperEnabled(owner);
     }
+    wordSurface.refresh(owner, enabled);
     sync();
     showSelection();
     if (owner && (enabled || toggle.getClientRects().length) && !prefs) void preferences().then(() => { sync(); showSelection(); }).catch(() => {});
@@ -319,7 +384,10 @@ export function installClipper({request, identity, markedRange, readingSelection
       if (owner) void preload().then(workspace => workspace.prepare()).catch(() => {});
     });
   }
-  toggle.addEventListener('click', () => setClipperEnabled(owner, !enabled));
+  toggle.addEventListener('click', () => {
+    setClipperEnabled(owner, !enabled);
+    if (enabled && !selection) explainMarking();
+  });
   window.addEventListener('clipper-toggle', event => {
     if (owner && event.detail?.owner === owner) updateEnabled(event.detail.enabled);
   });
@@ -390,7 +458,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   window.addEventListener('clipper-settings-changed',invalidate);
   try {const channel=new BroadcastChannel('clipper-settings');channel.onmessage=invalidate;window.addEventListener('pagehide',()=>channel.close(),{once:true});}catch{}
   refresh();
-  return {extension, refresh, warmAsk: () => preload().then(workspace => workspace.warm()),
+  return {extension, refresh, vocabulary, warmAsk: () => preload().then(workspace => workspace.warm()),
     sourceRoute: clipRoute,
     openAsk: source => openSource('ask', {route: clipRoute(), title: document.title, ...source})};
 }
