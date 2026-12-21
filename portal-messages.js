@@ -1078,6 +1078,7 @@ export const portalMessages = {
     "Lesson"
   ],
   'portal.draft': ['教研草稿', 'Teaching draft'],
+  'portal.pendingImport': ['待导入', 'Pending import'],
   "portal.review": [
     "复习",
     "Review"

@@ -1,6 +1,6 @@
-import {appendCatalogOutline} from './catalog-outline.js?v=fefa185d7320f2bc';
-import {createOutlineExpansion} from './task-tree.js?v=fefa185d7320f2bc';
-import {t} from './i18n.js?v=fefa185d7320f2bc';
+import {appendCatalogOutline} from './catalog-outline.js?v=bca2c96970f10e85';
+import {createOutlineExpansion} from './task-tree.js?v=bca2c96970f10e85';
+import {t} from './i18n.js?v=bca2c96970f10e85';
 
 const node = (tag, className) => {
   const element = document.createElement(tag); element.className = className; return element;
@@ -156,15 +156,19 @@ export function courseDisplayEntries(data, outline = []) {
     progress: topic.progress,
     prerequisites: topic.prerequisites, prerequisite_details: topic.prerequisite_details,
   }));
-  if (!drafts.length) return {entries: tasks, drafts, hierarchy: data.pending_hierarchy, sourceOrder: []};
-  const units = outline.length ? outline : data.units || [];
+  const planned = data.planned_outline;
+  const placeholders = Object.entries(planned?.pending || {}).map(([id, title]) => ({
+    id: `pending-import:${id}`, topic_id: id, title, presentation: 'pending-import', locked: true,
+  }));
+  if (!drafts.length && !placeholders.length) return {entries: tasks, drafts, hierarchy: data.pending_hierarchy, sourceOrder: []};
+  const units = planned?.units || (outline.length ? outline : data.units || []);
   const root = data.course.root_id;
-  const visible = new Set((data.topics || []).map(topic => topic.id));
+  const visible = new Set([...(data.topics || []).map(topic => topic.id), ...placeholders.map(topic => topic.topic_id)]);
   const hierarchy = units.filter(unit => unit.id !== root).map(unit => ({
     ...unit, parent_id: unit.parent_id === root ? null : unit.parent_id,
     topic_ids: (unit.topic_ids || []).filter(id => visible.has(id)),
   }));
-  const lessons = [...tasks.filter(task => task.type === 'Lesson'), ...drafts];
+  const lessons = [...tasks.filter(task => task.type === 'Lesson'), ...drafts, ...placeholders];
   const byTopic = new Map(lessons.map(task => [task.topic_id, task]));
   const sourceOrder = units.flatMap(unit => [unit.id, ...(unit.topic_ids || []).map(id => byTopic.get(id)?.id || id)]);
   const positions = new Map(sourceOrder.map((id, index) => [id, index]));
