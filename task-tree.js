@@ -1,5 +1,5 @@
-import {bindProcessingTarget} from './reading-workbench.js?v=fefa185d7320f2bc';
-import {t} from './i18n.js?v=fefa185d7320f2bc';
+import {bindProcessingTarget} from './reading-workbench.js?v=bca2c96970f10e85';
+import {t} from './i18n.js?v=bca2c96970f10e85';
 
 const outlineGroups = 'details:is(.courseUnitGroup, .sourceReadingGroup):not([hidden])';
 
@@ -146,7 +146,9 @@ export function renderTaskTree(pending, data, {renderTask, expanded, keyPrefix =
   const containers = new Map(), rendered = new Set(), cards = new Map();
   const renderCard = task => {
     const card = renderTask(task);
-    if (processingCourse && task.topic_id) bindProcessingTarget(card, {kind:'topic',id:task.topic_id}, task.title);
+    if (processingCourse && task.topic_id && task.presentation !== 'pending-import') {
+      bindProcessingTarget(card, {kind:'topic',id:task.topic_id}, task.title);
+    }
     cards.set(card, task);
     return card;
   };
@@ -188,7 +190,10 @@ export function renderTaskTree(pending, data, {renderTask, expanded, keyPrefix =
     for (const body of [pending, ...[...containers.values()].map(item => item.body).filter(Boolean)]) {
       const entries = [...body.children];
       if (order.size) entries.sort((a, b) => position(a) - position(b));
-      body.append(...(sortTopics ? orderTopicSiblings(entries, card => cards.get(card)) : entries));
+      body.append(...(sortTopics ? orderTopicSiblings(entries, card => {
+        const task = cards.get(card);
+        return task?.presentation === 'pending-import' ? null : task;
+      }) : entries));
     }
   }
 }
