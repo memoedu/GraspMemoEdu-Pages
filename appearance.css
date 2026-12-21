@@ -1,4 +1,4 @@
-@import url("./notebook-colab.css?v=e2485b545f74d3b2");
+@import url("./notebook-colab.css?v=c12baa2f52b489fe");
 
 /* Shared site surfaces. The home page retains its own typography and subject accents. */
 :root {
@@ -63,6 +63,10 @@ dialog.newsDialog.newsPrompt { width: min(450px, calc(100vw - 28px)); }
 .newsDialog p { white-space: pre-line; line-height: 1.75; font-size: 14px; }
 .newsDialog .newsItem { padding: 16px 0; border-top: 1px solid var(--ui-rule); }
 .newsDialog :is(.newsMeta, .newsSummary) { font-size: 13px; color: var(--ui-muted); }
+.newsDialog .newsCourseActions { display: flex; flex-wrap: wrap; gap: 0 18px; align-items: center; }
+.newsDialog .newsCourseDetails { padding: 8px 0 0; }
+.newsDialog .newsCourseDetails .newsMeta { margin-top: 8px; }
+.newsDialog .newsCourseDetails ol { margin: 4px 0 0; padding-inline-start: 24px; }
 .newsDialog .newsSummary { padding-bottom: 12px; }
 .newsDialog .newsUnread { font-weight: 600; color: var(--ui-action); }
 .newsDialog button { min-height: 36px; font: 500 14px/1.45 var(--ui-font); background: transparent; color: var(--ui-ink); border: none; padding: 6px 0; cursor: pointer; }
