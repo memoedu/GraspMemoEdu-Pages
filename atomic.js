@@ -1,24 +1,24 @@
-import {mountCourseVisual} from './interactive-demo.js?v=fcd51f1517659dad';
-import {bindReadingSelectionPage} from './content-lines.js?v=fcd51f1517659dad';
-import {t, translateMessage, getLanguage, learningTitle} from './i18n.js?v=fcd51f1517659dad';
-import {attachFormulaEditing} from './formula-input.js?v=fcd51f1517659dad';
-import {setQuestionTools} from './question-tools.js?v=fcd51f1517659dad';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=fcd51f1517659dad';
-import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=fcd51f1517659dad';
-import {mountAnswerConversion} from './answer-conversion.js?v=fcd51f1517659dad';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=fcd51f1517659dad';
-import {reportableContent} from './content-report.js?v=fcd51f1517659dad';
-import {createLearningCache} from './learning-cache.js?v=fcd51f1517659dad';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=fcd51f1517659dad';
-import {enhanceSourceContent} from './topic-content.js?v=fcd51f1517659dad';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=fcd51f1517659dad';
-import {topicProgress, topicHistory, readerHistoryGroup, markHistoryLocked, appendHistoryPageIcons, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=fcd51f1517659dad';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=fcd51f1517659dad';
-import {trainingAudio} from './training-audio.js?v=fcd51f1517659dad';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=fcd51f1517659dad';
-import {learningHint} from './beginner-hints.js?v=fcd51f1517659dad';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=fcd51f1517659dad';
-import {checkpointWhiteboard} from './whiteboard.js?v=fcd51f1517659dad';
+import {mountCourseVisual} from './interactive-demo.js?v=34848b73a70847ad';
+import {bindReadingSelectionPage} from './content-lines.js?v=34848b73a70847ad';
+import {t, translateMessage, getLanguage, learningTitle} from './i18n.js?v=34848b73a70847ad';
+import {attachFormulaEditing} from './formula-input.js?v=34848b73a70847ad';
+import {setQuestionTools} from './question-tools.js?v=34848b73a70847ad';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=34848b73a70847ad';
+import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=34848b73a70847ad';
+import {mountAnswerConversion} from './answer-conversion.js?v=34848b73a70847ad';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=34848b73a70847ad';
+import {reportableContent} from './content-report.js?v=34848b73a70847ad';
+import {createLearningCache} from './learning-cache.js?v=34848b73a70847ad';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=34848b73a70847ad';
+import {enhanceSourceContent} from './topic-content.js?v=34848b73a70847ad';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=34848b73a70847ad';
+import {topicProgress, topicHistory, readerHistoryGroup, markHistoryLocked, appendHistoryPageIcons, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=34848b73a70847ad';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=34848b73a70847ad';
+import {trainingAudio} from './training-audio.js?v=34848b73a70847ad';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=34848b73a70847ad';
+import {learningHint} from './beginner-hints.js?v=34848b73a70847ad';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=34848b73a70847ad';
+import {checkpointWhiteboard} from './whiteboard.js?v=34848b73a70847ad';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -543,5 +543,7 @@ export function createAtomicView(bridge) {
     else if (mode === 'review' && state.mode === 'review' && state.phase === 'waiting') await mutate('continue');
     if (state.pending_submission_id || savedSubmission()) await refresh();
   }
-  return {open, stop, reset() { stop(); }};
+  return {open, stop, reset() { stop(); }, refreshFocusFeedback() {
+    if (completionView || state?.phase === 'feedback' || state?.phase === 'completed') render();
+  }};
 }
