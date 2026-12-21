@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=708b309edc01451f';
+import {t} from './i18n.js?v=e2485b545f74d3b2';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
@@ -77,9 +77,10 @@ function setupFullscreen(button, notice) {
   };
 }
 
-export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, nextHref, locationChanged, modeChanged, extremeEntered, appearance}) {
+export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, nextHref, locationChanged, modeChanged, extremeChanged, appearance}) {
   let enabled = false, reading = false, pending = null;
-  let extremeAvailable = false, locked = false, advance = false;
+  let extremeAvailable = false, advance = false;
+  const extreme = () => enabled && extremeAvailable;
   const showFullscreen = setupFullscreen(fullscreen, fullscreenNotice);
   const readerView = () => reading ? document.querySelector('#portalContent .readerView') : null;
   const render = () => {
@@ -87,7 +88,6 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
       document.body.classList.toggle('learningFocus', enabled);
       modeChanged?.();
     }
-    toggle.hidden = locked;
     toggle.textContent = t(enabled ? 'focus.exit' : 'focus.enter');
     toggle.setAttribute('aria-pressed', String(enabled));
     appearance.focus(enabled && !toolbar.hidden ? readerView() : null);
@@ -103,9 +103,9 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     for (const action of document.querySelectorAll('.focusCompletion')) syncAction(action);
   }
   function syncAction(action) {
-    if (action.closest('[hidden]')) return;
+    if (action.closest('[hidden], [inert]')) return;
     if (action.dataset.automatic) {
-      if (!locked || !advance) return;
+      if (!extreme() || !advance) return;
       const [status, retry] = action.children;
       const origin = location.href;
       status.textContent = t('focus.finding');
@@ -135,7 +135,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
       if (href) next.href = readerHref(href);
       else next.removeAttribute('href');
       // Keep the return action if the learner has already tabbed to it.
-      if (locked) fallback.hidden = true;
+      if (extreme()) fallback.hidden = true;
       else if (!action.hasAttribute('data-keep-fallback')) {
         fallback.hidden = enabled && Boolean(href) && document.activeElement !== fallback;
         fallback.classList.toggle('primaryButton', enabled || !href);
@@ -157,8 +157,8 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
   }
   function setEnabled(active) {
     const restorePosition = appearance.position(readerView());
+    const wasExtreme = extreme();
     enabled = active;
-    locked = enabled && extremeAvailable;
     pending = null;
     history.replaceState(history.state, '', readerHref(location.hash));
     locationChanged();
@@ -167,10 +167,10 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     }
     render();
     restorePosition?.();
-    if (locked) extremeEntered?.();
+    if (wasExtreme !== extreme()) extremeChanged?.();
     syncActions();
   }
-  toggle.addEventListener('click', () => { if (!locked) setEnabled(!enabled); });
+  toggle.addEventListener('click', () => setEnabled(!enabled));
   window.addEventListener('keydown', event => {
     if (!enabled || toolbar.hidden || event.defaultPrevented || event.isComposing || event.repeat ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
@@ -193,15 +193,12 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     appearance.show(reader);
     showFullscreen(visible);
     if (!visible) enabled = extremeAvailable = advance = false;
-    locked = enabled && extremeAvailable;
     render();
     if (visible) syncActions();
   }
   return {
     start(route, continuing = false) {
       nextLocation = undefined;
-      // Keep the previous toolbar locked until the new reader has loaded.
-      locked = locked && continuing;
       extremeAvailable = advance = false;
       reading = false;
       pending = null;
@@ -214,12 +211,11 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     },
     configureExtreme(autoAdvance) {
       extremeAvailable = true;
-      locked = enabled;
       advance = autoAdvance;
       render();
     },
-    extreme: () => locked,
-    advancing: () => locked && advance,
+    extreme,
+    advancing: () => extreme() && advance,
     show,
     readingReady(route) {
       if (toolbar.hidden) enabled = route.params.get('focus') === '1';
@@ -240,7 +236,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
         syncAction(action);
       });
       retry.hidden = true;
-      if (locked && !review) {
+      if (extreme() && !review) {
         action.dataset.automatic = 'true';
         const status = document.createElement('span');
         status.setAttribute('role', 'status');
@@ -250,8 +246,8 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
         if (keepFallback) action.setAttribute('data-keep-fallback', '');
         const next = document.createElement('a');
         next.className = 'primaryButton';
-        next.textContent = t(locked && review ? '下一页' : 'focus.next');
-        if (locked) fallback.hidden = true;
+        next.textContent = t(extreme() && review ? '下一页' : 'focus.next');
+        if (extreme()) fallback.hidden = true;
         next.addEventListener('click', event => {
           if (!enabled || event.defaultPrevented || event.button !== 0 ||
               event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
