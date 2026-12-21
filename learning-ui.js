@@ -1,20 +1,20 @@
-import {mountCourseVisual} from './interactive-demo.js?v=bca2c96970f10e85';
-import {pairEditions} from './study-tools.js?v=bca2c96970f10e85';
-import {bindReadingSelectionPage} from './content-lines.js?v=bca2c96970f10e85';
-import {t, learningTitle} from './i18n.js?v=bca2c96970f10e85';
-import {attachFormulaEditing} from './formula-input.js?v=bca2c96970f10e85';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=bca2c96970f10e85';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=bca2c96970f10e85';
-import {enhanceTopicContent} from './topic-content.js?v=bca2c96970f10e85';
-import {prepareMathContent} from './math-presentation.js?v=bca2c96970f10e85';
-import {sourceAttributions} from './memory-chunk.js?v=bca2c96970f10e85';
-import {mountPassageBlanks} from './composite-input.js?v=bca2c96970f10e85';
-import {placeContentActions} from './content-report.js?v=bca2c96970f10e85';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=bca2c96970f10e85';
-import {setQuestionTools} from './question-tools.js?v=bca2c96970f10e85';
-import {enableVoiceAnswer} from './voice-input.js?v=bca2c96970f10e85';
-import {mountAnswerConversion} from './answer-conversion.js?v=bca2c96970f10e85';
-import {fromWhiteboard} from './whiteboard-answer.js?v=bca2c96970f10e85';
+import {mountCourseVisual} from './interactive-demo.js?v=46d29e7472c8d941';
+import {pairEditions} from './study-tools.js?v=46d29e7472c8d941';
+import {bindReadingSelectionPage} from './content-lines.js?v=46d29e7472c8d941';
+import {t, learningTitle} from './i18n.js?v=46d29e7472c8d941';
+import {attachFormulaEditing} from './formula-input.js?v=46d29e7472c8d941';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=46d29e7472c8d941';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=46d29e7472c8d941';
+import {enhanceTopicContent} from './topic-content.js?v=46d29e7472c8d941';
+import {prepareMathContent} from './math-presentation.js?v=46d29e7472c8d941';
+import {sourceAttributions} from './memory-chunk.js?v=46d29e7472c8d941';
+import {mountPassageBlanks} from './composite-input.js?v=46d29e7472c8d941';
+import {placeContentActions} from './content-report.js?v=46d29e7472c8d941';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=46d29e7472c8d941';
+import {setQuestionTools} from './question-tools.js?v=46d29e7472c8d941';
+import {enableVoiceAnswer} from './voice-input.js?v=46d29e7472c8d941';
+import {mountAnswerConversion} from './answer-conversion.js?v=46d29e7472c8d941';
+import {fromWhiteboard} from './whiteboard-answer.js?v=46d29e7472c8d941';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -640,7 +640,8 @@ export function answerEditor(step, stem, value, {formId = 'answerForm', inputId 
   const label = node(structured ? 'p' : 'label', 'answerLabel', t('你的答案')); label.htmlFor = inputId; label.dataset.selectionTemplate = '';
   const input = control?.input || node('textarea', 'answerInput');
   const gitGraph = step.interaction?.type === 'git_graph';
-  input.id = inputId; input.name = 'answer'; input.rows = 3; input.maxLength = step.max_answer_length ?? (gitGraph || step.interaction?.version === 2 ? 16384 : 2000);
+  input.id = inputId; input.name = 'answer'; input.rows = 3;
+  input.maxLength = step.max_answer_length ?? step.interaction?.answer_limit ?? (gitGraph || step.interaction?.version === 2 ? 16384 : 2000);
   input.spellcheck = false; input.autocomplete = 'off';
   if (!control) input.value = value;
   const error = node('p', 'inputError', t(step.interaction?.type === 'choice' ? 'question.choiceRequired' : structured ? 'question.itemsRequired' : '请先填写答案。'));

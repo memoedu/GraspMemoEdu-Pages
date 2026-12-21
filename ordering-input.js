@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=bca2c96970f10e85';
-import {renderQuestionOption} from './topic-content.js?v=bca2c96970f10e85';
-import {answerShortcut, bindAnswerKeyboard} from './composite-input.js?v=bca2c96970f10e85';
+import {t} from './i18n.js?v=46d29e7472c8d941';
+import {renderQuestionOption} from './topic-content.js?v=46d29e7472c8d941';
+import {answerShortcut, bindAnswerKeyboard} from './composite-input.js?v=46d29e7472c8d941';
 
 const MAX_LEVEL = 10;
 const node = (tag, className, text) => {
@@ -167,6 +167,8 @@ function enableOrderDrag(list, {entries, levelOf, nested, move}) {
 
 export function orderingInput(spec, {id, value = '', disabled = false, formId} = {}) {
   const nested = spec.type === 'parsons';
+  const selective = spec.required_count !== undefined;
+  const required = spec.required_count ?? spec.items.length;
   const levelOf = entry => nested ? entry.level : 0;
   const indexOf = entry => nested ? entry?.line_number : entry;
   const element = node('div', 'questionInteraction');
@@ -177,8 +179,10 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
   element.dataset.questionType = spec.type;
   const hint = node('p', 'inputHint beginnerOnly', t(nested ? 'question.orderTreeHint' : 'question.orderHint'));
   const list = node('ol', 'questionOrderList'); list.setAttribute('role', 'list');
+  const bank = node('div', 'matchingBank');
   const status = node('span', 'srOnly'); status.setAttribute('role', 'status');
   element.append(input, hint, list, status);
+  if (selective) element.append(bank);
   let current = read(value), emitting = false;
 
   // The initial sequence can itself be the intended answer.
@@ -191,13 +195,13 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
   function read(raw) {
     let entries;
     try { entries = JSON.parse(raw); } catch { entries = null; }
-    if (Array.isArray(entries) && entries.length === spec.items.length) {
+    if (Array.isArray(entries) && (selective ? entries.length <= required : entries.length === required)) {
       const indices = entries.map(indexOf);
       if (new Set(indices).size === entries.length && indices.every(index => Number.isInteger(index) &&
           index >= 0 && index < spec.items.length) && entries.every(entry => Number.isInteger(levelOf(entry)) &&
           levelOf(entry) >= 0 && levelOf(entry) <= MAX_LEVEL)) return entries;
     }
-    return spec.items.map((_, index) => nested ? {line_number: index, level: 0} : index);
+    return selective ? [] : spec.items.map((_, index) => nested ? {line_number: index, level: 0} : index);
   }
 
   function update(index, focus) {
@@ -206,7 +210,7 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
     draw();
     const row = list.children[index];
     (row?.querySelector(focus) || row?.querySelector('button:enabled'))?.focus({preventScroll: true});
-    status.textContent = t(nested ? 'question.orderTreeMoved' : 'question.orderMoved',
+    status.textContent = selective ? `${current.length} / ${required}` : t(nested ? 'question.orderTreeMoved' : 'question.orderMoved',
       {number: index + 1, level: levelOf(current[index])});
     emitting = true;
     try { input.dispatchEvent(new Event('input', {bubbles: true})); }
@@ -225,9 +229,26 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
 
   function draw() {
     stopDrag();
-    keep.hidden = input.disabled || !untouched;
+    keep.hidden = selective || input.disabled || !untouched;
     hint.hidden = input.disabled;
     list.replaceChildren();
+    if (selective) {
+      bank.replaceChildren();
+      if (!input.disabled) {
+        const selected = new Set(current.map(indexOf));
+        spec.items.forEach((item, i) => {
+          if (selected.has(i)) return;
+          const button = node('button', 'matchingMove', item.text);
+          button.type = 'button'; button.disabled = current.length >= required;
+          button.setAttribute('aria-label', `${t('添加')} ${item.text}`);
+          button.addEventListener('click', () => {
+            current.push({line_number: i, level: 0});
+            update(current.length - 1, '.questionOrderGrip');
+          });
+          bank.append(button);
+        });
+      }
+    }
     current.forEach((entry, index) => {
       const row = node('li', 'questionOrderRow');
       row.dataset.orderIndex = index;
@@ -250,7 +271,7 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
         button.type = 'button';
         button.disabled = input.disabled || off;
         button.dataset.move = direction;
-        button.title = t('question.order' + direction, {number: index + 1});
+        button.title = direction === 'Remove' ? t('移除') : t('question.order' + direction, {number: index + 1});
         button.setAttribute('aria-label', button.title);
         button.addEventListener('click', fn);
         controls.append(button);
@@ -269,6 +290,11 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
           update(index, 'button[data-move="' + direction + '"]:enabled');
         }, depth < 0 || depth > MAX_LEVEL);
       }
+      if (selective) add('−', 'Remove', () => {
+        current.splice(index, 1);
+        update(Math.min(index, current.length - 1), '.questionOrderGrip');
+        if (!current.length) bank.querySelector('button:enabled')?.focus();
+      });
       row.append(controls);
       list.append(row);
     });
@@ -276,9 +302,9 @@ export function orderingInput(spec, {id, value = '', disabled = false, formId} =
 
   input.value = JSON.stringify(current);
   input.questionControl = {
-    complete: () => Boolean(current.length) && input.value.length <= 8000,
+    complete: () => current.length === required && input.value.length <= 8000,
     empty: () => untouched,
-    focus: () => list.querySelector('button:enabled')?.focus(),
+    focus: () => (list.querySelector('button:enabled') || bank.querySelector('button:enabled'))?.focus(),
     setDisabled(value) {
       if (input.disabled === value) return;
       input.disabled = value;
