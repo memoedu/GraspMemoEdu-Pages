@@ -1,9 +1,9 @@
-import {t} from './i18n.js?v=46d29e7472c8d941';
-import {answerEmpty, choiceLetter} from './question-input.js?v=46d29e7472c8d941';
-import {renderQuestionOption} from './topic-content.js?v=46d29e7472c8d941';
-import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=46d29e7472c8d941';
-import {answerAssessment} from './point-assessment.js?v=46d29e7472c8d941';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=46d29e7472c8d941';
+import {t} from './i18n.js?v=4742cc4c16d9dda4';
+import {answerEmpty, choiceLetter} from './question-input.js?v=4742cc4c16d9dda4';
+import {renderQuestionOption} from './topic-content.js?v=4742cc4c16d9dda4';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=4742cc4c16d9dda4';
+import {answerAssessment} from './point-assessment.js?v=4742cc4c16d9dda4';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=4742cc4c16d9dda4';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;

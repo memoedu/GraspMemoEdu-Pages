@@ -1,10 +1,10 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=46d29e7472c8d941';
-import {t} from './i18n.js?v=46d29e7472c8d941';
-import {prepareMathContent, setOptionContent} from './math-presentation.js?v=46d29e7472c8d941';
-import {mountInteractiveDemos} from './interactive-demo.js?v=46d29e7472c8d941';
-import {mountCodeBlocks} from './code-blocks.js?v=46d29e7472c8d941';
-import {attachSourceAssist} from './code-assistant.js?v=46d29e7472c8d941';
-import {enhanceSourceTables} from './source-tables.js?v=46d29e7472c8d941';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=4742cc4c16d9dda4';
+import {t} from './i18n.js?v=4742cc4c16d9dda4';
+import {prepareMathContent, setOptionContent} from './math-presentation.js?v=4742cc4c16d9dda4';
+import {mountInteractiveDemos} from './interactive-demo.js?v=4742cc4c16d9dda4';
+import {mountCodeBlocks} from './code-blocks.js?v=4742cc4c16d9dda4';
+import {attachSourceAssist} from './code-assistant.js?v=4742cc4c16d9dda4';
+import {enhanceSourceTables} from './source-tables.js?v=4742cc4c16d9dda4';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -221,6 +221,11 @@ export function enhanceSourceContent(root, {staticReading = false, whenVisible, 
     }, {signal});
   }
   mountCodeBlocks(root, {staticReading, whenVisible, signal});
+  if (root.querySelector('pre[data-source-program]')) {
+    void import('./code-lesson-trace.js?v=4742cc4c16d9dda4').then(({mountLessonTraces}) => {
+      if (!signal?.aborted) mountLessonTraces(root, signal);
+    }).catch(() => {});
+  }
   attachSourceAssist(root);
   // The reading library assigns these sources on demand and handles its own retries.
   for (const image of root.querySelectorAll('img:not([data-reading-image], [data-reading-diagram-image])')) {
