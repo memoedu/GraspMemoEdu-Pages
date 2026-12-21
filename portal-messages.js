@@ -109,6 +109,8 @@ export const portalMessages = {
   'code.noMatches': ['已加载的代码中没有匹配项。', 'No matches in loaded code.'],
   'portal.freeTopicLearning': ['无视前置条件，自由学习', 'Study without prerequisites'],
   'portal.freeTopicLearningHint': ['开启后可直接学习已发布且有权访问的 Topic，无需先完成前置学习或复习。', 'Open published topics you have access to without completing prerequisite lessons or reviews.'],
+  'portal.ignoreExternalPrerequisites': ['无视课程之外的前置节点', 'Ignore prerequisites outside the course'],
+  'portal.ignoreExternalPrerequisitesHint': ['只检查当前课程已收录的前置 Topic。', 'Check only prerequisite topics included in the current course.'],
   'portal.previewCompleted': ['已标记完成', 'Marked complete'],
   'portal.markPreviewComplete': ['标记完成', 'Mark complete'],
   'portal.undoPreviewCompletion': ['取消完成标记', 'Undo completion mark'],
@@ -1230,6 +1232,11 @@ export const portalMessages = {
     "完成进度 {progress} · 熟练度 {mastery}",
     "Progress {progress} · Mastery {mastery}"
   ],
+  "portal.prerequisiteUnavailable": ["不可访问的前置节点", "Unavailable prerequisite"],
+  "portal.prerequisiteNotImported": ["教学内容未导入", "Content not imported"],
+  "portal.prerequisiteState.ready": ["前置条件已满足", "Prerequisite met"],
+  "portal.prerequisiteState.blocked": ["前置链未满足", "Prerequisite chain incomplete"],
+  "portal.prerequisiteState.ignored": ["当前设置已忽略", "Ignored by your settings"],
   "portal.prerequisitesRequired": [
     "请先完成前置知识的学习",
     "Complete the prerequisites first"
