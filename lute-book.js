@@ -1,8 +1,9 @@
-import {clipText as tx} from './clipper.js?v=86334583affcf878';
+import {clipText as tx} from './clipper.js?v=708b309edc01451f';
+import {t} from './i18n.js?v=708b309edc01451f';
 
-import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=86334583affcf878';
-import {isTerm, wordSegments} from './vocabulary-text.js?v=86334583affcf878';
-import {selectionActions} from './selection-actions.js?v=86334583affcf878';
+import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=708b309edc01451f';
+import {isTerm, wordSegments} from './vocabulary-text.js?v=708b309edc01451f';
+import {selectionActions} from './selection-actions.js?v=708b309edc01451f';
 
 let phraseActions;
 const privateReadingPath = '#/free-study/reading';
@@ -99,6 +100,7 @@ function createVocabularyReview({request, node, link, control, loading, signal, 
   function stopSession() {
     const previous = session;
     session = null;
+    clearTimeout(previous?.waitingTimer);
     previous?.controller.abort();
     if (previous && !previous.submitting) {
       closingReservation = previous.opening
@@ -155,7 +157,8 @@ function createVocabularyReview({request, node, link, control, loading, signal, 
     status.textContent = '';
     try {
       const params = new URLSearchParams(current.scope);
-      const {card} = await request(endpoint + '?' + params, {signal: sessionSignal, fresh: true});
+      const response = await request(endpoint + '?' + params, {signal: sessionSignal, fresh: true});
+      const {card} = response;
       if (!live(current)) return;
       if (pending && card?.id === pending.card_id && card.revision === pending.revision) {
         const retry = control(tx('重试评分', 'Retry rating'), 'primaryButton', () => void submitRating(current));
@@ -164,13 +167,25 @@ function createVocabularyReview({request, node, link, control, loading, signal, 
       } else {
         pending = null;
         if (card) renderCard(current, card);
-        else content.replaceChildren(node('p', '', tx('现在没有到期词汇。', 'No words are due now.')));
+        else if (!showWaiting(current, response, loadCard)) {
+          content.replaceChildren(node('p', '', tx('现在没有到期词汇。', 'No words are due now.')));
+        }
       }
     } catch (error) {
       if (!live(current)) return;
       status.textContent = error.message;
       content.replaceChildren(control(tx('重试载入', 'Retry loading'), 'secondaryButton', () => void loadCard(current)));
     }
+  }
+
+  function showWaiting(current, response, load, extra = []) {
+    if (!response.waiting_review_count) return false;
+    const next = new Date(response.next_waiting_at);
+    content.replaceChildren(node('p', '', t('review.waitingCount', {count: response.waiting_review_count})),
+      node('p', 'inputHint', t('review.nextDue', {time: next.toLocaleString()})), ...extra);
+    current.waitingTimer = setTimeout(() => { if (live(current)) void load(current); },
+      Math.max(1000, response.retry_after * 1000));
+    return true;
   }
 
   async function submitRating(current) {
@@ -202,9 +217,9 @@ function createVocabularyReview({request, node, link, control, loading, signal, 
     // Track the in-flight reservation so closing the dialog can release it.
     const opening = request(courseClozePath, {
       method: 'POST', body: {...current.scope, action: 'open', attempt: current.attempt},
-    }).then(({card}) => {
-      current.attempt = card?.attempt;
-      return card;
+    }).then(response => {
+      current.attempt = response.card?.attempt;
+      return response;
     });
     current.opening = opening;
     void opening.catch(() => {
@@ -217,12 +232,14 @@ function createVocabularyReview({request, node, link, control, loading, signal, 
     content.replaceChildren(loading());
     status.textContent = '';
     try {
-      const card = await prepareCloze(current);
+      const response = await prepareCloze(current);
       if (!live(current)) return;
       current.opening = null;
-      if (card) renderCloze(current, card);
-      else content.replaceChildren(node('p', '', tx(
-        '现在没有可用于原文填空的到期词汇。', 'No words are due for sentence practice.')), flipButton());
+      if (response.card) renderCloze(current, response.card);
+      else if (!showWaiting(current, response, loadCloze, [flipButton()])) {
+        content.replaceChildren(node('p', '', tx(
+          '现在没有可用于原文填空的到期词汇。', 'No words are due for sentence practice.')), flipButton());
+      }
     } catch (error) {
       if (live(current)) retryCloze(error, () => loadCloze(current));
     }

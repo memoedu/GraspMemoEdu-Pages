@@ -1,7 +1,7 @@
-import {t} from './i18n.js?v=86334583affcf878';
-import {subjectLabel} from './subjects.js?v=86334583affcf878';
-import {catalogPath} from './catalog-workspace.js?v=86334583affcf878';
-import {createReviewTaskStarter} from './review-papers.js?v=86334583affcf878';
+import {t} from './i18n.js?v=708b309edc01451f';
+import {subjectLabel} from './subjects.js?v=708b309edc01451f';
+import {catalogPath} from './catalog-workspace.js?v=708b309edc01451f';
+import {createReviewTaskStarter} from './review-papers.js?v=708b309edc01451f';
 
 const same = (left, right) => left.kind === right.kind && left.id === right.id &&
   (left.root_id || null) === (right.root_id || null) && (left.topic_id || null) === (right.topic_id || null);
@@ -86,7 +86,7 @@ export function createFreeStudyView({request, scopedRequest, getSubjects, source
       },
       start: task => starter(task.subject_id)(task),
       courseTasks(target, result) {
-        if (!result.course.tasks.length) return;
+        if (!result.course.tasks.length && !result.course.waiting_review_count) return;
         const list = node('div', 'courseTree');
         const url = task => {
           const [path, query] = task.start_href.replace(/^#/, '').split('?');
@@ -96,6 +96,9 @@ export function createFreeStudyView({request, scopedRequest, getSubjects, source
         };
         taskTree(list, {...result.course, course: {id: 'review:' + result.subject}}, {review: true, target: url});
         target.append(node('h3', 'trainingSectionTitle', t('freeStudy.courseReviews')), list);
+        if (result.course.waiting_review_count) target.append(node('p', 'inputHint',
+          t('review.waitingCount', {count: result.course.waiting_review_count}) + ' · ' + t('review.nextDue',
+            {time: new Date(result.course.next_waiting_at).toLocaleString()})));
       },
     };
   }
