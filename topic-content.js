@@ -1,9 +1,10 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=c12baa2f52b489fe';
-import {t} from './i18n.js?v=c12baa2f52b489fe';
-import {prepareMathContent, setOptionContent} from './math-presentation.js?v=c12baa2f52b489fe';
-import {mountInteractiveDemos} from './interactive-demo.js?v=c12baa2f52b489fe';
-import {mountCodeBlocks} from './code-blocks.js?v=c12baa2f52b489fe';
-import {attachSourceAssist} from './code-assistant.js?v=c12baa2f52b489fe';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=942895c3a669e54d';
+import {t} from './i18n.js?v=942895c3a669e54d';
+import {prepareMathContent, setOptionContent} from './math-presentation.js?v=942895c3a669e54d';
+import {mountInteractiveDemos} from './interactive-demo.js?v=942895c3a669e54d';
+import {mountCodeBlocks} from './code-blocks.js?v=942895c3a669e54d';
+import {attachSourceAssist} from './code-assistant.js?v=942895c3a669e54d';
+import {enhanceSourceTables} from './source-tables.js?v=942895c3a669e54d';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -117,7 +118,8 @@ export function renderQuestionOption(root, item, {sourceCode = false, staticRead
       }
     }
   }
-  if ((rich && item?.html) || hasCode || sourceCode) enhanceSourceContent(root, {staticReading});
+  const hasTable = item?.html && (root.querySelector('table') || /\\n[ \t]*\|/.test(root.textContent));
+  if ((rich && item?.html) || hasCode || sourceCode || hasTable) enhanceSourceContent(root, {staticReading});
   return root;
 }
 
@@ -127,6 +129,7 @@ export function enhanceSourceContent(root, {staticReading = false, whenVisible, 
   if (root.dataset.sourceEnhanced) return;
   root.dataset.sourceEnhanced = 'true';
   root.classList.add('sourceReading');
+  enhanceSourceTables(root, t('reader.sourceTable'));
   if (!staticReading) mountInteractiveDemos(root);
   const book = Boolean(root.querySelector('[data-body-layout="prose"]'));
   root.classList.toggle('sourceBook', book);
@@ -219,12 +222,6 @@ export function enhanceSourceContent(root, {staticReading = false, whenVisible, 
   }
   mountCodeBlocks(root, {staticReading, whenVisible, signal});
   attachSourceAssist(root);
-  for (const table of root.querySelectorAll('table')) {
-    if (table.closest('.sourceTable')) continue;
-    const frame = document.createElement('div'); frame.className = 'sourceTable'; frame.tabIndex = 0;
-    frame.setAttribute('role', 'region'); frame.setAttribute('aria-label', '表格');
-    table.before(frame); frame.append(table);
-  }
   // The reading library assigns these sources on demand and handles its own retries.
   for (const image of root.querySelectorAll('img:not([data-reading-image], [data-reading-diagram-image])')) {
     image.decoding = 'async';

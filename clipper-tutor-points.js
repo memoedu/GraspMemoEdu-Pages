@@ -1,4 +1,4 @@
-import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=c12baa2f52b489fe';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=942895c3a669e54d';
 
 const archiveKey = id => 'tutor-points:' + id;
 

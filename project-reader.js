@@ -1,7 +1,7 @@
-import {copySelection} from './clipper-selection.js?v=c12baa2f52b489fe';
-import {askAboutReading} from './code-assistant.js?v=c12baa2f52b489fe';
-import {selectionActions} from './selection-actions.js?v=c12baa2f52b489fe';
-import {getLanguage} from './i18n.js?v=c12baa2f52b489fe';
+import {copySelection} from './clipper-selection.js?v=942895c3a669e54d';
+import {askAboutReading} from './code-assistant.js?v=942895c3a669e54d';
+import {selectionActions} from './selection-actions.js?v=942895c3a669e54d';
+import {getLanguage} from './i18n.js?v=942895c3a669e54d';
 
 let surface;
 const localized = (zh, en) => getLanguage() === 'en' ? en : zh;
