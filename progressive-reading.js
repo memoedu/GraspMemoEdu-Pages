@@ -1,23 +1,25 @@
-import {mountCourseVisual} from './interactive-demo.js?v=942895c3a669e54d';
-import {pairEditions} from './study-tools.js?v=942895c3a669e54d';
-import {annotationChange} from './mark-history.js?v=942895c3a669e54d';
-import {bindReadingSelectionPage} from './content-lines.js?v=942895c3a669e54d';
+import {mountCourseVisual} from './interactive-demo.js?v=fefa185d7320f2bc';
+import {pairEditions} from './study-tools.js?v=fefa185d7320f2bc';
+import {annotationChange} from './mark-history.js?v=fefa185d7320f2bc';
+import {bindReadingSelectionPage} from './content-lines.js?v=fefa185d7320f2bc';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=942895c3a669e54d';
-import {getLanguage, t, translateMessage} from './i18n.js?v=942895c3a669e54d';
-import {enhanceTopicContent, renderQuestionOption} from './topic-content.js?v=942895c3a669e54d';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=942895c3a669e54d';
-import {setOptionContent} from './math-presentation.js?v=942895c3a669e54d';
-import {referenceAnswer} from './self-assessment.js?v=942895c3a669e54d';
-import {sourceAttributions} from './memory-chunk.js?v=942895c3a669e54d';
-import {markablePage} from './content-report.js?v=942895c3a669e54d';
-import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=942895c3a669e54d';
-import {createVisibleContent} from './visible-content.js?v=942895c3a669e54d';
-import {createToolSidebar} from './tool-sidebar.js?v=942895c3a669e54d';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=942895c3a669e54d';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=942895c3a669e54d';
-import {toolbarExtension} from './question-tools.js?v=942895c3a669e54d';
-import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=942895c3a669e54d';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=fefa185d7320f2bc';
+import {getLanguage, t, translateMessage} from './i18n.js?v=fefa185d7320f2bc';
+import {enhanceTopicContent, renderQuestionOption} from './topic-content.js?v=fefa185d7320f2bc';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=fefa185d7320f2bc';
+import {setOptionContent} from './math-presentation.js?v=fefa185d7320f2bc';
+import {referenceAnswer} from './self-assessment.js?v=fefa185d7320f2bc';
+import {sourceAttributions} from './memory-chunk.js?v=fefa185d7320f2bc';
+import {markablePage} from './content-report.js?v=fefa185d7320f2bc';
+import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=fefa185d7320f2bc';
+import {createVisibleContent} from './visible-content.js?v=fefa185d7320f2bc';
+import {createToolSidebar} from './tool-sidebar.js?v=fefa185d7320f2bc';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=fefa185d7320f2bc';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=fefa185d7320f2bc';
+import {toolbarExtension} from './question-tools.js?v=fefa185d7320f2bc';
+import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=fefa185d7320f2bc';
+
+import {literatureLibrary, mountLiteratureReader} from './literature-reader.js?v=fefa185d7320f2bc';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';
@@ -339,6 +341,10 @@ export function flashcardQueueEntry() {
   return link(tx('制卡队列', 'Flashcard queue'), libraryUrl({cards: '1'}), 'secondaryButton');
 }
 
+export function literatureLibraryEntry() {
+  return link(tx('文学阅读区', 'Literature'), libraryUrl({library: literatureLibrary}), 'secondaryButton');
+}
+
 export function readingLibraryEntry() {
   return link(tx('阅读库', 'Reading library'), libraryUrl({library: 'all'}), 'secondaryButton');
 }
@@ -543,6 +549,7 @@ function connectReadingNavigation(reading, text, initialAnchor, anchorHref, guid
     highlighted = target;
     if (!target.hasAttribute('tabindex')) target.tabIndex = -1;
     target.focus({preventScroll: true});
+    target.dispatchEvent(new Event('literature-reveal', {bubbles: true}));
 
     const view = reading.closest('.readerView');
     const lineHeight = parseFloat(getComputedStyle(target.closest('.readerProse') || text).lineHeight) || 32;
@@ -573,7 +580,7 @@ function connectReadingNavigation(reading, text, initialAnchor, anchorHref, guid
   }
 }
 
-function readingMedia(article, request, signal) {
+function readingMedia(article, request, signal, library) {
   const urls = new Map();
   signal.addEventListener('abort', () => {
     for (const pending of urls.values()) void pending.then(resource => URL.revokeObjectURL(resource.url), () => {});
@@ -582,6 +589,7 @@ function readingMedia(article, request, signal) {
 
   return (kind, digest, preview = false) => {
     const params = new URLSearchParams({article, [kind]: digest});
+    if (library === literatureLibrary) params.set('library', library);
     if (preview) params.set('image_variant', 'preview');
     const key = params.toString();
     if (!urls.has(key)) {
@@ -691,8 +699,9 @@ function loadReadingImages(body, media, whenVisible, signal) {
 }
 
 export function mountReadingLibrary({root, params, request, mathStyle, setReadingAppearance, live, registerStop,
-  readerHref = href => href, onReady, topicHref, expanded, canImport}) {
+  readerHref = href => href, onReady, topicHref, expanded, canImport, personalAccess = true}) {
   const shelf = params.get('library'), id = params.get('article'), queued = params.has('queue');
+  const publicShelf = shelf === literatureLibrary && !params.has('queue');
   const context = queueParams(params);
   const {queue, source, view: directoryView} = context;
   const workbench = params.has('workbench');
@@ -701,7 +710,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
   const backToReading = () => link(tx('返回阅读', 'Back to reading'), freeReading);
   const queueUrl = overrides => libraryUrl({...context, ...overrides});
   const articleUrl = (article, anchor) => libraryUrl({
-    ...(queued ? context : {}), article, ...(anchor ? {anchor} : {}),
+    ...(queued ? context : {}), ...(publicShelf ? {library: literatureLibrary} : {}), article, ...(anchor ? {anchor} : {}),
   });
   const status = node('p', 'inputHint');
   status.setAttribute('role', 'status');
@@ -861,6 +870,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
     if (!id && shelf === 'all' && params.get('personal') === '1') return showPersonalShelf();
     const query = new URLSearchParams(id ? {article: id, image_delivery: 'lazy', layout: 'sections', legacy_marks: 'true'} :
       shelf !== 'all' ? {library: shelf, compact: 'true'} : {});
+    if (publicShelf) query.set('library', literatureLibrary);
     const data = await request(libraryEndpoint + (query.size ? '?' + query : ''),
       {fresh: true, signal: controller.signal});
     if (!active() || version !== loadVersion) return;
@@ -912,13 +922,16 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       presentation = new AbortController();
       const signal = AbortSignal.any([controller.signal, presentation.signal]);
       const whenVisible = createVisibleContent(signal, {rootMargin: '720px 0px'});
-      const media = readingMedia(id, request, signal);
+      const media = readingMedia(id, request, signal, data.library);
       body.innerHTML = data.html;
       prepareReadingDiagrams(body, media, whenVisible, signal);
       enhanceTopicContent(body, undefined, {staticReading: true, whenVisible, signal});
-      const bodySection = readingSection(tx('导读卡正文', 'Reading text'), body, {kind: 'readingBody', open: true});
+      const literary = data.library === literatureLibrary;
+      const bodySection = readingSection(literary ? tx('正文', 'Text') : tx('导读卡正文', 'Reading text'),
+        body, {kind: 'readingBody', open: !literary || !data.original_html});
       bodySection.dataset.legacyMarkingWrapper = '';
       let text = bodySection;
+      let literatureText = body;
       if (data.original_html) {
         text = node('div', 'readingText');
         const original = node('section', 'courseContent readerProse');
@@ -926,9 +939,11 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         original.innerHTML = data.original_html;
         prepareReadingDiagrams(original, media, whenVisible, signal);
         enhanceTopicContent(original, undefined, {staticReading: true, whenVisible, signal});
-        const originalSection = readingSection(tx('原文', 'Original text'), original, {kind: 'readingOriginal'});
+        const originalSection = readingSection(tx('原文', 'Original text'), original,
+          {kind: 'readingOriginal', open: literary});
+        if (literary) literatureText = original;
         originalSection.dataset.legacyMarkingWrapper = '';
-        text.append(bodySection, originalSection);
+        text.append(...(literary ? [originalSection, bodySection] : [bodySection, originalSection]));
         pairEditions(bodySection, originalSection);
       }
       let reading = text;
@@ -962,27 +977,35 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       for (const anchor of reading.querySelectorAll('a:is([href^="#/"], [href^="https:" i], [href^="http:" i])')) {
         openInNewTab(anchor);
       }
-      markablePage(reading === bodySection ? body : reading, id, 'article').dataset.markingRoute = data.mark_route;
+      if (personalAccess) markablePage(reading === bodySection ? body : reading, id, 'article').dataset.markingRoute = data.mark_route;
+      if (literary) {
+        view.dataset.readerThemeScope = literatureLibrary;
+        mountLiteratureReader({view, body: literatureText, article: data.id, signal, restore: !params.get('anchor')});
+      }
       content.append(reading);
       view.dataset.learningPage = '';
       view.classList.add('readerView');
       const queueReturn = () => queued ? queueUrl() : libraryUrl({queue: data.queue || 'reading'});
       const backToQueue = link(title, queueReturn());
-      toolbar.append(backToQueue, source);
+      toolbar.append(source);
+      if (personalAccess) toolbar.prepend(backToQueue);
       const controls = readingQueueControls({item: data, request, live: active, showMembership: true, onChange() {
         backToQueue.href = queueReturn();
       }});
       const linkStatus = node('p', 'inputHint');
       linkStatus.setAttribute('role', 'status');
       toolbar.append(workbenchEntry(libraryUrl({workbench: '1'})));
-      const processing = readingProcessing({item:data, request, signal, view, onComplete:load});
-      header.append(parent, heading, toolbar, controls, processing, linkStatus);
-      connectLinkQueue(header, {request, signal, status:linkStatus, scope:header});
-      connectLinkQueue(reading, {request, signal, status, scope:content});
+      header.append(parent, heading, toolbar);
+      if (personalAccess) {
+        const processing = readingProcessing({item:data, request, signal, view, onComplete:load});
+        header.append(controls, processing, linkStatus);
+        connectLinkQueue(header, {request, signal, status:linkStatus, scope:header});
+        connectLinkQueue(reading, {request, signal, status, scope:content});
+      }
       const next = node('footer', 'readingQueueActions');
       next.dataset.contentActions = '';
       status.textContent = '';
-      next.append(continueReading(), status);
+      if (personalAccess) next.append(continueReading(), status);
       view.replaceChildren(header, content, next);
       document.title = data.title + ' · GraspMemoEdu';
       sidebar?.show(true);
@@ -991,7 +1014,7 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
       if (!active() || signal.aborted) return;
       const recovered = legacyMarks.filter(item => hasLegacyReadingLocation(item, legacyLocations));
       content.inert = false;
-      setReadingAppearance({root: content, marks: [...data.annotations.items, ...recovered], sourceRoute: data.mark_route,
+      if (personalAccess) setReadingAppearance({root: content, marks: [...data.annotations.items, ...recovered], sourceRoute: data.mark_route,
         legacyRoute: freeReading, legacyLocations});
       loadReadingImages(reading, media, whenVisible, signal);
       connectReadingNavigation(reading, text, params.get('anchor'), anchor => readerHref(articleUrl(id, anchor)), data.guide_targets);
@@ -1006,8 +1029,9 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
     const header = node('header', 'readingQueueHeader');
     const actions = node('div', 'readingQueueActions');
     actions.append(readingQueueEntry(), flashcardQueueEntry(), link(tx('我的 Markdown','My Markdown'),personalUrl,'secondaryButton'), workbenchEntry(libraryUrl({workbench: '1'})));
-    header.append(selected ? link(tx('返回阅读库', 'Back to reading library'), libraryUrl({library: 'all'})) :
-      backToReading(), heading, actions);
+    header.append(selected && personalAccess ? link(tx('返回阅读库', 'Back to reading library'), libraryUrl({library: 'all'})) :
+      backToReading(), heading);
+    if (personalAccess) header.append(actions);
     view.replaceChildren(header, status);
     if (!selected) {
       if (shelf !== 'all') status.textContent = tx('未找到该阅读库。', 'Reading library not found.');
@@ -1021,14 +1045,19 @@ export function mountReadingLibrary({root, params, request, mathStyle, setReadin
         list.append(card);
       }
     } else {
-      view.append(change(selected.subscribed ? tx('取消订阅', 'Unsubscribe') : tx('订阅阅读库', 'Subscribe to library'),
+      if (personalAccess) view.append(change(selected.subscribed ? tx('取消订阅', 'Unsubscribe') : tx('订阅阅读库', 'Subscribe to library'),
         {action: 'subscribe', library: selected.id, included: !selected.subscribed}, load));
       const renderItem = item => {
         const row = node('div', 'readingQueueRow readingLibraryItem');
-        row.append(bindProcessingTarget(link(item.title, articleUrl(item.id), 'progressiveQueueItem', {newTab: true}), {kind:'article',id:item.id},item.title), selector(item, load));
+        const articleLink = link(item.title, articleUrl(item.id), 'progressiveQueueItem', {newTab: true});
+        row.append(articleLink);
+        if (personalAccess) {
+          bindProcessingTarget(articleLink, {kind:'article',id:item.id},item.title);
+          row.append(selector(item, load));
+        }
         return row;
       };
-      bindProcessingTarget(heading, {kind:'library',id:selected.id},selected.title);
+      if (personalAccess) bindProcessingTarget(heading, {kind:'library',id:selected.id},selected.title);
       renderLibraryOutline(list, data.items, renderItem, expanded, 'shelf:' + selected.id, selected.id);
     }
     if (!list.childElementCount && !status.textContent) list.append(node('p', 'inputHint',
