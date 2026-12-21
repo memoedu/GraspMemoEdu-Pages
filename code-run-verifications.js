@@ -13,6 +13,10 @@ export const verifiedCodeRuns = Object.freeze({
     "type": "as-written",
     "program": "2df0f2f2e498cfeb9d2e04b30c86b8ff67330b2857943c9f9984fbe814122fb9"
   },
+  "30f8b0ff771b35d7ed3bd15ee46e56caf7b0efcf04b04a76f840f73cf0baf2c2": {
+    "type": "as-written",
+    "program": "30f8b0ff771b35d7ed3bd15ee46e56caf7b0efcf04b04a76f840f73cf0baf2c2"
+  },
   "38e348d4d7ec66177f09db8e6e302360b79359ee922d92ddcf5aa30914abae52": {
     "type": "as-written",
     "program": "38e348d4d7ec66177f09db8e6e302360b79359ee922d92ddcf5aa30914abae52"
@@ -37,6 +41,14 @@ export const verifiedCodeRuns = Object.freeze({
     "type": "as-written",
     "program": "63c366ca2dffb57c06733aa4d3026ee3e5de6937936f73149510f066af7d1472"
   },
+  "6dbcbaaad11051564decccd54aa74fdc1a322c841b35bc8f79e4a5dd070950fd": {
+    "type": "as-written",
+    "program": "6dbcbaaad11051564decccd54aa74fdc1a322c841b35bc8f79e4a5dd070950fd"
+  },
+  "6ec5b1483e4ab34eb8be15e3b14e51d8de8a2ba72a449bd4fc5cfcca667c4bbf": {
+    "type": "as-written",
+    "program": "6ec5b1483e4ab34eb8be15e3b14e51d8de8a2ba72a449bd4fc5cfcca667c4bbf"
+  },
   "6faa6e448577b40d5210e1b2957cd670688348666e344e9587ef866b496f5687": {
     "type": "as-written",
     "program": "6faa6e448577b40d5210e1b2957cd670688348666e344e9587ef866b496f5687"
@@ -44,6 +56,10 @@ export const verifiedCodeRuns = Object.freeze({
   "88ceeb8fa2504817c68264d5213ceb2bb9f9f9319ba3805e9a647bb98679b0e8": {
     "type": "java-main",
     "program": "3d124f83658f9c7bf6ea36ee48d08c316de1df2fd8e914ddd305366bf7014c26"
+  },
+  "992755e97ca0583ea13d51687bcf468377248e680303a8dcb43aba393958de8e": {
+    "type": "as-written",
+    "program": "992755e97ca0583ea13d51687bcf468377248e680303a8dcb43aba393958de8e"
   },
   "9aaf07b07ef1c5aec455fd540070cd7d72f4104157516444fa73de3d86655bbb": {
     "type": "as-written",
@@ -57,6 +73,10 @@ export const verifiedCodeRuns = Object.freeze({
     "type": "java-class",
     "program": "e791ab4d787c57ec8e1579d22d3e754778753caa2ff7e07b2dc8b45d1bf3d348"
   },
+  "a128eb0cff8bf75e0cec552d87269f9836244a95accb5fa7338ef39d14ed3c7c": {
+    "type": "as-written",
+    "program": "a128eb0cff8bf75e0cec552d87269f9836244a95accb5fa7338ef39d14ed3c7c"
+  },
   "a12cf23ce0f4fa667b763f91089ea7b2e83e235fbbab01f0004df2c635e607c5": {
     "type": "java-main",
     "program": "65acd7bf3ce6cf8b44c6451060179cf9d524578615bd70b2cd49664e0be17a12"
@@ -69,6 +89,10 @@ export const verifiedCodeRuns = Object.freeze({
     "type": "as-written",
     "program": "aa0220da21ff4d10d94681309bff44240608209e5eba622f3c9e50fa757e910e"
   },
+  "ab408efbff4ba60761043daed98d6648c84fe414abcdcbd7e3b58498567b1b28": {
+    "type": "as-written",
+    "program": "ab408efbff4ba60761043daed98d6648c84fe414abcdcbd7e3b58498567b1b28"
+  },
   "b860e3179d16e99f9428ec0051f0f2abd117637190b1f05e3f4da1d1b174e9bc": {
     "type": "as-written",
     "program": "b860e3179d16e99f9428ec0051f0f2abd117637190b1f05e3f4da1d1b174e9bc"
@@ -76,6 +100,14 @@ export const verifiedCodeRuns = Object.freeze({
   "c404af52909f7132a0df2cf3cb3c50b9a99d0a975a355d50087c1cf20c4d5980": {
     "type": "as-written",
     "program": "c404af52909f7132a0df2cf3cb3c50b9a99d0a975a355d50087c1cf20c4d5980"
+  },
+  "c5535cda3e66de7cde98a4914fc1d9ae3e4eceb6e6a535bccc44ebce70f0db7f": {
+    "type": "as-written",
+    "program": "c5535cda3e66de7cde98a4914fc1d9ae3e4eceb6e6a535bccc44ebce70f0db7f"
+  },
+  "db148e9b187ff5405004764d3837d0dd81a2ff073c13fb25937f087a22ded501": {
+    "type": "as-written",
+    "program": "db148e9b187ff5405004764d3837d0dd81a2ff073c13fb25937f087a22ded501"
   },
   "dd1ea7f00a6266b915339ef6c991495a54c406b1135d71d4a3973230b9f0a0c5": {
     "type": "as-written",
@@ -85,13 +117,25 @@ export const verifiedCodeRuns = Object.freeze({
     "type": "as-written",
     "program": "e6c9825e6bcfbd3cfb645bf301ef3ab3e8b71d2dfaba2994ce950a2fea9f0ef3"
   },
+  "ee0120a27cf00b2ea1bd4a81adbcc509343a404e40146e948f8f985c68aad7e8": {
+    "type": "as-written",
+    "program": "ee0120a27cf00b2ea1bd4a81adbcc509343a404e40146e948f8f985c68aad7e8"
+  },
   "f04672f1869a491bc900a7ade21dc4c465829503a18bf1dc880c101025528375": {
     "type": "java-main",
     "program": "9fda75d34f562200b79fe72e5215927ab1cd7ec1db23b2c3f85c57c68a12dc8a"
   },
+  "f08a7c6239e5f99f9069f6a06aaa26cdf3a0894b36128a07fc07220cab755738": {
+    "type": "as-written",
+    "program": "f08a7c6239e5f99f9069f6a06aaa26cdf3a0894b36128a07fc07220cab755738"
+  },
   "f259f9207cf587f19593bc213022e47797b940fb4437c694383c9bb4680e12f2": {
     "type": "java-class",
     "program": "7e4b750af505d561f10cd8b59b238bf93f791b014f9053ca7840ee6a92aedd04"
+  },
+  "f6a9a0538d7bcfccadf03b3e6ed68c707974eaa2dfa6c4ac0a860c131ad3ef1a": {
+    "type": "as-written",
+    "program": "f6a9a0538d7bcfccadf03b3e6ed68c707974eaa2dfa6c4ac0a860c131ad3ef1a"
   },
   "f6de06af8722bfd2eaa1d7615dfeb891951ac048e9e83b28d2248f424eb08339": {
     "type": "java-main",

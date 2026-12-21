@@ -16,15 +16,27 @@ const demos = {
 
 const mount = document.querySelector('#demo');
 const id = new URLSearchParams(location.search).get('demo');
-const spec = Object.hasOwn(demos, id) ? demos[id] : null;
+const labIds = new Set(['ErudiaMLLineLab', 'ErudiaMLDescentLab']);
+const lab = labIds.has(id);
+function lessonSpec() {
+  try {
+    const value = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+    if (value.kind === 'ml-lab' && value.data?.name === 'penguins' && value.data.task === 'regress'
+        && Number.isInteger(value.steps) && value.steps > 0 && value.steps <= 2000) return value;
+  } catch {}
+  return null;
+}
+const spec = lab ? lessonSpec() : Object.hasOwn(demos, id) ? demos[id] : null;
 window.NUM.escHtml = text => {
   const element = document.createElement('span');
   element.textContent = text;
   return element.innerHTML;
 };
+window.NUM.mdInline = window.NUM.escHtml;
 
-if (spec) window.NUM.visual(mount, spec);
-if (mount.querySelector('svg')) {
+if (spec && lab) window.NUM.mlLab.render(mount, spec);
+else if (spec) window.NUM.visual(mount, spec);
+if (mount.querySelector(lab ? 'canvas' : 'svg')) {
   mount.dataset.ready = id;
 } else {
   mount.setAttribute('role', 'status');

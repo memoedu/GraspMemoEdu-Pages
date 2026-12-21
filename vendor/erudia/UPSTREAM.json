@@ -8,10 +8,14 @@
     "math.min.js": {"url": "https://erudia.org/vendor/math.min.js", "sha256": "15dc3c12a50ecb604fcf6b772c17df97911fa733b35f87a57ee1b3573f9afc21"},
     "math.js.LICENSE.txt": {"url": "https://unpkg.com/mathjs@12.4.3/lib/browser/math.js.LICENSE.txt", "sha256": "6826ca8c6889727a1390402d882f516698733d40c4b3787abde71e6a110136a3"},
     "mathbox.js": {"url": "https://erudia.org/js/mathbox.js?v=0ec0585024", "sha256": "0ec05850241cbe5d5aae2be33977fe7429fdf171bf5dd7e6687a5fbee7408614"},
-    "checker.js": {"url": "https://erudia.org/js/checker.js?v=0eab06ab09", "sha256": "0eab06ab09eba31b555484a08390f22a81adb5f734a226e2e74ae2f4e1eb32e4"}
+    "checker.js": {"url": "https://erudia.org/js/checker.js?v=0eab06ab09", "sha256": "0eab06ab09eba31b555484a08390f22a81adb5f734a226e2e74ae2f4e1eb32e4"},
+    "ml-lab.js": {"url": "https://erudia.org/js/ml-lab.js?v=94fcf3bfa2", "sha256": "94fcf3bfa23f2644e37b7415c4e3159998e1f054471e4effa337c20cb4a8fce1"},
+    "ml-penguins.js": {"source": "https://erudia.org/curriculum/_ml-data.js?v=a164bf720f", "source_sha256": "a164bf720fc1a965532b102ed800a9a8a5acb76c961a287bf26776ddf62e0fa2", "license": "CC0-1.0", "license_url": "https://allisonhorst.github.io/palmerpenguins/#license", "sha256": "4ef5647c396168cbd7dbebb8a8c477bedf40cbbd59e8579a408ff9ee2b187cd4"}
   },
   "widgets": {
     "ErudiaBinaryEntropy": {"lesson": "inf-l1", "source_kind": "plot"},
-    "ErudiaSourceHistogram": {"lesson": "inf-l4", "source_kind": "histogram"}
+    "ErudiaSourceHistogram": {"lesson": "inf-l4", "source_kind": "histogram"},
+    "ErudiaMLLineLab": {"lesson": "mlw-l2", "source_kind": "ml-lab"},
+    "ErudiaMLDescentLab": {"lesson": "mlw-l3", "source_kind": "ml-lab"}
   }
 }

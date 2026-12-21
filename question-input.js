@@ -1,12 +1,13 @@
-import {assessmentInput} from './assessment-input.js?v=bca2c96970f10e85';
-import {t} from './i18n.js?v=bca2c96970f10e85';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=bca2c96970f10e85';
-import {kanaInputOptions} from './kana-input.js?v=bca2c96970f10e85';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=bca2c96970f10e85';
-import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=bca2c96970f10e85';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=bca2c96970f10e85';
-import {orderingInput} from './ordering-input.js?v=bca2c96970f10e85';
-import {gitGraphInput} from './git-graph-input.js?v=bca2c96970f10e85';
+import {assessmentInput} from './assessment-input.js?v=46d29e7472c8d941';
+import {t} from './i18n.js?v=46d29e7472c8d941';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=46d29e7472c8d941';
+import {kanaInputOptions} from './kana-input.js?v=46d29e7472c8d941';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=46d29e7472c8d941';
+import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=46d29e7472c8d941';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=46d29e7472c8d941';
+import {orderingInput} from './ordering-input.js?v=46d29e7472c8d941';
+import {gitGraphInput} from './git-graph-input.js?v=46d29e7472c8d941';
+import {codeEditor} from './code-workspace.js?v=46d29e7472c8d941';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -82,7 +83,8 @@ export function questionInput(spec, options = {}) {
     reset.type = 'button';
     reset.addEventListener('click', () => {
       if (input.disabled) return;
-      input.value = input.questionControl.initialValue ?? '';
+      if (input.questionControl.reset) input.questionControl.reset();
+      else input.value = input.questionControl.initialValue ?? '';
       input.dispatchEvent(new Event('input', {bubbles: true}));
     });
     const control = input.questionControl;
@@ -97,8 +99,48 @@ export function questionInput(spec, options = {}) {
   return widget;
 }
 
+function pythonCheckpointInput(spec, {id, value, disabled, formId}) {
+  const starter = spec.starter;
+  const editor = codeEditor(value || starter, {language: 'python', maxLength: spec.answer_limit, rows: 12, disabled});
+  const {element, input} = editor;
+  input.name = 'answer';
+  if (id) input.id = id;
+  if (formId) input.setAttribute('form', formId);
+  const actions = node('div', 'sourceCodeActions');
+  const run = node('button', 'secondaryButton', t('code.run'));
+  run.type = 'button'; run.disabled = disabled;
+  const status = node('span', 'sourceCodeStatus'); status.setAttribute('role', 'status');
+  actions.append(run, status);
+  if (!disabled) element.append(actions);
+  run.addEventListener('click', async () => {
+    run.disabled = true;
+    status.textContent = t('code.running');
+    try {
+      const {openRunner, prepareRunner} = await import('./code-runner.js?v=46d29e7472c8d941');
+      await prepareRunner('python');
+      if (element.isConnected && !input.disabled) {
+        openRunner(actions, 'python', callback => callback(input.value), null, input.value);
+      }
+      status.textContent = '';
+    } catch {
+      status.textContent = t('code.runnerUnavailable');
+    } finally {
+      run.disabled = input.disabled;
+    }
+  });
+  input.questionControl = {
+    reset() { editor.value = starter; },
+    empty: () => input.value === starter || !input.value.trim(),
+    complete: () => Boolean(input.value.trim()) && input.value !== starter,
+    focus: () => editor.focus(),
+    setDisabled(value) { editor.setDisabled(value); run.disabled = value; },
+  };
+  return {element, input};
+}
+
 function createInput(spec, {id, value = '', stem, disabled = false, formId, feedback, assessment} = {}) {
   if (spec.type === 'git_graph') return gitGraphInput(spec, {id,value,disabled,formId,assessment});
+  if (spec.type === 'python_checkpoint') return pythonCheckpointInput(spec, {id, value, disabled, formId});
   if (['template_fields', 'table_choice', 'code'].includes(spec.type)) return assessmentInput(spec, {value, disabled, formId});
   if (spec.type === 'composite') return compositeInput(spec, {id, value, stem, disabled, formId, feedback, assessment});
   if (spec.type === 'sorting' || spec.type === 'parsons') return orderingInput(spec, {id, value, disabled, formId});

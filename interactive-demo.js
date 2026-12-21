@@ -2,7 +2,7 @@ const players = {
   easyVibe: './vendor/easy-vibe/index.html',
   erudia: './vendor/erudia/index.html',
 };
-const erudiaDemos = new Set(['ErudiaBinaryEntropy', 'ErudiaSourceHistogram']);
+const erudiaDemos = new Set(['ErudiaBinaryEntropy', 'ErudiaSourceHistogram', 'ErudiaMLLineLab', 'ErudiaMLDescentLab']);
 const version = new URL(import.meta.url).searchParams.get('v');
 const frameSelector = 'iframe.interactiveDemoFrame';
 const topicRoute = /^#\/subjects\/cs\/topic\/easy-vibe-[a-z0-9-]+$/;
@@ -38,6 +38,9 @@ export function mountInteractiveDemos(root) {
     const url = new URL(players[provider], import.meta.url);
     if (version) url.searchParams.set('v', version);
     url.searchParams.set('demo', id);
+    if (provider === 'erudia' && placeholder.dataset.interactiveConfig) {
+      url.hash = encodeURIComponent(placeholder.dataset.interactiveConfig);
+    }
     frame.className = 'interactiveDemoFrame';
     frame.dataset.demoProvider = provider;
     frame.title = `交互演示 · ${id}`;
@@ -182,7 +185,7 @@ export async function mountCourseVisual(target, topic, block, reading = false) {
     if (pending || section.querySelector('iframe')) return;
     pending = true;
     try {
-      const {visualDocument} = await import('./visual-labs.js?v=bca2c96970f10e85');
+      const {visualDocument} = await import('./visual-labs.js?v=46d29e7472c8d941');
       if (!section.open || !section.isConnected) return;
       listenForLabHeight();
       const frame = document.createElement('iframe');
