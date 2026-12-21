@@ -1,11 +1,11 @@
-import {createToolSidebar} from './tool-sidebar.js?v=9cf9b7c5599630dc';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=9cf9b7c5599630dc';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=9cf9b7c5599630dc';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=9cf9b7c5599630dc';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=9cf9b7c5599630dc';
-import {whiteboardDocument} from './whiteboard-editor.js?v=9cf9b7c5599630dc';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=9cf9b7c5599630dc';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=9cf9b7c5599630dc';
+import {createToolSidebar} from './tool-sidebar.js?v=861688905feedc96';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=861688905feedc96';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=861688905feedc96';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=861688905feedc96';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=861688905feedc96';
+import {whiteboardDocument} from './whiteboard-editor.js?v=861688905feedc96';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=861688905feedc96';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=861688905feedc96';
 
 const boards = new WeakMap();
 const work = new Map();
@@ -17,6 +17,7 @@ let pageAnnotation;
 const casPreference = 'graspmemoedu:whiteboard-cas';
 const releaseBase = 'https://raw.githubusercontent.com/Rowan-memoedu/AnnotationCapture/release-channel';
 const overlayCapability = '<meta name="annotation-whiteboard-overlay" content="2">';
+const responsivePaperCapability = '<meta name="annotation-whiteboard-responsive-paper" content="1">';
 let editorRequest, editorCheckedAt = 0, editorDigest, editorHtml = whiteboardDocument;
 
 async function releasedEditor(overlay = false) {
@@ -26,7 +27,8 @@ async function releasedEditor(overlay = false) {
   }
   // The annotation layer must be writable even while a remote update is pending.
   if (!overlay) await editorRequest;
-  return overlay && !editorHtml.includes(overlayCapability) ? whiteboardDocument : editorHtml;
+  const capability = overlay ? overlayCapability : responsivePaperCapability;
+  return editorHtml.includes(capability) ? editorHtml : whiteboardDocument;
 }
 
 async function refreshEditor() {
