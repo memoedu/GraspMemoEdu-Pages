@@ -1,11 +1,11 @@
-import {createToolSidebar} from './tool-sidebar.js?v=9c5238450e55d257';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=9c5238450e55d257';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=9c5238450e55d257';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=9c5238450e55d257';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=9c5238450e55d257';
-import {whiteboardDocument} from './whiteboard-editor.js?v=9c5238450e55d257';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=9c5238450e55d257';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=9c5238450e55d257';
+import {createToolSidebar} from './tool-sidebar.js?v=9cf9b7c5599630dc';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=9cf9b7c5599630dc';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=9cf9b7c5599630dc';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=9cf9b7c5599630dc';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=9cf9b7c5599630dc';
+import {whiteboardDocument} from './whiteboard-editor.js?v=9cf9b7c5599630dc';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=9cf9b7c5599630dc';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=9cf9b7c5599630dc';
 
 const boards = new WeakMap();
 const work = new Map();
@@ -14,7 +14,6 @@ const whiteboardLayout = {width: 40, height: 66};
 let preparedBoard;
 let presentedBoard;
 let pageAnnotation;
-let annotationEscapeOwner;
 const casPreference = 'graspmemoedu:whiteboard-cas';
 const releaseBase = 'https://raw.githubusercontent.com/Rowan-memoedu/AnnotationCapture/release-channel';
 const overlayCapability = '<meta name="annotation-whiteboard-overlay" content="2">';
@@ -212,21 +211,7 @@ function annotationReferenceWidth() {
   return Math.floor(dock) - 2;
 }
 
-// In browser fullscreen, Escape can exit before the sandbox receives keydown.
-// Only the top document can request this key, and only while annotating.
-async function reserveAnnotationEscape(entrance, english) {
-  if (!document.fullscreenElement || annotationEscapeOwner === entrance) return;
-  annotationEscapeOwner = entrance;
-  try {
-    await navigator.keyboard.lock(['Escape']);
-    if (!annotationEscapeOwner) navigator.keyboard.unlock();
-  } catch {
-    if (annotationEscapeOwner !== entrance) return;
-    entrance.status.textContent = english
-      ? 'To stay in fullscreen, close annotations from the whiteboard button.'
-      : '浏览器未允许接管 Esc，请从白板入口收起批注以保持全屏。';
-  }
-}
+const fullscreenToolSelector = 'button[data-question-tool="whiteboard"], button[data-question-tool="code-workbench"]';
 
 function createPageAnnotation(route, sceneKey, english) {
   const local = (zh, en) => english ? en : zh;
@@ -243,12 +228,21 @@ function createPageAnnotation(route, sceneKey, english) {
 
   function position() {
     if (!state.entrance) return;
-    const {left, top, right, bottom} = state.entrance.anchor.getBoundingClientRect();
-    // The cutout is also a hit-test region. Only the original launcher can
-    // receive pointer events through the annotation layer.
-    layer.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0,
-      ${left}px ${top}px, ${left}px ${bottom}px, ${right}px ${bottom}px,
-      ${right}px ${top}px, ${left}px ${top}px, 0 0)`;
+    const cutouts = new Set([state.entrance.anchor]);
+    if (document.fullscreenElement) {
+      for (const button of document.querySelectorAll(fullscreenToolSelector)) {
+        if (!state.entrance.anchor.contains(button) && button.getClientRects().length)
+          cutouts.add(button);
+      }
+    }
+    // Preserve access to the launcher and to fullscreen tool selections while
+    // keeping the rest of the page available for drawing.
+    const holes = [...cutouts].map(element => {
+      const {left, top, right, bottom} = element.getBoundingClientRect();
+      return `${left}px ${top}px, ${left}px ${bottom}px, ${right}px ${bottom}px,
+        ${right}px ${top}px, ${left}px ${top}px, 0 0`;
+    });
+    layer.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${holes.join(', ')})`;
   }
 
   const observer = new ResizeObserver(position);
@@ -260,7 +254,6 @@ function createPageAnnotation(route, sceneKey, english) {
     entrance.source.setAttribute('aria-pressed', 'true');
     if (popover && !layer.matches(':popover-open')) layer.showPopover();
     layer.setAttribute('data-active', '');
-    void reserveAnnotationEscape(entrance, english);
     observer.observe(entrance.anchor);
     position();
     if (ready) focus();
@@ -275,11 +268,6 @@ function createPageAnnotation(route, sceneKey, english) {
     const entrance = state.entrance;
     if (!entrance) return;
     state.entrance = undefined;
-    if (annotationEscapeOwner === entrance) {
-      annotationEscapeOwner = undefined;
-      navigator.keyboard?.unlock?.();
-      entrance.status.textContent = '';
-    }
     observer.disconnect();
     entrance.anchor.removeAttribute('data-page-annotation-active');
     entrance.source.setAttribute('aria-pressed', 'false');
@@ -306,12 +294,16 @@ function createPageAnnotation(route, sceneKey, english) {
     event.stopImmediatePropagation();
     hide();
   }, {capture: true, signal: signal.signal});
+  addEventListener('click', event => {
+    if (state.entrance && document.fullscreenElement && event.target.closest?.(fullscreenToolSelector))
+      hide(false);
+  }, {capture: true, signal: signal.signal});
   addEventListener('scroll', position, {capture: true, signal: signal.signal});
   addEventListener('resize', position, {signal: signal.signal});
   addEventListener('hashchange', syncPageAnnotation, {signal: signal.signal});
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement) hide(false);
-    else if (state.entrance) void reserveAnnotationEscape(state.entrance, english);
+    else position();
   }, {signal: signal.signal});
   document.body.append(layer);
   mountEditor(frame, layer, english, true);

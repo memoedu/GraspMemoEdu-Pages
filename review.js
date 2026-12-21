@@ -1,18 +1,18 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=9c5238450e55d257';
-import {appendCarelessMark, pageTurn} from './learning-ui.js?v=9c5238450e55d257';
-import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=9c5238450e55d257';
-import {attachFormulaEditing} from './formula-input.js?v=9c5238450e55d257';
-import {setQuestionTools} from './question-tools.js?v=9c5238450e55d257';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=9c5238450e55d257';
-import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=9c5238450e55d257';
-import {mountAnswerConversion} from './answer-conversion.js?v=9c5238450e55d257';
-import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=9c5238450e55d257';
-import {reportableContent} from './content-report.js?v=9c5238450e55d257';
-import {createLearningCache} from './learning-cache.js?v=9c5238450e55d257';
-import {enhanceTopicContent} from './topic-content.js?v=9c5238450e55d257';
-import {practiceHint} from './beginner-hints.js?v=9c5238450e55d257';
-import {questionWhiteboard} from './whiteboard-answer.js?v=9c5238450e55d257';
-import {checkpointWhiteboard} from './whiteboard.js?v=9c5238450e55d257';
+import {bindReadingSelectionPage} from './content-lines.js?v=9cf9b7c5599630dc';
+import {appendCarelessMark, pageTurn} from './learning-ui.js?v=9cf9b7c5599630dc';
+import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=9cf9b7c5599630dc';
+import {attachFormulaEditing} from './formula-input.js?v=9cf9b7c5599630dc';
+import {setQuestionTools} from './question-tools.js?v=9cf9b7c5599630dc';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=9cf9b7c5599630dc';
+import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=9cf9b7c5599630dc';
+import {mountAnswerConversion} from './answer-conversion.js?v=9cf9b7c5599630dc';
+import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=9cf9b7c5599630dc';
+import {reportableContent} from './content-report.js?v=9cf9b7c5599630dc';
+import {createLearningCache} from './learning-cache.js?v=9cf9b7c5599630dc';
+import {enhanceTopicContent} from './topic-content.js?v=9cf9b7c5599630dc';
+import {practiceHint} from './beginner-hints.js?v=9cf9b7c5599630dc';
+import {questionWhiteboard} from './whiteboard-answer.js?v=9cf9b7c5599630dc';
+import {checkpointWhiteboard} from './whiteboard.js?v=9cf9b7c5599630dc';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -135,7 +135,7 @@ export function createReviewView(bridge) {
       if (!active(ticket)) return;
       if (result.module_id !== module) throw new Error(t('review.invalidState'));
       bridge.setSession(result.session_id);
-      document.title = `${t('portal.review')} · ${result.module_title ? learningTitle(result.module_title) : result.topic_title}`;
+      document.title = `${t('portal.review')} · ${result.module_title ? learningTitle(result.module_title) : result.topic_title} · GraspMemoEdu`;
       accept(result, true);
       const saved = json(submissionKey());
       if (saved?.question_id === state.practice.id && !state.pending_submission_id && state.phase === 'answer') {
