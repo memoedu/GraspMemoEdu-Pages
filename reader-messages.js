@@ -4,6 +4,7 @@ const roundingHint = [
   'If the question gives a number of decimal places, a correct exact value or a correct approximation with more decimal places is acceptable unless precision itself is being tested.',
 ];
 export const readerMessages = {
+  'reader.sourceTable': ['表格', 'Table'],
   'code.workbench': ["代码编辑器", "Code editor"],
   'code.programTabs': ["程序标签页", "Program tabs"],
   'code.firstProgram': ["程序", "Program"],

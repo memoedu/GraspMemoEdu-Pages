@@ -1,9 +1,10 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=c12baa2f52b489fe';
-import {t} from './i18n.js?v=c12baa2f52b489fe';
-import {prepareMathContent, setOptionContent} from './math-presentation.js?v=c12baa2f52b489fe';
-import {mountInteractiveDemos} from './interactive-demo.js?v=c12baa2f52b489fe';
-import {mountCodeBlocks} from './code-blocks.js?v=c12baa2f52b489fe';
-import {attachSourceAssist} from './code-assistant.js?v=c12baa2f52b489fe';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=c2260cc049ca5a42';
+import {t} from './i18n.js?v=c2260cc049ca5a42';
+import {prepareMathContent, setOptionContent} from './math-presentation.js?v=c2260cc049ca5a42';
+import {mountInteractiveDemos} from './interactive-demo.js?v=c2260cc049ca5a42';
+import {mountCodeBlocks} from './code-blocks.js?v=c2260cc049ca5a42';
+import {attachSourceAssist} from './code-assistant.js?v=c2260cc049ca5a42';
+import {enhanceSourceTables} from './source-tables.js?v=c2260cc049ca5a42';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -127,6 +128,7 @@ export function enhanceSourceContent(root, {staticReading = false, whenVisible, 
   if (root.dataset.sourceEnhanced) return;
   root.dataset.sourceEnhanced = 'true';
   root.classList.add('sourceReading');
+  enhanceSourceTables(root, t('reader.sourceTable'));
   if (!staticReading) mountInteractiveDemos(root);
   const book = Boolean(root.querySelector('[data-body-layout="prose"]'));
   root.classList.toggle('sourceBook', book);
@@ -219,12 +221,6 @@ export function enhanceSourceContent(root, {staticReading = false, whenVisible, 
   }
   mountCodeBlocks(root, {staticReading, whenVisible, signal});
   attachSourceAssist(root);
-  for (const table of root.querySelectorAll('table')) {
-    if (table.closest('.sourceTable')) continue;
-    const frame = document.createElement('div'); frame.className = 'sourceTable'; frame.tabIndex = 0;
-    frame.setAttribute('role', 'region'); frame.setAttribute('aria-label', '表格');
-    table.before(frame); frame.append(table);
-  }
   // The reading library assigns these sources on demand and handles its own retries.
   for (const image of root.querySelectorAll('img:not([data-reading-image], [data-reading-diagram-image])')) {
     image.decoding = 'async';

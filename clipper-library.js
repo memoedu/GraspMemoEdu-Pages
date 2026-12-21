@@ -1,6 +1,6 @@
-import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=c12baa2f52b489fe';
-import {clipText as tx} from './clipper.js?v=c12baa2f52b489fe';
-import {appendReviewQueueIcon} from './learning-ui.js?v=c12baa2f52b489fe';
+import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=c2260cc049ca5a42';
+import {clipText as tx} from './clipper.js?v=c2260cc049ca5a42';
+import {appendReviewQueueIcon} from './learning-ui.js?v=c2260cc049ca5a42';
 
 const shared = new URL('./vendor/knowledge-clipper/', import.meta.url);
 let renderer;
