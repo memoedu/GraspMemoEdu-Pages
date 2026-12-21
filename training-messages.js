@@ -57,6 +57,8 @@ export const trainingMessages = {
   'training.unanswered': ['未作答', 'Not answered'],
   'training.answer': ['你的答案', 'Your answer'],
   'training.submit': ['Submit', 'Submit'],
+  'training.confirmEmptySubmission': ['当前没有作答。要选择「I don’t know」并将本题记为答错吗？',
+    'Your answer is empty. Choose “I don’t know” and mark this question incorrect?'],
   'training.show': ['Show Answer', 'Show Answer'],
   'training.referenceAnswer': ['参考答案', 'Reference answer'],
   'training.showHint': ['若题目不方便书写作答，可直接点击 Show answer 自行核对', 'If writing an answer is inconvenient, click Show answer to check it yourself.'],
