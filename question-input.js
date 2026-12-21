@@ -1,12 +1,12 @@
-import {assessmentInput} from './assessment-input.js?v=34848b73a70847ad';
-import {t} from './i18n.js?v=34848b73a70847ad';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=34848b73a70847ad';
-import {kanaInputOptions} from './kana-input.js?v=34848b73a70847ad';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=34848b73a70847ad';
-import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=34848b73a70847ad';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=34848b73a70847ad';
-import {orderingInput} from './ordering-input.js?v=34848b73a70847ad';
-import {gitGraphInput} from './git-graph-input.js?v=34848b73a70847ad';
+import {assessmentInput} from './assessment-input.js?v=9c5238450e55d257';
+import {t} from './i18n.js?v=9c5238450e55d257';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=9c5238450e55d257';
+import {kanaInputOptions} from './kana-input.js?v=9c5238450e55d257';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=9c5238450e55d257';
+import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=9c5238450e55d257';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=9c5238450e55d257';
+import {orderingInput} from './ordering-input.js?v=9c5238450e55d257';
+import {gitGraphInput} from './git-graph-input.js?v=9c5238450e55d257';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -18,9 +18,33 @@ export const answerReady = input => Boolean(input && !input.disabled && input.va
   && (!input.questionControl || input.questionControl.complete()));
 export const answerEmpty = input => Boolean(input && (input.questionControl
   ? input.questionControl.empty() : !input.value.trim()));
-export function setSubmissionLabel(button, unknown, status = '') {
-  button.classList.toggle('unknownAnswer', unknown);
-  button.textContent = status || (unknown ? "I don't know" : t('training.submit'));
+const submissionLabels = new WeakMap();
+export function setSubmissionLabel(button, empty, status = '') {
+  let state = submissionLabels.get(button);
+  if (!state) {
+    state = {mouseOver: false};
+    submissionLabels.set(button, state);
+    button.classList.add('answerSubmit');
+    const track = mouseOver => {
+      state.mouseOver = mouseOver;
+      state.render();
+    };
+    button.addEventListener('pointerenter', event => track(event.pointerType === 'mouse'));
+    button.addEventListener('pointerleave', () => track(false));
+  }
+  state.render = () => {
+    const unknown = empty && !status && !button.disabled && state.mouseOver;
+    button.classList.toggle('unknownAnswer', unknown);
+    const label = status || (unknown ? "I don't know" : t('training.submit'));
+    if (button.textContent !== label) button.textContent = label;
+  };
+  state.render();
+}
+
+export function confirmEmptySubmission(button, event) {
+  // Touch and keyboard can activate an empty answer without revealing the hover label.
+  return (event.detail > 0 && button.classList.contains('unknownAnswer')) ||
+    window.confirm(t('training.confirmEmptySubmission'));
 }
 
 // Empty answers require an explicit click. Implicit Enter, Ctrl+Enter and
@@ -28,11 +52,11 @@ export function setSubmissionLabel(button, unknown, status = '') {
 export function refreshSubmission(button, input, onUnknown, {disabled = false, voice = false, status = ''} = {}) {
   const unknown = !status && !voice && answerEmpty(input);
   button.type = unknown ? 'button' : 'submit';
-  setSubmissionLabel(button, unknown, status);
   button.disabled = disabled || (!status && !voice && !unknown && !answerReady(input));
+  setSubmissionLabel(button, unknown, status);
   button.onclick = unknown ? event => {
     event.preventDefault();
-    if (!button.disabled && answerEmpty(input)) onUnknown();
+    if (!button.disabled && answerEmpty(input) && confirmEmptySubmission(button, event)) onUnknown();
   } : null;
 }
 

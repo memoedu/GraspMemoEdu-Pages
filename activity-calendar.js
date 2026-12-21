@@ -1,4 +1,4 @@
-import {locale, t} from './i18n.js?v=34848b73a70847ad';
+import {locale, t} from './i18n.js?v=9c5238450e55d257';
 
 // The server has already chosen the learner's local day. Treat these ISO keys
 // as calendar dates everywhere, even on a device in another time zone.

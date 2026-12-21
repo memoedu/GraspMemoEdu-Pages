@@ -226,7 +226,7 @@ body.studyWorkspace :is(.primaryButton, .secondaryButton, .unknownAnswer):not(.n
   font: var(--primary-weight, 500) 14px/1.4 var(--ui-font);
   text-align: center;
 }
-body.studyWorkspace .primaryButton:not(.notebookScreen *) {
+body.studyWorkspace .primaryButton:not(.notebookScreen *, .unknownAnswer) {
   color: var(--study-on-action);
   background: var(--study-action);
   border-color: transparent;
@@ -410,7 +410,7 @@ body .codeWorkbench {
   padding: 6px 10px;
   min-height: 30px;
 }
-.codeWorkbench :is(.codeProgramTabs,.codeFileTabs,.codeProjectControls,.codeWorkbenchHeader,.codeFileTree,.webCodeActions) button:hover:not(:disabled) { background: var(--ui-hover); }
+.codeWorkbench :is(.codeProgramTabs,.codeFileTabs,.codeProjectControls,.codeWorkbenchHeader,.codeFileTree,.webCodeActions) button:hover:not(:disabled, .unknownAnswer) { background: var(--ui-hover); }
 .codeWorkbench :is(.codeProgramTabs,.codeFileTabs,.codeFileTree) :is([aria-selected="true"],[aria-current="true"]) { background: var(--ui-selected); color: var(--ui-selected-ink); }
 .codeWorkbench .webCodeActions .primaryButton, .codeWorkbench .codeProgramRuntime .codeProjectControls > button:first-child { color: var(--colab-on-primary-color); background: var(--ui-action); }
 .codeWorkbench .codeFileTree { border-radius: 12px; padding: 5px; background: var(--ui-panel); }
@@ -781,9 +781,9 @@ body.studyWorkspace.topicPage #stepCard:has(.notebookFileOnly) > .stepHeader .qu
 [data-course-lab] button:enabled:hover { background:#5533ff; }
 [data-course-lab] .labFile::before, .practiceTask summary::before {
   display:inline-block; width:1em; height:1em; content:""; background:currentColor;
-  vertical-align:middle; margin-inline-end:.4em; mask:url("./lab-folder.svg?v=34848b73a70847ad") center/contain no-repeat;
+  vertical-align:middle; margin-inline-end:.4em; mask:url("./lab-folder.svg?v=9c5238450e55d257") center/contain no-repeat;
 }
-.practiceTask summary::before { mask-image:url("./lab-info.svg?v=34848b73a70847ad"); }
+.practiceTask summary::before { mask-image:url("./lab-info.svg?v=9c5238450e55d257"); }
 .courseContent .labGap { font:inherit; min-width:5ch; border:1px dashed currentColor; color:inherit;
   background:transparent; border-radius:4px; vertical-align:baseline; cursor:pointer; }
 
