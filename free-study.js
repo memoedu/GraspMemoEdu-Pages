@@ -1,7 +1,7 @@
-import {t} from './i18n.js?v=fcd51f1517659dad';
-import {subjectLabel} from './subjects.js?v=fcd51f1517659dad';
-import {catalogPath} from './catalog-workspace.js?v=fcd51f1517659dad';
-import {createReviewTaskStarter} from './review-papers.js?v=fcd51f1517659dad';
+import {t} from './i18n.js?v=34848b73a70847ad';
+import {subjectLabel} from './subjects.js?v=34848b73a70847ad';
+import {catalogPath} from './catalog-workspace.js?v=34848b73a70847ad';
+import {createReviewTaskStarter} from './review-papers.js?v=34848b73a70847ad';
 
 const same = (left, right) => left.kind === right.kind && left.id === right.id &&
   (left.root_id || null) === (right.root_id || null) && (left.topic_id || null) === (right.topic_id || null);

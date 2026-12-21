@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=fcd51f1517659dad';
+import {t} from './i18n.js?v=34848b73a70847ad';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
@@ -70,9 +70,9 @@ function setupFullscreen(button, notice) {
   };
 }
 
-export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, nextHref, locationChanged, modeChanged, appearance}) {
+export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, nextHref, locationChanged, modeChanged, extremeEntered, appearance}) {
   let enabled = false, reading = false, pending = null;
-  let locked = false, advance = false;
+  let extremeAvailable = false, locked = false, advance = false;
   const showFullscreen = setupFullscreen(fullscreen, fullscreenNotice);
   const readerView = () => reading ? document.querySelector('#portalContent .readerView') : null;
   const render = () => {
@@ -151,6 +151,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
   function setEnabled(active) {
     const restorePosition = appearance.position(readerView());
     enabled = active;
+    locked = enabled && extremeAvailable;
     pending = null;
     history.replaceState(history.state, '', readerHref(location.hash));
     locationChanged();
@@ -159,6 +160,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     }
     render();
     restorePosition?.();
+    if (locked) extremeEntered?.();
     syncActions();
   }
   toggle.addEventListener('click', () => { if (!locked) setEnabled(!enabled); });
@@ -183,7 +185,8 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     toolbar.hidden = !visible;
     appearance.show(reader);
     showFullscreen(visible);
-    if (!visible) enabled = locked = advance = false;
+    if (!visible) enabled = extremeAvailable = advance = false;
+    locked = enabled && extremeAvailable;
     render();
     if (visible) syncActions();
   }
@@ -192,7 +195,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
       nextLocation = undefined;
       // Keep the previous toolbar locked until the new reader has loaded.
       locked = locked && continuing;
-      advance = false;
+      extremeAvailable = advance = false;
       reading = false;
       pending = null;
       const supported = Boolean(route && (focusReaderRoute(route) || freeReadingFocusRoute(route)));
@@ -202,8 +205,9 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
       showFullscreen(supported);
       render();
     },
-    lock(autoAdvance) {
-      locked = enabled = true;
+    configureExtreme(autoAdvance) {
+      extremeAvailable = true;
+      locked = enabled;
       advance = autoAdvance;
       render();
     },
