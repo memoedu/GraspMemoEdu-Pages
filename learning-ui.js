@@ -1,20 +1,20 @@
-import {mountCourseVisual} from './interactive-demo.js?v=86334583affcf878';
-import {pairEditions} from './study-tools.js?v=86334583affcf878';
-import {bindReadingSelectionPage} from './content-lines.js?v=86334583affcf878';
-import {t, learningTitle} from './i18n.js?v=86334583affcf878';
-import {attachFormulaEditing} from './formula-input.js?v=86334583affcf878';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=86334583affcf878';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=86334583affcf878';
-import {enhanceTopicContent} from './topic-content.js?v=86334583affcf878';
-import {prepareMathContent} from './math-presentation.js?v=86334583affcf878';
-import {sourceAttributions} from './memory-chunk.js?v=86334583affcf878';
-import {mountPassageBlanks} from './composite-input.js?v=86334583affcf878';
-import {placeContentActions} from './content-report.js?v=86334583affcf878';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=86334583affcf878';
-import {setQuestionTools} from './question-tools.js?v=86334583affcf878';
-import {enableVoiceAnswer} from './voice-input.js?v=86334583affcf878';
-import {mountAnswerConversion} from './answer-conversion.js?v=86334583affcf878';
-import {fromWhiteboard} from './whiteboard-answer.js?v=86334583affcf878';
+import {mountCourseVisual} from './interactive-demo.js?v=708b309edc01451f';
+import {pairEditions} from './study-tools.js?v=708b309edc01451f';
+import {bindReadingSelectionPage} from './content-lines.js?v=708b309edc01451f';
+import {t, learningTitle} from './i18n.js?v=708b309edc01451f';
+import {attachFormulaEditing} from './formula-input.js?v=708b309edc01451f';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=708b309edc01451f';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=708b309edc01451f';
+import {enhanceTopicContent} from './topic-content.js?v=708b309edc01451f';
+import {prepareMathContent} from './math-presentation.js?v=708b309edc01451f';
+import {sourceAttributions} from './memory-chunk.js?v=708b309edc01451f';
+import {mountPassageBlanks} from './composite-input.js?v=708b309edc01451f';
+import {placeContentActions} from './content-report.js?v=708b309edc01451f';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=708b309edc01451f';
+import {setQuestionTools} from './question-tools.js?v=708b309edc01451f';
+import {enableVoiceAnswer} from './voice-input.js?v=708b309edc01451f';
+import {mountAnswerConversion} from './answer-conversion.js?v=708b309edc01451f';
+import {fromWhiteboard} from './whiteboard-answer.js?v=708b309edc01451f';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -437,6 +437,14 @@ export function appendHistoryPageIcons(control, {read = false, latest = false, r
   if (reading) add('reading', '阅读中');
   if (latest) add('latest', 'history.latestUnlocked');
   if (icons.childElementCount) control.append(icons);
+  return icons;
+}
+
+export function appendReviewQueueIcon(control, {current = false, inQueue = false, completed = false} = {}) {
+  if (!current && !inQueue && !completed) return;
+  appendHistoryPageIcons(control, {reading: current, pending: inQueue && !current,
+    read: completed && !inQueue && !current, labels: {reading: t('review.studying'),
+      pending: t('review.pending'), read: t('review.completed')}}).classList.add('reviewQueueIcons');
 }
 
 export function readerHistoryGroup({title, status = '', className = '', items = [], contentId, latest = false} = {}) {
@@ -549,13 +557,14 @@ export function atomicRoundProgress(question) {
 // Compact section metadata supplies hierarchy; callers retain navigation and
 // permission checks. One record may belong to multiple chunks (bundled cards).
 export function topicHistory(sections, {records = [], currentIntroduction, currentChunk, introduction,
-  card, modules = () => [], showPlan = false, markActive = true, markChunk} = {}) {
+  card, modules = () => [], showPlan = false, markActive = true, markChunk, showMemoryStatus = true} = {}) {
   const cardRow = record => {
     const row = card(record);
     if (record.active) {
       if (markActive) row.append(' ', node('span', 'historyMark', t('当前')));
       return row;
     }
+    if (!showMemoryStatus) return row;
     const status = record.memory_status || (record.mastered ? 'mastered' : 'unmastered');
     const className = {familiar: 'atomicFamiliar', mastered: 'atomicMastered', unmastered: 'atomicUnmastered'}[status];
     row.append(' ', node('span', className, t(`atomic.${status}`)));
@@ -665,7 +674,11 @@ export function renderReviewReader(refs, {items, selected = 0, phase, onSelect})
     if (index === selected) row.setAttribute('aria-current', 'step');
     const status = item.completed ? (item.result?.correct ? 'training.correct' : 'training.incorrect')
       : item.answer || item.unknown ? 'paper.answered' : 'paper.unanswered';
-    row.append(node('span', 'historyMark', t(status))); questions.append(row);
+    row.append(node('span', 'historyMark', t(status)));
+    const inQueue = item.in_queue ?? (!item.completed && !['done', 'cancelled', 'expired', 'conflict'].includes(phase));
+    appendReviewQueueIcon(row, {current: inQueue && !item.completed && index === selected,
+      inQueue, completed: item.completed});
+    questions.append(row);
   });
   const completed = items.filter(item => item.completed).length;
   refs.progressCaption.hidden = false; refs.progressCaption.textContent = `${completed} / ${items.length}`;

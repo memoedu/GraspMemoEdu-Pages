@@ -1,6 +1,6 @@
-import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=86334583affcf878';
-import {clipText as tx} from './clipper.js?v=86334583affcf878';
-import {appendHistoryPageIcons} from './learning-ui.js?v=86334583affcf878';
+import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=708b309edc01451f';
+import {clipText as tx} from './clipper.js?v=708b309edc01451f';
+import {appendReviewQueueIcon} from './learning-ui.js?v=708b309edc01451f';
 
 const shared = new URL('./vendor/knowledge-clipper/', import.meta.url);
 let renderer;
@@ -258,8 +258,6 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
     const selected = points.find(p => p.id === current);
     const items = node('div', 'historyItems');
     tree.append(node('summary', 'historyOverview', tx('学习大纲', 'Outline')), items);
-    const labels = {reading: tx('正在学习', 'Studying'), pending: tx('本轮待复习', 'Review pending'),
-      read: tx('本轮已完成', 'Session complete')};
     const groups = new Map();
     for (const point of points) {
       let parent = items;
@@ -288,7 +286,7 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
       if (reading) button.setAttribute('aria-current', 'step');
       if (reading || point.status !== 'new') {
         const pending = point.in_queue ?? point.status === 'due';
-        appendHistoryPageIcons(button, {reading, pending: !reading && pending, read: !reading && !pending, labels});
+        appendReviewQueueIcon(button, {current: reading, inQueue: pending, completed: !pending});
       }
       parent.append(button);
     }

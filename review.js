@@ -1,18 +1,18 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=86334583affcf878';
-import {appendCarelessMark, pageTurn} from './learning-ui.js?v=86334583affcf878';
-import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=86334583affcf878';
-import {attachFormulaEditing} from './formula-input.js?v=86334583affcf878';
-import {setQuestionTools} from './question-tools.js?v=86334583affcf878';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=86334583affcf878';
-import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=86334583affcf878';
-import {mountAnswerConversion} from './answer-conversion.js?v=86334583affcf878';
-import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=86334583affcf878';
-import {reportableContent} from './content-report.js?v=86334583affcf878';
-import {createLearningCache} from './learning-cache.js?v=86334583affcf878';
-import {enhanceTopicContent} from './topic-content.js?v=86334583affcf878';
-import {practiceHint} from './beginner-hints.js?v=86334583affcf878';
-import {questionWhiteboard} from './whiteboard-answer.js?v=86334583affcf878';
-import {checkpointWhiteboard} from './whiteboard.js?v=86334583affcf878';
+import {bindReadingSelectionPage} from './content-lines.js?v=708b309edc01451f';
+import {appendCarelessMark, appendReviewQueueIcon, pageTurn} from './learning-ui.js?v=708b309edc01451f';
+import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=708b309edc01451f';
+import {attachFormulaEditing} from './formula-input.js?v=708b309edc01451f';
+import {setQuestionTools} from './question-tools.js?v=708b309edc01451f';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=708b309edc01451f';
+import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=708b309edc01451f';
+import {mountAnswerConversion} from './answer-conversion.js?v=708b309edc01451f';
+import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=708b309edc01451f';
+import {reportableContent} from './content-report.js?v=708b309edc01451f';
+import {createLearningCache} from './learning-cache.js?v=708b309edc01451f';
+import {enhanceTopicContent} from './topic-content.js?v=708b309edc01451f';
+import {practiceHint} from './beginner-hints.js?v=708b309edc01451f';
+import {questionWhiteboard} from './whiteboard-answer.js?v=708b309edc01451f';
+import {checkpointWhiteboard} from './whiteboard.js?v=708b309edc01451f';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -77,7 +77,7 @@ export function createReviewView(bridge) {
     if (state?.session_id === next.session_id && next.revision < state.revision) return;
     checkedAt = performance.now();
     tick(true);
-    const changed = JSON.stringify([next.revision, next.dependency_ready, next.access?.features, next.access?.topics]) !== rendered;
+    const changed = JSON.stringify([next.revision, next.review_pending, next.dependency_ready, next.access?.features, next.access?.topics]) !== rendered;
     const oldQuestion = state?.practice.id;
     state = next;
     if (next.access) bridge.setAccess(next.access);
@@ -85,7 +85,7 @@ export function createReviewView(bridge) {
     if (!can('review_history')) selected = null;
     const feedback = state.feedback;
     if (feedback?.submission_id && feedback.submission_id === json(submissionKey())?.request_id) {
-      practiceHint(bridge.getAccess(), feedback, state.status === 'completed' ? 'beginner.reviewCompleted' : null);
+      practiceHint(bridge.getAccess(), feedback, state.status === 'completed' && !state.review_pending ? 'beginner.reviewCompleted' : null);
     }
     if (state.phase === 'feedback' || state.status !== 'in_progress') write(submissionKey(), null);
     if (changed || force) render();
@@ -203,8 +203,11 @@ export function createReviewView(bridge) {
       const item = button(t('review.questionNumber', {number: index + 1}), 'historyItem', () => choose(id));
       item.disabled = busy; item.classList.toggle('active', (selected || state.practice.id) === id);
       if ((selected || state.practice.id) === id) item.setAttribute('aria-current', 'step');
-      if (answer) item.append(node('span', `historyMark ${answer.correct ? 'correct' : 'incorrect'}`, answer.correct ? '✓' : '×'));
-      else item.append(node('span', 'historyMark', t('当前')));
+      if (answer) item.append(node('span', 'historyMark', t(answer.correct ? 'training.correct' : 'training.incorrect')));
+      const currentQuestion = id === state.practice.id;
+      appendReviewQueueIcon(item, {current: currentQuestion && state.status === 'in_progress' && !selected,
+        inQueue: currentQuestion && (state.review_pending || state.status === 'in_progress' && !answer),
+        completed: Boolean(answer)});
       list.append(item);
     }
     sidebar.append(list); return sidebar;
@@ -213,7 +216,7 @@ export function createReviewView(bridge) {
     if (!state || !topic) return;
     const oldInput = root.querySelector('#reviewAnswerInput');
     const focus = oldInput && document.activeElement === oldInput ? [oldInput.selectionStart, oldInput.selectionEnd] : null;
-    rendered = JSON.stringify([state.revision, state.dependency_ready, state.access?.features, state.access?.topics]);
+    rendered = JSON.stringify([state.revision, state.review_pending, state.dependency_ready, state.access?.features, state.access?.topics]);
     const layout = node('div', 'reviewLayout'), main = node('section', 'reviewMain'); main.id = 'reviewContent'; main.tabIndex = -1;
     main.dataset.learningPage = '';
     const back = node('a', '', t('nav.backHome')); back.href = bridge.homeHref();
@@ -226,7 +229,8 @@ export function createReviewView(bridge) {
       const copy = node('div');
       if (state.status === 'completed') {
         const labels = {1: t('review.again'), 2: t('review.hard'), 3: t('review.good'), 4: t('review.easy')};
-        copy.append(node('h2', 'resultTitle', t('review.completed')), node('p', 'resultDetail', t('review.nextDue', {time: bridge.formatDate(state.due_at)})));
+        copy.append(node('h2', 'resultTitle', t(state.review_pending ? 'review.pending' : 'review.completed')),
+          node('p', 'resultDetail', t('review.nextDue', {time: bridge.formatDate(state.due_at)})));
         outcome.append(copy, node('strong', 'reviewMastery', t('review.rating', {rating: state.mastery, label: labels[state.mastery]})));
       } else {
         copy.append(node('h2', '', t('review.paused')), node('p', '', state.cooldown_until ? t('reader.cooldown', {time: bridge.formatDate(state.cooldown_until)}) : t('review.pauseReason'))); outcome.append(copy);

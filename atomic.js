@@ -1,24 +1,24 @@
-import {mountCourseVisual} from './interactive-demo.js?v=86334583affcf878';
-import {bindReadingSelectionPage} from './content-lines.js?v=86334583affcf878';
-import {t, translateMessage, getLanguage, learningTitle} from './i18n.js?v=86334583affcf878';
-import {attachFormulaEditing} from './formula-input.js?v=86334583affcf878';
-import {setQuestionTools} from './question-tools.js?v=86334583affcf878';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=86334583affcf878';
-import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=86334583affcf878';
-import {mountAnswerConversion} from './answer-conversion.js?v=86334583affcf878';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=86334583affcf878';
-import {reportableContent} from './content-report.js?v=86334583affcf878';
-import {createLearningCache} from './learning-cache.js?v=86334583affcf878';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=86334583affcf878';
-import {enhanceSourceContent} from './topic-content.js?v=86334583affcf878';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=86334583affcf878';
-import {topicProgress, topicHistory, readerHistoryGroup, markHistoryLocked, appendHistoryPageIcons, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=86334583affcf878';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=86334583affcf878';
-import {trainingAudio} from './training-audio.js?v=86334583affcf878';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=86334583affcf878';
-import {learningHint} from './beginner-hints.js?v=86334583affcf878';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=86334583affcf878';
-import {checkpointWhiteboard} from './whiteboard.js?v=86334583affcf878';
+import {mountCourseVisual} from './interactive-demo.js?v=708b309edc01451f';
+import {bindReadingSelectionPage} from './content-lines.js?v=708b309edc01451f';
+import {t, translateMessage, getLanguage, learningTitle} from './i18n.js?v=708b309edc01451f';
+import {attachFormulaEditing} from './formula-input.js?v=708b309edc01451f';
+import {setQuestionTools} from './question-tools.js?v=708b309edc01451f';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=708b309edc01451f';
+import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=708b309edc01451f';
+import {mountAnswerConversion} from './answer-conversion.js?v=708b309edc01451f';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent, ratingChoices} from './self-assessment.js?v=708b309edc01451f';
+import {reportableContent} from './content-report.js?v=708b309edc01451f';
+import {createLearningCache} from './learning-cache.js?v=708b309edc01451f';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=708b309edc01451f';
+import {enhanceSourceContent} from './topic-content.js?v=708b309edc01451f';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=708b309edc01451f';
+import {topicProgress, topicHistory, readerHistoryGroup, markHistoryLocked, appendHistoryPageIcons, appendReviewQueueIcon, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=708b309edc01451f';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=708b309edc01451f';
+import {trainingAudio} from './training-audio.js?v=708b309edc01451f';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=708b309edc01451f';
+import {learningHint} from './beginner-hints.js?v=708b309edc01451f';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=708b309edc01451f';
+import {checkpointWhiteboard} from './whiteboard.js?v=708b309edc01451f';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -370,16 +370,19 @@ export function createAtomicView(bridge) {
     main.tabIndex = -1;
     if (state.chunk && !selected) page.classList.add('atomicReadingLayout');
     const showPlan = state.mode !== 'review' && !state.evidence_practice && can('review_history');
-    if (showPlan) page.classList.add('atomicTopicHistoryLayout');
+    const showReview = state.mode === 'review' && can('review_history');
+    if (showPlan || showReview) page.classList.add('atomicTopicHistoryLayout');
+    sidebar.hidden = state.mode === 'review' && !showReview;
     if (state.current) {
       selected = null;
-      sidebar.hidden = !showPlan;
+      sidebar.hidden = !showPlan && !showReview;
       page.classList.add('atomicAnswerLayout');
     }
     sidebar.append(node('h2', '', t('history.title')));
-    const records = state.current && showPlan
+    const records = state.current && (showPlan || showReview)
       ? [...state.history.filter(record => record.id !== state.current.id), {...state.current, active: true}]
       : state.history;
+    const shownRecords = state.mode === 'review' ? records.filter(record => showReview && (record.active || record.mode === 'review')) : records;
     const modules = new Map((state.modules || []).map(module => [module.id, module]));
     const cardRow = record => {
       const row = button(record.title || t('atomic.cardNumber', {number: state.history.indexOf(record) + 1}),
@@ -391,10 +394,12 @@ export function createAtomicView(bridge) {
       if (showPlan && (record.active || !state.current && record.viewable)) {
         appendHistoryPageIcons(row, {latest: record.active});
       }
+      if (showReview) appendReviewQueueIcon(row, {current: record.active, inQueue: record.in_queue, completed: !record.active});
       return row;
     };
     sidebar.append(...topicHistory(state.learning_sections, {
-      showPlan, markActive: !showPlan, records, currentIntroduction: state.introduction_id || state.learning_sections?.[0]?.id,
+      showPlan, markActive: !showPlan && !showReview, records: shownRecords, showMemoryStatus: !showReview,
+      currentIntroduction: state.introduction_id || state.learning_sections?.[0]?.id,
       currentChunk: state.chunk?.id, card: cardRow,
       markChunk: (heading, chunk) => {
         if (!showPlan || chunk.id !== state.chunk?.id) return;
@@ -505,7 +510,8 @@ export function createAtomicView(bridge) {
         reading.append(node('p', 'atomicComplete', t(state.mode === 'review' ? 'atomic.reviewCompleted' : 'atomic.completed')));
         const review = node('a', 'primaryButton', t('atomic.reviewTitle')); review.href = bridge.reviewHref();
         reading.append(!state.pause && bridge.completionAction ? bridge.completionAction(review, {review: openMode === 'review'}) : review);
-      } else reading.append(node('p', 'atomicWaiting', t('atomic.waiting')),
+      } else reading.append(node('p', 'atomicWaiting', state.mode === 'review' && state.pending_reviews
+        ? t('review.waitingCount', {count: state.pending_reviews}) : t('atomic.waiting')),
         ...(state.next_available_at ? [node('p', '', t('atomic.availableAt', {time: bridge.formatDate(state.next_available_at)}))] : []),
         button(t('atomic.refresh'), () => mutate('continue')));
     }
