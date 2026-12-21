@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=34848b73a70847ad';
+import {t} from './i18n.js?v=9cf9b7c5599630dc';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
@@ -41,7 +41,7 @@ function setupFullscreen(button, notice) {
     failure = '';
     render();
     try {
-      if (enter) await surface.requestFullscreen({navigationUI: 'hide'});
+      if (enter) await surface.requestFullscreen({navigationUI: 'hide', keyboardLock: 'browser'});
       else await document.exitFullscreen();
     } catch {
       if (available) failure = enter ? 'focus.fullscreenFailed' : 'focus.exitFullscreenFailed';
@@ -54,10 +54,17 @@ function setupFullscreen(button, notice) {
   }
   document.addEventListener('fullscreenchange', () => {
     failure = '';
+    if (active()) {
+      // Request the key during fullscreen entry so annotation shortcuts received
+      // through the desktop bridge also work without their own user activation.
+      void navigator.keyboard?.lock?.(['Escape']).then(() => {
+        if (!active()) navigator.keyboard.unlock();
+      }).catch(() => {});
+    } else navigator.keyboard?.unlock?.();
     render();
   });
   window.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || event.defaultPrevented || !active()
+    if (event.key !== 'Escape' || event.repeat || event.defaultPrevented || !active()
         || document.querySelector('dialog[open], :popover-open')) return;
     void change(false);
   });

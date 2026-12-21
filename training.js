@@ -1,33 +1,33 @@
-import {t, translateMessage, getLanguage} from './i18n.js?v=34848b73a70847ad';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=34848b73a70847ad';
-import {localHyperskill} from './hyperskill.js?v=34848b73a70847ad';
-import {answerDraft, refreshSubmission, setSubmissionLabel, answerEmpty, questionInput} from './question-input.js?v=34848b73a70847ad';
-import {createLearningCache} from './learning-cache.js?v=34848b73a70847ad';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=34848b73a70847ad';
-import {helpableContent} from './content-report.js?v=34848b73a70847ad';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=34848b73a70847ad';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=34848b73a70847ad';
-import {prerequisiteStudy} from './memory-chunk.js?v=34848b73a70847ad';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=34848b73a70847ad';
-import {learningHint} from './beginner-hints.js?v=34848b73a70847ad';
-import {trainingNotebook} from './training-notebook.js?v=34848b73a70847ad';
+import {t, translateMessage, getLanguage} from './i18n.js?v=9cf9b7c5599630dc';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=9cf9b7c5599630dc';
+import {localHyperskill} from './hyperskill.js?v=9cf9b7c5599630dc';
+import {answerDraft, refreshSubmission, setSubmissionLabel, confirmEmptySubmission, answerEmpty, questionInput} from './question-input.js?v=9cf9b7c5599630dc';
+import {createLearningCache} from './learning-cache.js?v=9cf9b7c5599630dc';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=9cf9b7c5599630dc';
+import {helpableContent} from './content-report.js?v=9cf9b7c5599630dc';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=9cf9b7c5599630dc';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=9cf9b7c5599630dc';
+import {prerequisiteStudy} from './memory-chunk.js?v=9cf9b7c5599630dc';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=9cf9b7c5599630dc';
+import {learningHint} from './beginner-hints.js?v=9cf9b7c5599630dc';
+import {trainingNotebook} from './training-notebook.js?v=9cf9b7c5599630dc';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=34848b73a70847ad';
-import {mountCodeBlocks} from './code-blocks.js?v=34848b73a70847ad';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=34848b73a70847ad';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=34848b73a70847ad';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=9cf9b7c5599630dc';
+import {mountCodeBlocks} from './code-blocks.js?v=9cf9b7c5599630dc';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=9cf9b7c5599630dc';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=9cf9b7c5599630dc';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=34848b73a70847ad';
-import {setQuestionTools} from './question-tools.js?v=34848b73a70847ad';
-import {voiceAnswerPending} from './voice-input.js?v=34848b73a70847ad';
-import {questionWhiteboard} from './whiteboard-answer.js?v=34848b73a70847ad';
-import {checkpointWhiteboard} from './whiteboard.js?v=34848b73a70847ad';
-import {rubberDuck} from './rubber-duck.js?v=34848b73a70847ad';
+import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=9cf9b7c5599630dc';
+import {setQuestionTools} from './question-tools.js?v=9cf9b7c5599630dc';
+import {voiceAnswerPending} from './voice-input.js?v=9cf9b7c5599630dc';
+import {questionWhiteboard} from './whiteboard-answer.js?v=9cf9b7c5599630dc';
+import {checkpointWhiteboard} from './whiteboard.js?v=9cf9b7c5599630dc';
+import {rubberDuck} from './rubber-duck.js?v=9cf9b7c5599630dc';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -942,9 +942,10 @@ export function createTrainingView(bridge) {
       mount();
       editor.editorFor(entry).focus();
     });
-    async function submitCode() {
+    async function submitCode(event) {
       if (disabled || busy || submit.disabled) return;
       if (!emptyProgram()) return perform('submit');
+      if (!confirmEmptySubmission(submit, event)) return;
       busy = true;
       refresh();
       try { await chooseRetry(state, e, s, 'unknown'); }
@@ -1017,10 +1018,10 @@ export function createTrainingView(bridge) {
       if (trial && (trial.project !== JSON.stringify([program.source, program.files || {}]) ||
           trial.stdin !== stdin.value)) trial = null;
       const empty = !disabled && emptyProgram(program);
-      setSubmissionLabel(submit, empty);
       run.disabled = disabled || busy || !program.source.trim();
       submit.disabled = disabled || busy || (!empty &&
         (run.disabled || (gated && !trial) || marked.some(tick => !tick.checked)));
+      setSubmissionLabel(submit, empty);
       if (gated) {
         trialStatus.textContent = t(!trial ? 'training.trialRequired'
           : trial.passed ? 'training.trialReady' : 'training.trialFailed');
