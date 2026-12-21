@@ -1,6 +1,21 @@
-import {t} from './i18n.js?v=942895c3a669e54d';
+import {t} from './i18n.js?v=fefa185d7320f2bc';
 
 const storageKey = 'gme-reading-appearance';
+const literatureDefaults = {format: 'pages', spread: 'auto', fastread: 'on', speed: '0.8'};
+const literatureOptions = {
+  format: {initial: 'scroll', values: ['scroll', 'pages', 'vertical']},
+  spread: {initial: 'auto', values: ['auto', 'single', 'double']},
+  fastread: {initial: 'off', values: ['off', 'on']},
+  speed: {initial: '1', values: ['0.6', '0.8', '1', '1.2', '1.5', '2']},
+};
+
+export function readingThemePreferences(scope, stored = {}) {
+  const fields = scope === 'literature' ? {...options, ...literatureOptions} : options;
+  return Object.fromEntries(Object.entries(fields).map(([key, {initial, values}]) =>
+    [key, values.includes(stored?.[key]) ? stored[key] :
+      (scope === 'literature' ? literatureDefaults[key] ?? initial : initial)]));
+}
+
 const options = {
   theme: {initial: 'paper', values: ['paper', 'white']},
   size: {initial: 'medium', values: ['small', 'medium', 'large']},
@@ -8,9 +23,19 @@ const options = {
 };
 
 export function createReadingAppearance(before) {
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; }
-  catch { /* Use defaults when preferences are unavailable. */ }
+  let scope;
+  let view;
+  const sessions = new Map();
+  const keyFor = name => name === 'default' ? storageKey : storageKey + '-' + name;
+  function preferencesFor(name) {
+    if (!sessions.has(name)) {
+      let saved;
+      try { saved = JSON.parse(localStorage.getItem(keyFor(name))); }
+      catch { /* Use the reader's defaults when storage is unavailable. */ }
+      sessions.set(name, readingThemePreferences(name, saved));
+    }
+    return sessions.get(name);
+  }
 
   const button = document.createElement('button');
   button.type = 'button';
@@ -26,15 +51,16 @@ export function createReadingAppearance(before) {
   panel.setAttribute('aria-labelledby', 'readerAppearanceButton');
   button.id = 'readerAppearanceButton';
 
-  const preferences = {};
+  const groups = new Map();
   const status = document.createElement('span');
   status.setAttribute('role', 'status');
-  for (const [key, {initial, values}] of Object.entries(options)) {
+  for (const [key, {values}] of Object.entries({...options, ...literatureOptions})) {
     const group = document.createElement('fieldset');
     const title = document.createElement('legend');
     title.dataset.i18n = 'reader.appearance.' + key;
     title.textContent = t(title.dataset.i18n);
-    preferences[key] = values.includes(saved[key]) ? saved[key] : initial;
+    groups.set(key, group);
+    group.dataset.preference = key;
     group.append(title);
     for (const value of values) {
       const option = document.createElement('label');
@@ -42,15 +68,17 @@ export function createReadingAppearance(before) {
       input.type = 'radio';
       input.name = 'reader-' + key;
       input.value = value;
-      input.checked = value === preferences[key];
       input.addEventListener('change', () => {
-        preferences[key] = value;
+        preferencesFor(scope)[key] = value;
         apply();
         status.textContent = '';
       });
       const label = document.createElement('span');
-      label.dataset.i18n = 'reader.appearance.' + value;
-      label.textContent = t(label.dataset.i18n);
+      if (key === 'speed') label.textContent = value + '×';
+      else {
+        label.dataset.i18n = 'reader.appearance.' + value;
+        label.textContent = t(label.dataset.i18n);
+      }
       option.append(input, label);
       group.append(option);
     }
@@ -66,7 +94,7 @@ export function createReadingAppearance(before) {
   save.textContent = t(save.dataset.i18n);
   save.addEventListener('click', () => {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(preferences));
+      localStorage.setItem(keyFor(scope), JSON.stringify(preferencesFor(scope)));
       status.textContent = t('reader.appearance.saved');
     } catch {
       status.textContent = t('reader.appearance.saveFailed');
@@ -76,9 +104,15 @@ export function createReadingAppearance(before) {
   panel.append(actions);
 
   function apply() {
-    document.body.dataset.readerTheme = preferences.theme;
+    const preferences = preferencesFor(scope);
+    Object.assign(document.body.dataset, {readerThemeScope: scope, readerTheme: preferences.theme});
     document.body.dataset.readerSize = preferences.size;
     document.body.dataset.readerMeasure = preferences.measure;
+    for (const [key, group] of groups) {
+      group.hidden = !(key in preferences);
+      for (const input of group.querySelectorAll('input')) input.checked = input.value === preferences[key];
+    }
+    view?.dispatchEvent(new CustomEvent('reader-theme-change', {detail: preferences}));
   }
 
   const toolbar = before.parentElement;
@@ -96,6 +130,12 @@ export function createReadingAppearance(before) {
     frame = requestAnimationFrame(() => {
       frame = 0;
       if (!focusedView?.isConnected) return;
+      const paged = focusedView.querySelector('.literatureViewport[data-paged]');
+      if (paged) {
+        const max = paged.scrollWidth - paged.clientWidth;
+        progress.value = max ? Math.min(1, Math.abs(paged.scrollLeft) / max) : 1;
+        return;
+      }
       const top = toolbar.getBoundingClientRect().bottom;
       const {top: start, bottom: end, height} = focusedView.getBoundingClientRect();
       const distance = height - (innerHeight - top);
@@ -106,10 +146,10 @@ export function createReadingAppearance(before) {
   const observer = new ResizeObserver(updateProgress);
   window.addEventListener('scroll', updateProgress, {passive: true});
   window.addEventListener('resize', updateProgress);
+  window.addEventListener('reader-page-change', updateProgress);
 
   before.before(progress, button, panel);
   button.hidden = true;
-  apply();
   return {
     focus(view) {
       if (focusedView === view) return;
@@ -121,7 +161,7 @@ export function createReadingAppearance(before) {
       updateProgress();
     },
     position(view) {
-      if (!view || !window.scrollY) return null;
+      if (!view || view.querySelector('.literatureViewport[data-paged]') || !window.scrollY) return null;
       const top = toolbar.getBoundingClientRect().bottom;
       const prose = [...view.querySelectorAll('.readerProse')].find(element => element.getBoundingClientRect().bottom > top);
       if (!prose) return null;
@@ -144,6 +184,10 @@ export function createReadingAppearance(before) {
     show(visible) {
       if (!visible && panel.matches(':popover-open')) panel.hidePopover();
       button.hidden = !visible;
+      view = visible ? document.querySelector('#portalContent .readerView') : null;
+      scope = view?.dataset.readerThemeScope || 'default';
+      status.textContent = '';
+      apply();
     },
   };
 }
