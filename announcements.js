@@ -67,7 +67,47 @@ export function installAnnouncements({bridge, node, control, t, getLanguage, atH
     return top;
   }
 
-  function render() {
+  function courseCard(article, item, opened) {
+    const en = getLanguage() === 'en';
+    const [title, summary] = copy(item);
+    const heading = node('h3', item.read ? '' : 'newsUnread', title);
+    const actions = node('div', 'newsCourseActions');
+    const count = item.lessons.length;
+    actions.append(node('span', 'newsMeta', t(count === 1 ? 'news.lesson' : 'news.lessons', {count})));
+    function link(label, href) {
+      const a = node('a', 'newsLink', label + ' ↗');
+      a.href = href;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      return a;
+    }
+    actions.append(link(copy(item.link), item.link.href));
+    const details = node('div', 'newsCourseDetails');
+    details.id = 'newsDetails-' + item.id;
+    const list = node('ol');
+    for (const lesson of item.lessons) {
+      if (!/^#\/subjects\/[\w-]+\/topic\/[\w-]+$/.test(lesson.href)) continue;
+      const row = node('li');
+      row.append(link(copy(lesson), lesson.href));
+      list.append(row);
+    }
+    details.append(node('p', '', summary), node('p', 'newsMeta', item.category[en ? 1 : 0]), list);
+    function toggle(show) {
+      details.hidden = !show;
+      button.textContent = t(show ? 'news.collapse' : 'news.details');
+      button.setAttribute('aria-expanded', String(show));
+    }
+    const button = control('', 'newsLink', () => {
+      toggle(details.hidden);
+      if (!item.read && !details.hidden) void save('read', [item], item.id);
+    });
+    button.setAttribute('aria-controls', details.id);
+    toggle(opened === item.id);
+    actions.append(button);
+    article.append(heading, actions, details);
+  }
+
+  function render(opened) {
     const top = header(t(prompt ? 'news.important' : 'news.title'));
     const all = visible();
     const showCourses = canSeeCourses();
@@ -126,6 +166,12 @@ export function installAnnouncements({bridge, node, control, t, getLanguage, atH
     for (const item of items) {
       const [title, body] = copy(item);
       const article = node('article', 'newsItem');
+      if (!prompt && isCourse(item) && item.lessons?.length && item.category &&
+          /^#\/subjects\/[\w-]+\/courses\/[\w-]+\/progress$/.test(item.link?.href)) {
+        courseCard(article, item, opened);
+        panel.append(article);
+        continue;
+      }
       const meta = node('div', 'newsMeta');
       const date = node('time', '', item.published.slice(0, 10));
       date.dateTime = item.published;
@@ -160,7 +206,7 @@ export function installAnnouncements({bridge, node, control, t, getLanguage, atH
     dialog.append(error);
   }
 
-  async function save(action, items) {
+  async function save(action, items, opened) {
     if (saving || !items.length) return;
     const ticket = ++generation;
     saving = true;
@@ -178,14 +224,18 @@ export function installAnnouncements({bridge, node, control, t, getLanguage, atH
       if (!dialog.open) return;
       if (action === 'dismiss') { dialog.close(); return; }
       prompt = false;
-      render();
+      render(opened);
+      if (opened) {
+        const button = dialog.querySelector('[aria-expanded="true"].newsLink');
+        if (button) { button.focus({preventScroll: true}); return; }
+      }
       if (wasPrompt) dialog.scrollTop = 0;
       dialog.querySelector('.newsClose').focus({preventScroll: true});
     } catch {
       if (!current(ticket) || !dialog.open) return;
       // A failed receipt must not trap a learner in a modal.
       prompt = false;
-      render();
+      render(opened);
       dialog.querySelector('.newsError').textContent = t('news.saveFailed');
       dialog.querySelector('.newsClose').focus();
     } finally {
