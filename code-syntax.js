@@ -5,7 +5,7 @@ const syntaxRequests = new Map();
 function syntaxMarkup(source, language, example) {
   if (syntaxWorker === null) return Promise.resolve(null);
   if (!syntaxWorker) {
-    syntaxWorker = new Worker(new URL('./vendor/code-blocks/syntax.js?v=080462606425a442', import.meta.url),
+    syntaxWorker = new Worker(new URL('./vendor/code-blocks/syntax.js?v=df352aa3e84d33bb', import.meta.url),
       {type: 'module'});
     syntaxWorker.addEventListener('message', ({data}) => syntaxRequests.get(data.id)?.(data.markup));
     syntaxWorker.addEventListener('error', () => {
@@ -34,7 +34,7 @@ export async function codeMarkup(source, language, example) {
     markup = await syntaxMarkup(source, language, example);
   } catch { /* The fallback also works on browsers without the richer syntax engine. */ }
   if (markup == null && example?.kind !== 'transcript') {
-    highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=080462606425a442');
+    highlightRuntime ||= import('./vendor/code-blocks/highlight.js?v=df352aa3e84d33bb');
     markup = (await highlightRuntime).highlight(source, language);
   }
   return markup;
