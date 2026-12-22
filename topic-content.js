@@ -1,10 +1,10 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=4742cc4c16d9dda4';
-import {t} from './i18n.js?v=4742cc4c16d9dda4';
-import {prepareMathContent, setOptionContent} from './math-presentation.js?v=4742cc4c16d9dda4';
-import {mountInteractiveDemos} from './interactive-demo.js?v=4742cc4c16d9dda4';
-import {mountCodeBlocks} from './code-blocks.js?v=4742cc4c16d9dda4';
-import {attachSourceAssist} from './code-assistant.js?v=4742cc4c16d9dda4';
-import {enhanceSourceTables} from './source-tables.js?v=4742cc4c16d9dda4';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=080462606425a442';
+import {t} from './i18n.js?v=080462606425a442';
+import {prepareMathContent, setOptionContent} from './math-presentation.js?v=080462606425a442';
+import {mountInteractiveDemos} from './interactive-demo.js?v=080462606425a442';
+import {mountCodeBlocks} from './code-blocks.js?v=080462606425a442';
+import {attachSourceAssist} from './code-assistant.js?v=080462606425a442';
+import {enhanceSourceTables} from './source-tables.js?v=080462606425a442';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -222,7 +222,7 @@ export function enhanceSourceContent(root, {staticReading = false, whenVisible, 
   }
   mountCodeBlocks(root, {staticReading, whenVisible, signal});
   if (root.querySelector('pre[data-source-program]')) {
-    void import('./code-lesson-trace.js?v=4742cc4c16d9dda4').then(({mountLessonTraces}) => {
+    void import('./code-lesson-trace.js?v=080462606425a442').then(({mountLessonTraces}) => {
       if (!signal?.aborted) mountLessonTraces(root, signal);
     }).catch(() => {});
   }

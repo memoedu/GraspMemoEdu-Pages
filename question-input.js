@@ -1,13 +1,13 @@
-import {assessmentInput} from './assessment-input.js?v=4742cc4c16d9dda4';
-import {t} from './i18n.js?v=4742cc4c16d9dda4';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=4742cc4c16d9dda4';
-import {kanaInputOptions} from './kana-input.js?v=4742cc4c16d9dda4';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=4742cc4c16d9dda4';
-import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=4742cc4c16d9dda4';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=4742cc4c16d9dda4';
-import {orderingInput} from './ordering-input.js?v=4742cc4c16d9dda4';
-import {gitGraphInput} from './git-graph-input.js?v=4742cc4c16d9dda4';
-import {codeEditor} from './code-workspace.js?v=4742cc4c16d9dda4';
+import {assessmentInput} from './assessment-input.js?v=080462606425a442';
+import {t} from './i18n.js?v=080462606425a442';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=080462606425a442';
+import {kanaInputOptions} from './kana-input.js?v=080462606425a442';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=080462606425a442';
+import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=080462606425a442';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=080462606425a442';
+import {orderingInput} from './ordering-input.js?v=080462606425a442';
+import {gitGraphInput} from './git-graph-input.js?v=080462606425a442';
+import {codeEditor} from './code-workspace.js?v=080462606425a442';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -116,7 +116,7 @@ function pythonCheckpointInput(spec, {id, value, disabled, formId}) {
     run.disabled = true;
     status.textContent = t('code.running');
     try {
-      const {openRunner, prepareRunner} = await import('./code-runner.js?v=4742cc4c16d9dda4');
+      const {openRunner, prepareRunner} = await import('./code-runner.js?v=080462606425a442');
       await prepareRunner('python');
       if (element.isConnected && !input.disabled) {
         openRunner(actions, 'python', callback => callback(input.value), null, input.value);
