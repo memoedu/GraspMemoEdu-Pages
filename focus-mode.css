@@ -18,6 +18,40 @@
 .focusToggle:active { color: var(--button-active); }
 .focusFullscreenNotice { margin: 0 auto 0 0; color: var(--muted); font-size: .8rem; }
 
+.focusTopicPause, .focusTopicPauseError { display: none; }
+.learningFocus .portalTask:has(> .focusTopicPause) { position: relative; }
+.learningFocus .focusTopicPause {
+  position: absolute;
+  inset-block-start: 9px;
+  inset-inline-start: 4px;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ma-blue);
+  cursor: pointer;
+}
+.focusTopicPause svg { inline-size: 20px; block-size: 22px; fill: currentColor; }
+.focusTopicPause svg, .focusTopicPause svg path:last-child { visibility: hidden; }
+.focusTopicPause:is(:hover, :focus-visible, [data-paused="true"]) svg { visibility: visible; }
+.focusTopicPause[data-paused="true"]:is(:hover, :focus-visible) svg path:first-child { visibility: hidden; }
+.focusTopicPause[data-paused="true"]:is(:hover, :focus-visible) svg path:last-child { visibility: visible; }
+.learningFocus .portalTask:has(> .focusTopicPause:is(:hover, :focus-visible, [data-paused="true"]))
+  .taskHeading > :first-child { visibility: hidden; }
+.focusTopicPause:focus-visible { outline: 2px solid var(--ma-blue); outline-offset: -2px; }
+.focusTopicPause:active svg { transform: translateY(1px); }
+.learningFocus .focusTopicPauseError:not([hidden]) { display: block; padding-inline: 15px; }
+@media (hover: none) {
+  .focusTopicPause svg { visibility: visible; }
+  .learningFocus .portalTask:has(> .focusTopicPause) .taskHeading > :first-child { visibility: hidden; }
+  .focusTopicPause[data-paused="true"] svg path:first-child { visibility: hidden; }
+  .focusTopicPause[data-paused="true"] svg path:last-child { visibility: visible; }
+}
+
 .focusCompletion { display: contents; }
 .learningFocus .focusCompletion[data-automatic] {
   display: flex;

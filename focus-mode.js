@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=4742cc4c16d9dda4';
+import {t} from './i18n.js?v=080462606425a442';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
@@ -102,6 +102,13 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
   function syncActions() {
     for (const action of document.querySelectorAll('.focusCompletion')) syncAction(action);
   }
+  function clearNext() {
+    pending = null;
+    for (const next of document.querySelectorAll('.focusCompletion > .focusNext[href]')) {
+      next.removeAttribute('href');
+      next.hidden = true;
+    }
+  }
   function syncAction(action) {
     if (action.closest('[hidden], [inert]')) return;
     if (action.dataset.automatic) {
@@ -159,7 +166,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     const restorePosition = appearance.position(readerView());
     const wasExtreme = extreme();
     enabled = active;
-    pending = null;
+    clearNext();
     history.replaceState(history.state, '', readerHref(location.hash));
     locationChanged();
     for (const link of document.querySelectorAll('.lessonProgressLinks a[href], a[data-reader-page][href]')) {
@@ -223,6 +230,10 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     },
     readerHref,
     invalidateNext() { pending = null; },
+    refreshNext() {
+      clearNext();
+      syncActions();
+    },
     completion(fallback, {keepFallback = false, review = false} = {}) {
       const action = document.createElement('span');
       action.className = 'focusCompletion';
@@ -245,7 +256,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
       } else {
         if (keepFallback) action.setAttribute('data-keep-fallback', '');
         const next = document.createElement('a');
-        next.className = 'primaryButton';
+        next.className = 'primaryButton focusNext';
         next.textContent = t(extreme() && review ? '下一页' : 'focus.next');
         if (extreme()) fallback.hidden = true;
         next.addEventListener('click', event => {
