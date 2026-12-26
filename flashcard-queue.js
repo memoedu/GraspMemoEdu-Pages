@@ -1,8 +1,8 @@
-import {getLanguage} from './i18n.js?v=6c64f167610f9f47';
-import {readingHref, readingHome} from './reading-workbench.js?v=6c64f167610f9f47';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=6c64f167610f9f47';
-import {markedText} from './content-mark-anchors.js?v=6c64f167610f9f47';
-import {renderPlainMath} from './math-presentation.js?v=6c64f167610f9f47';
+import {getLanguage} from './i18n.js?v=2593fac9a82b3365';
+import {readingHref, readingHome} from './reading-workbench.js?v=2593fac9a82b3365';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=2593fac9a82b3365';
+import {markedText} from './content-mark-anchors.js?v=2593fac9a82b3365';
+import {renderPlainMath} from './math-presentation.js?v=2593fac9a82b3365';
 
 const endpoint = 'clipper/flashcard-queue';
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
@@ -158,7 +158,7 @@ export function mountFlashcardQueue({root, params, libraryEnabled, openDialogue,
   let currentKey, manual, manualSource;
   function showItem(data) {
     const key = [data.version, data.mark.revision, data.status].join(':');
-    if (key === currentKey) return;
+    if (key === currentKey) { points?.updateQueued(data.card_details || data.saved); return; }
     currentKey = key;
     points?.dispose();
     actions.replaceChildren();
@@ -194,9 +194,9 @@ export function mountFlashcardQueue({root, params, libraryEnabled, openDialogue,
     content.replaceChildren(detail, quote, manual.form, panel);
     if (data.status === 'ready') {
       points = mountTutorPoints(panel, {request, live, language: getLanguage,
-        saveQueued: (selected, signal) => post({action: 'generate', mark, version: data.version, points: selected},
-          {signal, timeout: 2 * 600000 + 45000})});
-      points.openQueued(data.version, data.chunks, data.saved);
+        saveQueued: (selected, signal, options, timeout) => post({action: 'generate', mark, version: data.version, points: selected, ...options},
+          {signal, timeout})});
+      points.openQueued(data.version, data.chunks, data.card_details || data.saved);
     }
   }
 
