@@ -1,6 +1,7 @@
-import {drawLineMarquee, listenContentMarquee, marqueeHitsLine, wholeContentRange} from './content-lines.js?v=df352aa3e84d33bb';
-import {captureSelection, formulaAt} from './clipper-selection.js?v=df352aa3e84d33bb';
-import {clipperPng} from './clipper-host.js?v=df352aa3e84d33bb';
+import {isOutlineHidden} from './outline-disclosure.js?v=6c64f167610f9f47';
+import {drawLineMarquee, listenContentMarquee, marqueeHitsLine, wholeContentRange} from './content-lines.js?v=6c64f167610f9f47';
+import {captureSelection, formulaAt} from './clipper-selection.js?v=6c64f167610f9f47';
+import {clipperPng} from './clipper-host.js?v=6c64f167610f9f47';
 
 const preference = 'graspmemoedu:whiteboard-tutor';
 export function whiteboardTutorMode() {
@@ -19,7 +20,7 @@ export function warmWhiteboardTutoring() { void host?.warm().catch(() => {}); }
 const contentSelector = '.courseContent, [data-help-block], .answerContent, .submittedAnswer > :not(summary), .feedbackReason, [data-tutor-content]';
 const excluded = 'button,input,select,textarea,[data-content-actions],[role="toolbar"],[hidden],[inert],[aria-hidden="true"]';
 const visible = element => element.getClientRects().length && !element.closest('[hidden],[inert]') &&
-  !element.closest('details:not([open])') && getComputedStyle(element).visibility === 'visible';
+  !isOutlineHidden(element) && getComputedStyle(element).visibility === 'visible';
 function blocksOn(root, question) {
   const elements = new Set([...root.querySelectorAll(contentSelector)].filter(visible));
   return [...elements].filter(element => {

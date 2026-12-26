@@ -1,5 +1,6 @@
-import {bindProcessingTarget} from './reading-workbench.js?v=df352aa3e84d33bb';
-import {t} from './i18n.js?v=df352aa3e84d33bb';
+import {mountOutlineBranches, mountOutlineHeadings, revealOutlineTarget} from './outline-disclosure.js?v=6c64f167610f9f47';
+import {bindProcessingTarget} from './reading-workbench.js?v=6c64f167610f9f47';
+import {t} from './i18n.js?v=6c64f167610f9f47';
 
 const outlineGroups = 'details:is(.courseUnitGroup, .sourceReadingGroup):not([hidden])';
 
@@ -47,44 +48,9 @@ export function createOutlineGroup(title, {expanded, key, open = false, classNam
 }
 
 export function enhanceMarkdownOutline(root, {expanded = new Map(), keyPrefix = ''} = {}) {
-  // Fold heading sections, then list branches; preserve sanitized content nodes.
-  const sections = [], nodes = [...root.childNodes];
-  let ordinal = 0;
-  for (const item of nodes) {
-    const level = /^H[1-6]$/.test(item.nodeName) ? Number(item.nodeName[1]) : 0;
-    if (level) {
-      while (sections.length && sections.at(-1).level >= level) sections.pop();
-      const key = `${keyPrefix}:heading:${item.id || ordinal++}`;
-      const parent = sections.at(-1)?.body || root;
-      const {group, body} = createOutlineGroup(item, {expanded, key, open: !sections.length, className: 'guideOutline'});
-      parent.append(group); sections.push({level, body, key});
-    } else if (sections.length) sections.at(-1).body.append(item);
-  }
-  const visit = (list, prefix) => {
-    [...list.children].forEach((li, index) => {
-      if (li.tagName !== 'LI') return;
-      const children = [...li.children].filter(n => n.tagName === 'UL' || n.tagName === 'OL');
-      const key = `${prefix}:item:${index}`;
-      if (children.length) {
-        const beforeList = [...li.childNodes].slice(0, [...li.childNodes].indexOf(children[0]));
-        // Tight Markdown lists use text and inline nodes instead of a paragraph.
-        if (beforeList.some(n => n.textContent.trim())) {
-          const label = document.createElement('span');
-          for (const node of beforeList) {
-            if (node.nodeName === 'P') { label.append(...node.childNodes); node.remove(); }
-            else label.append(node);
-          }
-          const {group, body} = createOutlineGroup(label, {expanded, key, className: 'guideOutline'});
-          body.append(...li.childNodes); li.append(group);
-        }
-      }
-      for (const child of children) visit(child, key);
-    });
-  };
-  for (const list of [...root.querySelectorAll('ul,ol')].filter(n => !n.parentElement.closest('ul,ol'))) {
-    const owner = list.closest('details')?.querySelector('summary [id]')?.id || 'section';
-    visit(list, `${keyPrefix}:${owner}:list:${ordinal++}`);
-  }
+  mountOutlineHeadings(root, {expanded, keyPrefix, className: 'courseUnitGroup guideOutline',
+    bodyClassName: 'courseUnitBody', openAtDepth: depth => depth === 0});
+  mountOutlineBranches(root, {expanded, keyPrefix, open: false});
   root.onclick = event => {
     const anchor = event.target.closest('a[href^="#"]');
     if (!anchor) return;
@@ -92,9 +58,7 @@ export function enhanceMarkdownOutline(root, {expanded = new Map(), keyPrefix = 
     const target = [...root.querySelectorAll('[id]')].find(n => n.id === id);
     if (!target) return;
     event.preventDefault();
-    for (let parent = target.parentElement; parent && parent !== root; parent = parent.parentElement) {
-      if (parent.tagName === 'DETAILS') parent.open = true;
-    }
+    revealOutlineTarget(root, target);
     target.scrollIntoView({block: 'start'});
   };
   return root;

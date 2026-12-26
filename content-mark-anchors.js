@@ -1,5 +1,6 @@
-import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=df352aa3e84d33bb';
-import {wholeContentRange} from './content-lines.js?v=df352aa3e84d33bb';
+import {isOutlineHidden} from './outline-disclosure.js?v=6c64f167610f9f47';
+import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=6c64f167610f9f47';
+import {wholeContentRange} from './content-lines.js?v=6c64f167610f9f47';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';
@@ -92,7 +93,7 @@ function project(block, images) {
       if (latex) { append(node, '$' + latex + '$', 'formula'); return; }
     }
     if (images && node.tagName === 'IMG') {
-      if (node.hasAttribute('data-progressive-hidden') || (node.getClientRects().length && getComputedStyle(node).visibility === 'visible'))
+      if (node.hasAttribute('data-progressive-hidden') || isOutlineHidden(node) || (node.getClientRects().length && getComputedStyle(node).visibility === 'visible'))
         append(node, imageReference(node, pictureIndex++), 'image');
       return;
     }
@@ -227,8 +228,7 @@ export async function pageMarkCommands(root, kind, fallbackRoute, marks) {
       const from = end;
       end += [...text.slice(piece.start, piece.end)].length;
       const element = elementOf(piece.node);
-      const closed = element.closest('details:not([open])');
-      if (element.closest('[data-progressive-hidden]') || (closed && !closed.querySelector(':scope > summary')?.contains(element))) {
+      if (element.closest('[data-progressive-hidden]') || isOutlineHidden(element)) {
         add(start, from);
         start = end;
         continue;

@@ -1,9 +1,10 @@
-import {t} from './i18n.js?v=df352aa3e84d33bb';
-import {answerEmpty, choiceLetter} from './question-input.js?v=df352aa3e84d33bb';
-import {renderQuestionOption} from './topic-content.js?v=df352aa3e84d33bb';
-import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=df352aa3e84d33bb';
-import {answerAssessment} from './point-assessment.js?v=df352aa3e84d33bb';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=df352aa3e84d33bb';
+import {mountContentOutline} from './outline-disclosure.js?v=6c64f167610f9f47';
+import {t} from './i18n.js?v=6c64f167610f9f47';
+import {answerEmpty, choiceLetter} from './question-input.js?v=6c64f167610f9f47';
+import {renderQuestionOption} from './topic-content.js?v=6c64f167610f9f47';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=6c64f167610f9f47';
+import {answerAssessment} from './point-assessment.js?v=6c64f167610f9f47';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=6c64f167610f9f47';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;
@@ -14,6 +15,7 @@ const element = (tag, cls, text) => {
 export function prepareAnswerContent(root, {explanation = false} = {}) {
   root.classList.add('answerContent');
   if (explanation) prepareExplanationLayout(root);
+  if (!root.dataset.sourceEnhanced) mountContentOutline(root);
   return prepareMathContent(root, {literal: true});
 }
 

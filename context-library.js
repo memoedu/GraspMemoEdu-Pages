@@ -1,7 +1,8 @@
-import {ct, contextError} from './context-library-messages.js?v=df352aa3e84d33bb';
-import {sourceAttributions} from './memory-chunk.js?v=df352aa3e84d33bb';
-import {markablePage, readingPageToggle} from './content-report.js?v=df352aa3e84d33bb';
-import {downloadText, readingMarkdown} from './study-export.js?v=df352aa3e84d33bb';
+import {mountContentOutline} from './outline-disclosure.js?v=6c64f167610f9f47';
+import {ct, contextError} from './context-library-messages.js?v=6c64f167610f9f47';
+import {sourceAttributions} from './memory-chunk.js?v=6c64f167610f9f47';
+import {markablePage, readingPageToggle} from './content-report.js?v=6c64f167610f9f47';
+import {downloadText, readingMarkdown} from './study-export.js?v=6c64f167610f9f47';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -243,6 +244,7 @@ export function createContextLibraryView(bridge) {
           offset += chars.length;
         }
       }
+      if (paragraph.html) mountContentOutline(el);
       article.append(el);
     }
     materialEvents = new AbortController();
