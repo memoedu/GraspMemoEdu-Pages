@@ -1,10 +1,10 @@
-import {t, locale, learningTitle, translateMessage} from './i18n.js?v=5319cd49de8ee09d';
-import {renderTaskTree, createOutlineGroup} from './task-tree.js?v=5319cd49de8ee09d';
-import {questionInput, choiceTypeField} from './question-input.js?v=5319cd49de8ee09d';
-import {submittedAnswer, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=5319cd49de8ee09d';
-import {enhanceTopicContent} from './topic-content.js?v=5319cd49de8ee09d';
-import {downloadText, reviewCalendar} from './study-export.js?v=5319cd49de8ee09d';
-import {activityGrid, dayLabel, heatLegend} from './activity-calendar.js?v=5319cd49de8ee09d';
+import {t, locale, learningTitle, translateMessage} from './i18n.js?v=415a09405aa81cce';
+import {renderTaskTree, createOutlineGroup} from './task-tree.js?v=415a09405aa81cce';
+import {questionInput, choiceTypeField} from './question-input.js?v=415a09405aa81cce';
+import {submittedAnswer, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=415a09405aa81cce';
+import {enhanceTopicContent} from './topic-content.js?v=415a09405aa81cce';
+import {downloadText, reviewCalendar} from './study-export.js?v=415a09405aa81cce';
+import {activityGrid, dayLabel, heatLegend} from './activity-calendar.js?v=415a09405aa81cce';
 
 const el = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text != null) n.textContent = text; return n; };
 const button = (text, action, cls = 'secondaryButton') => { const n = el('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
