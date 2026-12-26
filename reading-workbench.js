@@ -1,5 +1,6 @@
-import {inspectUrls} from './url-import-input.js?v=df352aa3e84d33bb';
-import {getLanguage, translateMessage} from './i18n.js?v=df352aa3e84d33bb';
+import {mountContentOutline, revealOutlineTarget} from './outline-disclosure.js?v=f8a99840d326d20b';
+import {inspectUrls} from './url-import-input.js?v=f8a99840d326d20b';
+import {getLanguage, translateMessage} from './i18n.js?v=f8a99840d326d20b';
 
 function node(tag, className = '', text) {
   const element = document.createElement(tag);
@@ -341,6 +342,8 @@ function renderEdition(edition, result) {
   const style = node('style');
   style.textContent = result.math_css;
   edition.append(style,guide,text);
+  mountContentOutline(guide);
+  mountContentOutline(text);
   const normalize = value => value.replace(/\s+/gu, ' ').trim();
   for (const anchor of guide.querySelectorAll('a[href^="#pr-"]')) {
     const id = anchor.hash.slice(1), quote = result.guide_targets?.[id];
@@ -349,6 +352,7 @@ function renderEdition(edition, result) {
     anchor.addEventListener('click', event => {
       event.preventDefault();
       if (block) {
+        revealOutlineTarget(text, block);
         block.tabIndex = -1;
         block.focus({preventScroll:true});
         block.scrollIntoView({block:'center'});

@@ -1,4 +1,5 @@
-@import url('./vendor/book-font/font.css?v=df352aa3e84d33bb');
+@import url('./outline-disclosure.css?v=f8a99840d326d20b');
+@import url('./vendor/book-font/font.css?v=f8a99840d326d20b');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -77,13 +78,13 @@
   --source-code-ink: var(--ma-ink);
 }
 .sourceReading { min-width: 0; overflow-wrap: anywhere; }
-.sourceReading .sourceOutlineSection { margin-block: 1.6rem; min-width: 0; }
-.sourceReading .sourceOutlineSection > summary {
+.sourceOutlineSection { margin-block: 1.6rem; min-width: 0; }
+.sourceOutlineSection > summary {
   cursor: pointer; color: var(--ma-navy); list-style-position: outside;
   margin-left: 1.1rem; padding-block: .25rem; line-height: 1.5;
 }
-.sourceReading .sourceOutlineSection > summary::marker { color: var(--muted); font-size: .7em; }
-.sourceReading .sourceOutlineSection > summary:hover { color: var(--ma-blue); }
+.sourceOutlineSection > summary::marker { color: var(--muted); font-size: .7em; }
+.sourceOutlineSection > summary:hover { color: var(--ma-blue); }
 /* Erudia deeper-body and trap geometry with the reader's theme tokens. */
 .sourceReading .sourceFoldout { margin: 14px 0 2px; }
 .sourceReading .sourceFoldout > div {
@@ -95,18 +96,18 @@
   background: var(--answer-background); border-radius: 10px;
 }
 .sourceReading .sourceCallout > strong { display: block; font-size: .85em; margin-bottom: .3em; }
-.sourceReading .sourceSectionTitle {
-  display: inline; margin: 0; font: inherit; font-size: 1.18rem;
+.sourceSectionTitle {
+  display: block; margin: 0; font: inherit; font-size: 1.18rem;
   font-weight: 700; color: inherit; font-style: normal; overflow-wrap: anywhere;
 }
-.sourceReading .sourceSectionBody {
+.sourceSectionBody {
   margin: .6rem 0 0 .35rem; padding-left: 1rem;
   border-left: 1px solid var(--subtle-accent-border); min-width: 0;
 }
-.sourceReading .sourceOutlineSection .sourceOutlineSection { margin-block: 1.25rem; }
-.sourceReading .sourceOutlineSection .sourceOutlineSection .sourceSectionTitle { font-size: 1rem; }
-.sourceReading .sourceSectionBody > :first-child { margin-top: .5rem; }
-.sourceReading .sourceSectionBody > :last-child { margin-bottom: 0; }
+.sourceOutlineSection .sourceOutlineSection { margin-block: 1.25rem; }
+.sourceOutlineSection .sourceOutlineSection .sourceSectionTitle { font-size: 1rem; }
+.sourceSectionBody > :first-child { margin-top: .5rem; }
+.sourceSectionBody > :last-child { margin-bottom: 0; }
 .sourceReading p { line-height: 1.8; }
 .sourceReading p:empty { display: none; }
 .sourceReading li { margin-block: .35rem; }
@@ -339,8 +340,8 @@
   outline: 2px solid var(--ma-blue); outline-offset: 3px;
 }
 @media (max-width: 480px) {
-  .sourceReading .sourceSectionBody { padding-left: .65rem; margin-left: .15rem; }
-  .sourceReading .sourceSectionTitle { font-size: 1.05rem; }
+  .sourceSectionBody { padding-left: .65rem; margin-left: .15rem; }
+  .sourceSectionTitle { font-size: 1.05rem; }
   .sourceReading .sourceCodeBlock pre { padding-inline: .65rem; font-size: .82rem; }
 }
 .structuredAssessment { min-width: 0; }

@@ -1,7 +1,8 @@
-import {getLanguage} from './i18n.js?v=df352aa3e84d33bb';
-import {refreshSubmission, answerReady, questionInput, choiceTypeField} from './question-input.js?v=df352aa3e84d33bb';
-import {prepareMathContent} from './math-presentation.js?v=df352aa3e84d33bb';
-import {prepareAnswerContent} from './self-assessment.js?v=df352aa3e84d33bb';
+import {mountContentOutline} from './outline-disclosure.js?v=f8a99840d326d20b';
+import {getLanguage} from './i18n.js?v=f8a99840d326d20b';
+import {refreshSubmission, answerReady, questionInput, choiceTypeField} from './question-input.js?v=f8a99840d326d20b';
+import {prepareMathContent} from './math-presentation.js?v=f8a99840d326d20b';
+import {prepareAnswerContent} from './self-assessment.js?v=f8a99840d326d20b';
 
 const tr = (zh, en) => getLanguage() === 'en' ? en : zh;
 const node = (tag, cls = '', text) => {
@@ -339,6 +340,7 @@ export function mountConstructionReading({root, id, paragraph, readingPath, read
       const title = node('h3', '', item.title);
       const stem = node('div');
       stem.innerHTML = item.html || '';
+      mountContentOutline(stem);
       prepareMathContent(stem);
       box.replaceChildren(title, stem, resultMessage);
       if (item.result) {

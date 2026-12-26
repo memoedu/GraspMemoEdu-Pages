@@ -1,10 +1,11 @@
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=df352aa3e84d33bb';
-import {t} from './i18n.js?v=df352aa3e84d33bb';
-import {prepareMathContent, setOptionContent} from './math-presentation.js?v=df352aa3e84d33bb';
-import {mountInteractiveDemos} from './interactive-demo.js?v=df352aa3e84d33bb';
-import {mountCodeBlocks} from './code-blocks.js?v=df352aa3e84d33bb';
-import {attachSourceAssist} from './code-assistant.js?v=df352aa3e84d33bb';
-import {enhanceSourceTables} from './source-tables.js?v=df352aa3e84d33bb';
+import {mountContentOutline, revealOutlineTarget} from './outline-disclosure.js?v=f8a99840d326d20b';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=f8a99840d326d20b';
+import {t} from './i18n.js?v=f8a99840d326d20b';
+import {prepareMathContent, setOptionContent} from './math-presentation.js?v=f8a99840d326d20b';
+import {mountInteractiveDemos} from './interactive-demo.js?v=f8a99840d326d20b';
+import {mountCodeBlocks} from './code-blocks.js?v=f8a99840d326d20b';
+import {attachSourceAssist} from './code-assistant.js?v=f8a99840d326d20b';
+import {enhanceSourceTables} from './source-tables.js?v=f8a99840d326d20b';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -171,32 +172,7 @@ export function enhanceSourceContent(root, {staticReading = false, whenVisible, 
       }
     }
   }
-  if (root.querySelector('h1,h2,h3,h4,h5,h6') && !root.querySelector('[id^="node-"]')) {
-    const containers = [root, ...root.querySelectorAll('div,section,article')].reverse();
-    for (const container of containers) {
-      if (!Array.from(container.children).some(child => /^H[1-6]$/.test(child.tagName))) continue;
-      const nodes = Array.from(container.childNodes), stack = [];
-      for (const child of nodes) {
-        if (/^H[1-6]$/.test(child.nodeName)) {
-          const level = Number(child.nodeName[1]);
-          while (stack.length && stack.at(-1).level >= level) stack.pop();
-          const section = document.createElement('details');
-          section.className = 'sourceOutlineSection'; section.open = true;
-          const summary = document.createElement('summary');
-          const heading = document.createElement(`h${Math.min(3 + stack.length, 6)}`);
-          for (const attr of child.attributes) heading.setAttribute(attr.name, attr.value);
-          heading.classList.add('sourceSectionTitle');
-          heading.dataset.sourceHeadingLevel = String(level);
-          heading.append(...child.childNodes); summary.append(heading);
-          const body = document.createElement('div'); body.className = 'sourceSectionBody';
-          section.append(summary, body);
-          if (stack.length) stack.at(-1).body.append(section);
-          else container.insertBefore(section, child);
-          child.remove(); stack.push({level, body});
-        } else if (stack.length) stack.at(-1).body.append(child);
-      }
-    }
-  }
+  mountContentOutline(root);
   for (const diagram of root.querySelectorAll('.sourceDiagram > svg')) {
     const frame = diagram.parentElement;
     if (staticReading || frame.closest('button,label,a')) continue;
@@ -222,7 +198,7 @@ export function enhanceSourceContent(root, {staticReading = false, whenVisible, 
   }
   mountCodeBlocks(root, {staticReading, whenVisible, signal});
   if (root.querySelector('pre[data-source-program]')) {
-    void import('./code-lesson-trace.js?v=df352aa3e84d33bb').then(({mountLessonTraces}) => {
+    void import('./code-lesson-trace.js?v=f8a99840d326d20b').then(({mountLessonTraces}) => {
       if (!signal?.aborted) mountLessonTraces(root, signal);
     }).catch(() => {});
   }
@@ -288,6 +264,7 @@ export function focusContentNode(root, nodeId) {
 export function focusContentTarget(root, target) {
   const answerSide = target.closest('.answerSide[hidden]');
   if (answerSide) root.querySelector(`[aria-controls="${answerSide.id}"]`)?.click();
+  revealOutlineTarget(root, target);
   target.tabIndex = -1;
   target.focus({preventScroll: true});
   target.scrollIntoView({block: 'center'});

@@ -1,5 +1,5 @@
-import {sourceMathLatex} from './math-presentation.js?v=df352aa3e84d33bb';
-import {learningSelectionBlock} from './content-report.js?v=df352aa3e84d33bb';
+import {sourceMathLatex} from './math-presentation.js?v=f8a99840d326d20b';
+import {learningSelectionBlock} from './content-report.js?v=f8a99840d326d20b';
 
 export const formulaSelector='[data-math-source],[data-tex],.katex-display,.katex,math,mjx-container,.mjpage';
 export const readingSourceSelector = '[data-reading-source]';
@@ -112,7 +112,7 @@ function outlinePosition(element, root) {
     } else if (node.matches(outlineBody) && !node.parentElement.matches('li > .guideOutline')) {
       // A guide's disclosure inside an LI belongs to that same list item.
       parents.push(node.parentElement);
-    } else if (node.matches('summary') && node.parentElement.matches(outlineSection) &&
+    } else if (node.matches('summary,.outlineSectionTitle') && node.parentElement.matches(outlineSection) &&
                !node.parentElement.matches('li > .guideOutline')) {
       item = node.parentElement;
     }
@@ -133,7 +133,7 @@ function listNumber(item) {
   return null;
 }
 
-export {copySelection} from './code-clipboard.js?v=df352aa3e84d33bb';
+export {copySelection} from './code-clipboard.js?v=f8a99840d326d20b';
 
 function clipboardFormat(element, style, parent) {
   const tags = [];

@@ -1,10 +1,11 @@
-import {notebookEditor} from './notebook-editor.js?v=df352aa3e84d33bb';
-import {codeConversation} from './clipper-host.js?v=df352aa3e84d33bb';
-import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=df352aa3e84d33bb';
-import {t} from './i18n.js?v=df352aa3e84d33bb';
-import {renderSavedOutputs} from './notebook-output.js?v=df352aa3e84d33bb';
+import {mountOutlineBranches} from './outline-disclosure.js?v=f8a99840d326d20b';
+import {notebookEditor} from './notebook-editor.js?v=f8a99840d326d20b';
+import {codeConversation} from './clipper-host.js?v=f8a99840d326d20b';
+import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=f8a99840d326d20b';
+import {t} from './i18n.js?v=f8a99840d326d20b';
+import {renderSavedOutputs} from './notebook-output.js?v=f8a99840d326d20b';
 import {decodeNotebook, downloadNotebook, editedNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=df352aa3e84d33bb';
+  sourceBytes} from './notebook-source.js?v=f8a99840d326d20b';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
@@ -500,6 +501,7 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
   const slug = text => text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s+/g, '-');
   function markdownCell(element, index, projection) {
     element.innerHTML = projection?.html ?? '';
+    mountOutlineBranches(element);
     const cellHeadings = [...element.querySelectorAll('h1,h2,h3,h4,h5,h6')];
     for (const [offset, heading] of cellHeadings.entries()) {
       const retained = projection?.originalHeadings?.[offset];
