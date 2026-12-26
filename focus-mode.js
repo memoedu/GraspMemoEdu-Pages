@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=2593fac9a82b3365';
+import {t} from './i18n.js?v=5319cd49de8ee09d';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
@@ -65,6 +65,7 @@ function setupFullscreen(button, notice) {
   });
   window.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.repeat || event.defaultPrevented || !active()
+        || (document.body.classList.contains('learningFocus') && event.target.closest?.(answerEditSurface))
         || document.querySelector('dialog[open], :popover-open')) return;
     void change(false);
   });
@@ -75,6 +76,76 @@ function setupFullscreen(button, notice) {
     if (!visible && active()) void change(false);
     render();
   };
+}
+
+const learningSurface = '.appLayout:not([hidden]) .lesson, #portalContent:not([hidden])';
+const answerEditSurface = 'textarea.answerInput, .questionInteraction, .codeExercise .cm-content';
+const answerEditor = 'textarea.answerInput:not([readonly]), .questionInteraction input[type="text"]:not([readonly]), .questionInteraction textarea:not([readonly]), .codeExercise .cm-content[contenteditable="true"]';
+
+// A newly displayed question gets a caret, while prose keeps document focus.
+export function focusLearningPage(root = document, entering = false) {
+  if (!document.body.classList.contains('learningFocus') ||
+      document.querySelector('dialog[open], :popover-open') ||
+      (document.activeElement !== document.body && !(entering && document.activeElement?.id === 'focusToggle'))) return;
+  const input = [...root.querySelectorAll(answerEditor)].find(control => control.closest(learningSurface) && availableControl(control));
+  if (input) {
+    input.focus({preventScroll: true});
+    input.setSelectionRange?.(input.value.length, input.value.length);
+  } else if (document.activeElement?.id === 'focusToggle') document.activeElement.blur();
+}
+
+const answerGroups = '.trainingRatings, .choiceActions, .choiceList, .judgmentItem, .structuredAssessmentTable tbody tr';
+function answerOptions(group) {
+  const selector = group.matches('.trainingRatings, .choiceActions') ? ':scope > button'
+    : 'input[type="radio"], input[type="checkbox"]';
+  return [...group.querySelectorAll(selector)].filter(visibleControl);
+}
+
+function visibleControl(control) {
+  return !control.closest('[hidden], [inert]') && control.getClientRects().length
+    && getComputedStyle(control).visibility === 'visible';
+}
+
+function availableControl(control) {
+  return visibleControl(control) && !control.matches(':disabled, [aria-disabled="true"]');
+}
+
+function focusAnswerShortcut(event, target, toggle) {
+  const space = event.key === ' ';
+  const number = /^[1-9]$/.test(event.key) ? Number(event.key) : 0;
+  if ((!space && !number) || !document.getSelection()?.isCollapsed) return;
+  const emptyEditor = space && target.matches('textarea.answerInput') && !target.value;
+  const radio = target.matches('input[type="radio"], input[type="checkbox"]');
+  if (target.isContentEditable || (!emptyEditor && target.closest('textarea')) || target.closest('select, audio, video, [role="textbox"], [role="slider"], [role="toolbar"], [role="tablist"]')
+      || (target.closest('input') && (!radio || space))) return;
+  const learning = learningSurface;
+  if (target !== document.body && !target.closest(learning)) return;
+  if (target === toggle) return;
+  const interactive = target.closest('button, a[href], summary, [role="button"], [role="combobox"]');
+  if (interactive && !interactive.matches('.showAnswer')
+      && !interactive.closest(answerGroups)) return;
+  // Preserve the native Space action when a choice or another button is focused.
+  if (space && interactive && !interactive.matches('.showAnswer')) return;
+
+  let control;
+  if (space) {
+    const buttons = [...document.querySelectorAll('.showAnswer:not([aria-expanded="true"])')]
+      .filter(button => button.closest(learning) && availableControl(button));
+    control = buttons.includes(interactive) ? interactive : buttons.length === 1 ? buttons[0] : null;
+  } else {
+    const groups = [...document.querySelectorAll(answerGroups)].filter(group =>
+      group.closest(learning) && visibleControl(group) &&
+      answerOptions(group).some(availableControl));
+    const focused = target.closest(answerGroups);
+    const group = groups.includes(focused) ? focused : groups.length === 1 ? groups[0] : null;
+    // Preserve each displayed position, including a temporarily disabled option.
+    control = group && answerOptions(group)[number - 1];
+  }
+  if (!control || !availableControl(control)) return;
+  event.preventDefault();
+  if (number) control.focus({preventScroll: true});
+  else if (emptyEditor) target.blur();
+  control.click();
 }
 
 export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, nextHref, locationChanged, modeChanged, extremeChanged, appearance}) {
@@ -175,23 +246,35 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     render();
     restorePosition?.();
     if (wasExtreme !== extreme()) extremeChanged?.();
+    if (active) focusLearningPage(document, true);
     syncActions();
   }
   toggle.addEventListener('click', () => setEnabled(!enabled));
   window.addEventListener('keydown', event => {
     if (!enabled || toolbar.hidden || event.defaultPrevented || event.isComposing || event.repeat ||
-        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-        (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const target = event.target;
-    if (!(target instanceof Element) || target.isContentEditable ||
+    if (!(target instanceof Element) || target.closest('[hidden], [inert]') ||
+        document.querySelector('dialog[open], :popover-open')) return;
+    if (event.key === 'Escape' && target.closest(answerEditSurface)) {
+      event.preventDefault();
+      target.blur();
+      return;
+    }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
+      focusAnswerShortcut(event, target, toggle);
+      return;
+    }
+    if (target.isContentEditable ||
         target.closest('input, textarea, select, audio, video, [role="textbox"], [role="slider"], [role="toolbar"], [role="tablist"]') ||
-        document.querySelector('dialog:modal, :popover-open') ||
         (target !== document.body && !toolbar.contains(target) && !target.closest('#lessonContent, #portalContent'))) return;
     // An embedded exercise can have its own pager before the outer lesson controls.
-    const controls = document.querySelectorAll(`.stepNavigation button[data-page-key="${event.key}"]`);
-    const control = [...controls].find(button => !button.closest('[hidden], [inert]') && button.getClientRects().length);
-    if (!control || control.matches(':disabled')) return;
+    const controls = document.querySelectorAll(`[data-page-key="${event.key}"]`);
+    const control = [...controls].find(button => button.closest(learningSurface) && visibleControl(button));
+    if (!control || control.matches(':disabled, [aria-disabled="true"]')) return;
     event.preventDefault();
+    document.getSelection()?.removeAllRanges();
+    if (target !== document.body) target.blur();
     control.click();
   });
   function show(visible, reader = false) {
@@ -201,7 +284,10 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     showFullscreen(visible);
     if (!visible) enabled = extremeAvailable = advance = false;
     render();
-    if (visible) syncActions();
+    if (visible) {
+      syncActions();
+      if (enabled) focusLearningPage();
+    }
   }
   return {
     start(route, continuing = false) {
@@ -258,6 +344,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
         const next = document.createElement('a');
         next.className = 'primaryButton focusNext';
         next.textContent = t(extreme() && review ? '下一页' : 'focus.next');
+        if (extreme() && review) next.dataset.pageKey = 'ArrowRight';
         if (extreme()) fallback.hidden = true;
         next.addEventListener('click', event => {
           if (!enabled || event.defaultPrevented || event.button !== 0 ||
