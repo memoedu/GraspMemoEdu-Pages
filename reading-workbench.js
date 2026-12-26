@@ -1,6 +1,6 @@
-import {mountContentOutline, revealOutlineTarget} from './outline-disclosure.js?v=5319cd49de8ee09d';
-import {inspectUrls} from './url-import-input.js?v=5319cd49de8ee09d';
-import {getLanguage, translateMessage} from './i18n.js?v=5319cd49de8ee09d';
+import {mountContentOutline, revealOutlineTarget} from './outline-disclosure.js?v=415a09405aa81cce';
+import {inspectUrls} from './url-import-input.js?v=415a09405aa81cce';
+import {getLanguage, translateMessage} from './i18n.js?v=415a09405aa81cce';
 
 function node(tag, className = '', text) {
   const element = document.createElement(tag);
@@ -17,6 +17,11 @@ function link(text, href, className) {
 
 const endpoint = 'reading-workbench';
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
+const presets = [
+  ['quick_browse', '快速浏览', 'Quick browse'],
+  ['standard_preprocess', '标准处理', 'Standard processing'],
+];
+const presetLabel = mode => presets.find(([id]) => id === mode);
 const steps = [
   ['spoken_to_written', '口语整理', 'Clean up spoken text'],
   ['translate', '翻译成中文', 'Translate to Chinese'],
@@ -143,8 +148,8 @@ function queuedJob(job, {articleHref, topicHref} = {}) {
   const row = node('li', 'readingProcessingJob');
   const source = job.topic ? tx('课程 Topic', 'Course topic') :
     job.link ? tx('链接导入', 'Link import') : tx('阅读库文章', 'Library article');
-  const stepsLabel = job.link ? (job.options?.mode === 'standard_preprocess' ? tx('标准处理', 'Standard processing') :
-    tx('原文直接导入', 'Import original')) :
+  const preset = presetLabel(job.options?.preset || job.options?.mode);
+  const stepsLabel = preset ? tx(preset[1], preset[2]) : job.link ? tx('原文直接导入', 'Import original') :
     steps.filter(([id]) => job.options?.steps?.includes(id)).map(([, zh, en]) => tx(zh, en)).join(' · ');
   const article = job.result_article || job.article;
   const href = job.topic && topicHref ? topicHref(job) : article && articleHref ? articleHref(article) :
@@ -237,7 +242,7 @@ export function mountReadingWorkbench({view, request, signal, articleHref, topic
   const mode = node('select');
   const modeLabel = node('label', 'readingWorkbenchChoice', tx('处理模式', 'Processing mode'));
   mode.append(option('original_text', tx('原文直接导入', 'Import original')),
-    option('standard_preprocess', tx('标准处理', 'Standard processing')));
+    ...presets.map(([id, zh, en]) => option(id, tx(zh, en))));
   modeLabel.append(mode);
   const selected = button(tx('导入所选', 'Import selected'), 'primaryButton');
   const all = button(tx('导入全部待处理项', 'Import all pending links'));
@@ -367,6 +372,17 @@ function processingPanel({target, request, signal, onComplete, showEdition = fal
   status.setAttribute('role', 'status');
   const details = node('div', 'readingWorkbenchSection');
   const form = node('form', 'readingWorkbenchSection');
+  const presetButtons = new Map();
+  const presetActions = node('div', 'readingQueueActions');
+  if (['article', 'library'].includes(target.kind)) {
+    for (const [id, zh, en] of presets) {
+      const control = button(tx(zh + '入队', 'Queue ' + en.toLowerCase()));
+      control.disabled = true;
+      control.addEventListener('click', () => void enqueuePreset(id));
+      presetButtons.set(id, control);
+      presetActions.append(control);
+    }
+  }
   const fields = node('fieldset', 'readingWorkbenchSteps');
   const submit = button(tx('提交处理', 'Submit processing'), 'primaryButton', 'submit');
   submit.disabled = true;
@@ -396,6 +412,9 @@ function processingPanel({target, request, signal, onComplete, showEdition = fal
   const update = () => {
     const selected = selection();
     submit.disabled = pending || !data?.total || !selected.length;
+    for (const [id, control] of presetButtons) control.disabled = pending || !data?.total || !data?.can_edit ||
+      (data.preset === id && data.steps?.includes('include_reading_guide')) ||
+      (id === 'quick_browse' && data.preset === 'standard_preprocess');
     for (const field of [profile, input, language]) field.select.disabled = !selected.some(s => s !== 'include_reading_guide');
     translation.select.disabled = !selected.includes('translate');
   };
@@ -420,6 +439,10 @@ function processingPanel({target, request, signal, onComplete, showEdition = fal
       if (target.kind === 'library' || target.kind === 'course') {
         details.prepend(node('p','inputHint',tx('所选目录包含 ' + data.total + ' 篇可访问材料。','This selection contains ' + data.total + ' accessible items.')));
       }
+      if (data.preset && presetLabel(data.preset)) {
+        const [, zh, en] = presetLabel(data.preset);
+        details.append(node('p','inputHint',tx('当前处理模式：' + zh, 'Current processing mode: ' + en)));
+      }
       if (data.jobs.length) details.append(jobList(data.jobs));
       if (data.has_guide && showEdition) {
         if (editionShown && data.edition) renderEdition(edition, data.edition);
@@ -440,6 +463,22 @@ function processingPanel({target, request, signal, onComplete, showEdition = fal
       if (!signal.aborted && ticket === sequence) status.textContent = translateMessage(error.message);
     }
   }
+  const summarize = result => tx('已提交 ' + result.jobs.length + ' 篇，已具备所选步骤 ' + result.skipped + ' 篇，正在处理 ' + result.busy + ' 篇，无正文 ' + result.empty + ' 篇。',
+    result.jobs.length + ' submitted, ' + result.skipped + ' already processed, ' + result.busy + ' in progress, ' + result.empty + ' without reading text.');
+  async function enqueuePreset(preset) {
+    if (presetButtons.get(preset).disabled) return;
+    pending = true;
+    update();
+    try {
+      const result = await request(endpoint,{method:'POST',signal,body:{action:'apply',target,preset}});
+      if (signal.aborted) return;
+      changed = result.jobs.length > 0 || changed;
+      status.textContent = summarize(result);
+      await load();
+    } catch (error) {
+      if (!signal.aborted) status.textContent = translateMessage(error.message);
+    } finally { pending = false; update(); }
+  }
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (submit.disabled) return;
@@ -451,13 +490,13 @@ function processingPanel({target, request, signal, onComplete, showEdition = fal
         translation_mode:translation.select.value}});
       if (signal.aborted) return;
       changed = result.jobs.length > 0;
-      status.textContent = tx('已提交 ' + result.jobs.length + ' 篇，已具备所选步骤 ' + result.skipped + ' 篇，正在处理 ' + result.busy + ' 篇，无正文 ' + result.empty + ' 篇。',
-        result.jobs.length + ' submitted, ' + result.skipped + ' already processed, ' + result.busy + ' in progress, ' + result.empty + ' without reading text.');
+      status.textContent = summarize(result);
       await load();
     } catch (error) {
       if (!signal.aborted) status.textContent = translateMessage(error.message);
     } finally { pending = false; update(); }
   });
+  if (presetButtons.size) form.append(presetActions);
   form.append(fields,advanced,submit,status);
   panel.append(form,details,edition);
   signal.addEventListener('abort', () => clearTimeout(timer), {once:true});
@@ -603,6 +642,29 @@ export function installContentProcessing({button: launch, extend, request, actor
     }
     const feedback = node('p','inputHint');
     feedback.setAttribute('role','status');
+    const current = direct();
+    const quickControls = [];
+    if (current?.kind === 'article' && canRead()) {
+      const actions = node('div','readingExtensionActions');
+      for (const [preset, zh, en] of presets) {
+        const control = button(tx(zh + '入队', 'Queue ' + en.toLowerCase()));
+        control.disabled = true;
+        quickControls.push(control);
+        control.onclick = async () => {
+          control.disabled = true;
+          try {
+            const result = await request(endpoint, {method:'POST', signal:controller.signal, body:{action:'apply', target:current, preset}});
+            feedback.textContent = result.jobs.length ? tx('已加入处理队列。', 'Added to processing queue.') :
+              result.busy ? tx('已有处理任务。', 'Already queued or running.') : tx('已有该处理版本。', 'Already processed.');
+            await watch.load();
+          } catch (error) {
+            if (!controller.signal.aborted) feedback.textContent = translateMessage(error.message);
+          } finally { control.disabled = false; }
+        };
+        actions.append(control);
+      }
+      panel.append(actions);
+    }
     const previews = {};
     for (const key of canRead() ? ['active', 'pending'] : ['active']) {
       const group = importGroups[key];
@@ -621,7 +683,8 @@ export function installContentProcessing({button: launch, extend, request, actor
       previews[key] = {jump,list};
     }
     panel.append(feedback);
-    const watch = watcher({view:panel, request, signal:controller.signal, status:feedback, render(_data, groups) {
+    const watch = watcher({view:panel, request, signal:controller.signal, status:feedback, render(data, groups) {
+      for (const control of quickControls) control.disabled = !data.can_edit;
       for (const [key, {jump,list}] of Object.entries(previews)) {
         const rows = groups[key], group = importGroups[key];
         jump.textContent = tx(...group.title) + ' (' + rows.length + ')';
