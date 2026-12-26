@@ -1,18 +1,19 @@
-import {bindReadingSelectionPage} from './content-lines.js?v=2593fac9a82b3365';
-import {appendCarelessMark, appendReviewQueueIcon, pageTurn} from './learning-ui.js?v=2593fac9a82b3365';
-import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=2593fac9a82b3365';
-import {attachFormulaEditing} from './formula-input.js?v=2593fac9a82b3365';
-import {setQuestionTools} from './question-tools.js?v=2593fac9a82b3365';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=2593fac9a82b3365';
-import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=2593fac9a82b3365';
-import {mountAnswerConversion} from './answer-conversion.js?v=2593fac9a82b3365';
-import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=2593fac9a82b3365';
-import {reportableContent} from './content-report.js?v=2593fac9a82b3365';
-import {createLearningCache} from './learning-cache.js?v=2593fac9a82b3365';
-import {enhanceTopicContent} from './topic-content.js?v=2593fac9a82b3365';
-import {practiceHint} from './beginner-hints.js?v=2593fac9a82b3365';
-import {questionWhiteboard} from './whiteboard-answer.js?v=2593fac9a82b3365';
-import {checkpointWhiteboard} from './whiteboard.js?v=2593fac9a82b3365';
+import {focusLearningPage} from './focus-mode.js?v=5319cd49de8ee09d';
+import {bindReadingSelectionPage} from './content-lines.js?v=5319cd49de8ee09d';
+import {appendCarelessMark, appendReviewQueueIcon, pageTurn} from './learning-ui.js?v=5319cd49de8ee09d';
+import { t, translateMessage, learningTitle, getLanguage } from './i18n.js?v=5319cd49de8ee09d';
+import {attachFormulaEditing} from './formula-input.js?v=5319cd49de8ee09d';
+import {setQuestionTools} from './question-tools.js?v=5319cd49de8ee09d';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=5319cd49de8ee09d';
+import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=5319cd49de8ee09d';
+import {mountAnswerConversion} from './answer-conversion.js?v=5319cd49de8ee09d';
+import {canCheckAnswer, appendAnswerSide, isCourseSelfRating, selfAssessment, referenceAnswer, prepareAnswerContent, submittedAnswer} from './self-assessment.js?v=5319cd49de8ee09d';
+import {reportableContent} from './content-report.js?v=5319cd49de8ee09d';
+import {createLearningCache} from './learning-cache.js?v=5319cd49de8ee09d';
+import {enhanceTopicContent} from './topic-content.js?v=5319cd49de8ee09d';
+import {practiceHint} from './beginner-hints.js?v=5319cd49de8ee09d';
+import {questionWhiteboard} from './whiteboard-answer.js?v=5319cd49de8ee09d';
+import {checkpointWhiteboard} from './whiteboard.js?v=5319cd49de8ee09d';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -353,6 +354,7 @@ export function createReviewView(bridge) {
     refreshSubmit?.();
     if (send && state.practice.revealed) send.hidden = true;
     if (focus && input && !input.disabled) { input.focus({preventScroll: true}); input.setSelectionRange(...focus); }
+    focusLearningPage(main);
     let css = document.getElementById('reviewMathStyle'); if (!css) { css = node('style'); css.id = 'reviewMathStyle'; document.head.append(css); }
     css.textContent = state.math_css || '';
     void prefill();

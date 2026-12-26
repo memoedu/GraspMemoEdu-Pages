@@ -1,9 +1,9 @@
-import {clipText as tx} from './clipper.js?v=2593fac9a82b3365';
-import {t} from './i18n.js?v=2593fac9a82b3365';
+import {clipText as tx} from './clipper.js?v=5319cd49de8ee09d';
+import {t} from './i18n.js?v=5319cd49de8ee09d';
 
-import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=2593fac9a82b3365';
-import {isTerm, wordSegments} from './vocabulary-text.js?v=2593fac9a82b3365';
-import {selectionActions} from './selection-actions.js?v=2593fac9a82b3365';
+import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=5319cd49de8ee09d';
+import {isTerm, wordSegments} from './vocabulary-text.js?v=5319cd49de8ee09d';
+import {selectionActions} from './selection-actions.js?v=5319cd49de8ee09d';
 
 let phraseActions;
 const privateReadingPath = '#/free-study/reading';
@@ -675,12 +675,13 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     const {page: pageNumber, page_count: count} = data;
     const nav = node('nav', 'luteBookNav');
     nav.setAttribute('aria-label', tx('读物分页', 'Book pages'));
-    const pageLink = (label, page) => {
+    const pageLink = (label, page, key) => {
       const action = link(label, pageHref(page), 'textButton');
       action.dataset.readerPage = '';
+      action.dataset.pageKey = key;
       return action;
     };
-    if (pageNumber > 1) nav.append(pageLink(tx('上一页', 'Previous page'), pageNumber - 1));
+    if (pageNumber > 1) nav.append(pageLink(tx('上一页', 'Previous page'), pageNumber - 1, 'ArrowLeft'));
     const jump = node('form', 'luteBookJump'), number = node('input');
     number.type = 'number';
     number.value = pageNumber;
@@ -693,7 +694,7 @@ export function mountLuteBookReader({root, request, node, link, control, loading
     jump.append(number, node('span', '', '/ ' + count), go);
     jump.addEventListener('submit', event => { event.preventDefault(); location.hash = pageHref(number.value); });
     nav.append(jump);
-    if (pageNumber < count) nav.append(pageLink(tx('下一页', 'Next page'), pageNumber + 1));
+    if (pageNumber < count) nav.append(pageLink(tx('下一页', 'Next page'), pageNumber + 1, 'ArrowRight'));
     if (courseVocabulary()) nav.append(review.opener);
     header.replaceChildren(backLink, node('h1', 'portalPageTitle', data.title), nav);
     const entries = bookContents(data.contents, count);
