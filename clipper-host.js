@@ -1,8 +1,8 @@
-import {codeCopyControls, copySelection} from './code-clipboard.js?v=6e74a29d21e5554a';
-import {getLanguage} from './i18n.js?v=6e74a29d21e5554a';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=6e74a29d21e5554a';
-import {vocabularyChanged} from './vocabulary.js?v=6e74a29d21e5554a';
-import {isTerm} from './vocabulary-text.js?v=6e74a29d21e5554a';
+import {codeCopyControls, copySelection} from './code-clipboard.js?v=5c5437d7e0ea05f0';
+import {getLanguage} from './i18n.js?v=5c5437d7e0ea05f0';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=5c5437d7e0ea05f0';
+import {vocabularyChanged} from './vocabulary.js?v=5c5437d7e0ea05f0';
+import {isTerm} from './vocabulary-text.js?v=5c5437d7e0ea05f0';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
@@ -10,7 +10,7 @@ const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
 chatUrl.search = frameUrl.search;
-const readingStyle = new URL('./clipper.css?v=6e74a29d21e5554a', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=5c5437d7e0ea05f0', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -229,6 +229,20 @@ async function play(owner,key,enabled=true){
     return true;
   }finally{db.close();}
 }
+export async function playVocabularyRecording(data, live) {
+  const {blobFrom} = await import(new URL('storage.js',base));
+  if (!live()) return;
+  stopAudio();
+  audioOwner = null;
+  const audio = new Audio(URL.createObjectURL(blobFrom(data.data, data.mime)));
+  activeAudio = audio;
+  try { await audio.play(); } catch(error) {
+    if (activeAudio === audio) stopAudio();
+    throw error;
+  }
+  if (!live() && activeAudio === audio) stopAudio();
+  return () => { if (activeAudio === audio) stopAudio(); };
+}
 export function pauseClipperRecording(owner) {
   if (owner && owner === audioOwner) stopAudio();
 }
@@ -331,7 +345,7 @@ export async function splitClipperCloze(source, {from, to}) {
 }
 
 export async function mountFloating(session,{request,identity,preferences,language}){
-  const {background, earlySpeech, report} = session;
+  const {background, report} = session;
   const owner=identity(), epoch=session.kind==='read'?++latestPlayback:latestPlayback;
   const live=()=>!!owner&&identity()===owner&&!session.closed;
   if(!live())return;
@@ -370,8 +384,7 @@ export async function mountFloating(session,{request,identity,preferences,langua
     if(!live())throw new Error(tx('账号已切换。','Your account changed.'));
     if(name==='play'){
       recording = data.key;
-      const spoke = await earlySpeech;
-      return livePlayback() ? play(owner, data.key, data.play && !spoke) : false;
+      return livePlayback() ? play(owner, data.key, data.play) : false;
     }
     if (background && name === 'progress') { session.ready(); reportState(data, false); return true; }
     if (background && name === 'complete') { reportState(data, true); session.finish(); return true; }
@@ -394,7 +407,7 @@ export async function mountFloating(session,{request,identity,preferences,langua
       return true;
     }
     if(name==='reference')return request('clipper/reference',{method:'POST',body:{url:data},timeout:14000});
-    if(!['model','ocr','speech'].includes(name))throw new Error('Unsupported clipper operation');
+    if(!['model','lookup','ocr','speech'].includes(name))throw new Error('Unsupported clipper operation');
     const seconds=name==='ocr'?prefs.values.mineruTimeoutSeconds:prefs.values.contentTimeoutSeconds;
     const response=request('clipper/workflow',{method:'POST',body:{operation:name,input:data},timeout:seconds*1000+5000});
     // The shared editor automatically sends the first turn of a new Ask session.
