@@ -1,11 +1,11 @@
-import {createToolSidebar} from './tool-sidebar.js?v=415a09405aa81cce';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=415a09405aa81cce';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=415a09405aa81cce';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=415a09405aa81cce';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=415a09405aa81cce';
-import {whiteboardDocument} from './whiteboard-editor.js?v=415a09405aa81cce';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=415a09405aa81cce';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=415a09405aa81cce';
+import {createToolSidebar} from './tool-sidebar.js?v=6e74a29d21e5554a';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=6e74a29d21e5554a';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=6e74a29d21e5554a';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=6e74a29d21e5554a';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=6e74a29d21e5554a';
+import {whiteboardDocument} from './whiteboard-editor.js?v=6e74a29d21e5554a';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=6e74a29d21e5554a';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=6e74a29d21e5554a';
 
 const boards = new WeakMap();
 const work = new Map();
@@ -16,7 +16,7 @@ let presentedBoard;
 let pageAnnotation;
 const casPreference = 'graspmemoedu:whiteboard-cas';
 const releaseBase = 'https://raw.githubusercontent.com/Rowan-memoedu/AnnotationCapture/release-channel';
-const overlayCapability = '<meta name="annotation-whiteboard-overlay" content="2">';
+const overlayCapability = '<meta name="annotation-whiteboard-selection-actions" content="1">';
 const responsivePaperCapability = '<meta name="annotation-whiteboard-responsive-paper" content="1">';
 let editorRequest, editorCheckedAt = 0, editorDigest, editorHtml = whiteboardDocument;
 
@@ -63,6 +63,17 @@ export function whiteboardCasEnabled() {
 
 export function setWhiteboardCasEnabled(enabled) {
   try { localStorage.setItem(casPreference, enabled ? 'on' : 'off'); } catch { /* Keep storage failures local to this preference. */ }
+}
+
+function recognizeBoardSelection(snapshot, options, signal) {
+  return typeof snapshot.expression === 'string' && snapshot.expression.length <= 64
+    ? {status: 'ready', answer: snapshot.expression}
+    : options.recognizeSelection(snapshot.png, signal);
+}
+
+function calculateBoardSelection(expression, question, session) {
+  return calculateSelectedFormula({expression, config: question.calculate, cas: whiteboardCasEnabled(),
+    memory: Object.fromEntries([...session.memory].map(([name, entry]) => [name, entry.value]))});
 }
 
 export function questionToolSession(key) {
@@ -114,7 +125,7 @@ function node(tag, className, text) {
   return element;
 }
 
-function bridge(frame, {onSelection, onGeometry, onEscape, onReferenceWidth, referenceViewportWidth} = {}) {
+function bridge(frame, {onSelection, onSelectionAction, onGeometry, onEscape, onReferenceWidth, referenceViewportWidth} = {}) {
   const channel = new MessageChannel();
   const pending = new Map();
   let sequence = 0;
@@ -129,6 +140,7 @@ function bridge(frame, {onSelection, onGeometry, onEscape, onReferenceWidth, ref
   channel.port1.onmessage = ({data}) => {
     if (data?.ready === 1) { clearTimeout(timeout); resolveReady(); }
     if (data?.selection) onSelection?.(data.selection);
+    if (data?.selectionAction) onSelectionAction?.(data.selectionAction);
     if (data?.geometry) onGeometry?.(data.geometry);
     if (data?.referenceViewportWidth > 0) onReferenceWidth?.(data.referenceViewportWidth);
     if (data?.escape === true) onEscape?.();
@@ -191,7 +203,7 @@ export function syncPageAnnotation() {
   else pageAnnotation.position();
 }
 
-export function togglePageAnnotation({key, anchor, source = anchor, english, status}) {
+export function togglePageAnnotation({key, anchor, source = anchor, english, status, context}) {
   const route = location.hash;
   const sceneKey = JSON.stringify([route, key]);
   if (pageAnnotation?.sceneKey === sceneKey && pageAnnotationActive(anchor)) {
@@ -200,7 +212,7 @@ export function togglePageAnnotation({key, anchor, source = anchor, english, sta
   }
   if (pageAnnotation && (pageAnnotation.sceneKey !== sceneKey || pageAnnotation.english !== english)) pageAnnotation.dispose();
   pageAnnotation ??= createPageAnnotation(route, sceneKey, english);
-  pageAnnotation.show({anchor, source, status});
+  pageAnnotation.show({anchor, source, status, context});
 }
 
 function annotationReferenceWidth() {
@@ -224,8 +236,75 @@ function createPageAnnotation(route, sceneKey, english) {
   const signal = new AbortController();
   const saved = pageScenes.get(sceneKey);
   const referenceViewportWidth = saved?.referenceViewportWidth ?? annotationReferenceWidth();
-  const port = bridge(frame, {onEscape: () => hide(), referenceViewportWidth});
-  let ready = false;
+  const port = bridge(frame, {onEscape: () => hide(), referenceViewportWidth,
+    onSelection: selectionChanged, onSelectionAction: selectionAction});
+  let ready = false, selected, pending, message = '';
+  const archiveKey = key => JSON.stringify(['page-annotation', key]);
+
+  function selectionChanged({id, count}) {
+    pending?.abort();
+    pending = undefined;
+    selected = count ? id : undefined;
+    message = '';
+    refreshActions();
+  }
+
+  function refreshActions() {
+    if (!ready) return;
+    const context = state.entrance?.context?.();
+    const options = context?.whiteboard;
+    const actions = options ? {id: selected, message, busy: Boolean(pending),
+      submit: Boolean(options.editable && options.submit && options.isCurrent()),
+      calculate: Boolean(options.editable && options.recognizeSelection && options.isCurrent() &&
+        permitsKey(context.question.calculate, 'evaluate'))} : null;
+    void port.send('selectionActions', actions).catch(() => {});
+  }
+
+  async function selectionAction({action, id}) {
+    const entrance = state.entrance;
+    const context = entrance?.context?.();
+    const options = context?.whiteboard;
+    if (!ready || pending || id !== selected || !options?.editable || !options.isCurrent()) return;
+    if (action === 'submit' ? !options.submit : action !== 'calculate' || !permitsKey(context.question.calculate, 'evaluate')) return;
+    const attempt = new AbortController();
+    pending = attempt;
+    const active = () => pending === attempt && state.entrance === entrance && selected === id && options.isCurrent();
+    message = action === 'submit' ? local('正在识别作答…', 'Reading your answer…') : local('正在识别并计算…', 'Reading and calculating…');
+    refreshActions();
+    try {
+      const snapshot = await port.send('snapshotSelection');
+      if (!active()) return;
+      if (!snapshot?.png || snapshot.id !== id) throw Error(local('请重新圈选可见内容。', 'Select visible content again.'));
+      if (action === 'submit') {
+        const root = await whiteboardFolder({ask: true});
+        if (!active()) return;
+        if (!root) throw Error(local('请先选择并授权本机归档目录。', 'Choose and authorize a local archive folder first.'));
+        const archive = saveWhiteboard(root, archiveKey(options.key), snapshot, context.session.memory);
+        const [saved, outcome] = await Promise.allSettled([archive, options.submit(snapshot.png, archive, attempt.signal)]);
+        if (saved.status === 'rejected') throw saved.reason;
+        if (outcome.status === 'rejected') throw outcome.reason;
+        const feedback = outcome.value;
+        if (pending !== attempt || state.entrance !== entrance || selected !== id) return;
+        if (!feedback) hide(false);
+        else message = feedback;
+      } else {
+        const response = await recognizeBoardSelection(snapshot, options, attempt.signal);
+        if (!active()) return;
+        if (response.status !== 'ready') throw Error(response.feedback || local('未识别到清晰公式。', 'No clear formula was recognized.'));
+        if (response.calculatorSupported === false) throw Error(local('已识别原式：', 'Formula recognized: ') + response.answer);
+        const result = await calculateBoardSelection(response.answer, context.question, context.session);
+        if (!active()) return;
+        const conditions = result.nonZero?.map(divisor => '(' + divisor + ') ≠ 0').join(', ');
+        const answer = result.label ? result.text.slice(result.label.length + 3) : result.text;
+        message = response.answer.split(';', 1)[0].trim() + ' = ' + answer +
+          (conditions ? ' · ' + local('条件：', 'Conditions: ') + conditions : '');
+      }
+    } catch (error) {
+      if (active()) message = error.message || local('白板操作暂未完成，请重试。', 'The whiteboard action could not complete. Try again.');
+    } finally {
+      if (pending === attempt) { pending = undefined; refreshActions(); }
+    }
+  }
   const state = {route, sceneKey, english, entrance: undefined, position, show, hide, dispose};
 
   function position() {
@@ -245,6 +324,7 @@ function createPageAnnotation(route, sceneKey, english) {
         ${right}px ${top}px, ${left}px ${top}px, 0 0`;
     });
     layer.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${holes.join(', ')})`;
+    refreshActions();
   }
 
   const observer = new ResizeObserver(position);
@@ -270,6 +350,10 @@ function createPageAnnotation(route, sceneKey, english) {
     const entrance = state.entrance;
     if (!entrance) return;
     state.entrance = undefined;
+    pending?.abort();
+    pending = undefined;
+    message = '';
+    refreshActions();
     observer.disconnect();
     entrance.anchor.removeAttribute('data-page-annotation-active');
     entrance.source.setAttribute('aria-pressed', 'false');
@@ -315,6 +399,7 @@ function createPageAnnotation(route, sceneKey, english) {
     if (signal.signal.aborted) return;
     ready = true;
     frame.inert = false;
+    refreshActions();
     if (state.entrance) focus();
   }).catch(() => {
     if (signal.signal.aborted) return;
@@ -421,7 +506,8 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   submit.classList.add('whiteboardSubmit');
   const dismiss = control(header, '收起', 'Close', () => toggle());
   const annotate = control(header, '全界面批注', 'Annotate page', () =>
-    togglePageAnnotation({key: state.options.key, anchor: annotate, english, status}));
+    togglePageAnnotation({key: state.options.key, anchor: annotate, english, status,
+      context: () => ({whiteboard: state.options, question, session})}));
   annotate.setAttribute('aria-pressed', 'false');
   annotate.classList.add('whiteboardPageAnnotation');
   annotate.setAttribute('aria-keyshortcuts', 'Alt+W');
@@ -620,9 +706,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
       const snapshot = await port.send('snapshotSelection');
       if (!current()) return;
       if (!snapshot?.png || snapshot.id !== id) throw Error(local('请重新圈选一段可见公式。', 'Select a visible formula again.'));
-      const response = typeof snapshot.expression === 'string' && snapshot.expression.length <= 64
-        ? {status: 'ready', answer: snapshot.expression}
-        : await state.options.recognizeSelection(snapshot.png, attempt.signal);
+      const response = await recognizeBoardSelection(snapshot, state.options, attempt.signal);
       if (!current()) return;
       if (response.status === 'insufficient') {
         diagnostic('insufficient');
@@ -676,8 +760,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     selectionBusy = true;
     refresh();
     try {
-      const value = await calculateSelectedFormula({expression: part.value, config: question.calculate,
-        cas: whiteboardCasEnabled(), memory: Object.fromEntries([...session.memory].map(([name, entry]) => [name, entry.value]))});
+      const value = await calculateBoardSelection(part.value, question, session);
       if (closed || selected !== id || !state.options.isCurrent()) return;
       const answer = value.label ? value.text.slice(value.label.length + 3) : value.text;
       const leftText = part.value.split(';', 1)[0].trim();

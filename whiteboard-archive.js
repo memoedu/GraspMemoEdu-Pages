@@ -26,7 +26,7 @@ export async function chooseWhiteboardFolder() {
 
 export async function whiteboardFolder({readOnly = false, ask = false} = {}) {
   const root = await directoryHandle();
-  if (!root) return null;
+  if (!root) return await navigator.storage?.getDirectory?.() || null;
   const descriptor = {mode: readOnly ? 'read' : 'readwrite'};
   let permission = await root.queryPermission(descriptor);
   if (ask && permission === 'prompt') permission = await root.requestPermission(descriptor);

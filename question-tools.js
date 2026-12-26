@@ -1,12 +1,12 @@
-import {setVoiceContext} from './voice-context.js?v=415a09405aa81cce';
-import {getLanguage} from './i18n.js?v=415a09405aa81cce';
-import {holdCalculator} from './calculator-panel.js?v=415a09405aa81cce';
-import {focusNextLink} from './focus-mode.js?v=415a09405aa81cce';
-import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=415a09405aa81cce';
-import {unrestrictedCalculator} from './calculator-policy.js?v=415a09405aa81cce';
+import {setVoiceContext} from './voice-context.js?v=6e74a29d21e5554a';
+import {getLanguage} from './i18n.js?v=6e74a29d21e5554a';
+import {holdCalculator} from './calculator-panel.js?v=6e74a29d21e5554a';
+import {focusNextLink} from './focus-mode.js?v=6e74a29d21e5554a';
+import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=6e74a29d21e5554a';
+import {unrestrictedCalculator} from './calculator-policy.js?v=6e74a29d21e5554a';
 import {configureWhiteboard, holdWhiteboard, openWhiteboard, pageAnnotationActive, prepareWhiteboard, questionToolSession,
-  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=415a09405aa81cce';
-import {questionWhiteboard} from './whiteboard-answer.js?v=415a09405aa81cce';
+  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=6e74a29d21e5554a';
+import {questionWhiteboard} from './whiteboard-answer.js?v=6e74a29d21e5554a';
 
 const toolbars = new WeakMap();
 const toolActions = new WeakMap();
@@ -329,11 +329,11 @@ export function toolbarExtensionItem(label, execute) {
   return button;
 }
 
-function whiteboardExtension({launcher, key, language, status}) {
+function whiteboardExtension({launcher, key, language, status, context}) {
   const button = launcher || toolbarAction('page-annotation', whiteboardIcon);
   const option = toolbarExtensionItem('', () => {
     extension.hide(true);
-    togglePageAnnotation({key: key(), anchor: extension.item, source: option, english: language() === 'en', status});
+    togglePageAnnotation({key: key(), anchor: extension.item, source: option, english: language() === 'en', status, context});
   });
   option.dataset.pageAnnotationOption = '';
   option.setAttribute('aria-keyshortcuts', 'Alt+W');
@@ -628,7 +628,8 @@ export function setQuestionTools(anchor, question, whiteboard, topicBody) {
       const group = toolGroup(board.label);
       const button = toolButton(board, message, english, anchor.parentElement?.classList.contains('whiteboardOpen'));
       const extension = whiteboardExtension({
-        launcher: button, key: () => toolbars.get(anchor)?.key, language: () => language, status: message
+        launcher: button, key: () => toolbars.get(anchor)?.key, language: () => language, status: message,
+        context: () => toolbars.get(anchor)
       });
       group.append(extension.item);
       groupList.append(group);
