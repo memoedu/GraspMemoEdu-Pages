@@ -1,8 +1,8 @@
-import {codeCopyControls, copySelection} from './code-clipboard.js?v=6c64f167610f9f47';
-import {getLanguage} from './i18n.js?v=6c64f167610f9f47';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=6c64f167610f9f47';
-import {vocabularyChanged} from './vocabulary.js?v=6c64f167610f9f47';
-import {isTerm} from './vocabulary-text.js?v=6c64f167610f9f47';
+import {codeCopyControls, copySelection} from './code-clipboard.js?v=2593fac9a82b3365';
+import {getLanguage} from './i18n.js?v=2593fac9a82b3365';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=2593fac9a82b3365';
+import {vocabularyChanged} from './vocabulary.js?v=2593fac9a82b3365';
+import {isTerm} from './vocabulary-text.js?v=2593fac9a82b3365';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
@@ -10,7 +10,7 @@ const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
 chatUrl.search = frameUrl.search;
-const readingStyle = new URL('./clipper.css?v=6c64f167610f9f47', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=2593fac9a82b3365', import.meta.url);
 let activeAudio, audioOwner, latestPlayback=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
@@ -362,7 +362,8 @@ export async function mountFloating(session,{request,identity,preferences,langua
   }
   const livePlayback = () => owner === identity() && epoch === latestPlayback;
   const tutorPoints=()=>tutor??=mountTutorPoints(layout,{archive:()=>archive(owner),request,live,language,
-    timeout:prefs.values.contentTimeoutSeconds*1000+5000,studyAuthoring:prefs.studyAuthoring});
+    timeout:prefs.values.contentTimeoutSeconds*1000+5000,studyAuthoring:prefs.studyAuthoring,
+    cardsPerPoint:prefs.values.studyCardsPerPoint});
   session.pause=()=>pauseClipperRecording(owner);
   session.dispose=()=>{if (!background) session.pause();channel?.close();tutor?.dispose();frame.remove();};
   const operation=async(name,data)=>{

@@ -1,8 +1,8 @@
-import {clipText as tx,clipperEnabled,setClipperEnabled} from './clipper.js?v=6c64f167610f9f47';
+import {clipText as tx,clipperEnabled,setClipperEnabled} from './clipper.js?v=2593fac9a82b3365';
 
 const groups={
   floating:['浮点操作','Selection menu'],capture:['语言与上下文','Language and context'],images:['图片与识别','Images and OCR'],
-  speech:['朗读','Read aloud'],shortcuts:['快捷键','Keyboard shortcuts'],model:['模型请求','Model requests']
+  study:['制卡','Flashcards'],speech:['朗读','Read aloud'],shortcuts:['快捷键','Keyboard shortcuts'],model:['模型请求','Model requests']
 };
 export async function clipperSettings({request,node,current,owner,accountName,desktop,desktopScope}){
   const page=node('section','settingsPage'), form=node('form','profileForm clipperSettings');

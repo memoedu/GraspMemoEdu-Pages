@@ -1,16 +1,17 @@
-import {clipText as tx} from './clipper.js?v=6c64f167610f9f47';
-import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=6c64f167610f9f47';
-import {prepareMathContent} from './math-presentation.js?v=6c64f167610f9f47';
-import {createReadingToolWindow} from './clipper-workspace.js?v=6c64f167610f9f47';
-import {currentModal, toolbarExtensionItem} from './question-tools.js?v=6c64f167610f9f47';
-import {selectionActions} from './selection-actions.js?v=6c64f167610f9f47';
-import {automaticContext, clozeSourceRoute, coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedPageContext, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=6c64f167610f9f47';
-import {annotationChange, markMergeChoice, markMergeActions} from './mark-history.js?v=6c64f167610f9f47';
-import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=6c64f167610f9f47';
-import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=6c64f167610f9f47';
-import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=6c64f167610f9f47';
-import {getLanguage} from './i18n.js?v=6c64f167610f9f47';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=6c64f167610f9f47';
+import {clipText as tx} from './clipper.js?v=2593fac9a82b3365';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=2593fac9a82b3365';
+import {prepareMathContent} from './math-presentation.js?v=2593fac9a82b3365';
+import {createReadingToolWindow} from './clipper-workspace.js?v=2593fac9a82b3365';
+import {currentModal, toolbarExtensionItem} from './question-tools.js?v=2593fac9a82b3365';
+import {selectionActions} from './selection-actions.js?v=2593fac9a82b3365';
+import {automaticContext, clozeSourceRoute, coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedPageContext, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=2593fac9a82b3365';
+import {annotationChange, markMergeChoice, markMergeActions} from './mark-history.js?v=2593fac9a82b3365';
+import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=2593fac9a82b3365';
+import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=2593fac9a82b3365';
+import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=2593fac9a82b3365';
+import {getLanguage} from './i18n.js?v=2593fac9a82b3365';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=2593fac9a82b3365';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=2593fac9a82b3365';
 
 const CARD_QUEUE = 'clipper/flashcard-queue';
 const cardQueueHref = mark => '#/free-study/reading?' + new URLSearchParams({cards: '1', card: mark});
@@ -403,7 +404,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
     const onAccount = connection;
     uploading.add(version);
     try {
-      const {captureMarkedImages} = await import('./clipper-host.js?v=6c64f167610f9f47');
+      const {captureMarkedImages} = await import('./clipper-host.js?v=2593fac9a82b3365');
       const images = await captureMarkedImages(entry.images);
       if (scope() !== onAccount) return;
       await request(CARD_QUEUE, {method: 'POST', body: {action: 'images', mark, version, images, context}});
@@ -630,7 +631,9 @@ export function installContentMarking({request, identity, scope, origin, toggle,
       return promise;
     };
     const view = openDialog(tx('追加注释评论', 'Add an annotation comment'), {allowPopup: false});
-    view.dispose = release;
+    const cardController = new AbortController();
+    let cardTree, cardTimer;
+    view.dispose = () => { release(); cardController.abort(); clearTimeout(cardTimer); cardTree?.dispose(); };
     const quote = element('blockquote', item.kind === 'card' ? 'atomicSourceMark' : '');
     const located = painted.find(entry => entry.item.id === item.id);
     const material = located?.complete && markedClipboard(located.parts.map(part => part.quote), {forQuote: true});
@@ -692,6 +695,59 @@ export function installContentMarking({request, identity, scope, origin, toggle,
       }
     }
     showClassification();
+    if (item.kind === 'card') {
+      const panel = element('section', 'contentMarkStudy');
+      const feedback = element('p', 'inputHint', tx('正在加载制卡内容…', 'Loading flashcards…'));
+      feedback.setAttribute('role', 'status');
+      const tree = element('div', 'flashcardQueuePoints');
+      panel.append(feedback, tree);
+      view.panels.insertBefore(panel, form);
+      const {signal} = cardController;
+      const live = () => !signal.aborted && Boolean(view.host) && active();
+      let loadedVersion;
+      const post = (body, options = {}) => request(CARD_QUEUE, {method: 'POST', body, signal, ...options});
+      async function loadCards() {
+        clearTimeout(cardTimer);
+        try {
+          const data = await request(CARD_QUEUE + '?' + new URLSearchParams({mark: item.id}), {signal});
+          if (!live()) return;
+          if (data.status === 'ready') {
+            feedback.textContent = '';
+            if (cardTree && loadedVersion === data.version) cardTree.updateQueued(data.card_details || data.saved);
+            else {
+              cardTree?.dispose(); tree.replaceChildren(); loadedVersion = data.version;
+              cardTree = mountTutorPoints(tree, {request, live, language: getLanguage,
+                saveQueued: (selected, signal, options, timeout) => post({action: 'generate', mark: item.id, version: data.version,
+                  points: selected, ...options}, {signal, timeout})});
+              cardTree.openQueued(data.version, data.chunks, data.card_details || data.saved);
+            }
+          } else {
+            cardTree?.dispose(); cardTree = null; tree.replaceChildren();
+            const message = {legacy: tx('旧标记 · 待提取', 'Existing mark · needs extraction'),
+              images: tx('等待原文图片', 'Waiting for source images'), pending: tx('等待提取', 'Waiting to extract'),
+              running: tx('正在提取记忆点', 'Extracting memory points'), failed: tx('提取失败', 'Extraction failed')}[data.status];
+            feedback.textContent = [message, data.error].filter(Boolean).join(' · ');
+            if (['legacy', 'failed'].includes(data.status)) {
+              const retry = button(data.status === 'legacy' ? tx('提取记忆点', 'Extract memory points') : tx('重试提取', 'Retry extraction'), async () => {
+                retry.disabled = true;
+                try {
+                  await post({action: 'retry', mark: item.id, version: data.version, language: getLanguage() === 'en' ? 'en' : 'zh'});
+                  if (live()) void loadCards();
+                } catch (error) { if (live()) feedback.textContent = error.message; }
+                finally { retry.disabled = false; }
+              }, 'secondaryButton');
+              tree.append(retry);
+            }
+          }
+        } catch (error) {
+          if (!live()) return;
+          feedback.textContent = error.message;
+          if (error.status === 404) return;
+        }
+        if (live()) cardTimer = setTimeout(loadCards, 5000);
+      }
+      void loadCards();
+    }
     function mount() {
       release();
       save.disabled = true;
