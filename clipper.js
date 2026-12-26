@@ -1,14 +1,14 @@
-import {pendingFocusNext} from './focus-mode.js?v=6e74a29d21e5554a';
-import {getLanguage} from './i18n.js?v=6e74a29d21e5554a';
-import {learningSelectionBlock} from './content-report.js?v=6e74a29d21e5554a';
-import {captureClipboard, copySelection, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange, selectionTemplate} from './clipper-selection.js?v=6e74a29d21e5554a';
-import {currentModal, toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=6e74a29d21e5554a';
-import {createVocabulary} from './vocabulary.js?v=6e74a29d21e5554a';
-import {installVocabularySurface} from './vocabulary-surface.js?v=6e74a29d21e5554a';
-import {isTerm, languageTag} from './vocabulary-text.js?v=6e74a29d21e5554a';
-import {clipperAcquisition, textClipperActions} from './clipper-acquisition.js?v=6e74a29d21e5554a';
-import {createClipperFeedback, speakClipperWord} from './clipper-quick.js?v=6e74a29d21e5554a';
-import {selectionActions} from './selection-actions.js?v=6e74a29d21e5554a';
+import {pendingFocusNext} from './focus-mode.js?v=5c5437d7e0ea05f0';
+import {getLanguage} from './i18n.js?v=5c5437d7e0ea05f0';
+import {learningSelectionBlock} from './content-report.js?v=5c5437d7e0ea05f0';
+import {captureClipboard, copySelection, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange, selectionTemplate} from './clipper-selection.js?v=5c5437d7e0ea05f0';
+import {currentModal, toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=5c5437d7e0ea05f0';
+import {createVocabulary} from './vocabulary.js?v=5c5437d7e0ea05f0';
+import {installVocabularySurface} from './vocabulary-surface.js?v=5c5437d7e0ea05f0';
+import {isTerm, languageTag} from './vocabulary-text.js?v=5c5437d7e0ea05f0';
+import {clipperAcquisition, textClipperActions} from './clipper-acquisition.js?v=5c5437d7e0ea05f0';
+import {createClipperFeedback} from './clipper-quick.js?v=5c5437d7e0ea05f0';
+import {selectionActions} from './selection-actions.js?v=5c5437d7e0ea05f0';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -225,7 +225,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   }
 
   function preload() {
-    workspaceModule ??= import('./clipper-workspace.js?v=6e74a29d21e5554a').catch(error => { workspaceModule = null; throw error; });
+    workspaceModule ??= import('./clipper-workspace.js?v=5c5437d7e0ea05f0').catch(error => { workspaceModule = null; throw error; });
     return workspaceModule.then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
@@ -314,17 +314,11 @@ export function installClipper({request, identity, markedRange, readingSelection
       const reading = id === 'read' && settings.values.languageAutoRead;
       if (reading) app?.pause();
       const update = feedback.begin(rect, reading);
-      let earlySpeech;
-      if (reading && !source.isImage) {
-        try {
-          earlySpeech = speakClipperWord(source, settings.values, settings.bindings.speech);
-        } catch { /* The workflow can still synthesize the recording through the selected service. */ }
-      }
       const current = () => scope === owner && scope === identity() && revision === feedbackRevision && page === location.hash;
       try {
         const workspace = await preload();
         if (scope !== owner || scope !== identity()) return;
-        await workspace.quick(id, source, settings, earlySpeech, state => {
+        await workspace.quick(id, source, settings, state => {
           if (!current()) return;
           const error = state.error || state.speechError;
           const result = state.replayOnly ? clipText('已复用历史记录', 'Reused reading history') :
@@ -371,7 +365,6 @@ export function installClipper({request, identity, markedRange, readingSelection
       void preload().then(workspace => {
         if (scope === owner && scope === identity()) workspace.prepare();
       }).catch(() => {});
-      if (enabled) window.speechSynthesis?.getVoices();
     }
   }
   const updateEnabled = value => {

@@ -1,5 +1,5 @@
-import {clipText as tx, openClipperPopup} from './clipper.js?v=6e74a29d21e5554a';
-import {mountFloating, pauseClipperRecording, prepareClipperFrame, replayRecording, warmFloating} from './clipper-host.js?v=6e74a29d21e5554a';
+import {clipText as tx, openClipperPopup} from './clipper.js?v=5c5437d7e0ea05f0';
+import {mountFloating, pauseClipperRecording, prepareClipperFrame, replayRecording, warmFloating} from './clipper-host.js?v=5c5437d7e0ea05f0';
 
 const title = () => tx('零碎知识简藏', 'Knowledge Clipper');
 const toolName = {
@@ -216,11 +216,11 @@ export function createClipperWorkspace({request,identity,preferences,language}) 
     void warmFloating(request, preferences).catch(() => {});
   }
 
-  async function quick(kind, source, settings, earlySpeech, report) {
+  async function quick(kind, source, settings, report) {
     if (jobs.size >= 4) throw new Error(tx('有四个剪藏正在处理，请稍后再试。', 'Four clips are running. Try again shortly.'));
     const frame = standby || prepareClipperFrame();
     standby = null;
-    const session = {kind, source, frame, background: true, earlySpeech, report, closed: false};
+    const session = {kind, source, frame, background: true, report, closed: false};
     jobs.add(session);
     let timer;
     try {

@@ -1,4 +1,4 @@
-import {clipText as tx,clipperEnabled,setClipperEnabled} from './clipper.js?v=6e74a29d21e5554a';
+import {clipText as tx,clipperEnabled,setClipperEnabled} from './clipper.js?v=5c5437d7e0ea05f0';
 
 const groups={
   floating:['浮点操作','Selection menu'],capture:['语言与上下文','Language and context'],images:['图片与识别','Images and OCR'],
@@ -83,7 +83,7 @@ export async function clipperSettings({request,node,current,owner,accountName,de
     }
     form.append(block);
   }
-  for(const [service,zh,en] of [['model','内容模型','Content model'],['speech','语音合成','Speech synthesis'],['ocr','图片识别','Image recognition']]){
+  for(const [service,zh,en] of [['model','内容模型','Content model'],['ocr','图片识别','Image recognition']]){
     const block=node('fieldset','autocompleteSetting');
     const old=prefs.bindings[service]||{};
     block.append(node('legend','',tx(zh,en)));

@@ -1,4 +1,4 @@
-import {clipText as tx} from './clipper.js?v=6e74a29d21e5554a';
+import {clipText as tx} from './clipper.js?v=5c5437d7e0ea05f0';
 
 export function createClipperFeedback() {
   const panel = document.createElement('div');
@@ -57,45 +57,4 @@ export function createClipperFeedback() {
       return update;
     },
   };
-}
-
-// Start the first English pronunciation from the click. A recording prepared by
-// the shared workflow remains the source for replay and for the saved card.
-let stopPendingSpeech;
-export function speakClipperWord(source, values, speechBinding) {
-  const engine = window.speechSynthesis;
-  if (!engine || !window.SpeechSynthesisUtterance || !values.languageAutoRead || !values.speechAutoPlay || !values.autoVoice ||
-      speechBinding?.active || values.englishVoice !== 'en-US-AnaNeural' || source.assets?.length ||
-      values.contextEnabled && /\$|\\[([]/.test((source.prefix || '') + (source.suffix || ''))) return null;
-  const word = source.text;
-  if (!/^[A-Za-z]+(?:[-'’][A-Za-z]+)*$/.test(word)) return null;
-  // A partial word is completed by the common workflow before provider speech.
-  if (/[A-Za-z'’-]$/.test(source.prefix ?? '') || /^[A-Za-z'’-]/.test(source.suffix ?? '')) return null;
-  const voice = engine.getVoices().find(entry => entry.localService && /^en(?:-|$)/i.test(entry.lang));
-  if (!voice) return null;
-  const utterance = new SpeechSynthesisUtterance(word);
-  utterance.voice = voice;
-  utterance.lang = voice.lang;
-  utterance.rate = 1 + values.ratePercent / 100;
-  utterance.pitch = 1 + values.pitchHz / 100;
-  utterance.volume = Math.min(1, 1 + values.volumePercent / 100);
-  stopPendingSpeech?.();
-  return new Promise(resolve => {
-    const stop = () => { done(false); engine.cancel(); };
-    const timer = setTimeout(stop, 450);
-    const done = started => {
-      clearTimeout(timer);
-      if (stopPendingSpeech === stop) stopPendingSpeech = null;
-      resolve(started);
-    };
-    stopPendingSpeech = stop;
-    utterance.onstart = () => done(true);
-    utterance.onerror = () => done(false);
-    try {
-      engine.cancel();
-      engine.speak(utterance);
-    } catch {
-      done(false);
-    }
-  });
 }

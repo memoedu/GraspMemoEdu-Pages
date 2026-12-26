@@ -1,5 +1,5 @@
-import {getLanguage} from './i18n.js?v=6e74a29d21e5554a';
-import {contextFor, isTerm, languageTag, wordIndex} from './vocabulary-text.js?v=6e74a29d21e5554a';
+import {getLanguage} from './i18n.js?v=5c5437d7e0ea05f0';
+import {contextFor, isTerm, languageTag, wordIndex} from './vocabulary-text.js?v=5c5437d7e0ea05f0';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const levels = [
@@ -26,9 +26,11 @@ export function createVocabulary({request, preferences = () => request('clipper/
   const subscribers = new Set();
   const definitions = new Map();
   const readers = new Set();
-  let enabled = false;
+  let enabled = false, stopWordSpeech;
   function reset() {
     ownerRevision++;
+    stopWordSpeech?.();
+    stopWordSpeech = null;
     for (const reader of readers) reader.dispose();
     pending = null;
     snapshot = null;
@@ -97,7 +99,7 @@ export function createVocabulary({request, preferences = () => request('clipper/
       checkOwner(generation);
       return {meaning: saved.meaning};
     }
-    const {model, values} = await preferences();
+    const {lookupModel: model, values} = await preferences();
     checkOwner(generation);
     signal.throwIfAborted();
     if (!model) throw new Error(tx('查词服务未配置。', 'Word lookup is unavailable.'));
@@ -111,7 +113,7 @@ export function createVocabulary({request, preferences = () => request('clipper/
     if (definitions.has(key)) return definitions.get(key);
     const response = await request('clipper/workflow', {
       method: 'POST', signal, timeout: (values?.contentTimeoutSeconds ?? 25) * 1000 + 5000,
-      body: {operation: 'model', input: {path: '/chat/completions', body: JSON.stringify({
+      body: {operation: 'lookup', input: {path: '/chat/completions', body: JSON.stringify({
         model, max_tokens: 320, response_format: {type: 'json_object'},
         messages: [{role: 'system', content: prompt}, {role: 'user', content: JSON.stringify(query)}],
       })}},
@@ -172,7 +174,25 @@ export function createVocabulary({request, preferences = () => request('clipper/
     enabled = value;
     for (const reader of readers) void reader.render();
   }
-  const service = {load, reset, listen, save, lookup, openSource, toggle, mountInline, get index() { return index; },
+  let wordSpeechRevision = 0;
+  async function speak(source) {
+    const generation = ownerRevision, revision = ++wordSpeechRevision;
+    stopWordSpeech?.();
+    stopWordSpeech = null;
+    const {values} = await preferences();
+    checkOwner(generation);
+    const result = await request('clipper/workflow', {
+      method: 'POST', timeout: (values?.contentTimeoutSeconds ?? 25) * 1000 + 5000,
+      body: {operation: 'speech', input: {text: source.text, voice: values?.englishVoice || 'mimo-Mia',
+        ratePercent: values?.ratePercent ?? 0, volumePercent: values?.volumePercent ?? 0, pitchHz: 0}},
+    });
+    checkOwner(generation);
+    if (revision !== wordSpeechRevision) return;
+    const {playVocabularyRecording} = await import('./clipper-host.js?v=5c5437d7e0ea05f0');
+    const live = () => generation === ownerRevision && revision === wordSpeechRevision;
+    if (live()) stopWordSpeech = await playVocabularyRecording(result, live);
+  }
+  const service = {load, reset, listen, save, lookup, speak, openSource, toggle, mountInline, get index() { return index; },
     subscribe(callback) { subscribers.add(callback); return () => subscribers.delete(callback); }};
   return service;
 }
@@ -189,18 +209,6 @@ function action(label, run, className = 'textButton') {
   node.type = 'button';
   node.addEventListener('click', run);
   return node;
-}
-
-function speak(source, status) {
-  const speech = window.speechSynthesis;
-  const unavailable = () => { status.textContent = tx('此设备暂时无法朗读。', 'Speech is unavailable on this device.'); };
-  if (!speech || !window.SpeechSynthesisUtterance) return unavailable();
-  const utterance = new SpeechSynthesisUtterance(source.text);
-  if (source.language && source.language !== 'und') utterance.lang = source.language;
-  utterance.onerror = event => {
-    if (!['canceled', 'interrupted'].includes(event.error)) unavailable();
-  };
-  speech.speak(utterance);
 }
 
 // The reader mounts this in its side column. All other pages use the exact same editor near the selection.
@@ -228,8 +236,9 @@ export function wordPanel({service, source, term, close, commit, offline, inline
   let detectedLanguage, onlineRequested = false;
   const online = action(tx('在线查词', 'Look up online'), () => startLookup(true));
   if (offline || inline) tools.append(online);
-  tools.append(action(tx('朗读', 'Listen'), () => speak(
-    source.language === 'und' && detectedLanguage ? {...source, language: detectedLanguage} : source, status)));
+  tools.append(action(tx('朗读', 'Listen'), async () => {
+    try { await service.speak(source); } catch (error) { status.textContent = error.message; }
+  }));
   if (service.openSource) {
     for (const [type, label] of [['read', tx('读 · 语言卡', 'Read & make cards')], ['card', tx('自定义制卡', 'Edit a card')]]) {
       tools.append(action(label, async () => {
