@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=5319cd49de8ee09d';
+import {t} from './i18n.js?v=f7ec9e24cf8c9556';
 
 const prefix = '\x1eGME_TRACE ';
 const entry = 'lesson-trace.py';
@@ -108,7 +108,7 @@ export function mountLessonTraces(root, signal) {
     button.textContent = t('code.debugProject');
     button.addEventListener('click', async () => {
       try {
-        const runner = await import('./code-runner.js?v=5319cd49de8ee09d');
+        const runner = await import('./code-runner.js?v=f7ec9e24cf8c9556');
         if (!host.isConnected || signal?.aborted) return;
         host.hidden = false;
         const activate = () => traceProject(source);

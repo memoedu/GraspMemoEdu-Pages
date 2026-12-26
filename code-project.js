@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=5319cd49de8ee09d';
-import {codeEditor, javaPublicType} from './code-workspace.js?v=5319cd49de8ee09d';
-import {bindSplitDivider} from './tool-sidebar.js?v=5319cd49de8ee09d';
+import {t} from './i18n.js?v=f7ec9e24cf8c9556';
+import {codeEditor, javaPublicType} from './code-workspace.js?v=f7ec9e24cf8c9556';
+import {bindSplitDivider} from './tool-sidebar.js?v=f7ec9e24cf8c9556';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;

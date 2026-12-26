@@ -1,5 +1,5 @@
-import {calculateSelectedFormula} from './calculator-engine.js?v=5319cd49de8ee09d';
-import {whiteboardDiagnostic} from './whiteboard-formula.js?v=5319cd49de8ee09d';
+import {calculateSelectedFormula} from './calculator-engine.js?v=f7ec9e24cf8c9556';
+import {whiteboardDiagnostic} from './whiteboard-formula.js?v=f7ec9e24cf8c9556';
 
 const prefix = '\u241eGME-WHITEBOARD-1\n';
 
@@ -102,18 +102,19 @@ export function questionWhiteboard({key, editable, canSubmit = editable, current
   const calculation = calculationContext(text, question, activePart);
   return {
     ...options,
-    submit: async (png, archive) => {
-      if (!current()) return '';
+    submit: async (png, archive, signal) => {
+      const active = () => !signal?.aborted && current();
+      if (!active()) return '';
       const [result] = await Promise.all([recognize(png, request, ocrLanguage, {question: text,
-        ...(calculation ? {calculation} : {})}), archive]);
-      if (!current()) return '';
+        ...(calculation ? {calculation} : {})}, signal), archive]);
+      if (!active()) return '';
       if (result.status === 'insufficient') return result.feedback;
       const answer = result.status === 'ready' && calculation && Array.isArray(result.answers)
         ? await calculationAnswer(result.answers, calculation, ocrLanguage) : result.answer;
       if (result.status !== 'ready' || typeof answer !== 'string' || !answer.trim()) {
         throw Error(ocrLanguage === 'en' ? 'The whiteboard could not be read.' : '未能读取白板作答。');
       }
-      if (current()) await submit(prefix + answer);
+      if (active()) await submit(prefix + answer);
       return '';
     },
   };
