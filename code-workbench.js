@@ -1,8 +1,8 @@
-import {getLanguage, t} from './i18n.js?v=643e05373cf767fc';
-import {errorHelp} from './code-assistant.js?v=643e05373cf767fc';
-import {createToolSidebar} from './tool-sidebar.js?v=643e05373cf767fc';
+import {getLanguage, t} from './i18n.js?v=af53f35fe263eebc';
+import {errorHelp} from './code-assistant.js?v=af53f35fe263eebc';
+import {createToolSidebar} from './tool-sidebar.js?v=af53f35fe263eebc';
 import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabStrip, codeTabs, fileRuntime, programFiles, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=643e05373cf767fc';
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=af53f35fe263eebc';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -78,6 +78,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
   panel.append(header, tabs, notice, body);
   let opened = false, isFloating = false, editorExpanded = false;
   let session, exercise, exerciseGroup, active, runnerPromise, cancelActiveRun, snippetRoute;
+  let compactFileToggle, filesCollapsed = false;
   const memory = new Map();
 
   function label(element, key) {
@@ -94,6 +95,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
     const collapsed = panel.hasAttribute('data-options-collapsed');
     label(optionsToggle, collapsed ? 'code.showOptions' : 'code.hideOptions');
     optionsToggle.setAttribute('aria-expanded', String(!collapsed));
+    positionFileToggle(collapsed);
     label(add, 'code.newProgram'); label(retry, session?.conflict ? 'code.loadLatest' : 'code.retry');
     label(download, 'code.downloadDraft');
     const text = t('code.workbench');
@@ -106,6 +108,27 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
     if (button.getAttribute('aria-pressed') !== expanded) button.setAttribute('aria-pressed', expanded);
   }
 
+  // The same directory button stays available in the compact header. Return it
+  // to its own file bar when expanding options or switching programs/exercises.
+  function positionFileToggle(compact) {
+    const bar = body.querySelector(':scope > :not([hidden]) .codeFileBar:not([hidden])');
+    if (compactFileToggle && (!compact || compactFileToggle.bar !== bar)) {
+      compactFileToggle.bar.prepend(compactFileToggle.button);
+      compactFileToggle = undefined;
+    }
+    if (!bar) return;
+    const toggle = compactFileToggle?.button ?? bar.querySelector('.codeFilesToggle');
+    if (!toggle) return;
+    // Preserve the layout preference when a project is rebuilt or a different
+    // exercise opens, including after resetting its source.
+    bar.closest('.codeProject').toggleAttribute('data-files-collapsed', filesCollapsed);
+    toggle.setAttribute('aria-expanded', String(!filesCollapsed));
+    if (compact && !compactFileToggle) {
+      compactFileToggle = {bar, button: toggle};
+      header.insertBefore(toggle, optionsToggle);
+    }
+  }
+
   function setEditorExpanded(value) {
     editorExpanded = value;
     panel.toggleAttribute('data-editor-expanded', value);
@@ -115,6 +138,10 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       editor?.querySelector('.cm-content, textarea:not([hidden])')?.focus({preventScroll: true});
     }
   }
+  panel.addEventListener('click', event => {
+    const toggle = event.target.closest('.codeFilesToggle');
+    if (toggle) filesCollapsed = toggle.getAttribute('aria-expanded') === 'false';
+  });
   panel.addEventListener('keydown', event => {
     if (!editorExpanded || event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
     event.preventDefault();
@@ -166,6 +193,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
     retry.hidden = !['code.workspaceLoadFailed', 'code.workspaceSaveFailed', 'code.workspaceConflict'].includes(key);
     download.hidden = !current?.dirty;
     notice.hidden = !key && download.hidden;
+    notice.toggleAttribute('data-recovery', !retry.hidden || key === 'code.workspaceLocalFailed');
     labels();
   }
 
@@ -343,6 +371,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
         maxProjectBytes - (workspaceBytes(bound.document) - sourceBytes(target.files))});
       mountRunControls(projectView);
     } else workspaceBody.replaceChildren(codeNode('p', 'inputHint', t('code.loadingWorkspace')));
+    positionFileToggle(panel.hasAttribute('data-options-collapsed'));
   }
 
   function mountRunControls(view) {
@@ -388,7 +417,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=643e05373cf767fc'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=af53f35fe263eebc'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');
@@ -482,7 +511,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       let key, completion;
       try {
         [key, completion] = await Promise.all([blockKey(), ['java', 'c', 'cpp'].includes(runtime)
-          ? import('./code-completion.js?v=643e05373cf767fc') : undefined, pending.ready || load(pending)]);
+          ? import('./code-completion.js?v=af53f35fe263eebc') : undefined, pending.ready || load(pending)]);
       } catch {
         announce(pending, 'code.workspaceLoadFailed');
         return;

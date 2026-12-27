@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=643e05373cf767fc';
-import {codeEditor, javaPublicType} from './code-workspace.js?v=643e05373cf767fc';
-import {bindSplitDivider} from './tool-sidebar.js?v=643e05373cf767fc';
+import {t} from './i18n.js?v=af53f35fe263eebc';
+import {codeEditor, javaPublicType} from './code-workspace.js?v=af53f35fe263eebc';
+import {bindSplitDivider} from './tool-sidebar.js?v=af53f35fe263eebc';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;
@@ -184,7 +184,6 @@ export function mountCodeProject({document: project, onChange = () => {}, editab
     const toggle = codeButton('code.toggleFiles', () => {
       const collapsed = element.toggleAttribute('data-files-collapsed');
       toggle.setAttribute('aria-expanded', String(!collapsed));
-      if (collapsed) inputForm?.remove();
     }, 'sourceCodeAction codeFilesToggle');
     iconAction(toggle, 'Folder');
     toggle.setAttribute('aria-expanded', 'true');
