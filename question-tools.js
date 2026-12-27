@@ -1,12 +1,14 @@
-import {setVoiceContext} from './voice-context.js?v=653ffd1f29def3b9';
-import {getLanguage} from './i18n.js?v=653ffd1f29def3b9';
-import {holdCalculator} from './calculator-panel.js?v=653ffd1f29def3b9';
-import {focusNextLink} from './focus-mode.js?v=653ffd1f29def3b9';
-import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=653ffd1f29def3b9';
-import {unrestrictedCalculator} from './calculator-policy.js?v=653ffd1f29def3b9';
+import {currentModal, icon, toolbarAction} from './tool-controls.js?v=17a1144bc28bb38d';
+export {currentModal, toolbarAction};
+import {setVoiceContext} from './voice-context.js?v=17a1144bc28bb38d';
+import {getLanguage} from './i18n.js?v=17a1144bc28bb38d';
+import {holdCalculator} from './calculator-panel.js?v=17a1144bc28bb38d';
+import {focusNextLink} from './focus-mode.js?v=17a1144bc28bb38d';
+import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=17a1144bc28bb38d';
+import {unrestrictedCalculator} from './calculator-policy.js?v=17a1144bc28bb38d';
 import {configureWhiteboard, holdWhiteboard, openWhiteboard, pageAnnotationActive, prepareWhiteboard, questionToolSession,
-  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=653ffd1f29def3b9';
-import {questionWhiteboard} from './whiteboard-answer.js?v=653ffd1f29def3b9';
+  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=17a1144bc28bb38d';
+import {questionWhiteboard} from './whiteboard-answer.js?v=17a1144bc28bb38d';
 
 const toolbars = new WeakMap();
 const toolActions = new WeakMap();
@@ -48,29 +50,12 @@ export function finishQuestionToolTransition() {
   }
   syncToolbars?.(true);
 }
-const svgNamespace = 'http://www.w3.org/2000/svg';
 const learningPageSelector = '[data-learning-page]';
 const whiteboardIcon = 'M3 3h18v15H3zM7 14l5-6 4 3M9 21h6';
 let whiteboardMenuSequence = 0;
 // Re-enable material calculator policies by turning off this temporary override.
 const suspendCalculatorRestrictions = true;
 
-const modalSelector = globalThis.CSS?.supports?.('selector(dialog:modal)') ? 'dialog:modal' : 'dialog[open]';
-
-export function currentModal() {
-  const dialogs = document.querySelectorAll(modalSelector);
-  return dialogs[dialogs.length - 1];
-}
-
-function icon(path) {
-  const svg = document.createElementNS(svgNamespace, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('aria-hidden', 'true');
-  const line = document.createElementNS(svgNamespace, 'path');
-  line.setAttribute('d', path);
-  svg.append(line);
-  return svg;
-}
 
 function toolbarButtons(toolbar) {
   return [...toolbar.querySelectorAll('.questionToolButton')].filter(button =>
@@ -84,15 +69,6 @@ function setTabStop(toolbar, selected) {
   for (const button of toolbar.querySelectorAll('.questionToolButton')) button.tabIndex = button === active ? 0 : -1;
 }
 
-export function toolbarAction(id, path) {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = 'questionToolButton';
-  button.dataset.questionTool = id;
-  button.tabIndex = -1;
-  button.append(icon(path));
-  return button;
-}
 
 const expandedTools = new WeakMap();
 

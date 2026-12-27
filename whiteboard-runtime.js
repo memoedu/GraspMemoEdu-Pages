@@ -1,0 +1,1341 @@
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/b5457b6c7b290e5c94f3ead93dac3dbde64d5d30
+// src/browser/anchors.js
+var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
+var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);
+function scrollParent(node) {
+  for (let parent = node; parent && parent !== document.body; parent = parent.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(parent).overflowY) && parent.scrollHeight > parent.clientHeight) return parent;
+  }
+  return document.scrollingElement;
+}
+function under(x, y, host) {
+  return document.elementsFromPoint(x, y).find((node) => node !== host && !host.contains(node));
+}
+function wheel({ x, y, dx, dy }, host) {
+  const target = scrollParent(under(x, y, host));
+  const before = target.scrollTop;
+  target.scrollBy(dx, dy);
+  if (dy && target.scrollTop === before && target !== document.scrollingElement) window.scrollBy(dx, dy);
+}
+function anchorOf(node) {
+  const rect = node.getBoundingClientRect();
+  const zoom = rect.width / (node.offsetWidth || rect.width || 1);
+  return { tag: node.tagName, id: node.id, quote: normalized(node), x: rect.x, y: rect.y, zoom: zoom || 1 };
+}
+function locate(bounds, scale, host) {
+  const hit = under((bounds.left + bounds.right) / (2 * scale), (bounds.top + bounds.bottom) / (2 * scale), host);
+  const block = hit?.closest(candidates);
+  const parent = scrollParent(hit);
+  const nested = parent !== document.scrollingElement;
+  const anchor = { scale, x: window.scrollX, y: window.scrollY };
+  if (block && normalized(block)) return { ...anchor, block: anchorOf(block) };
+  if (nested) return { ...anchor, parent: anchorOf(parent), sx: parent.scrollLeft, sy: parent.scrollTop };
+  return anchor;
+}
+function sameBlock(node, anchor) {
+  if (node.tagName !== anchor.tag) return false;
+  if (normalized(node) === anchor.quote) return true;
+  return node.id === anchor.id && /^step-q\d+$/.test(node.id) && /^(?:www\.)?mathacademy\.com$/.test(location.hostname) && document.querySelectorAll("#" + node.id).length === 1;
+}
+function resolve(anchor) {
+  const direct = anchor.id && document.getElementById(anchor.id);
+  if (direct && sameBlock(direct, anchor)) return direct;
+  if (!anchor.quote || !/^[A-Z][A-Z0-9-]*$/.test(anchor.tag)) return;
+  const matches = Array.from(document.getElementsByTagName(anchor.tag)).filter((node) => normalized(node) === anchor.quote && node.getClientRects().length);
+  if (matches.length === 1) return matches[0];
+}
+function project(objects, scale, cache) {
+  const duplicate = /* @__PURE__ */ new Map();
+  return objects.map(({ key, anchor }) => {
+    if (!anchor) return [key, { x: 0, y: 0, scale: 1 }];
+    let dx = anchor.x - scrollX, dy = anchor.y - scrollY, zoom = 1;
+    const wanted = anchor.block || anchor.parent;
+    if (wanted) {
+      let node = cache.get(key);
+      if (!node?.isConnected || !sameBlock(node, wanted)) {
+        const name = JSON.stringify(wanted);
+        if (!duplicate.has(name)) duplicate.set(name, resolve(wanted));
+        node = duplicate.get(name);
+      }
+      if (!node || !node.getClientRects().length) return [key, { hidden: true }];
+      cache.set(key, node);
+      const pos = anchorOf(node);
+      zoom = pos.zoom / wanted.zoom;
+      dx = pos.x - wanted.x * zoom + (anchor.parent ? anchor.sx * zoom - node.scrollLeft : 0);
+      dy = pos.y - wanted.y * zoom + (anchor.parent ? anchor.sy * zoom - node.scrollTop : 0);
+    }
+    return [key, { x: dx * scale, y: dy * scale, scale: scale / anchor.scale * zoom }];
+  });
+}
+
+// src/browser/journal.js
+function inkJournal({ layer, host, persist, message, missing, transform }) {
+  let records = [], revision = 0, scale = 2, history = /* @__PURE__ */ new Map(), last = "", error;
+  const nodes = /* @__PURE__ */ new Map();
+  let queue = Promise.resolve();
+  function view() {
+    if (!layer || !records.length) return;
+    const positions = project(records, scale, nodes);
+    const key = JSON.stringify(positions);
+    if (key === last) return;
+    last = key;
+    missing(positions.filter(([, pos]) => pos.hidden).length);
+    transform(positions);
+  }
+  function change({ keys, added, scale: unit }) {
+    for (const row of added) {
+      if (layer) {
+        row.anchor = history.get(row.key)?.anchor || locate(row.bounds, unit, host);
+        scale = unit;
+      }
+      history.set(row.key, row);
+    }
+    records = keys.map((key) => history.get(key));
+    const snapshot = records;
+    queue = queue.then(async () => {
+      if (error) return;
+      revision = await persist({ keys, added, expected: revision }, snapshot);
+    }).catch((reason) => {
+      error = reason;
+      message(reason.message);
+    });
+  }
+  return {
+    change,
+    view,
+    scale(value) {
+      scale = value;
+    },
+    async flush() {
+      await queue;
+      if (error) throw error;
+    },
+    scene(draft) {
+      if (draft && draft.version !== 1) throw Error("请升级后再打开此原稿");
+      revision = draft?.revision || 0;
+      records = draft?.objects || [];
+      history = new Map(records.map((row) => [row.key, row]));
+      nodes.clear();
+      last = "";
+      return { version: 1, keys: records.map((row) => row.key), items: records.map((row) => row.item) };
+    },
+    objects: () => records,
+    relocate() {
+      const positions = project(records, scale, nodes);
+      const added = [];
+      for (const [index, row] of records.entries()) {
+        if (!positions[index][1].hidden) continue;
+        const next = { ...row, anchor: { x: window.scrollX, y: window.scrollY, scale } };
+        history.set(row.key, next);
+        added.push(next);
+      }
+      if (added.length) change({ keys: records.map((row) => row.key), added, scale });
+      view();
+    }
+  };
+}
+
+// src/browser/edge-tools.js
+function edgeTray(tray, edge, label) {
+  const tab = document.createElement("button");
+  tab.type = "button";
+  tab.className = "inkEdgeTab";
+  tab.title = label;
+  tab.setAttribute("aria-label", label);
+  tray.classList.add("inkEdgeTray");
+  tab.dataset.edge = tray.dataset.edge = edge;
+  tray.before(tab);
+  const hint = document.createElement("div");
+  hint.className = "inkHoverLabel";
+  hint.hidden = true;
+  hint.setAttribute("aria-hidden", "true");
+  tray.after(hint);
+  let hoverTimer, described, savedTitle;
+  function clearHint() {
+    clearTimeout(hoverTimer);
+    if (described && !described.title && savedTitle) described.title = savedTitle;
+    described = void 0;
+    hint.hidden = true;
+  }
+  function describe(event) {
+    const button = event.target.closest?.("button.inkTool");
+    if (!button || button === described || event.pointerType === "touch") return;
+    clearHint();
+    described = button;
+    savedTitle = button.title;
+    button.removeAttribute("title");
+    hoverTimer = setTimeout(() => {
+      if (!button.getClientRects().length || !tray.hasAttribute("data-revealed") || !button.matches(":hover,:focus-visible")) return clearHint();
+      const box = button.getBoundingClientRect(), pos = tray.getBoundingClientRect();
+      hint.textContent = savedTitle || button.getAttribute("aria-label");
+      hint.hidden = false;
+      const w = hint.offsetWidth, h = hint.offsetHeight;
+      hint.style.left = Math.max(5, Math.min(innerWidth - w - 5, box.left + (box.width - w) / 2)) + "px";
+      hint.style.top = Math.max(4, Math.min(innerHeight - h - 4, edge === "top" ? pos.bottom + 6 : Math.min(pos.top, box.top, tray.querySelector(".inkShelf:not([hidden]),.whiteboardShapeOptions:not([hidden])")?.getBoundingClientRect().top ?? Infinity) - h - 6)) + "px";
+    }, event.type === "focusin" ? 0 : 320);
+  }
+  tray.addEventListener("pointerover", describe);
+  tray.addEventListener("focusin", describe);
+  tray.addEventListener("pointerout", (e) => {
+    if (!(e.relatedTarget instanceof Node) || !described?.contains(e.relatedTarget)) clearHint();
+  });
+  tray.addEventListener("focusout", clearHint);
+  tray.addEventListener("pointerdown", clearHint);
+  let timer, keyboard = false;
+  function set(open) {
+    clearTimeout(timer);
+    if (!open) {
+      clearHint();
+      if (tray.hasAttribute("data-revealed")) tray.dispatchEvent(new Event("inktrayhide"));
+    }
+    tray.toggleAttribute("data-revealed", open);
+    tab.setAttribute("aria-expanded", String(open));
+  }
+  function near(value, inCanvas = false) {
+    clearTimeout(timer);
+    if (value) set(true);
+    else timer = setTimeout(() => {
+      const editing = tray.querySelector("textarea:focus, input:focus:not([type=color],[type=range]), select:focus");
+      const overTools = !inCanvas && (tab.matches(":hover") || tray.matches(":hover"));
+      if (!overTools && !editing && !(keyboard && tray.matches(":focus-within"))) set(false);
+    }, 180);
+  }
+  tab.addEventListener("pointerenter", (e) => {
+    if (!e.buttons && e.pointerType !== "touch") near(true);
+  });
+  tab.addEventListener("pointerleave", () => near(false));
+  tab.addEventListener("click", () => {
+    set(true);
+    tray.querySelector("button:enabled")?.focus({ preventScroll: true });
+  });
+  tray.addEventListener("pointerenter", () => near(true));
+  tray.addEventListener("pointermove", () => clearTimeout(timer));
+  tray.addEventListener("pointerleave", () => near(false));
+  tray.addEventListener("pointerdown", () => {
+    keyboard = false;
+  });
+  tray.addEventListener("keydown", () => {
+    keyboard = true;
+  });
+  tray.addEventListener("focusin", (e) => {
+    keyboard = e.target.matches(":focus-visible");
+    near(true);
+  });
+  tray.addEventListener("focusout", () => near(false));
+  set(false);
+  return { near, hide: () => set(false) };
+}
+function watchInkEdges(bottom, top) {
+  let last;
+  const move = (e) => {
+    if (e.buttons || e.pointerType === "touch") return;
+    const y = e.clientY;
+    const next = y <= 32 ? "top" : y >= innerHeight - 32 ? "bottom" : "";
+    if (next === last) return;
+    last = next;
+    bottom.near(next === "bottom");
+    top(next === "top", true);
+  };
+  const leave = () => {
+    last = void 0;
+    bottom.near(false);
+    top(false);
+  };
+  document.addEventListener("pointermove", move, true);
+  document.documentElement.addEventListener("pointerenter", () => {
+    last = void 0;
+  });
+  document.documentElement.addEventListener("pointerleave", leave);
+  window.addEventListener("blur", leave);
+}
+
+// src/browser/area.js
+async function asPng(blob) {
+  if (typeof blob === "string") return blob;
+  return new Promise((resolve2, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve2(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+async function chooseArea(container, signal) {
+  const box = document.createElement("div"), rect = document.createElement("i");
+  box.className = "inkCrop";
+  box.tabIndex = 0;
+  box.append(rect);
+  container.append(box);
+  box.focus({ preventScroll: true });
+  let cancel;
+  try {
+    return await new Promise((resolve2, reject) => {
+      cancel = () => reject(Error("已取消框选"));
+      signal.addEventListener("abort", cancel, { once: true });
+      box.onkeydown = (e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          cancel();
+        }
+      };
+      let x, y;
+      box.onpointerdown = (e) => {
+        x = e.clientX;
+        y = e.clientY;
+        box.setPointerCapture(e.pointerId);
+      };
+      box.onpointermove = (e) => {
+        if (x === void 0) return;
+        Object.assign(rect.style, {
+          left: Math.min(x, e.clientX) + "px",
+          top: Math.min(y, e.clientY) + "px",
+          width: Math.abs(e.clientX - x) + "px",
+          height: Math.abs(e.clientY - y) + "px"
+        });
+      };
+      box.onpointerup = (e) => {
+        box.onpointermove(e);
+        const area = rect.getBoundingClientRect();
+        if (area.width < 5 || area.height < 5) cancel();
+        else resolve2(area);
+      };
+      box.onpointercancel = cancel;
+    });
+  } finally {
+    signal.removeEventListener("abort", cancel);
+    box.remove();
+  }
+}
+async function cropImage(source, area, bounds) {
+  const image = new Image();
+  image.src = await asPng(source);
+  await image.decode();
+  const sx = image.width / bounds.width, sy = image.height / bounds.height;
+  if (![sx, sy].every((n) => Number.isFinite(n) && n > 0) || area.width * area.height * sx * sy > 16777216) throw Error("请缩小选区");
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(area.width * sx);
+  canvas.height = Math.round(area.height * sy);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(image, (bounds.left - area.left) * sx, (bounds.top - area.top) * sy);
+  const png = await new Promise((resolve2, reject) => canvas.toBlob((blob) => blob ? resolve2(blob) : reject(Error("无法读取选区"))));
+  return { png, crop: { left: area.left * sx, top: area.top * sy, width: canvas.width, height: canvas.height, scale: sx } };
+}
+
+// src/renderer/annotation/shapeTools.ts
+function bindToolHover(trigger, open, leave) {
+  let pending;
+  trigger.addEventListener("mouseenter", () => {
+    pending = setTimeout(open, 100);
+  });
+  trigger.addEventListener("pointerleave", () => {
+    clearTimeout(pending);
+    leave();
+  });
+  trigger.addEventListener("click", () => clearTimeout(pending));
+}
+
+// src/renderer/annotation/toolStrip.ts
+function toolStrip(root) {
+  let current, origin;
+  const hide = () => {
+    if (!current) return false;
+    current.hidden = true;
+    origin?.setAttribute("aria-expanded", "false");
+    current = origin = void 0;
+    return true;
+  };
+  function extend(button, pane, click = false) {
+    pane.hidden = true;
+    pane.classList.add("inkShelf");
+    button.setAttribute("aria-expanded", "false");
+    const open = () => {
+      if (button.disabled || button.hidden || current === pane) return;
+      hide();
+      current = pane;
+      origin = button;
+      button.setAttribute("aria-expanded", "true");
+      pane.hidden = false;
+    };
+    bindToolHover(button, open, () => {
+    });
+    button.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowDown") return;
+      e.preventDefault();
+      open();
+      pane.querySelector(
+        "button:enabled,select:enabled,input:enabled"
+      )?.focus({ preventScroll: true });
+    });
+    if (click) button.addEventListener("click", open);
+    else
+      button.addEventListener("pointerdown", (e) => {
+        if (e.pointerType !== "touch" || current === pane) return;
+        open();
+        button.addEventListener(
+          "click",
+          (event) => {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+          },
+          { once: true, capture: true }
+        );
+      });
+    return open;
+  }
+  root.addEventListener("inktrayhide", hide);
+  root.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !current || e.isComposing) return;
+    e.stopPropagation();
+    e.preventDefault();
+    const button = origin;
+    hide();
+    button?.focus({ preventScroll: true });
+  });
+  root.addEventListener("pointerleave", () => {
+    if (!current?.matches(":focus-within") || !current.querySelector(
+      "input:focus,select:focus,textarea:focus,:focus-visible"
+    ))
+      hide();
+  });
+  root.addEventListener("focusout", (e) => {
+    if (current && !root.contains(e.relatedTarget) && !root.matches(":hover"))
+      hide();
+  });
+  return { extend, hide };
+}
+
+// lib/annotation.ts
+var submitTools = {
+  submit: ["ai_check", "提交"],
+  region: ["rect_select", "区域选择"],
+  decimal: ["number", "保留小数"],
+  settings: ["setting", "设置"]
+};
+var webAnswerModes = [
+  "latex",
+  "calculatorCas",
+  "calculatorDecimal"
+];
+var outputFormats = [
+  "auto",
+  "text",
+  "markdownText",
+  "inlineMath",
+  "calculator",
+  "calculatorCas",
+  "calculatorDecimal",
+  "latex",
+  "mathAcademy",
+  "markdown",
+  "mermaid"
+];
+var outputFormatLabels = {
+  auto: "自动判断（公式用 $）",
+  text: "普通文字",
+  markdownText: "Markdown 文字",
+  inlineMath: "公式（$…$）",
+  calculator: "Calculator",
+  calculatorCas: "Calculator（含 CAS）",
+  calculatorDecimal: "Calculate（保留小数）",
+  latex: "原始 LaTeX",
+  mathAcademy: "Math Academy 公式",
+  markdown: "Markdown 公式（RemNote / Obsidian）",
+  mermaid: "Mermaid 图"
+};
+function usesMathAcademyFormat(result) {
+  const format = result.outputFormat ?? "latex";
+  return format === "mathAcademy" || format === "calculatorCas" || result.academyStudy === true && ([
+    "inlineMath",
+    "latex",
+    "markdown",
+    "calculator",
+    "calculatorDecimal"
+  ].includes(format) || format === "auto" && result.detectedType === "formula");
+}
+
+// src/renderer/annotation/recognitionControls.ts
+function formatLabel(format, forSubmit) {
+  return forSubmit && format === "latex" ? "普通数学公式" : forSubmit && format === "calculatorCas" ? "CAS 化简" : outputFormatLabels[format];
+}
+function bindDefaultFormat(outputFormat, saveDefault, status, savedFormat, save, t) {
+  saveDefault.disabled = outputFormat.value === savedFormat;
+  saveDefault.addEventListener("click", async () => {
+    if (saveDefault.disabled) return;
+    const format = outputFormat.value;
+    saveDefault.disabled = true;
+    saveDefault.setAttribute("aria-busy", "true");
+    status.textContent = "";
+    status.classList.remove("ac-error");
+    try {
+      savedFormat = await save(format);
+      status.textContent = t("默认设置已保存");
+    } catch (error) {
+      status.textContent = String(error);
+      status.classList.add("ac-error");
+    } finally {
+      saveDefault.removeAttribute("aria-busy");
+      saveDefault.disabled = outputFormat.value === savedFormat;
+    }
+  });
+  outputFormat.addEventListener("change", () => {
+    saveDefault.disabled = saveDefault.hasAttribute("aria-busy") || outputFormat.value === savedFormat;
+    status.textContent = "";
+    status.classList.remove("ac-error");
+  });
+}
+
+// src/renderer/assets/icons/ai_check.svg?raw
+var ai_check_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="ai_check.svg"\r\n   version="1.1"\r\n   inkscape:version="1.4 (e7c3feb100, 2024-10-09)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="3.2417535"\r\n     inkscape:cx="125.54933"\r\n     inkscape:cy="95.627257"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1020"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-dasharray:none"\r\n       d="M 40,160 80,200 200,80"\r\n       id="path1" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 80,40 c 0,0 -5,15 -15,25 -10,10 -25.353553,14.646447 -25.353553,14.646447 0,0 16.766068,6.766068 25.353553,15.353553 10,10 15,25 15,25 0,0 5,-15 15,-25 10,-10 25,-15 25,-15 0,0 -15,-5 -25,-15 C 85,55 80,40 80,40 Z"\r\n       id="path2"\r\n       sodipodi:nodetypes="cscscscsc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/arrow.svg?raw
+var arrow_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="arrow.svg"\r\n   version="1.1"\r\n   inkscape:version="1.2 (dc2aedaf03, 2022-05-15)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.8599697"\r\n     inkscape:cy="118.57246"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-dasharray:none"\r\n       d="M 40,200 200,40"\r\n       id="path195" />\r\n    <path\r\n       style="fill:none;stroke:#000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-dasharray:none"\r\n       d="m 120,60 80,-20 -20,80"\r\n       id="path197" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/browser.svg?raw
+var browser_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="1temple.svg"\r\n   version="1.1"\r\n   inkscape:version="1.3.2 (091e20ef0f, 2023-11-25, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="3.1257797"\r\n     inkscape:cx="195.47123"\r\n     inkscape:cy="155.00133"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1020"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px"\r\n       visible="true" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <circle\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"\r\n       id="path1"\r\n       cx="120"\r\n       cy="120"\r\n       r="80" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 50,80 140,0.352863"\r\n       id="path2"\r\n       sodipodi:nodetypes="cc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"\r\n       d="M 40,120 H 200"\r\n       id="path3"\r\n       sodipodi:nodetypes="cc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"\r\n       d="M 50,160 H 190"\r\n       id="path4"\r\n       sodipodi:nodetypes="cc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"\r\n       d="M 120,40 V 200"\r\n       id="path5"\r\n       sodipodi:nodetypes="cc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 120,40 c 0,0 -40,30 -40,80 0,50 40,80 40,80"\r\n       id="path6"\r\n       sodipodi:nodetypes="czc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:butt;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 120,40 c 0,0 40,30 40,80 0,50 -40,80 -40,80"\r\n       id="path7"\r\n       sodipodi:nodetypes="czc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/circle.svg?raw
+var circle_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="1temple.svg"\r\n   version="1.1"\r\n   inkscape:version="1.3.2 (091e20ef0f, 2023-11-25, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.57246"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1020"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px"\r\n       visible="true" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <circle\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round"\r\n       id="path1"\r\n       cx="120"\r\n       cy="120"\r\n       r="80" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/clear.svg?raw
+var clear_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="1temple.svg"\r\n   version="1.1"\r\n   inkscape:version="1.3.2 (091e20ef0f, 2023-11-25, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="8.8396171"\r\n     inkscape:cx="176.3651"\r\n     inkscape:cy="95.422685"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1020"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px"\r\n       visible="true" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"\r\n       d="M 40,70 H 200"\r\n       id="path1"\r\n       sodipodi:nodetypes="cc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"\r\n       d="M 70,70 V 200 H 170 V 70"\r\n       id="path2"\r\n       sodipodi:nodetypes="cccc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-dasharray:none"\r\n       d="m 80,40 h 80"\r\n       id="path3" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/close.svg?raw
+var close_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="1temple.svg"\r\n   version="1.1"\r\n   inkscape:version="1.3.2 (091e20ef0f, 2023-11-25, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.57246"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1020"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px"\r\n       visible="true" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-opacity:1;stroke-dasharray:none"\r\n       d="M 40,40 200,200"\r\n       id="path1" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-opacity:1;stroke-dasharray:none"\r\n       d="M 200,40 40,200"\r\n       id="path2"\r\n       sodipodi:nodetypes="cc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/copy.svg?raw
+var copy_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="1temple.svg"\r\n   version="1.1"\r\n   inkscape:version="1.3.2 (091e20ef0f, 2023-11-25, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.57246"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1020"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px"\r\n       visible="true" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-dasharray:none"\r\n       d="M 80,160 H 40 V 40 h 120 v 40"\r\n       id="path1"\r\n       sodipodi:nodetypes="ccccc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 80,80 v 120 h 60 l 60,-60 V 80 H 80"\r\n       id="path2"\r\n       sodipodi:nodetypes="cccccc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 140,200 v -60 h 58.28557"\r\n       id="path3"\r\n       sodipodi:nodetypes="ccc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/delete.svg?raw
+var delete_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="delete.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.2 (0a00cf5339, 2022-02-04, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="10.112789"\r\n     inkscape:cy="118.31964"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="M 40,120 100,60 H 200 V 180 H 100 L 40,120"\r\n       id="path857"\r\n       sodipodi:nodetypes="cccccc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 110,90 60,60"\r\n       id="path859"\r\n       sodipodi:nodetypes="cc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="M 110,150 170,90"\r\n       id="path861"\r\n       sodipodi:nodetypes="cc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/ding.svg?raw
+var ding_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="1temple.svg"\r\n   version="1.1"\r\n   inkscape:version="1.3.2 (091e20ef0f, 2023-11-25, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="2.4125923"\r\n     inkscape:cx="31.915877"\r\n     inkscape:cy="72.328839"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1020"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px"\r\n       visible="true" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-dasharray:none"\r\n       d="M 120,200 V 100"\r\n       id="path1" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"\r\n       d="M 90,40 70,100 H 170 L 150,40 Z"\r\n       id="path2"\r\n       sodipodi:nodetypes="ccccc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/down.svg?raw
+var down_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="1temple.svg"\r\n   version="1.1"\r\n   inkscape:version="1.3.2 (091e20ef0f, 2023-11-25, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.57246"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1020"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px"\r\n       visible="true" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-dasharray:none"\r\n       d="m 40,120 80,80 80,-80"\r\n       id="path1" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-dasharray:none"\r\n       d="M 120,40 V 200"\r\n       id="path2" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/draw.svg?raw
+var draw_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="1temple.svg"\r\n   version="1.1"\r\n   inkscape:version="1.3.2 (091e20ef0f, 2023-11-25, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.57246"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1020"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px"\r\n       visible="true" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-dasharray:none"\r\n       d="M 40,200 60,140 160,40 200,80 100,180 40,200"\r\n       id="path1"\r\n       sodipodi:nodetypes="cccccc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/eraser.svg?raw
+var eraser_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="1temple.svg"\r\n   version="1.1"\r\n   inkscape:version="1.3.2 (091e20ef0f, 2023-11-25, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.57246"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1020"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px"\r\n       visible="true" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <rect\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round"\r\n       id="rect1"\r\n       width="120"\r\n       height="160"\r\n       x="60"\r\n       y="40"\r\n       ry="40" />\r\n    <rect\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round"\r\n       id="rect2"\r\n       width="120"\r\n       height="120"\r\n       x="60"\r\n       y="80" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/file.svg?raw
+var file_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="file.svg"\r\n   version="1.1"\r\n   inkscape:version="1.2.1 (9c6d41e410, 2022-07-14)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.8599697"\r\n     inkscape:cy="118.57246"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000;stroke-width:15;stroke-linecap:butt;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"\r\n       d="M 40,40 V 180 H 200 V 80 H 140 L 100,40 H 40"\r\n       id="path245"\r\n       sodipodi:nodetypes="ccccccc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/formula.svg?raw
+var formula_default = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">\n  <path d="M12 5c-3-1-4 1-4.5 4l-1 9c-.3 2-1.5 2.5-3 2M4 10h8M15 11l5 7m0-7-5 7"/>\n</svg>\n';
+
+// src/renderer/assets/icons/free_select.svg?raw
+var free_select_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="free_select.svg"\r\n   version="1.1"\r\n   inkscape:version="1.3.2 (091e20ef0f, 2023-11-25, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.57246"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1032"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px"\r\n       visible="true" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-dasharray:15, 30;stroke-dashoffset:0;stroke-opacity:1"\r\n       d="M 48.485992,120 C 100,40 101.0766,120 150,60 c 42.39188,-51.9896983 50,20 50,80 0,60 10,90 -100,50 C -10,150 50,120 50,120"\r\n       id="path1"\r\n       sodipodi:nodetypes="csssc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/help.svg?raw
+var help_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="help.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="3.9553874"\r\n     inkscape:cx="127.92679"\r\n     inkscape:cy="94.048942"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 80,80 c 0,0 0,-40 40,-40 40,0 40,40 40,40 0,20 -10,30 -20,40 -15.81139,15.81139 -20,40 -20,40"\r\n       id="path857"\r\n       sodipodi:nodetypes="csssc" />\r\n    <circle\r\n       style="fill:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round"\r\n       id="path881"\r\n       cx="120"\r\n       cy="190"\r\n       r="7.5" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/last.svg?raw
+var last_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="1temple.svg"\r\n   version="1.1"\r\n   inkscape:version="1.4 (e7c3feb100, 2024-10-09)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="2.7964566"\r\n     inkscape:cx="77.5982"\r\n     inkscape:cy="105.49064"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1020"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-dasharray:none"\r\n       d="m 160,40 -80,80 80,80"\r\n       id="path1" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/line.svg?raw
+var line_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="draw_shapes_line.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.31964"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 40,200 200,40"\r\n       id="path890" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/next.svg?raw
+var next_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="next.svg"\r\n   version="1.1"\r\n   inkscape:version="1.4 (e7c3feb100, 2024-10-09)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="2.7964566"\r\n     inkscape:cx="77.240605"\r\n     inkscape:cy="105.49064"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1020"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 80,40 80,80 -80,80"\r\n       id="path1"\r\n       sodipodi:nodetypes="ccc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/number.svg?raw
+var number_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="number.svg"\r\n   version="1.1"\r\n   inkscape:version="1.2 (dc2aedaf03, 2022-05-15)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.8599697"\r\n     inkscape:cy="118.57246"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <circle\r\n       style="fill:none;stroke:#000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round"\r\n       id="path184"\r\n       cx="120"\r\n       cy="120"\r\n       r="80" />\r\n    <path\r\n       style="fill:none;stroke:#000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"\r\n       d="M 120,70 V 170"\r\n       id="path249"\r\n       sodipodi:nodetypes="cc" />\r\n    <path\r\n       style="fill:none;stroke:#000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 100,170 h 40"\r\n       id="path251"\r\n       sodipodi:nodetypes="cc" />\r\n    <path\r\n       style="fill:none;stroke:#000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-dasharray:none;stroke-opacity:1"\r\n       d="M 120,70 100,80"\r\n       id="path253"\r\n       sodipodi:nodetypes="cc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/ocr.svg?raw
+var ocr_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="tool_ocr.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.31964"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 40,80 V 40 h 160 v 40"\r\n       id="path857" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="m 200,160 v 40 H 40 v -40"\r\n       id="path859" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="m 80,80 h 80"\r\n       id="path861" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 120,160 V 80"\r\n       id="path863" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/open.svg?raw
+var open_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="tool_open.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.31964"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 80,120 H 40 v 80 h 160 v -80 h -40"\r\n       id="path857" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 120,160 V 40"\r\n       id="path859" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="m 80,80 40,-40 40,40"\r\n       id="path861" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/paste.svg?raw
+var paste_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="main_paste.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.31964"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <rect\r\n       style="fill:none;fill-opacity:0.991158;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round"\r\n       id="rect846"\r\n       width="120"\r\n       height="130"\r\n       x="60"\r\n       y="70" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="m 90,40 h 60"\r\n       id="path881" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/polygon.svg?raw
+var polygon_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="draw_shapes_polygon.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.31964"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       sodipodi:type="star"\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round"\r\n       id="path850"\r\n       inkscape:flatsided="true"\r\n       sodipodi:sides="5"\r\n       sodipodi:cx="120"\r\n       sodipodi:cy="120"\r\n       sodipodi:r1="80"\r\n       sodipodi:r2="64.721359"\r\n       sodipodi:arg1="3.1415927"\r\n       sodipodi:arg2="3.7699112"\r\n       inkscape:rounded="0"\r\n       inkscape:randomized="0"\r\n       d="m 40,120 55.278644,-76.084522 89.442716,29.061705 0,94.045637 -89.442723,29.0617 z"\r\n       inkscape:transform-center-x="7.6393202" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/polyline.svg?raw
+var polyline_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="draw_shapes_polyline.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.31964"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="M 40,200 160,160 80,80 200,40"\r\n       id="path857"\r\n       sodipodi:nodetypes="cccc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/position.svg?raw
+var position_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="draw_position.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="18.96148"\r\n     inkscape:cy="112.50478"\r\n     inkscape:window-width="1497"\r\n     inkscape:window-height="784"\r\n     inkscape:window-x="37"\r\n     inkscape:window-y="160"\r\n     inkscape:window-maximized="0"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 60,40 H 180"\r\n       id="path857" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 40,80 H 200"\r\n       id="path859" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 60,120 H 180"\r\n       id="path861" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="m 80,160 h 80"\r\n       id="path863" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 40,200 H 200"\r\n       id="path865" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/rect.svg?raw
+var rect_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="draw_shapes_rect.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.31964"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <rect\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round"\r\n       id="rect846"\r\n       width="160"\r\n       height="120"\r\n       x="40"\r\n       y="60" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/rect_select.svg?raw
+var rect_select_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="rect_select.svg"\r\n   version="1.1"\r\n   inkscape:version="1.3.2 (091e20ef0f, 2023-11-25, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="102.64481"\r\n     inkscape:cy="190.37326"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1032"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px"\r\n       visible="true" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <rect\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:15, 30;stroke-dashoffset:0;stroke-opacity:1"\r\n       id="rect1"\r\n       width="160"\r\n       height="160"\r\n       x="40"\r\n       y="40"\r\n       ry="0" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/regex.svg?raw
+var regex_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="1temple.svg"\r\n   version="1.1"\r\n   inkscape:version="1.3.2 (091e20ef0f, 2023-11-25, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.57246"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1020"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true"\r\n     inkscape:deskcolor="#d1d1d1">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4"\r\n       originx="0"\r\n       originy="0"\r\n       units="px"\r\n       visible="true" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <rect\r\n       style="fill:#000000;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;fill-opacity:1"\r\n       id="rect1"\r\n       width="60"\r\n       height="60"\r\n       x="40"\r\n       y="140" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-opacity:1;stroke-dasharray:none"\r\n       d="m 160,40 v 80"\r\n       id="path1" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-opacity:1;stroke-dasharray:none"\r\n       d="m 130,60 60,40"\r\n       id="path2" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:miter;stroke-opacity:1;stroke-dasharray:none"\r\n       d="m 190,60 -60,40"\r\n       id="path3" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/save.svg?raw
+var save_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="tool_save.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="39.692699"\r\n     inkscape:cy="139.80931"\r\n     inkscape:window-width="1497"\r\n     inkscape:window-height="784"\r\n     inkscape:window-x="124"\r\n     inkscape:window-y="92"\r\n     inkscape:window-maximized="0"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 40,40 V 200 H 200 V 80 L 160,40 Z"\r\n       id="path857" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 70,40 v 40 h 60 V 40"\r\n       id="path859"\r\n       sodipodi:nodetypes="cccc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 70,200 v -40 h 100 v 40"\r\n       id="path861"\r\n       sodipodi:nodetypes="cccc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/scan.svg?raw
+var scan_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="tool_QR.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.31964"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 40,80 V 40 h 160 v 40"\r\n       id="path857" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="m 200,160 v 40 H 40 v -40"\r\n       id="path859" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 40,120 H 200"\r\n       id="path861" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/screen.svg?raw
+var screen_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="screen.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.31964"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <rect\r\n       style="fill:none;fill-opacity:0.991158;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       id="rect846"\r\n       width="160"\r\n       height="100"\r\n       x="40"\r\n       y="40" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 120,140 v 60"\r\n       id="path881"\r\n       sodipodi:nodetypes="cc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 60,200 H 180"\r\n       id="path883"\r\n       sodipodi:nodetypes="cc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/setting.svg?raw
+var setting_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="setting.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.31964"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 120,40 50,80 v 80 l 70,40 70,-40 V 80 L 120,40"\r\n       id="path857"\r\n       sodipodi:nodetypes="ccccccc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/shapes.svg?raw
+var shapes_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="draw_shape.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.31964"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <rect\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round"\r\n       id="rect846"\r\n       width="120"\r\n       height="100"\r\n       x="80"\r\n       y="100" />\r\n    <circle\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round"\r\n       id="path1184"\r\n       cx="100"\r\n       cy="100"\r\n       r="60" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/size.svg?raw
+var size_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="ding_size.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.31964"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 40,40 c 0,0 0,160 0,160 h 160"\r\n       id="path857" />\r\n    <rect\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round"\r\n       id="rect881"\r\n       width="120"\r\n       height="120"\r\n       x="80"\r\n       y="40" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/text.svg?raw
+var text_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="draw_shapes_text.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="1.9776937"\r\n     inkscape:cx="9.60715"\r\n     inkscape:cy="118.31964"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 200,40 H 40"\r\n       id="path857" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1;stroke-miterlimit:4;stroke-dasharray:none"\r\n       d="M 120,40 V 200"\r\n       id="path859" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/assets/icons/translate.svg?raw
+var translate_default = '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\r\n<!-- Created with Inkscape (http://www.inkscape.org/) -->\r\n\r\n<svg\r\n   width="240"\r\n   height="240"\r\n   id="svg5"\r\n   sodipodi:docname="main_translate.svg"\r\n   version="1.1"\r\n   inkscape:version="1.1.1 (3bf5ae0d25, 2021-09-20, custom)"\r\n   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"\r\n   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"\r\n   xmlns="http://www.w3.org/2000/svg"\r\n   xmlns:svg="http://www.w3.org/2000/svg">\r\n  <sodipodi:namedview\r\n     id="namedview7"\r\n     pagecolor="#ffffff"\r\n     bordercolor="#111111"\r\n     borderopacity="1"\r\n     inkscape:pageshadow="0"\r\n     inkscape:pageopacity="0"\r\n     inkscape:pagecheckerboard="1"\r\n     inkscape:document-units="px"\r\n     showgrid="true"\r\n     units="px"\r\n     width="512px"\r\n     inkscape:zoom="2.7968813"\r\n     inkscape:cx="30.748534"\r\n     inkscape:cy="51.843459"\r\n     inkscape:window-width="1920"\r\n     inkscape:window-height="1031"\r\n     inkscape:window-x="0"\r\n     inkscape:window-y="0"\r\n     inkscape:window-maximized="1"\r\n     inkscape:current-layer="layer1"\r\n     inkscape:showpageshadow="false"\r\n     showborder="true">\r\n    <inkscape:grid\r\n       type="xygrid"\r\n       id="grid907"\r\n       spacingx="10"\r\n       spacingy="10"\r\n       empspacing="4" />\r\n  </sodipodi:namedview>\r\n  <defs\r\n     id="defs2">\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect1133"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n    <inkscape:path-effect\r\n       effect="bspline"\r\n       id="path-effect857"\r\n       is_visible="true"\r\n       lpeversion="1"\r\n       weight="33.333333"\r\n       steps="2"\r\n       helper_size="0"\r\n       apply_no_weight="true"\r\n       apply_with_weight="true"\r\n       only_selected="false" />\r\n  </defs>\r\n  <g\r\n     inkscape:label="图层 1"\r\n     inkscape:groupmode="layer"\r\n     id="layer1">\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 40,60 h 90"\r\n       id="path857"\r\n       sodipodi:nodetypes="cc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 80,40 5,10"\r\n       id="path859"\r\n       sodipodi:nodetypes="cc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 120,60 c -10,40 -80,80 -80,80"\r\n       id="path861"\r\n       sodipodi:nodetypes="cc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 50,60 c 10,40 80,80 80,80"\r\n       id="path863"\r\n       sodipodi:nodetypes="cc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 130,200 30,-70 30,70"\r\n       id="path865"\r\n       sodipodi:nodetypes="ccc" />\r\n    <path\r\n       style="fill:none;stroke:#000000;stroke-width:15;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"\r\n       d="m 140,180 h 40"\r\n       id="path867"\r\n       sodipodi:nodetypes="cc" />\r\n  </g>\r\n</svg>\r\n';
+
+// src/renderer/annotation/toolIcons.ts
+var artwork = {
+  arrow: arrow_default,
+  circle: circle_default,
+  line: line_default,
+  polyline: polyline_default,
+  polygon: polygon_default,
+  rect: rect_default,
+  translate: translate_default,
+  scan: scan_default,
+  text: text_default,
+  file: file_default,
+  size: size_default,
+  paste: paste_default,
+  ding: ding_default,
+  open: open_default,
+  help: help_default,
+  regex: regex_default,
+  draw: draw_default,
+  shapes: shapes_default,
+  free_select: free_select_default,
+  eraser: eraser_default,
+  last: last_default,
+  next: next_default,
+  clear: clear_default,
+  delete: delete_default,
+  setting: setting_default,
+  rect_select: rect_select_default,
+  ai_check: ai_check_default,
+  ocr: ocr_default,
+  number: number_default,
+  close: close_default,
+  screen: screen_default,
+  browser: browser_default,
+  down: down_default,
+  copy: copy_default,
+  formula: formula_default,
+  save: save_default,
+  position: position_default
+};
+function toolIcon(element, name) {
+  const label = element.textContent || element.title;
+  if (!label) return;
+  element.setAttribute("aria-label", label);
+  if (!element.title.includes(label)) element.title = label;
+  const icon = document.createElement("span");
+  icon.className = "inkIcon";
+  icon.setAttribute("aria-hidden", "true");
+  const raw = artwork[name];
+  icon.style.maskImage = `url("data:image/svg+xml,${encodeURIComponent(raw)}")`;
+  element.classList.add("inkTool", "inkCompact");
+  element.replaceChildren(icon);
+}
+
+// src/main/formulaProvider.ts
+function normalizeRecognition(value, outputFormat = "latex", multipleFormulas = false, allowEmpty = false) {
+  const formulas = multipleFormulas && Array.isArray(value.formulas) && value.formulas.length >= 1 && value.formulas.length <= 12 && value.formulas.every((entry) => typeof entry === "string") ? value.formulas.map(
+    (entry) => normalizeOutput(entry, outputFormat)
+  ) : void 0;
+  if (multipleFormulas && value.formulas !== void 0 && !formulas)
+    throw new Error("识别服务返回的公式列表无效");
+  const parts = value.calculatorParts;
+  const calculatorParts = outputFormat === "calculator" && value.calculatorSupported === false && Array.isArray(parts) && parts.length === formulas?.length && parts.every((entry) => entry === null || typeof entry === "string") ? parts.map(
+    (entry) => entry === null ? null : normalizeOutput(entry, "calculator")
+  ) : void 0;
+  const source = value.sourceFormulas;
+  const sourceFormulas = Array.isArray(source) && source.length === formulas?.length && source.every((entry) => typeof entry === "string") ? source.map((entry) => normalizeOutput(entry, "latex")) : (formulas?.length ?? 1) === 1 && typeof value.sourceLatex === "string" ? [normalizeOutput(value.sourceLatex, "latex")] : void 0;
+  return {
+    latex: formulas?.join("\n") ?? (allowEmpty && !value.latex ? "" : normalizeOutput(
+      value.latex,
+      outputFormat,
+      value.detectedType
+    )),
+    ...formulas ? { formulas } : {},
+    ...sourceFormulas ? { sourceFormulas } : {},
+    ...calculatorParts ? { calculatorParts } : {}
+  };
+}
+function normalizeOutput(text, format = "latex", detectedType) {
+  if (format === "auto") {
+    const formats = {
+      text: "text",
+      markdown: "markdownText",
+      mermaid: "mermaid",
+      formula: "inlineMath"
+    };
+    if (!detectedType || !Object.hasOwn(formats, detectedType))
+      throw new Error("未能判断内容类型，请选择输出格式后重试");
+    return normalizeOutput(text, formats[detectedType]);
+  }
+  if (format === "text" || format === "markdownText") {
+    const value = text.trim();
+    if (!value || value === "UNREADABLE" || value.length > 1e4)
+      throw new Error("未能识别选区内容，请重新框选");
+    return value;
+  }
+  if (format !== "mermaid") {
+    const latex = normalizeLatex(text);
+    return format === "markdown" ? `$$
+${latex}
+$$` : format === "inlineMath" ? `$${latex}$` : latex;
+  }
+  const code = text.trim().replace(/^```(?:mermaid)?\s*/i, "").replace(/\s*```$/, "").trim();
+  if (!code || code.length > 9900 || code.includes("```") || !/^(?:flowchart|graph|sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|mindmap|timeline|gantt|pie|journey|gitGraph|quadrantChart|requirementDiagram|C4Context|sankey-beta|xychart-beta|block-beta|packet-beta|architecture-beta)\b/.test(
+    code
+  ))
+    throw new Error("未能得到有效的 Mermaid 图，请检查选区后重试");
+  return `\`\`\`mermaid
+${code}
+\`\`\``;
+}
+function unwrapLatex(text) {
+  let value = text.trim().replace(/^```(?:latex|tex|math)?\s*/i, "").replace(/\s*```$/, "").trim();
+  if (value.startsWith("\\[") && value.endsWith("\\]"))
+    value = value.slice(2, -2).trim();
+  if (value.startsWith("\\(") && value.endsWith("\\)"))
+    value = value.slice(2, -2).trim();
+  if (value.startsWith("$$") && value.endsWith("$$"))
+    value = value.slice(2, -2).trim();
+  else if (value.startsWith("$") && value.endsWith("$"))
+    value = value.slice(1, -1).trim();
+  return value;
+}
+function normalizeLatex(text) {
+  const value = unwrapLatex(text);
+  if (!value || value === "UNREADABLE" || value.length > 1e4)
+    throw new Error("未能得到清晰公式，请检查选区后重试");
+  return value;
+}
+
+// src/main/mathAcademy.ts
+var symbols = new Set(
+  "alpha beta gamma delta epsilon varepsilon zeta eta theta vartheta iota kappa lambda mu nu xi pi rho sigma tau upsilon phi varphi chi psi omega Gamma Delta Theta Lambda Xi Pi Sigma Upsilon Phi Psi Omega sin cos tan sec csc cot sinh cosh tanh ln log exp lim arcsin arccos arctan sum prod int infty pi cdot times div pm mp le leq ge geq ne neq lt gt approx equiv to rightarrow in notin subset supset subseteq supseteq cup cap emptyset land lor neg partial nabla degree".split(" ")
+);
+var wrappers = /* @__PURE__ */ new Set(["mathrm", "mathbf", "text", "operatorname"]);
+function unsupported(detail) {
+  throw new Error(
+    `Math Academy 暂不支持此公式：${detail}。原始 LaTeX 已保留，请修改后重试或使用原始 LaTeX 输出`
+  );
+}
+function normalizeAcademyLatex(source) {
+  return normalizeLatex(source).replace(/\\(?:display|text|script|scriptscript)style\b/g, " ").replace(
+    /\\(?:quad|qquad|enspace|thinspace|medspace|thickspace)\b|\\[,!;: ]/g,
+    " "
+  ).replace(/\\[dt]frac\b/g, "\\frac").replace(/−/g, "-").replace(/[×÷±≤≥≠π∞]/g, (symbol) => {
+    const names = {
+      "×": "times",
+      "÷": "div",
+      "±": "pm",
+      "≤": "leq",
+      "≥": "geq",
+      "≠": "neq",
+      π: "pi",
+      "∞": "infty"
+    };
+    return `\\${names[symbol]} `;
+  }).replace(/\s+/g, " ").replace(/ ([\^_])/g, "$1").trim();
+}
+function mathAcademyOutput(source) {
+  const value = normalizeAcademyLatex(source).replace(/\\(?:lvert|rvert|vert)\b/g, "|").replace(/(\\(?:ln|log))\s*\|([^|]+)\|/g, "$1\\left|$2\\right|");
+  if (/\\(?:ln|log)\s*\|/.test(value)) unsupported("对数绝对值未闭合");
+  const tokens = value.match(/\\[A-Za-z]+|\\.|[^\s]/g) ?? [];
+  let index = 0;
+  let depth = 0;
+  function delimiter() {
+    const token = tokens[index++];
+    if (!token || !["(", ")", "[", "]", "|", ".", "\\{", "\\}"].includes(token))
+      unsupported("括号格式");
+  }
+  function atom() {
+    const token = tokens[index++];
+    if (!token) unsupported("缺少公式内容或参数");
+    if (token === "{") {
+      sequence("}");
+    } else if (token === "\\left") {
+      delimiter();
+      sequence("\\right");
+      delimiter();
+    } else if (token === "\\frac" || token === "\\binom") {
+      atom();
+      atom();
+    } else if (token === "\\sqrt") {
+      if (tokens[index] === "[") {
+        index++;
+        sequence("]");
+      }
+      atom();
+    } else if (wrappers.has(token.slice(1)) && token.startsWith("\\")) {
+      if (tokens[index++] !== "{") unsupported(`${token} 缺少花括号`);
+      sequence("}");
+    } else if (token.startsWith("\\")) {
+      if (!symbols.has(token.slice(1)) && !["\\{", "\\}", "\\%"].includes(token))
+        unsupported(token);
+    } else if (!/^[A-Za-z0-9.+\-*/=(),[\]|!:<>'%]$/.test(token)) {
+      unsupported(token);
+    }
+    return !/^[+\-*/=,:<>]$/.test(token);
+  }
+  function sequence(end) {
+    if (++depth > 64) unsupported("嵌套层数过多");
+    const start = index;
+    while (index < tokens.length && tokens[index] !== end) {
+      const base = atom();
+      const scripts = /* @__PURE__ */ new Set();
+      while (tokens[index] === "^" || tokens[index] === "_") {
+        const script = tokens[index++];
+        if (!base) unsupported("上下标缺少主体");
+        if (scripts.has(script)) unsupported("同一位置的重复上下标");
+        scripts.add(script);
+        atom();
+      }
+    }
+    if (index === start) unsupported("空参数");
+    if (end && tokens[index++] !== end) unsupported("括号或参数未闭合");
+    depth--;
+  }
+  sequence();
+  return value;
+}
+function mathAcademyResults(sources) {
+  if (!sources.length || sources.length > 12)
+    throw Error("Math Academy 公式数量无效");
+  const parts = sources.map(mathAcademyOutput);
+  return { parts, text: parts.join(", ") };
+}
+function mathAcademyRecognitionParts(source) {
+  const value = normalizeLatex(source);
+  const display = /^\\begin\{(gathered|gather\*?|aligned|align\*?)\}([\s\S]*?)\\end\{\1\}$/.exec(
+    value
+  );
+  const parts = display && !/\\(?:begin|end)\{/.test(display[2]) ? display[2].split(/\\\\(?:\s*\[[\d.]+(?:pt|em|ex)\])?/).map((row) => row.replace(/&/g, "").trim()) : value.split(/\\\]\s*\\\[|\\\)\s*\\\(/);
+  return mathAcademyResults(parts);
+}
+
+// src/main/formulaOutput.ts
+function recognitionRequest(format) {
+  const outputFormat = calculatorOutput(format) ? "calculator" : format === "mathAcademy" ? "latex" : format;
+  return { outputFormat, multipleFormulas: multipleOutput(format) };
+}
+function multipleOutput(format) {
+  return calculatorOutput(format) || format === "mathAcademy" || format === "latex" || format === "markdown" || format === "inlineMath";
+}
+function calculatorOutput(format) {
+  return format === "calculator" || format === "calculatorCas" || format === "calculatorDecimal";
+}
+function displayPart(result, text) {
+  const format = result.outputFormat ?? "latex";
+  const math = format === "latex" || format === "inlineMath" || format === "markdown" || format === "mathAcademy" || format === "calculatorCas" || result.detectedType === "formula" || calculatorOutput(format) && /\\[a-zA-Z]/.test(text);
+  return math ? { text, latex: unwrapLatex(text) } : { text };
+}
+function numericDisplay(text) {
+  return /^[+-]?\d+(?:\.\d+)?(?: ± [+-]?\d+(?:\.\d+)?)?$/.test(text);
+}
+async function applyRecognition(result, recognized, decimalPlaces, calculateWhiteboardResult) {
+  const format = result.outputFormat ?? "latex";
+  const separator = format === "markdown" ? "\n\n,\n\n" : ", ";
+  result.latex = recognized.formulas?.join(separator) ?? recognized.latex;
+  result.recognizedLatex = recognized.latex;
+  result.detectedType = recognized.detectedType;
+  result.model = recognized.model;
+  result.displayParts = recognized.sourceFormulas?.map((text) => ({
+    text,
+    latex: text
+  })) ?? (recognized.formulas ?? [recognized.latex]).map(
+    (text) => displayPart(result, text)
+  );
+  if (calculatorOutput(format)) {
+    const academy = usesMathAcademyFormat(result);
+    const formulas = format === "calculatorDecimal" && recognized.calculatorParts ? recognized.calculatorParts : recognized.calculatorSupported === false ? void 0 : recognized.formulas ?? [recognized.latex];
+    if (!formulas) {
+      result.status = "review";
+      result.message = "已识别原式，但计算器暂不支持这种写法";
+      if (academy) result.outputIssue = result.message;
+      return false;
+    }
+    async function calculate(formula) {
+      if (formula === null) throw Error("暂不支持这种公式写法");
+      const { text, latex } = await calculateWhiteboardResult(
+        formula,
+        format !== "calculator",
+        decimalPlaces
+      );
+      if (academy && !latex) throw Error("公式格式不兼容");
+      const output = academy && latex ? mathAcademyOutput(latex) : text;
+      return {
+        text: output,
+        latex: numericDisplay(output) ? void 0 : academy ? output : latex
+      };
+    }
+    try {
+      const parts = format === "calculatorDecimal" ? await Promise.allSettled(formulas.map(calculate)) : (await Promise.all(formulas.map(calculate))).map(
+        (value) => ({
+          status: "fulfilled",
+          value
+        })
+      );
+      const failed = parts.flatMap(
+        (part, index) => part.status === "rejected" ? [index] : []
+      );
+      if (failed.length < parts.length) {
+        const originals = result.displayParts;
+        result.displayParts = parts.map(
+          (part, index) => part.status === "fulfilled" ? part.value : originals[index]
+        );
+        result.latex = result.displayParts.map(({ text }) => text).join(separator);
+      }
+      if (failed.length) {
+        const first = parts[failed[0]];
+        if (failed.length === parts.length && first.status === "rejected")
+          throw first.reason;
+        throw Error(
+          `第 ${failed.map((index) => index + 1).join("、")} 条未能计算，已保留原式和可计算结果`
+        );
+      }
+    } catch (error) {
+      result.status = "review";
+      result.message = error instanceof Error ? error.message : "计算未完成";
+      if (academy) result.outputIssue = result.message;
+      return false;
+    }
+  } else if (usesMathAcademyFormat(result)) {
+    try {
+      const { parts, text } = mathAcademyResults(
+        recognized.formulas ?? [recognized.latex]
+      );
+      result.latex = text;
+      result.displayParts = parts.map((text2) => ({
+        text: text2,
+        latex: text2
+      }));
+    } catch (error) {
+      result.status = "review";
+      result.outputIssue = error instanceof Error ? error.message : "公式格式不兼容";
+      result.message = result.outputIssue;
+      return false;
+    }
+  }
+  return true;
+}
+
+// src/renderer/annotation/renderResultPart.ts
+function renderResultPart(entry, { text, latex }, typeset, t) {
+  if (!latex) {
+    entry.textContent = text;
+    return;
+  }
+  entry.textContent = t("正在排版公式…");
+  void typeset(latex).then((svg) => {
+    const { documentElement: image } = new DOMParser().parseFromString(
+      svg,
+      "image/svg+xml"
+    );
+    if (!(image instanceof SVGSVGElement)) throw Error();
+    const box = image.viewBox.baseVal;
+    const width = box.width || Number(image.getAttribute("width"));
+    const height = box.height || Number(image.getAttribute("height"));
+    if (!(width > 0 && height > 0)) throw Error();
+    entry.classList.add("ac-recognition-math");
+    entry.setAttribute("role", "img");
+    entry.setAttribute("aria-label", text);
+    entry.style.width = `${width / 850}em`;
+    entry.style.aspectRatio = `${width} / ${height}`;
+    entry.style.maskImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+    entry.textContent = "";
+  }).catch(() => {
+    entry.textContent = text;
+    entry.title = t("公式无法排版");
+  });
+}
+
+// src/browser/result-card.js
+async function recognitionCard(value, format, calculate, decimals, academyStudy = false) {
+  const { outputFormat, multipleFormulas } = recognitionRequest(format);
+  const input = { ...value, latex: value.latex ?? value.answer };
+  if (typeof input.latex !== "string") throw Error("识别服务返回无效数据");
+  if (format === "auto" && !input.detectedType)
+    input.detectedType = /^\s*(?:\$|\\[([])/.test(input.latex) ? "formula" : "text";
+  const normalized2 = normalizeRecognition(input, outputFormat, multipleFormulas);
+  if (!normalized2.formulas && format === "mathAcademy") {
+    try {
+      normalized2.formulas = mathAcademyRecognitionParts(input.latex).parts;
+    } catch {
+    }
+  }
+  const output = { outputFormat: format, academyStudy };
+  const ok = await applyRecognition(output, {
+    ...normalized2,
+    detectedType: input.detectedType,
+    calculatorSupported: input.calculatorSupported
+  }, format === "calculatorDecimal" ? decimals : void 0, calculate);
+  const displayParts = output.displayParts;
+  return {
+    text: output.latex,
+    displayParts,
+    parts: displayParts.map((part) => part.text),
+    warning: ok ? void 0 : output.message,
+    review: !ok
+  };
+}
+function inlineParts(text) {
+  const tokens = [];
+  let pos = 0;
+  for (const match of text.matchAll(/(?<!\\)(\$\$[\s\S]+?\$\$|\$[^$\n]+\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\])/g)) {
+    if (tokens.length >= 24) return [{ text }];
+    if (match.index > pos) tokens.push({ text: text.slice(pos, match.index) });
+    tokens.push({ text: match[0], latex: unwrapLatex(match[0]) });
+    pos = match.index + match[0].length;
+  }
+  if (pos < text.length) tokens.push({ text: text.slice(pos) });
+  return tokens;
+}
+function resultPreview(part, typeset, translate) {
+  const preview = document.createElement("span");
+  preview.className = "inkPreview";
+  const pieces = part.latex || !typeset ? [part] : inlineParts(part.text);
+  for (const piece of pieces) {
+    const entry = document.createElement("span");
+    preview.append(entry);
+    if (!typeset) entry.textContent = piece.text;
+    else renderResultPart(entry, piece, typeset, translate);
+  }
+  return preview;
+}
+
+// src/renderer/annotation/captureResult.ts
+function captureResultSlot(slot, preview, parts, copy, fill, t, rows) {
+  function control(parent, kind, child) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `ac-button ${kind}`;
+    button.append(child);
+    parent.append(button);
+    return button;
+  }
+  const labels = [];
+  function copyAction(target, index) {
+    const label = () => t(parts.length > 1 && index === void 0 ? "复制全部" : "复制");
+    target.title = label();
+    labels.push(() => {
+      target.title = target.dataset.copy === "success" ? t("已复制到剪贴板") : target.dataset.copy === "error" ? t("复制失败") : label();
+      if (index !== void 0 && !rows)
+        target.textContent = `${t("复制")} ${index + 1}`;
+    });
+    target.addEventListener("click", async (event) => {
+      if (!event.isTrusted || target.disabled) return;
+      target.disabled = true;
+      target.dataset.copy = "";
+      target.title = label();
+      try {
+        await copy(index);
+        target.title = t("已复制到剪贴板");
+        target.dataset.copy = "success";
+      } catch {
+        target.title = t("复制失败");
+        target.dataset.copy = "error";
+      } finally {
+        target.disabled = false;
+      }
+    });
+  }
+  copyAction(control(slot, "ac-capture-result", preview));
+  function fillAction(parent, run) {
+    const button = control(parent, "ac-primary ac-fill-result", t("填入"));
+    button.title = t("填入答题框，不提交答案");
+    labels.push(() => {
+      button.textContent = t("填入");
+      button.title = t("填入答题框，不提交答案");
+    });
+    button.addEventListener("click", (event) => {
+      if (event.isTrusted) run();
+    });
+  }
+  if (fill) fillAction(slot, fill);
+  if (parts.length > 1) {
+    const actions = document.createElement("div");
+    actions.className = "ac-result-part-actions";
+    slot.append(actions);
+    parts.forEach((_, index) => {
+      const row = rows?.[index];
+      if (row) {
+        const line = document.createElement("div");
+        line.className = "ac-result-row";
+        line.dataset.index = String(index + 1);
+        actions.append(line);
+        copyAction(
+          control(line, "ac-copy-result-part", row.preview),
+          index
+        );
+        if (row.fill) fillAction(line, row.fill);
+        return;
+      }
+      copyAction(
+        control(
+          actions,
+          "ac-copy-result-part",
+          `${t("复制")} ${index + 1}`
+        ),
+        index
+      );
+    });
+  }
+  return () => {
+    for (const refresh of labels) refresh();
+  };
+}
+
+// src/browser/tool-strip.js
+function resultRack(container, english = false) {
+  const rack = document.createElement("aside");
+  const refresh = /* @__PURE__ */ new WeakMap();
+  const translate = (text) => english ? {
+    "复制": "Copy",
+    "复制全部": "Copy all",
+    "填入": "Fill",
+    "填入答题框，不提交答案": "Fill without submitting",
+    "已复制到剪贴板": "Copied",
+    "复制失败": "Copy failed",
+    "编辑": "Edit",
+    "写回": "Insert",
+    "移除": "Dismiss",
+    "正在排版公式…": "Typesetting…",
+    "公式无法排版": "Could not typeset this formula"
+  }[text] || text : text;
+  rack.className = "inkResults";
+  rack.setAttribute("aria-label", english ? "Recognition results" : "识别结果");
+  rack.setAttribute("aria-live", "polite");
+  container.append(rack);
+  function pin({ text, displayParts, parts = [text], typeset, fill, fillPart, edit, insert }) {
+    if (!text.trim()) return;
+    const slot = document.createElement("div");
+    const values = displayParts || parts.map((text2) => ({ text: text2 }));
+    const preview = (part) => resultPreview(part, typeset, translate);
+    const multiple = values.length > 1;
+    const rows = multiple ? values.map((part, i) => ({
+      preview: preview(part),
+      fill: fillPart ? () => fillPart(i) : void 0
+    })) : void 0;
+    const relabel = captureResultSlot(
+      slot,
+      multiple ? document.createElement("span") : preview(values[0]),
+      values.map((part) => part.text),
+      (index) => navigator.clipboard.writeText(
+        index === void 0 ? text : values[index].text
+      ),
+      fill,
+      translate,
+      rows
+    );
+    const actions = document.createElement("div");
+    actions.className = "inkPinActions";
+    const add = (title, icon, run) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.label = title;
+      b.textContent = translate(title);
+      toolIcon(b, icon);
+      b.addEventListener("click", (e) => {
+        if (e.isTrusted) run();
+      });
+      actions.append(b);
+    };
+    if (edit) add("编辑", "draw", edit);
+    if (insert) add("写回", "paste", insert);
+    add("移除", "close", () => slot.remove());
+    const labels = () => {
+      relabel();
+      for (const button of actions.children) {
+        button.title = translate(button.dataset.label);
+        button.setAttribute("aria-label", button.title);
+      }
+      for (const button of slot.querySelectorAll(".ac-fill-result")) toolIcon(button, "paste");
+      if (multiple) {
+        const copyAll = slot.querySelector(".ac-capture-result");
+        copyAll.textContent = translate("复制全部");
+        toolIcon(copyAll, "copy");
+      }
+    };
+    refresh.set(slot, labels);
+    labels();
+    slot.append(actions);
+    rack.prepend(slot);
+    rack.scrollTop = 0;
+  }
+  return { pin, clear: () => rack.replaceChildren(), rack, setEnglish(value) {
+    english = value;
+    rack.setAttribute("aria-label", english ? "Recognition results" : "识别结果");
+    for (const slot of rack.children) refresh.get(slot)?.();
+  } };
+}
+var englishLabels = ["Automatic ($ math)", "Plain text", "Markdown text", "Inline math ($…$)", "Calculator", "Calculator (CAS)", "Calculate (decimals)", "Raw LaTeX", "Math Academy", "Markdown math", "Mermaid"];
+function formatChooser(pane, { preferences, save, submit = false, english = false, formats, confirm, run, cancel, report }) {
+  pane.replaceChildren();
+  const select = recognitionFormats(pane, { preferences, save, submit, english, formats });
+  const action = (title, perform) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = title;
+    button.addEventListener("click", async (event) => {
+      if (!event.isTrusted || button.disabled) return;
+      button.disabled = true;
+      try {
+        await perform();
+      } catch (error) {
+        report(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+    pane.append(button);
+    return button;
+  };
+  action(confirm, () => run(select.value)).className = "primary";
+  if (!submit) {
+    const label = document.createElement("label");
+    const exit = document.createElement("input");
+    exit.type = "checkbox";
+    exit.checked = !!preferences.exitAfterRecognition;
+    exit.addEventListener("change", async () => {
+      exit.disabled = true;
+      try {
+        await save({ exitAfterRecognition: exit.checked });
+      } catch (error) {
+        exit.checked = !exit.checked;
+        report(error.message);
+      } finally {
+        exit.disabled = false;
+      }
+    });
+    label.append(exit, english ? "Exit after recognition" : "识别后自动退出");
+    pane.append(label);
+  }
+  action(english ? "Back to annotation" : "返回批注", cancel);
+  return select;
+}
+function recognitionFormats(pane, { preferences, save, submit = false, english = false, formats = submit ? webAnswerModes : outputFormats }) {
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", english ? "Output format" : "识别类型");
+  for (const format of formats) {
+    let label = formatLabel(format, submit);
+    if (english) label = submit && format === "latex" ? "Standard formula" : englishLabels[outputFormats.indexOf(format)];
+    select.add(new Option(label, format));
+  }
+  const preferred = formats.includes(preferences.outputFormat) ? preferences.outputFormat : "latex";
+  select.value = submit ? "latex" : preferred;
+  pane.append(select);
+  if (!submit) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = english ? "Save as default" : "保存为默认";
+    const status = document.createElement("output");
+    status.setAttribute("role", "status");
+    pane.append(button, status);
+    bindDefaultFormat(select, button, status, preferred, async (format) => {
+      await save({ outputFormat: format });
+      return format;
+    }, (text) => english ? "Default saved" : text);
+  }
+  return select;
+}
+
+// browser/board-language.mjs
+var validLanguage = (value) => value === "en" || value === "zh-CN";
+function chooseBoardLanguage(parent, current) {
+  const modal = document.createElement("dialog");
+  modal.className = "inkLanguage";
+  modal.setAttribute("aria-label", "白板语言 · Whiteboard language");
+  const title = document.createElement("h2");
+  title.textContent = "白板语言";
+  const sub = document.createElement("p");
+  sub.textContent = "Whiteboard language";
+  modal.append(title, sub);
+  return new Promise((resolve2) => {
+    for (const [code, label] of [["zh-CN", "简体中文"], ["en", "English"]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.lang = code;
+      button.setAttribute("aria-pressed", String(code === current));
+      button.textContent = label;
+      button.addEventListener("click", (e) => {
+        if (e.isTrusted) modal.close(code);
+      });
+      modal.append(button);
+    }
+    modal.addEventListener("close", () => {
+      modal.remove();
+      resolve2(validLanguage(modal.returnValue) ? modal.returnValue : null);
+    }, { once: true });
+    parent.append(modal);
+    modal.showModal();
+  });
+}
+function interfaceLabels(pairs = {}) {
+  const reverse = new Map(Object.entries(pairs).map(([a, b]) => [b, a]));
+  function text(value, english) {
+    if (!value) return value;
+    return english ? Object.hasOwn(pairs, value) ? pairs[value] : value : reverse.get(value) || value;
+  }
+  function local(zh, en, english) {
+    pairs[zh] = en;
+    reverse.set(en, zh);
+    return english ? en : zh;
+  }
+  function apply(root, english) {
+    for (const el of root.querySelectorAll("button,option,select,label,textarea,input,summary,h1,h2,a,strong,iframe,section[aria-label],.inkEdgeTab")) {
+      if (el.closest(".inkResults,.inkLanguage")) continue;
+      for (const attr of ["aria-label", "title", "placeholder"]) {
+        const before = el.getAttribute(attr), after = text(before, english);
+        if (before !== after) el.setAttribute(attr, after);
+      }
+      for (const child of el.childNodes) {
+        if (child.nodeType !== Node.TEXT_NODE) continue;
+        const before = child.data.trim(), after = text(before, english);
+        if (before !== after) child.data = child.data.replace(before, after);
+      }
+    }
+  }
+  return { text, local, apply };
+}
+export {
+  asPng,
+  chooseArea,
+  chooseBoardLanguage,
+  cropImage,
+  edgeTray,
+  formatChooser,
+  inkJournal,
+  interfaceLabels,
+  locate,
+  mathAcademyRecognitionParts,
+  project,
+  recognitionCard,
+  recognitionFormats,
+  recognitionRequest,
+  resultPreview,
+  resultRack,
+  submitTools,
+  toolIcon,
+  toolStrip,
+  validLanguage,
+  watchInkEdges,
+  wheel
+};
