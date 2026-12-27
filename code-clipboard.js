@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=af53f35fe263eebc';
+import {t} from './i18n.js?v=aa86b8fbb474fc88';
 
 const asElement = node => node?.nodeType === 1 ? node : node?.parentElement;
 
@@ -74,5 +74,18 @@ export function codeCopyControls(parent, current, language) {
       status.textContent = t('code.copyManually');
     }
   });
-  parent.append(button, status);
+  const open = doc.createElement('button');
+  open.type = 'button';
+  open.className = 'sourceCodeAction';
+  open.textContent = t('code.sendToWorkbench');
+  open.addEventListener('click', async () => {
+    const code = current();
+    if (!code) return;
+    const range = doc.createRange();
+    range.selectNodeContents(code);
+    const source = codeRangeText(range);
+    const {copyIntoCodeWorkbench} = await import('./code-workbench.js?v=aa86b8fbb474fc88');
+    await copyIntoCodeWorkbench(null, source, language);
+  });
+  parent.append(button, open, status);
 }

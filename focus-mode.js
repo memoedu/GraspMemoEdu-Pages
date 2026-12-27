@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=af53f35fe263eebc';
+import {t} from './i18n.js?v=aa86b8fbb474fc88';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
