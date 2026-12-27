@@ -1,5 +1,6 @@
-import {calculateSelectedFormula} from './calculator-engine.js?v=5c5437d7e0ea05f0';
-import {whiteboardDiagnostic} from './whiteboard-formula.js?v=5c5437d7e0ea05f0';
+import {calculateSelectedFormula} from './calculator-engine.js?v=653ffd1f29def3b9';
+import {whiteboardDiagnostic} from './whiteboard-formula.js?v=653ffd1f29def3b9';
+import {writtenStep} from './written-answer.js?v=653ffd1f29def3b9';
 
 const prefix = '\u241eGME-WHITEBOARD-1\n';
 
@@ -25,7 +26,7 @@ async function recognize(png, request, language, fields, signal) {
 function calculationContext(text, question, activePart) {
   const spec = activePart?.interaction || question.interaction;
   if (question.proof_rubric || question.multi_step || activePart || !text ||
-      /\b(?:prove|justify|explain|show (?:why|that|your work))\b|证明|解释|推导|写出.{0,8}过程/iu.test(text)) return null;
+      /\b(?:prove|justify|explain|describe|discuss|derive|sketch|draw|why|show (?:why|that|your work))\b|证明|解释|推导|说明|简述|分析|讨论|论证|理由|为什么|作图|画出|写出.{0,8}过程/iu.test(text)) return null;
   const type = spec?.type || 'text';
   const field = (index, format) => ({id: 's' + (index + 1), format, current: ''});
   if (type === 'fill_blank') {
@@ -46,7 +47,10 @@ function calculationContext(text, question, activePart) {
     });
     return {question: [text, '[[s1]]', ...options].join('\n'), fields};
   }
-  return type === 'text' ? {question: text + '\n[[s1]]', fields: [field(0, 'latex')]} : null;
+  // Only ask the calculator for a single formula when the prompt calls for
+  // a calculation. A prose answer can include both words and equations.
+  return type === 'text' && /[=+×÷]|\d\s*[-*/^]\s*\d|求|计算|化简|解方程|多少|\b(?:calculate|compute|evaluate|simplify|solve|find)\b/iu.test(text)
+    ? {question: text + '\n[[s1]]', fields: [field(0, 'latex')]} : null;
 }
 
 async function calculationAnswer(answers, context, language) {
@@ -83,7 +87,7 @@ export function questionWhiteboard({key, editable, canSubmit = editable, current
     recognizeSelection: (png, signal) => recognize(png, request, ocrLanguage, {purpose: 'expression'}, signal)};
   if (!canSubmit || judged) return options;
   const content = document.createElement('template');
-  content.innerHTML = [question.html, activePart?.html].filter(Boolean).join('<br>');
+  content.innerHTML = [question.html, writtenStep(activePart) ?? activePart?.html].filter(Boolean).join('<br>');
   for (const element of content.content.querySelectorAll('script,style,template,[hidden],[inert],[aria-hidden="true"]')) element.remove();
   for (const element of content.content.querySelectorAll('[style]')) {
     if (element.style.display === 'none' || element.style.visibility === 'hidden') element.remove();

@@ -1,8 +1,9 @@
-import {autocompleteEnabled, refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=5c5437d7e0ea05f0';
-import {answerMatrix, formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=5c5437d7e0ea05f0';
-import {codeEditor} from './code-workspace.js?v=5c5437d7e0ea05f0';
-import {getLanguage} from './i18n.js?v=5c5437d7e0ea05f0';
-import previews from './vendor/formula/previews.mjs?v=5c5437d7e0ea05f0';
+import {autocompleteEnabled, refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=653ffd1f29def3b9';
+import {answerMatrix, formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=653ffd1f29def3b9';
+import {codeEditor} from './code-workspace.js?v=653ffd1f29def3b9';
+import {getLanguage} from './i18n.js?v=653ffd1f29def3b9';
+import {hasAnswerMarkdown, renderWrittenAnswer} from './written-answer.js?v=653ffd1f29def3b9';
+import previews from './vendor/formula/previews.mjs?v=653ffd1f29def3b9';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 const style = 'formulaSourceHidden';
@@ -42,7 +43,7 @@ export function focusAnswerFormula(input) {
 }
 
 function load() {
-  runtime ||= import('./vendor/formula/editor.mjs?v=5c5437d7e0ea05f0').catch(error => { runtime = null; throw error; });
+  runtime ||= import('./vendor/formula/editor.mjs?v=653ffd1f29def3b9').catch(error => { runtime = null; throw error; });
   return runtime;
 }
 
@@ -186,6 +187,26 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
   const enabled = () => mode.checked && editable();
   let editor, codeSurface, pending, disposed = false, sending = false, attributeObserver, detachSource;
   const events = new AbortController();
+  const written = directAnswer && launch && !literal && input.classList.contains('answerInput');
+  if (written) {
+    input.classList.add('writtenAnswer');
+    const preview = document.createElement('div');
+    preview.className = 'writtenAnswerPreview';
+    preview.setAttribute('role', 'region');
+    preview.setAttribute('aria-label', local('答案预览', 'Answer preview'));
+    controls.after(preview);
+    const update = () => {
+      const text = input.value;
+      preview.hidden = input.hidden || code?.checked || !hasAnswerMarkdown(text);
+      if (preview.hidden) preview.replaceChildren();
+      else void renderWrittenAnswer(preview, text);
+    };
+    input.addEventListener('input', event => { if (!event.isComposing) update(); }, {signal: events.signal});
+    input.addEventListener('compositionend', update, {signal: events.signal});
+    controls.addEventListener('change', update, {signal: events.signal});
+    events.signal.addEventListener('abort', () => preview.remove(), {once: true});
+    update();
+  }
   if (directAnswer) pairAnswerInput(input, literal, modes, events.signal);
   let revision = 0, composing = false;
   function syncControls() {
@@ -310,6 +331,9 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
     const current = ++revision;
     if (editor) { controller.sync(); return; }
     const text = input.value;
+    // A Markdown list or emphasis marker is not a bare math operator.
+    // Mixed Markdown and TeX stays editable as source with a live preview.
+    if (written && hasAnswerMarkdown(text)) return;
     const delimited = formulaSpans(text).length > 0;
     if (!delimited && !/[\\α-ωΑ-Ω√∞≤≥≠±×÷−+*/^_=()[\]{}<>-]/.test(text)) return;
     if (!delimited && !directAnswer && !/\\[A-Za-z]/.test(text)) return;

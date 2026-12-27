@@ -1,10 +1,11 @@
-import {mountContentOutline} from './outline-disclosure.js?v=5c5437d7e0ea05f0';
-import {t} from './i18n.js?v=5c5437d7e0ea05f0';
-import {answerEmpty, choiceLetter} from './question-input.js?v=5c5437d7e0ea05f0';
-import {renderQuestionOption} from './topic-content.js?v=5c5437d7e0ea05f0';
-import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=5c5437d7e0ea05f0';
-import {answerAssessment} from './point-assessment.js?v=5c5437d7e0ea05f0';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=5c5437d7e0ea05f0';
+import {mountContentOutline} from './outline-disclosure.js?v=653ffd1f29def3b9';
+import {t} from './i18n.js?v=653ffd1f29def3b9';
+import {answerEmpty, choiceLetter} from './question-input.js?v=653ffd1f29def3b9';
+import {renderQuestionOption} from './topic-content.js?v=653ffd1f29def3b9';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=653ffd1f29def3b9';
+import {answerAssessment} from './point-assessment.js?v=653ffd1f29def3b9';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=653ffd1f29def3b9';
+import {hasAnswerMarkdown, renderWrittenAnswer} from './written-answer.js?v=653ffd1f29def3b9';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;
@@ -61,19 +62,26 @@ export function prepareExplanationLayout(root) {
   return root;
 }
 
-export function submittedAnswer(question, answer, display = answer) {
-  if (fromWhiteboard(answer)) {
-    const text = whiteboardText(answer);
-    const body = element('pre', '', text);
-    renderPlainMath(body, text);
+function writtenAnswer(text) {
+  if (hasAnswerMarkdown(text)) {
+    const body = element('div', 'writtenAnswerPreview');
+    void renderWrittenAnswer(body, text);
     return body;
   }
+  const body = element('pre', '', text);
+  renderPlainMath(body, text);
+  return body;
+}
+
+export function submittedAnswer(question, answer, display = answer) {
+  if (fromWhiteboard(answer)) return writtenAnswer(whiteboardText(answer));
   const spec = question.interaction || question.question?.interaction;
   let value; try { value = JSON.parse(answer); } catch { /* Keep literal free answers. */ }
   const selected = spec?.type === 'choice' ? new Set(spec.multiple ? value?.selected || [] : [value?.selected]) : new Set();
   const options = spec?.options?.filter(option => selected.has(option.id)) || [];
   if (!options.length) {
     const text = display || '';
+    if (!spec || spec.type === 'text' && spec.grading !== 'exact') return writtenAnswer(text);
     const body = element('pre', '', text);
     if (!spec || spec.type === 'text') renderPlainMath(body, text);
     return body;
