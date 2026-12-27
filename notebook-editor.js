@@ -1,5 +1,5 @@
-import {attachEditorCloze} from './code-assistant.js?v=fc6d3112bbbf8732';
-import {codeEditor, installCodePaste} from './code-workspace.js?v=fc6d3112bbbf8732';
+import {attachEditorCloze} from './code-assistant.js?v=aa86b8fbb474fc88';
+import {codeEditor, installCodePaste} from './code-workspace.js?v=aa86b8fbb474fc88';
 
 let runtime;
 const themeName = theme => theme === 'dark' ? 'notebook-dark' : 'notebook-light';
@@ -104,17 +104,17 @@ export function notebookEditor(source, {language, theme, maxLength, name}) {
     if (destroyed || editor || fallback) return;
     if (!runtime) {
       globalThis.MonacoEnvironment ??= {
-        getWorker: () => new Worker(new URL('./vendor/notebook-editor/worker.js?v=fc6d3112bbbf8732', import.meta.url), {type:'module'}),
+        getWorker: () => new Worker(new URL('./vendor/notebook-editor/worker.js?v=aa86b8fbb474fc88', import.meta.url), {type:'module'}),
       };
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = new URL('./vendor/notebook-editor/editor.css?v=fc6d3112bbbf8732', import.meta.url);
+      stylesheet.href = new URL('./vendor/notebook-editor/editor.css?v=aa86b8fbb474fc88', import.meta.url);
       document.head.append(stylesheet);
       const loaded = new Promise((resolve, reject) => {
         stylesheet.addEventListener('load', resolve, {once:true});
         stylesheet.addEventListener('error', reject, {once:true});
       });
-      runtime = Promise.all([import('./vendor/notebook-editor/editor.js?v=fc6d3112bbbf8732'), loaded]).then(([module]) => {
+      runtime = Promise.all([import('./vendor/notebook-editor/editor.js?v=aa86b8fbb474fc88'), loaded]).then(([module]) => {
         module.editor.defineTheme('notebook-dark', {base:'vs-dark', inherit:true, rules:[],
           colors:{'editor.background':'#282a2c', 'editor.foreground':'#e3e3e3'}});
         module.editor.defineTheme('notebook-light', {base:'vs', inherit:true, rules:[],
