@@ -86,9 +86,33 @@
 .chatEditor .formulaInput .ProseMirror {
   min-block-size: 170px;
 }
+.answerInput.writtenAnswer, .writtenAnswer + .formulaInput .ProseMirror {
+  box-sizing: border-box;
+  min-block-size: 9rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.answerInput.writtenAnswer { field-sizing: content; }
+.writtenAnswerPreview {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  line-height: 1.6;
+}
+.writtenAnswerPreview:not([hidden]) {
+  padding-block: .65em;
+  margin-block: .5em;
+  border-block-start: 1px solid var(--control-border);
+}
+.writtenAnswerPreview > :first-child { margin-block-start: 0; }
+.writtenAnswerPreview > :last-child { margin-block-end: 0; }
+.writtenAnswerPreview :is(pre, .katex-display) { overflow-x: auto; }
 .passageBlank .formulaInput {
   display: inline-block;
   min-inline-size: 5ch;
+  white-space: normal;
 }
 .passageBlank .formulaInput[hidden] {
   display: none;

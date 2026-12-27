@@ -1,20 +1,21 @@
-import {mountCourseVisual} from './interactive-demo.js?v=5c5437d7e0ea05f0';
-import {pairEditions} from './study-tools.js?v=5c5437d7e0ea05f0';
-import {bindReadingSelectionPage} from './content-lines.js?v=5c5437d7e0ea05f0';
-import {t, learningTitle} from './i18n.js?v=5c5437d7e0ea05f0';
-import {attachFormulaEditing} from './formula-input.js?v=5c5437d7e0ea05f0';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=5c5437d7e0ea05f0';
-import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=5c5437d7e0ea05f0';
-import {enhanceTopicContent} from './topic-content.js?v=5c5437d7e0ea05f0';
-import {prepareMathContent} from './math-presentation.js?v=5c5437d7e0ea05f0';
-import {sourceAttributions} from './memory-chunk.js?v=5c5437d7e0ea05f0';
-import {mountPassageBlanks} from './composite-input.js?v=5c5437d7e0ea05f0';
-import {placeContentActions} from './content-report.js?v=5c5437d7e0ea05f0';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=5c5437d7e0ea05f0';
-import {setQuestionTools} from './question-tools.js?v=5c5437d7e0ea05f0';
-import {enableVoiceAnswer} from './voice-input.js?v=5c5437d7e0ea05f0';
-import {mountAnswerConversion} from './answer-conversion.js?v=5c5437d7e0ea05f0';
-import {fromWhiteboard} from './whiteboard-answer.js?v=5c5437d7e0ea05f0';
+import {mountCourseVisual} from './interactive-demo.js?v=653ffd1f29def3b9';
+import {pairEditions} from './study-tools.js?v=653ffd1f29def3b9';
+import {bindReadingSelectionPage} from './content-lines.js?v=653ffd1f29def3b9';
+import {t, learningTitle} from './i18n.js?v=653ffd1f29def3b9';
+import {attachFormulaEditing} from './formula-input.js?v=653ffd1f29def3b9';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=653ffd1f29def3b9';
+import {referenceAnswer, prepareAnswerContent, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=653ffd1f29def3b9';
+import {enhanceTopicContent} from './topic-content.js?v=653ffd1f29def3b9';
+import {prepareMathContent} from './math-presentation.js?v=653ffd1f29def3b9';
+import {sourceAttributions} from './memory-chunk.js?v=653ffd1f29def3b9';
+import {mountPassageBlanks} from './composite-input.js?v=653ffd1f29def3b9';
+import {placeContentActions} from './content-report.js?v=653ffd1f29def3b9';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=653ffd1f29def3b9';
+import {setQuestionTools} from './question-tools.js?v=653ffd1f29def3b9';
+import {enableVoiceAnswer} from './voice-input.js?v=653ffd1f29def3b9';
+import {mountAnswerConversion} from './answer-conversion.js?v=653ffd1f29def3b9';
+import {fromWhiteboard} from './whiteboard-answer.js?v=653ffd1f29def3b9';
+import {writtenStep} from './written-answer.js?v=653ffd1f29def3b9';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -196,7 +197,7 @@ export function practiceTask(content, hint, {title, checkbox} = {}) {
 // Revealed, self-rated and unattempted steps keep their source gaps without
 // manufacturing an empty submitted-answer form or an isolated blank number.
 export function staticStepBlanks(stem, interaction) {
-  if (interaction?.type !== 'fill_blank') return;
+  if (interaction?.type !== 'fill_blank' || stem?.dataset.writtenStep) return;
   const fields = mountPassageBlanks(stem, interaction.blanks, () => node('span', 'multiStepBlank', '______'));
   for (const {wrapper, field} of fields) wrapper.replaceWith(field);
 }
@@ -217,7 +218,9 @@ export function renderMultiStep(target, view, {references, decorate = body => bo
   for (const part of view.steps) {
     const panel = node('section', 'multiStepPart'); panel.dataset.stepId = part.id;
     const title = node('h3', 'multiStepLabel', part.label);
-    const body = decorate(readerContent(part.html, references), `step:${part.id}`);
+    const written = writtenStep(part);
+    const body = decorate(readerContent(written ?? part.html, references), `step:${part.id}`);
+    if (written !== null) body.dataset.writtenStep = 'result';
     bindReadingSelectionPage(body, title);
     panel.append(title, body);
     if (part.id === view.current_step_id) { currentStem = body; panel.classList.add('multiStepCurrent'); }
@@ -226,6 +229,13 @@ export function renderMultiStep(target, view, {references, decorate = body => bo
         t(part.result.correct ? 'question.stepPassed' : 'question.stepFailed')));
       if (part.result.self_rating != null) {
         staticStepBlanks(body, part.interaction); stepAnswer(panel, part, references);
+      } else if (fromWhiteboard(part.result.answer)) {
+        staticStepBlanks(body, part.interaction);
+        panel.append(submittedAnswer(part, part.result.answer));
+      } else if (written !== null) {
+        let text;
+        try { text = JSON.parse(part.result.answer)?.result; } catch { /* Use the saved display below. */ }
+        panel.append(submittedAnswer({}, text ?? part.result.answer_display));
       } else if (part.interaction?.type !== 'text') panel.append(questionInput(part.interaction, {
         id: `step-answer-${part.id}`, value: part.result.answer, stem: body, disabled: true}).element);
       else panel.append(submittedAnswer(part, part.result.answer, part.result.answer_display));
@@ -637,7 +647,8 @@ export function answerEditor(step, stem, value, {formId = 'answerForm', inputId 
   if (stem?.classList.contains('passageQuestionPane')) {
     form.setAttribute('role', 'region'); form.setAttribute('aria-label', '选择答案'); form.tabIndex = 0;
   }
-  const label = node(structured ? 'p' : 'label', 'answerLabel', t('你的答案')); label.htmlFor = inputId; label.dataset.selectionTemplate = '';
+  const label = node(structured && !control?.written ? 'p' : 'label', 'answerLabel', t('你的答案'));
+  label.htmlFor = control?.written?.id ?? inputId; label.dataset.selectionTemplate = '';
   const input = control?.input || node('textarea', 'answerInput');
   const gitGraph = step.interaction?.type === 'git_graph';
   input.id = inputId; input.name = 'answer'; input.rows = 3;

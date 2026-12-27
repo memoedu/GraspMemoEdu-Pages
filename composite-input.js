@@ -1,10 +1,10 @@
 // Hallmark · component: composite-answer · genre: editorial · theme: existing learning UI
 // States: default, hover, focus, active, disabled, loading (parent), error, success.
-import {optionLabel, optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=5c5437d7e0ea05f0';
-import {answerCodeEditor, answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=5c5437d7e0ea05f0';
-import {codeEditor} from './code-workspace.js?v=5c5437d7e0ea05f0';
-import {renderQuestionOption} from './topic-content.js?v=5c5437d7e0ea05f0';
-import {codeLanguage} from './shell-examples.js?v=5c5437d7e0ea05f0';
+import {optionLabel, optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=653ffd1f29def3b9';
+import {answerCodeEditor, answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=653ffd1f29def3b9';
+import {codeEditor} from './code-workspace.js?v=653ffd1f29def3b9';
+import {renderQuestionOption} from './topic-content.js?v=653ffd1f29def3b9';
+import {codeLanguage} from './shell-examples.js?v=653ffd1f29def3b9';
 
 const node = (tag, cls, text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -116,6 +116,12 @@ function takePassageQuestions(container, controls, mounted) {
 
 // The visible text can wrap through a passage while the native select retains
 // its keyboard, option menu and form semantics.
+function fitBlankHeight(field) {
+  if (!field.clientWidth) return;
+  field.style.height = 'auto';
+  field.style.height = field.scrollHeight + 'px';
+}
+
 export function syncPassageField(field, correct) {
   const wrapper = field.closest?.('.passageBlank');
   const rich = field.dataset.mathOptions === 'true';
@@ -151,12 +157,10 @@ export function syncPassageField(field, correct) {
     }
   }
   if (!field.matches('.passageBlankText') || CSS.supports('field-sizing', 'content')) return;
-  if (field.tagName === 'INPUT') {
-    field.size = Math.max(4, [...text].reduce((width, character) => width + (/[^\x00-\xff]/u.test(character) ? 2 : 1), 1));
-  } else {
-    field.style.width = `${Math.max(3, text.length + 1)}ch`;
-    field.style.height = 'auto'; field.style.height = `${field.scrollHeight}px`;
-  }
+  const width = Math.max(4, ...text.split('\n').map(line =>
+    [...line].reduce((size, c) => size + (/[^\x00-\xff]/u.test(c) ? 2 : 1), 1)));
+  field.style.width = width + 'ch';
+  fitBlankHeight(field);
 }
 
 const passageCodeEditors = new WeakMap();
@@ -270,7 +274,7 @@ function handleAnswerKey(event) {
   }
 }
 
-export function passageTextField(className = '', {code, maxLength, switchable} = {}) {
+export function passageTextField(className = '', {code, maxLength} = {}) {
   if (code) {
     const editor = codeEditor('', {language: code.language, context: code.context, rows: 1, inline: true, maxLength});
     const {input} = editor;
@@ -281,12 +285,20 @@ export function passageTextField(className = '', {code, maxLength, switchable} =
     return input;
   }
   const growing = document.body?.dataset?.subject === 'english';
-  // A code-mode draft may contain line breaks, which input[type=text] strips.
-  const field = node(growing || switchable ? 'textarea' : 'input', 'passageBlankField passageBlankText');
+  // A textarea can wrap at the edge of the passage without losing characters.
+  const field = node('textarea', 'passageBlankField passageBlankText');
   if (className) field.classList.add(className);
-  if (growing) { field.rows = 1; field.classList.add('passageGrowingText'); }
-  else if (switchable) { field.rows = 1; field.classList.add('passageSingleLine'); }
-  else field.type = 'text';
+  field.rows = 1;
+  field.classList.add(growing ? 'passageGrowingText' : 'passageSingleLine');
+  if (!CSS.supports('field-sizing', 'content')) {
+    // Restore a wrapped draft even if it was mounted detached or hidden.
+    let width;
+    new ResizeObserver(() => {
+      if (width === field.clientWidth) return;
+      width = field.clientWidth;
+      fitBlankHeight(field);
+    }).observe(field);
+  }
   return field;
 }
 

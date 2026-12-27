@@ -1,13 +1,13 @@
-import {assessmentInput} from './assessment-input.js?v=5c5437d7e0ea05f0';
-import {t} from './i18n.js?v=5c5437d7e0ea05f0';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=5c5437d7e0ea05f0';
-import {kanaInputOptions} from './kana-input.js?v=5c5437d7e0ea05f0';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=5c5437d7e0ea05f0';
-import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=5c5437d7e0ea05f0';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=5c5437d7e0ea05f0';
-import {orderingInput} from './ordering-input.js?v=5c5437d7e0ea05f0';
-import {gitGraphInput} from './git-graph-input.js?v=5c5437d7e0ea05f0';
-import {codeEditor} from './code-workspace.js?v=5c5437d7e0ea05f0';
+import {assessmentInput} from './assessment-input.js?v=653ffd1f29def3b9';
+import {t} from './i18n.js?v=653ffd1f29def3b9';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=653ffd1f29def3b9';
+import {kanaInputOptions} from './kana-input.js?v=653ffd1f29def3b9';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=653ffd1f29def3b9';
+import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=653ffd1f29def3b9';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=653ffd1f29def3b9';
+import {orderingInput} from './ordering-input.js?v=653ffd1f29def3b9';
+import {gitGraphInput} from './git-graph-input.js?v=653ffd1f29def3b9';
+import {codeEditor} from './code-workspace.js?v=653ffd1f29def3b9';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -78,7 +78,7 @@ export function choiceTypeField(spec) {
 export function questionInput(spec, options = {}) {
   const widget = createInput(spec, options);
   const {input, element} = widget;
-  if (!options.disabled && spec.type !== 'choice' && spec.type !== 'true_false') {
+  if (!options.disabled && !widget.written && spec.type !== 'choice' && spec.type !== 'true_false') {
     const reset = node('button', 'textButton answerReset', 'Reset');
     reset.type = 'button';
     reset.addEventListener('click', () => {
@@ -116,7 +116,7 @@ function pythonCheckpointInput(spec, {id, value, disabled, formId}) {
     run.disabled = true;
     status.textContent = t('code.running');
     try {
-      const {openRunner, prepareRunner} = await import('./code-runner.js?v=5c5437d7e0ea05f0');
+      const {openRunner, prepareRunner} = await import('./code-runner.js?v=653ffd1f29def3b9');
       await prepareRunner('python');
       if (element.isConnected && !input.disabled) {
         openRunner(actions, 'python', callback => callback(input.value), null, input.value);
@@ -155,13 +155,22 @@ function createInput(spec, {id, value = '', stem, disabled = false, formId, feed
       && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) event.preventDefault();
     answerShortcut(event, formId, disabled);
   });
-  let modes;
+  let modes, written, writtenEditor;
   let values = parse(value), emitting = false, selected = null, passageFields = [];
   const presentation = passagePresentation(spec);
   const split = preparePassageWorkspace(stem, spec);
   const gapOptions = {numbered: presentation.numbered, showNumbers: presentation.numbered,
     navigate: split ? key => centerPassageControl(root, key) : undefined};
   const syncPassage = () => {
+    if (written) {
+      written.disabled = disabled;
+      if (written.value !== values.result) {
+        written.value = values.result;
+        writtenEditor?.sync();
+        written.dispatchEvent(new Event('input'));
+      }
+      return;
+    }
     for (const {id: key, field} of passageFields) {
       if (spec.type === 'matching') {
         const side = spec.fixed_side, other = side === 'left' ? 'right' : 'left';
@@ -372,10 +381,27 @@ function createInput(spec, {id, value = '', stem, disabled = false, formId, feed
     root.append(list);
   }
   function mountBlanks() {
+    if (stem?.dataset.writtenStep === 'result' && spec.blanks.length === 1 && spec.blanks[0].id === 'result') {
+      written = node('textarea', 'answerInput');
+      written.id = id + 'Written'; written.rows = 5; written.maxLength = spec.answer_limit ?? 2000;
+      written.spellcheck = false; written.autocomplete = 'off'; written.disabled = disabled;
+      written.value = values.result;
+      written.dataset.blankId = written.dataset.controlId = 'result';
+      written.setAttribute('aria-label', t('你的答案'));
+      root.append(written);
+      if (!disabled) {
+        written.addEventListener('input', () => {
+          if (disabled || values.result === written.value) return;
+          values.result = written.value; emit();
+        });
+        writtenEditor = attachFormulaEditing(written, {group: 'answer'});
+      }
+      return;
+    }
     const kana = !disabled && spec.blanks.some(blank => blank.input_method === 'kana_romaji')
       ? kanaInputOptions(root, t) : null;
     passageFields = mountPassageBlanks(stem, spec.blanks, (blank, number, code) => {
-      const field = passageTextField('', {code, maxLength: 2000, switchable: true});
+      const field = passageTextField('', {code, maxLength: 2000});
       field.dataset.blankId = blank.id; field.dataset.controlId = blank.id;
       if (!code && blank.input_method === 'kana_romaji') {
         field.lang = 'ja';
@@ -454,7 +480,7 @@ function createInput(spec, {id, value = '', stem, disabled = false, formId, feed
       if (spec.type === 'true_false') return Object.values(values).every(value => value === null);
       return Object.values(values).every(value => !value.trim());
     },
-    focus: () => focusPassageField(passageFields.find(item => !item.field.disabled && item.field.matches('input,select,textarea'))?.field
+    focus: () => focusPassageField(written || passageFields.find(item => !item.field.disabled && item.field.matches('input,select,textarea'))?.field
       || root.querySelector('input,button')),
     setDisabled: value => {
       if (disabled === value) return;
@@ -491,5 +517,5 @@ function createInput(spec, {id, value = '', stem, disabled = false, formId, feed
     choice: spec.type === 'choice',
     enterSelectsOption: spec.type === 'choice' && !spec.multiple && spec.enter_selects_option === true,
   });
-  return {element:root, input};
+  return {element:root, input, written};
 }
