@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=d847dcae59496968';
+import {t} from './i18n.js?v=643e05373cf767fc';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
@@ -65,7 +65,6 @@ function setupFullscreen(button, notice) {
   });
   window.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.repeat || event.defaultPrevented || !active()
-        || (document.body.classList.contains('learningFocus') && event.target.closest?.(answerEditSurface))
         || document.querySelector('dialog[open], :popover-open')) return;
     void change(false);
   });
@@ -152,6 +151,18 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
   let enabled = false, reading = false, pending = null;
   let extremeAvailable = false, advance = false;
   const extreme = () => enabled && extremeAvailable;
+  // Escape belongs to an active answer editor before it belongs to fullscreen,
+  // regardless of the learning layout. Fullscreen then sees the consumed event.
+  window.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat ||
+        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+        document.querySelector('dialog[open], :popover-open')) return;
+    const target = event.target;
+    if (!(target instanceof Element) || target.closest('[hidden], [inert]') ||
+        !target.closest(learningSurface) || !target.closest(answerEditSurface)) return;
+    event.preventDefault();
+    target.blur();
+  });
   const showFullscreen = setupFullscreen(fullscreen, fullscreenNotice);
   const readerView = () => reading ? document.querySelector('#portalContent .readerView') : null;
   const render = () => {
@@ -256,11 +267,6 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     const target = event.target;
     if (!(target instanceof Element) || target.closest('[hidden], [inert]') ||
         document.querySelector('dialog[open], :popover-open')) return;
-    if (event.key === 'Escape' && target.closest(answerEditSurface)) {
-      event.preventDefault();
-      target.blur();
-      return;
-    }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
       focusAnswerShortcut(event, target, toggle);
       return;
