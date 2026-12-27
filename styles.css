@@ -700,7 +700,6 @@ mjx-container[jax="SVG"] text { font-family: "Microsoft YaHei", sans-serif; }
 .progressivePageHeader { display: flex; align-items: start; justify-content: space-between; gap: 8px; }
 .progressivePage :is(h2,h3) { margin-block-start: 0; }
 .progressivePage .sourceOutlineSection > div:first-child { font-weight: 600; }
-.progressivePage .sourceCodeActions { display: none; }
 .progressiveQuote { white-space: pre-wrap; }
 [data-reading-pending] { opacity: 0; }
 [data-progressive-hidden] { display: none !important; }
