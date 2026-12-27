@@ -1,6 +1,6 @@
-import {calculateSelectedFormula} from './calculator-engine.js?v=653ffd1f29def3b9';
-import {whiteboardDiagnostic} from './whiteboard-formula.js?v=653ffd1f29def3b9';
-import {writtenStep} from './written-answer.js?v=653ffd1f29def3b9';
+import {calculateSelectedFormula} from './calculator-engine.js?v=17a1144bc28bb38d';
+import {whiteboardDiagnostic} from './whiteboard-formula.js?v=17a1144bc28bb38d';
+import {writtenStep} from './written-answer.js?v=17a1144bc28bb38d';
 
 const prefix = '\u241eGME-WHITEBOARD-1\n';
 
@@ -84,7 +84,8 @@ export function questionWhiteboard({key, editable, canSubmit = editable, current
   const judged = typeof correct === 'boolean';
   const options = {key, editable, isCurrent: current,
     tutor: reading || judged ? {question: !reading, correct: judged ? correct : null, submitted: whiteboardText(submitted)} : null,
-    recognizeSelection: (png, signal) => recognize(png, request, ocrLanguage, {purpose: 'expression'}, signal)};
+    recognizeSelection: (png, signal, outputFormat, multipleFormulas) => recognize(png, request, ocrLanguage,
+      {purpose: 'expression', ...(outputFormat ? {outputFormat} : {}), ...(multipleFormulas ? {multipleFormulas} : {})}, signal)};
   if (!canSubmit || judged) return options;
   const content = document.createElement('template');
   content.innerHTML = [question.html, writtenStep(activePart) ?? activePart?.html].filter(Boolean).join('<br>');

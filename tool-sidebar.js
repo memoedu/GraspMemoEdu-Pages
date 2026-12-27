@@ -142,7 +142,7 @@ export function createToolSidebar({panel, local, workspace, dockParent = documen
     const name = local('交换位置', 'Swap sides');
     swap.setAttribute('aria-label', name);
     swap.title = name;
-    swap.textContent = compact ? '⇄' : name;
+    if (!swap.classList.contains('inkTool')) swap.textContent = compact ? '⇄' : name;
   }
   refreshLabels();
   swap.addEventListener('click', () => {

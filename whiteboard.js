@@ -1,14 +1,44 @@
-import {createToolSidebar} from './tool-sidebar.js?v=653ffd1f29def3b9';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=653ffd1f29def3b9';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=653ffd1f29def3b9';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=653ffd1f29def3b9';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=653ffd1f29def3b9';
-import {whiteboardDocument} from './whiteboard-editor.js?v=653ffd1f29def3b9';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=653ffd1f29def3b9';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=653ffd1f29def3b9';
+import {edgeTray, toolStrip, toolIcon, submitTools, resultRack, formatChooser,
+  chooseArea, cropImage, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels} from './whiteboard-runtime.js?v=17a1144bc28bb38d';
+import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=17a1144bc28bb38d';
+import {boardDraft} from './whiteboard-drafts.js?v=17a1144bc28bb38d';
+import {questionToolSession} from './tool-controls.js?v=17a1144bc28bb38d';
+export {questionToolSession};
+import {createToolSidebar} from './tool-sidebar.js?v=17a1144bc28bb38d';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=17a1144bc28bb38d';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=17a1144bc28bb38d';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=17a1144bc28bb38d';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=17a1144bc28bb38d';
+import {whiteboardDocument} from './whiteboard-editor.js?v=17a1144bc28bb38d';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=17a1144bc28bb38d';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=17a1144bc28bb38d';
+
+const languageKey = 'graspmemoedu:whiteboard-language';
+const boardLabels = interfaceLabels({'白板语言':'Whiteboard language', '展开白板操作':'Board actions',
+  '交换位置':'Swap sides', '识别结果':'Recognition results', '收起':'Close', '全界面批注':'Annotate page'});
+let chosenLanguage;
+try { chosenLanguage = localStorage.getItem(languageKey); } catch {}
+let choosing;
+const boardEnglish = initial => validLanguage(chosenLanguage) ? chosenLanguage === 'en' : initial;
+const languageListeners = new Set();
+export function whiteboardLanguage() {
+  return validLanguage(chosenLanguage) ? chosenLanguage : '';
+}
+export function setWhiteboardLanguage(language) {
+  if (!validLanguage(language)) return;
+  try { localStorage.setItem(languageKey, language); } catch {}
+  changeLanguage(language);
+}
+function changeLanguage(language) {
+  if (!validLanguage(language)) return;
+  chosenLanguage = language;
+  const field = document.getElementById('whiteboardLanguage');
+  if (field) field.value = language;
+  for (const change of languageListeners) change(language);
+}
+addEventListener('storage', event => { if (event.key === languageKey) changeLanguage(event.newValue); });
 
 const boards = new WeakMap();
-const work = new Map();
 const pageScenes = new Map();
 const whiteboardLayout = {width: 40, height: 66};
 let preparedBoard;
@@ -51,7 +81,10 @@ async function refreshEditor() {
   if (hash !== asset.sha256) return;
   const html = new TextDecoder('utf-8', {fatal: true}).decode(bytes);
   // Older releases cannot reopen a scene containing pasted images.
+  if (!html.includes('<meta name="annotation-whiteboard-edge-tools" content="1">')) return;
+  if (!html.includes('<meta name="annotation-whiteboard-canvas-return" content="1">')) return;
   if (!html.includes('<meta name="annotation-whiteboard-images" content="1">')) return;
+  if (!html.includes('<meta name="annotation-whiteboard-viewport" content="1">')) return;
   if (!html.includes('insertFormula') && whiteboardDocument.includes('insertFormula')) return;
   editorHtml = html;
   editorDigest = hash;
@@ -76,15 +109,6 @@ function calculateBoardSelection(expression, question, session) {
     memory: Object.fromEntries([...session.memory].map(([name, entry]) => [name, entry.value]))});
 }
 
-export function questionToolSession(key) {
-  if (key && work.has(key)) return work.get(key);
-  const session = {saved: new Map(), history: [], degrees: false, memory: new Map()};
-  if (key) {
-    work.set(key, session);
-    if (work.size > 64) work.delete(work.keys().next().value);
-  }
-  return session;
-}
 
 export function holdWhiteboard() {
   const board = presentedBoard;
@@ -125,25 +149,35 @@ function node(tag, className, text) {
   return element;
 }
 
-function bridge(frame, {onSelection, onSelectionAction, onGeometry, onEscape, onReferenceWidth, referenceViewportWidth} = {}) {
+function bridge(frame, {onTop, onRecognize, onClose, onSelection, onSelectionAction, onGeometry, onEscape, onReferenceWidth, referenceViewportWidth, draft} = {}) {
   const channel = new MessageChannel();
   const pending = new Map();
   let sequence = 0;
-  let resolveReady, rejectReady;
+  let resolveReady, rejectReady, unsubscribe;
+  const capabilities = new Set();
   const ready = new Promise((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
   void ready.catch(() => {});
   const timeout = setTimeout(() => rejectReady(Error('load')), 12000);
   frame.addEventListener('load', () => {
     // This frame is an opaque-origin sandbox containing only the bundled editor.
-    frame.contentWindow.postMessage({type: 'annotation-whiteboard:v1', overlay: Boolean(onEscape), pageAnnotationShortcut: true, referenceViewportWidth}, '*', [channel.port2]);
+    frame.contentWindow.postMessage({type: 'annotation-whiteboard:v1', watch:true, edgeTools: "host", language: chosenLanguage, overlay: Boolean(onEscape), pageAnnotationShortcut: true, referenceViewportWidth}, '*', [channel.port2]);
   }, {once: true});
   channel.port1.onmessage = ({data}) => {
-    if (data?.ready === 1) { clearTimeout(timeout); resolveReady(); }
+    if (data?.ready === 1) {
+      clearTimeout(timeout);
+      for (const name of data.capabilities || []) capabilities.add(name);
+      resolveReady();
+      if (capabilities.has('preferences')) unsubscribe = observeBoard(prefs => void client.send('preferences',prefs).catch(()=>{}));
+    }
+    if (data?.preferences) boardPreferences(data.preferences);
+    draft?.receive(data);
     if (data?.selection) onSelection?.(data.selection);
     if (data?.selectionAction) onSelectionAction?.(data.selectionAction);
     if (data?.geometry) onGeometry?.(data.geometry);
     if (data?.referenceViewportWidth > 0) onReferenceWidth?.(data.referenceViewportWidth);
-    if (data?.escape === true) onEscape?.();
+    if (data?.escape === true) (onEscape || onClose)?.();
+    if (typeof data?.topEdge === 'boolean') onTop?.(data.topEdge, data.inCanvas === true);
+    if (data?.recognize && document.activeElement === frame) onRecognize?.();
     if (data?.annotatePage === true && document.activeElement === frame) {
       window.dispatchEvent(new Event('graspmemoedu:annotate-page', {cancelable: true}));
     }
@@ -154,7 +188,8 @@ function bridge(frame, {onSelection, onSelectionAction, onGeometry, onEscape, on
     if (data.failed) task.reject(Error('editor'));
     else task.resolve(data.result);
   };
-  return {
+  const client = {
+    supports:name => capabilities.has(name),
     async send(command, value) {
       await ready;
       return new Promise((resolve, reject) => {
@@ -166,6 +201,8 @@ function bridge(frame, {onSelection, onSelectionAction, onGeometry, onEscape, on
     },
     ready,
     dispose() {
+      unsubscribe?.();
+      draft?.dispose();
       clearTimeout(timeout);
       rejectReady(Error('closed'));
       channel.port1.close();
@@ -173,6 +210,7 @@ function bridge(frame, {onSelection, onSelectionAction, onGeometry, onEscape, on
       pending.clear();
     },
   };
+  return client;
 }
 
 function editorFrame(title) {
@@ -192,6 +230,222 @@ function mountEditor(frame, target, english, overlay = false) {
   });
 }
 
+// The interaction, icons and copy/pin controls come from the same release as
+// the editor. Only access checks, grading and calculator policy belong here.
+// The site's toolbar observer watches hidden/disabled. Only publish transitions.
+function setToolState(element, key, value) {
+  if (element[key] !== Boolean(value)) element[key] = Boolean(value);
+}
+
+function floatingBoardTools({container, frame, header, context, english, status, port, selection,
+  dismiss, submit, extra, selectionAction, isBusy, setEnglish}) {
+  english = boardEnglish(english);
+  const local = (zh, en) => boardLabels.local(zh, en, english);
+  const commands = node('div', 'whiteboardCommands');
+  container.append(commands);
+  commands.append(header);
+  const tray = edgeTray(commands, 'top', local('展开白板操作', 'Board actions'));
+  const strip = toolStrip(commands);
+  const pins = resultRack(container, english);
+  let pending;
+  const report = text => { status.textContent = text; };
+  const control = (parent, zh, en, click, icon) => {
+    const b = node('button', '', local(zh, en));
+    b.type = 'button';
+    parent.append(b);
+    if (icon) toolIcon(b, icon);
+    b.addEventListener('click', () => { void click(); });
+    return b;
+  };
+  function shelf(trigger, open) {
+    const pane = node('div');
+    commands.append(pane);
+    strip.extend(trigger, pane, open);
+    return pane;
+  }
+  const read = control(header, '识别', 'Recognize', () => choose(false), 'ocr');
+  const readPane = shelf(read);
+  control(readPane, '区域选择', 'Select region', () => choose(true), submitTools.region[0]);
+  control(readPane, '按偏好识别', 'Use default', () => recognize(currentBoardPreferences().outputFormat || 'latex', false), 'ocr');
+  const format = node('div', 'inkDetail inkShelf');
+  format.hidden = true;
+  commands.append(format);
+  const more = control(header, '更多', 'More', () => {});
+  toolIcon(more, 'setting');
+  const options = shelf(more, true);
+  if (extra) options.append(...extra);
+  const languageButton = control(options, '白板语言', 'Whiteboard language', () => pick(true), 'translate');
+  options.prepend(languageButton);
+  const switchLocale = value => {
+    english = value === 'en';
+    setEnglish(english);
+    container.lang = value;
+    boardLabels.apply(container, english);
+    pins.setEnglish(english);
+    if (frame.isConnected) void port.send('language', value).catch(() => {});
+    format.hidden = true;
+    strip.hide();
+  };
+  languageListeners.add(switchLocale);
+  async function pick(force = false) {
+    if (validLanguage(chosenLanguage) && !force) return;
+    if (choosing) return;
+    choosing = true;
+    try {
+      const value = await chooseBoardLanguage(container, chosenLanguage);
+      if (!value) return;
+      setWhiteboardLanguage(value);
+    } finally { choosing = false; }
+  }
+  const close = control(header, '收起', 'Close', dismiss);
+  toolIcon(close, 'close');
+  const submitPane = shelf(submit);
+  const region = control(submitPane, '区域选择', 'Select region', () => selectionAction('region'), submitTools.region[0]);
+  const selected = control(submitPane, '提交选区', 'Submit selection', () => selectionAction('submit'), 'free_select');
+  function refresh() {
+    const ctx = context();
+    const available = ctx?.whiteboard?.editable && ctx.whiteboard.isCurrent?.();
+    setToolState(read, 'hidden', !ctx?.whiteboard?.recognizeSelection);
+    setToolState(read, 'disabled', !available || !!pending || isBusy());
+    setToolState(close, 'disabled', isBusy());
+    setToolState(region, 'hidden', !ctx?.whiteboard?.submit);
+    setToolState(selected, 'hidden', region.hidden || selection() === undefined);
+    setToolState(more, 'hidden', false);
+  }
+  function reset() {
+    pending?.abort();
+    pending = undefined;
+    format.hidden = true;
+    strip.hide();
+    tray.hide();
+  }
+  function back() {
+    reset();
+    frame.focus({preventScroll: true});
+  }
+  function choose(area) {
+    if (pending || read.disabled || read.hidden) return;
+    strip.hide();
+    const ctx = context();
+    const formats = permitsKey(ctx.question.calculate, 'evaluate') ? undefined :
+      ['auto', 'text', 'markdownText', 'inlineMath', 'latex', 'mathAcademy', 'markdown', 'mermaid'];
+    const select = formatChooser(format, {preferences: currentBoardPreferences(), english, formats, save: boardPreferences,
+      confirm: area ? local('开始框选', 'Select region') : selection() !== undefined ? local('识别选区', 'Read selection') : local('开始识别', 'Recognize'),
+      run: type => recognize(type, area), cancel: back, report});
+    format.hidden = false;
+    tray.near(true);
+    select.focus({preventScroll: true});
+  }
+  function escape() {
+    if (strip.hide()) return;
+    if (!format.hidden || pending) back();
+    else dismiss();
+  }
+  commands.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing) {
+      e.preventDefault();
+      escape();
+    }
+  });
+  async function recognize(type, area) {
+    if (pending || isBusy()) return;
+    const ctx = context();
+    const current = ctx?.whiteboard;
+    if (!current?.editable || !current.recognizeSelection || !current.isCurrent()) return;
+    const attempt = new AbortController();
+    pending = attempt;
+    refresh();
+    strip.hide();
+    const valid = () => pending === attempt && current.isCurrent() && context()?.whiteboard === current;
+    try {
+      const id = selection();
+      const snap = area ? await boardRegion(container, frame, port, attempt.signal, tray) :
+        await port.send(id === undefined ? 'snapshot' : 'snapshotSelection');
+      if (!valid()) return;
+      if (!snap?.png || snap.empty) throw Error(local('请先书写或圈选。', 'Write or select ink first.'));
+      const calculator = type.startsWith('calculator');
+      if (calculator && !permitsKey(ctx.question.calculate, 'evaluate')) throw Error(local('本题未开放计算。', 'Calculation is unavailable.'));
+      const {outputFormat, multipleFormulas} = recognitionRequest(type);
+      report(local('正在识别…', 'Recognizing…'));
+      const response = await current.recognizeSelection(snap.png, attempt.signal, outputFormat, multipleFormulas);
+      if (!valid()) return;
+      if (response.status !== 'ready') throw Error(response.feedback || local('请重新框选。', 'Select the ink again.'));
+      const compute = (expression, cas, decimalPlaces) => calculateSelectedFormula({
+        expression, config: ctx.question.calculate, cas: cas && whiteboardCasEnabled(), exact: true,
+        decimalPlaces, latex: true, memory: Object.fromEntries([...ctx.session.memory].map(([key, entry]) => [key, entry.value]))});
+      const card = await recognitionCard(response, type, compute, currentBoardPreferences().calculatorDecimalPlaces ?? 6);
+      const {text, displayParts} = card;
+      if (!valid() || snap.revision !== await port.send('revision') || !valid()) throw Error(local('原稿已变化，请重新识别。', 'The source changed. Try again.'));
+      report(card.warning || '');
+      if (!card.review && currentBoardPreferences().exitAfterRecognition) {
+        try {
+          await navigator.clipboard.writeText(text);
+          if (valid()) dismiss();
+          return;
+        } catch { report(local('自动复制未成功，点击结果可复制。', 'Click the result to copy.')); }
+      }
+      const fields = answerFields(ctx);
+      const matched = fields.length === displayParts.length;
+      const available = !card.review && (matched || fields.length === 1);
+      function fill(index) {
+        const now = answerFields(ctx);
+        if (!current.isCurrent() || context()?.whiteboard !== current || isBusy() ||
+            fields.length !== now.length || fields.some((field, i) => field !== now[i])) {
+          report(local('答题框已变更，请重新识别。', 'The fields changed. Try again.'));
+          return;
+        }
+        const pairs = index === undefined ? fields.map((field, i) => [field, matched ? displayParts[i].text : text])
+          : [[fields[matched ? index : 0], displayParts[index].text]];
+        if (pairs.some(([field, value]) => field.value && field.value !== value) &&
+            !confirm(local('替换答题框中的已有内容？', 'Replace the existing answer?'))) return;
+        for (const [field, value] of pairs) {
+          if (!current.isCurrent() || !field.isConnected) break;
+          field.value = value;
+          field.dispatchEvent(new Event('input', {bubbles:true}));
+          field.dispatchEvent(new Event('change', {bubbles:true}));
+        }
+        if (pairs.some(([field, value]) => !field.isConnected || field.value !== value))
+          report(local('请核对页面中的答案。', 'Please check the answers on the page.'));
+      }
+      const typeset = async latex => (await boardFormula(latex, latex)).formula.svg;
+      pins.pin({...card, typeset, fill: available ? () => fill() : undefined, fillPart: available ? fill : undefined,
+        insert: async () => {
+          if (!current.isCurrent() || context()?.whiteboard !== current || isBusy()) return;
+          try {
+            for (const part of displayParts) {
+              const formula = part.latex && await boardFormula(part.text, part.latex).catch(() => null);
+              if (!current.isCurrent() || context()?.whiteboard !== current) return;
+              await port.send(formula ? 'insertFormula' : 'insert', formula || part.text);
+            }
+          } catch { report(local('无法写回。', 'Could not insert.')); }
+        }});
+      back();
+    } catch (error) { if (valid()) report(error.message); }
+    finally {
+      if (pending === attempt) pending = undefined;
+      refresh();
+    }
+  }
+  function answerFields(ctx) {
+    if (!ctx?.whiteboard?.submit || !ctx.workspace) return [];
+    const fields = [...ctx.workspace.querySelectorAll('input#answerInput,textarea#answerInput,input#trainingAnswer,textarea#trainingAnswer,.questionInteraction textarea,[data-blank-id] input[type=text]')]
+      .filter(field => field.getClientRects().length && !field.disabled && !field.readOnly && field.type !== 'hidden');
+    return fields;
+  }
+  return {near: tray.near, reset, refresh, escape, choose: () => choose(false), tray, strip, close,
+    controls: options, header, busy: () => !!pending, pick, dispose: () => languageListeners.delete(switchLocale)};
+}
+
+async function boardRegion(container, frame, port, signal, tray) {
+  tray.hide();
+  const area = await chooseArea(container, signal);
+  const bounds = frame.getBoundingClientRect();
+  const snap = await port.send('snapshot');
+  const {left, top, width, height} = snap.geometry;
+  const image = await cropImage(snap.png, area, {left: bounds.left + left, top: bounds.top + top, width, height});
+  return {...snap, ...image};
+}
+
 export function pageAnnotationActive(anchor) {
   return pageAnnotation?.entrance?.anchor === anchor;
 }
@@ -205,12 +459,12 @@ export function syncPageAnnotation() {
 
 export function togglePageAnnotation({key, anchor, source = anchor, english, status, context}) {
   const route = location.hash;
-  const sceneKey = JSON.stringify([route, key]);
+  const sceneKey = JSON.stringify([boardOwner(), route, key]);
   if (pageAnnotation?.sceneKey === sceneKey && pageAnnotationActive(anchor)) {
     pageAnnotation.hide();
     return;
   }
-  if (pageAnnotation && (pageAnnotation.sceneKey !== sceneKey || pageAnnotation.english !== english)) pageAnnotation.dispose();
+  if (pageAnnotation && (pageAnnotation.sceneKey !== sceneKey || pageAnnotation.english !== boardEnglish(english))) pageAnnotation.dispose();
   pageAnnotation ??= createPageAnnotation(route, sceneKey, english);
   pageAnnotation.show({anchor, source, status, context});
 }
@@ -218,7 +472,9 @@ export function togglePageAnnotation({key, anchor, source = anchor, english, sta
 function annotationReferenceWidth() {
   const current = presentedBoard?.referenceViewportWidth();
   if (current > 0) return current;
-  const width = document.documentElement.clientWidth;
+  // A stable scrollbar gutter is included in clientWidth but excluded from
+  // the containing block used by the fixed dock.
+  const width = document.documentElement.offsetWidth || document.documentElement.clientWidth;
   // Match the default dock geometry when the whiteboard is closed.
   const share = document.querySelector('.toolSidebarDock:not([hidden])') ? Math.min(40, whiteboardLayout.width) : whiteboardLayout.width;
   const dock = matchMedia('(width < 1100px)').matches ? Math.min(510, width - 16) : width * share / 100;
@@ -228,7 +484,8 @@ function annotationReferenceWidth() {
 const fullscreenToolSelector = 'button[data-question-tool="whiteboard"], button[data-question-tool="code-workbench"]';
 
 function createPageAnnotation(route, sceneKey, english) {
-  const local = (zh, en) => english ? en : zh;
+  english = boardEnglish(english);
+  const local = (zh, en) => boardLabels.local(zh, en, english);
   const layer = node('div', 'pageAnnotationLayer');
   const popover = typeof layer.showPopover === 'function';
   if (popover) layer.setAttribute('popover', 'manual');
@@ -236,9 +493,28 @@ function createPageAnnotation(route, sceneKey, english) {
   const signal = new AbortController();
   const saved = pageScenes.get(sceneKey);
   const referenceViewportWidth = saved?.referenceViewportWidth ?? annotationReferenceWidth();
-  const port = bridge(frame, {onEscape: () => hide(), referenceViewportWidth,
+  const draft = boardDraft(sceneKey, true, layer, reason => {
+    if(state.entrance) state.entrance.status.textContent = reason === 'missing'
+      ? local('有笔迹无法定位，已保留原稿。','Some strokes could not be matched. The original is saved.')
+      : local('页面笔迹无法保存或恢复，请保留当前页面。','Cannot save or recover annotations. Keep this page open.');
+  });
+  const port = bridge(frame, {onEscape: () => floating.escape(), referenceViewportWidth,draft,
+    onTop: (...args) => floating.near(...args), onRecognize: () => floating.choose(),
     onSelection: selectionChanged, onSelectionAction: selectionAction});
   let ready = false, selected, pending, message = '';
+  const header = node('header');
+  const submit = node('button', 'primary whiteboardSubmit', local('提交', 'Submit'));
+  submit.type = 'button';
+  header.append(submit);
+  toolIcon(submit, submitTools.submit[0]);
+  const status = node('output', 'whiteboardStatus');
+  status.setAttribute('role','status');
+  layer.append(status);
+  const floating = floatingBoardTools({container:layer, frame, header, english, status, port, submit,
+    context: () => state.entrance?.context?.(), selection: () => selected, dismiss: () => hide(),
+    selectionAction: action => selectionAction({action: 'submit', id: selected, region: action === 'region'}),
+    isBusy: () => !ready || !!pending, setEnglish: value => { english = value; }});
+  submit.addEventListener('click', () => selectionAction({action:'submit', id:selected}));
   const archiveKey = key => JSON.stringify(['page-annotation', key]);
 
   function selectionChanged({id, count}) {
@@ -246,6 +522,7 @@ function createPageAnnotation(route, sceneKey, english) {
     pending = undefined;
     selected = count ? id : undefined;
     message = '';
+    status.textContent = '';
     refreshActions();
   }
 
@@ -253,18 +530,37 @@ function createPageAnnotation(route, sceneKey, english) {
     if (!ready) return;
     const context = state.entrance?.context?.();
     const options = context?.whiteboard;
+    const current = Boolean(options?.editable && options.isCurrent?.());
+    floating.refresh();
+    setToolState(submit, 'hidden', !options?.submit);
+    setToolState(submit, 'disabled', !current || !!pending);
+    if (message && status.textContent !== message) status.textContent = message;
     const actions = options ? {id: selected, message, busy: Boolean(pending),
-      submit: Boolean(options.editable && options.submit && options.isCurrent()),
-      calculate: Boolean(options.editable && options.recognizeSelection && options.isCurrent() &&
+      copy: current && port.supports('place'),
+      submit: current && Boolean(options.submit),
+      calculate: Boolean(current && options.recognizeSelection &&
         permitsKey(context.question.calculate, 'evaluate'))} : null;
     void port.send('selectionActions', actions).catch(() => {});
   }
 
-  async function selectionAction({action, id}) {
+  async function selectionAction({action, id, region = false}) {
     const entrance = state.entrance;
     const context = entrance?.context?.();
     const options = context?.whiteboard;
-    if (!ready || pending || id !== selected || !options?.editable || !options.isCurrent()) return;
+    if (!ready || pending || floating.busy() || id !== selected || !options?.editable || !options.isCurrent?.()) return;
+    if (action === 'copy') {
+      const snapshot = await port.send('snapshotSelection');
+      if (!snapshot || snapshot.id !== selected || state.entrance !== entrance || !options.isCurrent()) return;
+      const target = context.workspace;
+      const launcher = target?.querySelector('[data-question-tool=whiteboard]');
+      if (!launcher) return;
+      const board = boards.get(target) || openWhiteboard(target, launcher, context.question,options,context.session,english,false);
+      try {
+        await board.place(snapshot.scene,()=>state.entrance === entrance && selected === id && options.isCurrent());
+        hide(false);
+      } catch {message = local('请重新圈选。','Select the ink again.');refreshActions();}
+      return;
+    }
     if (action === 'submit' ? !options.submit : action !== 'calculate' || !permitsKey(context.question.calculate, 'evaluate')) return;
     const attempt = new AbortController();
     pending = attempt;
@@ -272,9 +568,11 @@ function createPageAnnotation(route, sceneKey, english) {
     message = action === 'submit' ? local('正在识别作答…', 'Reading your answer…') : local('正在识别并计算…', 'Reading and calculating…');
     refreshActions();
     try {
-      const snapshot = await port.send('snapshotSelection');
+      const whole = action === 'submit' && id === undefined;
+      const snapshot = region ? await boardRegion(layer,frame,port,attempt.signal,floating.tray) :
+        await port.send(whole ? 'snapshot' : 'snapshotSelection');
       if (!active()) return;
-      if (!snapshot?.png || snapshot.id !== id) throw Error(local('请重新圈选可见内容。', 'Select visible content again.'));
+      if (!snapshot?.png || snapshot.empty || (!whole && !region && snapshot.id !== id)) throw Error(local('请重新圈选可见内容。', 'Select visible content again.'));
       if (action === 'submit') {
         const root = await whiteboardFolder({ask: true});
         if (!active()) return;
@@ -305,11 +603,17 @@ function createPageAnnotation(route, sceneKey, english) {
       if (pending === attempt) { pending = undefined; refreshActions(); }
     }
   }
-  const state = {route, sceneKey, english, entrance: undefined, position, show, hide, dispose};
+  const state = {route, sceneKey, get english() { return english; }, entrance: undefined, position, show, hide, dispose,
+    async place(scene, valid) {
+      await restored;
+      if (!ready || !state.entrance || !valid()) throw Error('changed');
+      await port.send('place',scene);
+    }};
 
   function position() {
     if (!state.entrance) return;
-    const cutouts = new Set([state.entrance.anchor]);
+    draft.position();
+    const cutouts = new Set(state.entrance.anchor.closest('.inkEdgeTray') ? [] : [state.entrance.anchor]);
     if (document.fullscreenElement) {
       for (const button of document.querySelectorAll(fullscreenToolSelector)) {
         if (!state.entrance.anchor.contains(button) && button.getClientRects().length)
@@ -323,7 +627,7 @@ function createPageAnnotation(route, sceneKey, english) {
       return `${left}px ${top}px, ${left}px ${bottom}px, ${right}px ${bottom}px,
         ${right}px ${top}px, ${left}px ${top}px, 0 0`;
     });
-    layer.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${holes.join(', ')})`;
+    layer.style.clipPath = !holes.length ? "none" : `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${holes.join(', ')})`;
     refreshActions();
   }
 
@@ -331,6 +635,7 @@ function createPageAnnotation(route, sceneKey, english) {
   function show(entrance) {
     hide(false);
     state.entrance = entrance;
+    status.textContent = '';
     entrance.status.textContent = '';
     entrance.anchor.setAttribute('data-page-annotation-active', '');
     entrance.source.setAttribute('aria-pressed', 'true');
@@ -338,10 +643,17 @@ function createPageAnnotation(route, sceneKey, english) {
     layer.setAttribute('data-active', '');
     observer.observe(entrance.anchor);
     position();
-    if (ready) focus();
+    if (validLanguage(chosenLanguage)) {
+      if (ready) focus();
+    } else {
+      void floating.pick().then(() => {
+        if (ready && state.entrance === entrance) focus();
+      });
+    }
   }
 
   function focus() {
+    if (layer.querySelector('dialog[open]')) return;
     frame.focus({preventScroll: true});
     void port.send('focusCanvas').catch(() => {});
   }
@@ -350,6 +662,7 @@ function createPageAnnotation(route, sceneKey, english) {
     const entrance = state.entrance;
     if (!entrance) return;
     state.entrance = undefined;
+    floating.reset();
     pending?.abort();
     pending = undefined;
     message = '';
@@ -365,6 +678,7 @@ function createPageAnnotation(route, sceneKey, english) {
   function dispose() {
     hide(false);
     signal.abort();
+    floating.dispose();
     const finish = () => { port.dispose(); layer.remove(); };
     if (ready) {
       pageScenes.delete(sceneKey);
@@ -375,10 +689,10 @@ function createPageAnnotation(route, sceneKey, english) {
   }
 
   addEventListener('keydown', event => {
-    if (!state.entrance || event.key !== 'Escape' || event.isComposing) return;
+    if (choosing || !state.entrance || event.key !== 'Escape' || event.isComposing || event.target.closest?.('.inkCrop,.inkEdgeTray')) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    hide();
+    floating.escape();
   }, {capture: true, signal: signal.signal});
   addEventListener('click', event => {
     if (state.entrance && document.fullscreenElement && event.target.closest?.(fullscreenToolSelector))
@@ -393,9 +707,9 @@ function createPageAnnotation(route, sceneKey, english) {
   }, {signal: signal.signal});
   document.body.append(layer);
   mountEditor(frame, layer, english, true);
-  void Promise.all([port.ready, saved?.scene]).then(async ([, scene]) => {
+  const restored = Promise.all([port.ready, saved?.scene, draft.restore(port)]).then(async ([, scene, fresh]) => {
     if (signal.signal.aborted) return;
-    if (scene) await port.send('restore', scene);
+    if (scene && !fresh) await port.send('restore', scene);
     if (signal.signal.aborted) return;
     ready = true;
     frame.inert = false;
@@ -433,14 +747,17 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     if (!previous.unopenedFailure()) return previous.toggle(launcher);
     previous.dispose();
   }
-  const local = (zh, en) => english ? en : zh;
+  english = boardEnglish(english);
+  const local = (zh, en) => boardLabels.local(zh, en, english);
   const panel = node('section', 'whiteboardPanel');
   panel.hidden = true;
   const header = node('header');
-  header.append(node('strong', '', local('白板', 'Whiteboard')));
+
   const frame = editorFrame(local('批注画布', 'Annotation canvas'));
   let geometry, tutorSelection, tutorRequest, referenceViewportWidth;
-  const port = bridge(frame, {onSelection: selectionChanged, onGeometry: value => {
+  const draft = boardDraft(options.key, false, frame, () => {status.textContent = ioError();});
+  const port = bridge(frame, {onSelection: selectionChanged, draft, onTop: (...args) => floating.near(...args),
+    onRecognize: () => floating.choose(), onClose: () => floating.escape(), onGeometry: value => {
     geometry = value;
     tutorSelection?.repaint();
   }, onReferenceWidth: width => { referenceViewportWidth = width; }});
@@ -472,6 +789,13 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   let selectionOcr, selectionLatex, selectionResult;
   let writeQueue = Promise.resolve(), pendingWrites = 0;
   const state = {options, dispose, toggle, refresh, stopTutorSelection, element: panel, checkpoint,
+    async place(scene,valid) {
+      await restored;
+      if (!valid() || closed || !ready || !port.supports('place')) throw Error('changed');
+      show(true);
+      await port.send('place',scene);
+      status.textContent = local('单击放置选区，Esc 取消。','Click to place the copy, Esc to cancel.');
+    },
     route: location.hash, connected: () => workspace.isConnected,
     referenceViewportWidth: () => frame.clientWidth && (referenceViewportWidth || frame.clientWidth),
     unopenedFailure: () => !shown && loadFailed};
@@ -504,10 +828,10 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   });
   const submit = control(header, '提交', 'Submit', primaryAction, 'primaryButton');
   submit.classList.add('whiteboardSubmit');
-  const dismiss = control(header, '收起', 'Close', () => toggle());
+
   const annotate = control(header, '全界面批注', 'Annotate page', () =>
     togglePageAnnotation({key: state.options.key, anchor: annotate, english, status,
-      context: () => ({whiteboard: state.options, question, session})}));
+      context: () => ({workspace, whiteboard: state.options, question, session})}));
   annotate.setAttribute('aria-pressed', 'false');
   annotate.classList.add('whiteboardPageAnnotation');
   annotate.setAttribute('aria-keyshortcuts', 'Alt+W');
@@ -556,7 +880,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     });
     return writeQueue;
   }
-  control(math, '写入白板', 'Add to board', () => writeBoard(expression.value,
+  const insertExpression = control(math, '写入白板', 'Add to board', () => writeBoard(expression.value,
     expression.value.trim() === session.whiteboardNotation?.text ? session.whiteboardNotation.latex : '', 'input'));
   const variable = node('input');
   variable.type = 'text';
@@ -619,6 +943,16 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   const selectionTools = node('div', 'whiteboardSelection');
   selectionTools.hidden = true;
   const identify = control(selectionTools, '识别圈选公式', 'Recognize selected formula', recognizeSelected);
+  const copyPage = control(selectionTools,'复制到页面','Copy to page',async () => {
+    const snapshot = await port.send('snapshotSelection');
+    if (!snapshot || snapshot.id !== selected || closed || !state.options.isCurrent?.()) return;
+    const context = () => ({workspace,session,question,whiteboard:state.options,english});
+    const anchor = workspace.querySelector('[data-question-tool=whiteboard]') || launcher;
+    show(false);
+    togglePageAnnotation({key:state.options.key,anchor,english,status,context});
+    try {await pageAnnotation.place(snapshot.scene,()=>!closed && state.options.isCurrent() && selected===snapshot.id);}
+    catch {status.textContent = local('请重新圈选。','Select the ink again.');}
+  });
   const selectedFormula = node('input');
   let latexOnly;
   const notationRequired = () => local('已识别原式。请改成计算器支持的表达式后再计算或赋值。', 'Formula recognized. Edit it into calculator notation to evaluate or assign it.');
@@ -648,13 +982,27 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     math.append(variable);
     showMemory();
   }
-  if (stores || evaluates) math.append(selectionTools);
+  math.append(selectionTools);
   math.append(result);
-  panel.append(header, surface, math, status);
+  panel.append(surface, status);
+  toolIcon(annotate,'screen');
+  toolIcon(folder,'file');
+  toolIcon(sidebar.swap,'size');
+  for (const [button,icon] of [[insertExpression,'paste'],[evaluateButton,'formula'],[manualStore,'save'],[identify,'ocr'],
+    [copyPage,'copy'],[insertSelection,'paste'],[storeSelection,'save'],[substitute,'regex']]) {
+    if (button) toolIcon(button,icon);
+  }
+  const floating = floatingBoardTools({container:panel, frame, header, english, status, port, submit,
+    context: () => ({workspace, whiteboard: state.options, question, session}), selection: () => selected,
+    dismiss: () => toggle(), extra:[sidebar.swap, folder, math],
+    isBusy: () => !ready || busy || selectionBusy || !!tutorRequest || !!tutorSelection,
+    setEnglish: value => { english = value; },
+    selectionAction: action => submitBoard(action)});
+  const dismiss = floating.close;
   show(initiallyOpen);
 
   function selectionChanged({id, count}) {
-    if (!(stores || evaluates) || !state.options.recognizeSelection || closed) return;
+    if (closed) return;
     cancelSelectionOcr();
     selected = count ? id : undefined;
     identified = undefined;
@@ -672,14 +1020,17 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   }
 
   function refreshSelection() {
-    if (!(stores || evaluates)) return;
-    const active = selected !== undefined && state.options.editable;
+    const active = selected !== undefined && state.options.editable && Boolean(state.options.isCurrent?.());
+    const canRecognize = Boolean((stores || evaluates) && state.options.recognizeSelection);
     const hasFormula = active && identified === selected;
     const disabled = busy || pendingWrites > 0 || selectionBusy || !!selectionOcr || !!tutorSelection || !!tutorRequest || !ready;
     selectionTools.hidden = !active;
     if (manualStore) manualStore.hidden = active;
     variable.toggleAttribute('data-whiteboard-voice-selection', active && stores);
-    identify.disabled = disabled || !active;
+    identify.hidden = !canRecognize;
+    identify.disabled = disabled || !active || !canRecognize;
+    copyPage.hidden = !port.supports('place');
+    copyPage.disabled = disabled || !active;
     selectedFormula.hidden = !hasFormula;
     selectionEquation.hidden = insertSelection.hidden = !hasFormula || !selectionResult;
     selectionEquation.value = selectionResult?.text || '';
@@ -695,6 +1046,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     const id = selected;
     const attempt = new AbortController();
     selectionOcr = attempt;
+    if (focus) floating.tray.hide();
     const current = () => selectionOcr === attempt && !closed && selected === id && state.options.isCurrent();
     selectionMessage.textContent = local('正在识别圈选公式…', 'Reading the selected formula…');
     refresh();
@@ -873,6 +1225,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     } else {
       workspaceObserver.disconnect();
       removeEventListener('resize', fitDock);
+      floating.reset();
       stopTutorSelection();
       tutorRequest?.abort();
       if (presentedBoard === state) presentedBoard = undefined;
@@ -880,7 +1233,10 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     workspace.classList.toggle('whiteboardOpen', value);
     panel.hidden = !value;
     sidebar.show(value);
-    if (shown) fitDock();
+    if (shown) {
+      fitDock();
+      if (changed) void floating.pick();
+    }
     const button = workspace.querySelector('[data-question-tool=whiteboard]') || launcher;
     button.setAttribute(button.hasAttribute('data-toolbar-extension-trigger') ? 'aria-pressed' : 'aria-expanded', String(value));
     if (changed) refreshVoiceInput();
@@ -898,8 +1254,14 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     for (const control of math.querySelectorAll('button, input')) {
       control.disabled = busy || pendingWrites > 0 || !!tutorSelection || !ready || !state.options.editable;
     }
-    submit.textContent = tutoring ? tutorSelection ? local('确定', 'Confirm') : local('解惑', 'Explain this') : local('提交', 'Submit');
+    const primaryLabel = tutoring ? tutorSelection ? local('确定', 'Confirm') : local('解惑', 'Explain this') : local('提交', 'Submit');
+    if (submit.getAttribute('aria-label') !== primaryLabel) {
+      submit.textContent = primaryLabel;
+      toolIcon(submit,tutoring ? 'help' : submitTools.submit[0]);
+    }
+    submit.classList.add('primary');
     submit.classList.toggle('whiteboardTutor', tutoring);
+    floating.refresh();
     submit.toggleAttribute('aria-busy', Boolean(tutorRequest));
     const canSelectContent = tutoring && (!state.options.tutor.question || whiteboardTutorMode() === 'selection');
     submit.disabled = busy || Boolean(tutorRequest) || (!ready && !canSelectContent) ||
@@ -977,17 +1339,21 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   }
 
   async function loadSaved() {
+    const recovered = await draft.restore(port);
+    if (recovered) hydrated = true;
     const [root] = await Promise.all([whiteboardFolder({readOnly: true}), session.whiteboardCapture]);
     if (closed) return;
     let imageMissing = false;
-    if (session.whiteboardScene) {
+    if (!recovered && session.whiteboardScene) {
       await port.send('restore', session.whiteboardScene);
       hydrated = true;
     }
     else if (root) {
       const saved = await restoreWhiteboard(root, state.options.key);
       if (saved && !closed) {
-        await port.send('restore', saved.scene);
+        // A newer local draft takes precedence over the last exported scene.
+        // The register list is independent and remains in the archive.
+        if (!recovered) await port.send('restore', saved.scene);
         hydrated = true;
         imageMissing = saved.imageMissing;
         if (Array.isArray(saved.registers)) {
@@ -1001,18 +1367,20 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
       }
     }
     if (tutorSelection || tutorRequest) return;
-    status.textContent = imageMissing ? local('已恢复笔迹，原归档的 PNG 文件已缺失。', 'Work restored. The original PNG is missing.')
-      : root || !state.options.submit ? '' : local('选择本机归档目录后即可保存白板。', 'Choose a local archive folder to save whiteboards.');
+    status.textContent = imageMissing ? local('已恢复笔迹，原归档的 PNG 文件已缺失。', 'Work restored. The original PNG is missing.') : '';
   }
 
-  async function submitBoard() {
-    if (busy || !ready || !state.options.editable || !state.options.submit) return;
+  let submitting;
+  async function submitBoard(source) {
+    if (busy || floating.busy() || !ready || !state.options.editable || !state.options.submit) return;
     if (selectionBusy || voiceFieldPending(expression) || voiceFieldPending(variable)) {
       status.textContent = local('请先结束录音并等待转写完成。', 'Stop recording and wait for the transcript before submitting.');
       return;
     }
     const current = state.options;
     cancelSelectionOcr();
+    const attempt = new AbortController();
+    submitting = attempt;
     busy = true;
     refresh();
     try {
@@ -1024,8 +1392,10 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
       }
       if (closed || !state.options.submit || !current.isCurrent()) return;
       await port.send('lock', true);
-      const snapshot = await port.send('snapshot');
-      session.whiteboardScene = snapshot.scene;
+      const snapshot = source === 'region' ? await boardRegion(panel,frame,port,attempt.signal,floating.tray) :
+        await port.send(source === 'submit' ? 'snapshotSelection' : 'snapshot');
+      if (!snapshot) throw Error(local('请重新圈选。', 'Select the ink again.'));
+      session.whiteboardScene = source === 'submit' ? await port.send('scene') : snapshot.scene;
       if (snapshot.empty) {
         status.textContent = local('白板上还没有作答。', 'There is no answer on the whiteboard yet.');
         return;
@@ -1041,6 +1411,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
       status.textContent = outcome.value || '';
     } catch (error) { status.textContent = error.message || ioError(); }
     finally {
+      submitting = undefined;
       busy = false;
       if (!closed) refresh();
     }
@@ -1049,6 +1420,8 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   function dispose() {
     if (closed) return;
     cancelSelectionOcr();
+    submitting?.abort();
+    floating.dispose();
     tutorRequest?.abort();
     closed = true;
     if (preparedBoard === state) preparedBoard = undefined;
@@ -1073,8 +1446,8 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     ready = true;
     frame.inert = false;
     refresh();
-    if (!state.options.submit && shown && !tutorSelection && !tutorRequest &&
-        document.activeElement === launcher) expression.focus({preventScroll: true});
+    if (shown && !tutorSelection && !tutorRequest && document.activeElement === launcher)
+      frame.focus({preventScroll: true});
   }).catch(() => {
     if (closed) return;
     loadFailed = true;
