@@ -690,6 +690,7 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
   display: flex; align-items: center; flex-wrap: wrap; gap: .4rem; font-size: .85rem;
 }
 .codeChatThread .sourceCodeAction { margin-inline-start: auto; padding: .2rem .6rem; }
+.codeChatThread .sourceCodeAction + .sourceCodeAction { margin-inline-start: 0; }
 .codeChatThread .sourceCodeStatus:empty { display: none; }
 
 .studyDeck { width: min(100%, 42rem); margin: 1.25rem auto; }

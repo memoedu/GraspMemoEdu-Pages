@@ -1,12 +1,12 @@
-import {clozeSourceRoute} from './content-mark-anchors.js?v=643e05373cf767fc';
-import {codeCopyControls, fenced} from './code-clipboard.js?v=643e05373cf767fc';
-import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=643e05373cf767fc';
-import {getLanguage, t} from './i18n.js?v=643e05373cf767fc';
+import {clozeSourceRoute} from './content-mark-anchors.js?v=fc6d3112bbbf8732';
+import {codeCopyControls, fenced} from './code-clipboard.js?v=fc6d3112bbbf8732';
+import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=fc6d3112bbbf8732';
+import {getLanguage, t} from './i18n.js?v=fc6d3112bbbf8732';
 
-import {markMergeChoice, markMergeActions} from './mark-history.js?v=643e05373cf767fc';
-import {codeConversation, splitClipperCloze} from './clipper-host.js?v=643e05373cf767fc';
+import {markMergeChoice, markMergeActions} from './mark-history.js?v=fc6d3112bbbf8732';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=fc6d3112bbbf8732';
 
-import {visibleQuestionText, voiceContext} from './voice-context.js?v=643e05373cf767fc';
+import {visibleQuestionText, voiceContext} from './voice-context.js?v=fc6d3112bbbf8732';
 
 export {fenced};
 
@@ -494,7 +494,7 @@ async function clozeParts(source, ranges) {
 }
 
 async function viewCloze(id, owner) {
-  const {createReadingToolWindow} = await import('./clipper-workspace.js?v=643e05373cf767fc');
+  const {createReadingToolWindow} = await import('./clipper-workspace.js?v=fc6d3112bbbf8732');
   const current = () => service.account() && owner === service.identity();
   if (!current()) return;
   const view = createReadingToolWindow(() => label('挖空卡', 'Cloze card'), {
@@ -859,7 +859,7 @@ export function attachSavedCode(pre, language, name, version) {
     try { await navigator.clipboard.writeText(fenced(pre.textContent, language)); copy.textContent = label('已复制', 'Copied'); }
     catch { copy.textContent = label('复制失败', 'Copy failed'); }
   });
-  const openCode = action(t('code.sendToWorkbench'), () => service.openCode(target.source(), language, version, name));
+  const openCode = action(t('code.sendToWorkbench'), () => service.openCode(target.source(), language));
   tools.append(node('span', '', name || language), copy, askButton(target), openCode);
   pre.before(tools);
 }
