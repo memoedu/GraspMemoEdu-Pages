@@ -1,6 +1,6 @@
-import {notebookEditor} from './notebook-editor.js?v=17a1144bc28bb38d';
-import {practiceTask} from './learning-ui.js?v=17a1144bc28bb38d';
-import {getLanguage} from './i18n.js?v=17a1144bc28bb38d';
+import {notebookEditor} from './notebook-editor.js?v=d847dcae59496968';
+import {practiceTask} from './learning-ui.js?v=d847dcae59496968';
+import {getLanguage} from './i18n.js?v=d847dcae59496968';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const node = (tag, text = '') => {
@@ -38,8 +38,8 @@ export async function mountLab(root, request, live) {
     buttons.push(b);
     return b;
   }
-  function editor(source, language) {
-    const view = notebookEditor(source, {language, theme:document.documentElement.dataset.theme, maxLength:80000});
+  function editor(source, language, name) {
+    const view = notebookEditor(source, {language, theme:document.documentElement.dataset.theme, maxLength:80000, name});
     view.input.addEventListener('input', change);
     editors.push(view);
     root.append(view.element);
@@ -100,12 +100,12 @@ export async function mountLab(root, request, live) {
     const title = node('h4', name);
     title.className = 'labFile';
     root.append(title);
-    files.set(name, editor(source, name.endsWith('.py') ? 'python' : 'plaintext'));
+    files.set(name, editor(source, name.endsWith('.py') ? 'python' : 'plaintext', name));
   }
   state.work.cells.forEach((source, i) => {
     if (state.notes[i]) root.append(node('p', state.notes[i]));
     root.append(node('h4', '#' + (i+1)));
-    cells.push(editor(source, 'python'));
+    cells.push(editor(source, 'python', '#' + (i+1)));
     root.append(button(label('运行至此', 'Run through here'), 'run', i));
   });
   if (state.notes[cells.length]) root.append(node('p', state.notes[cells.length]));

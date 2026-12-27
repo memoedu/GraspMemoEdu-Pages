@@ -1,12 +1,12 @@
-import {clozeSourceRoute} from './content-mark-anchors.js?v=17a1144bc28bb38d';
-import {codeCopyControls, fenced} from './code-clipboard.js?v=17a1144bc28bb38d';
-import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=17a1144bc28bb38d';
-import {getLanguage, t} from './i18n.js?v=17a1144bc28bb38d';
+import {clozeSourceRoute} from './content-mark-anchors.js?v=d847dcae59496968';
+import {codeCopyControls, fenced} from './code-clipboard.js?v=d847dcae59496968';
+import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=d847dcae59496968';
+import {getLanguage, t} from './i18n.js?v=d847dcae59496968';
 
-import {markMergeChoice, markMergeActions} from './mark-history.js?v=17a1144bc28bb38d';
-import {codeConversation, splitClipperCloze} from './clipper-host.js?v=17a1144bc28bb38d';
+import {markMergeChoice, markMergeActions} from './mark-history.js?v=d847dcae59496968';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=d847dcae59496968';
 
-import {visibleQuestionText, voiceContext} from './voice-context.js?v=17a1144bc28bb38d';
+import {visibleQuestionText, voiceContext} from './voice-context.js?v=d847dcae59496968';
 
 export {fenced};
 
@@ -494,7 +494,7 @@ async function clozeParts(source, ranges) {
 }
 
 async function viewCloze(id, owner) {
-  const {createReadingToolWindow} = await import('./clipper-workspace.js?v=17a1144bc28bb38d');
+  const {createReadingToolWindow} = await import('./clipper-workspace.js?v=d847dcae59496968');
   const current = () => service.account() && owner === service.identity();
   if (!current()) return;
   const view = createReadingToolWindow(() => label('挖空卡', 'Cloze card'), {
@@ -561,7 +561,13 @@ async function viewCloze(id, owner) {
   } catch (error) { status.textContent = error.message; }
 }
 
-function attachCloze(editor, target, tools) {
+export function attachEditorCloze(editor, target, tools = null) {
+  if (!service) return;
+  if (!tools) {
+    tools = node('div', 'codeEditorTools');
+    tools.dataset.contentActions = '';
+    editor.element.prepend(tools);
+  }
   const status = node('span', 'inputHint codeClozeStatus');
   status.setAttribute('role', 'status');
   const menu = node('div', 'contentMarkActions contentMarkMenu');
@@ -578,10 +584,12 @@ function attachCloze(editor, target, tools) {
   let session, pending, busy = false, ranges = [], undo = [], redo = [];
   const count = () => new Set(ranges.map(r => r.group)).size;
   const current = () => session && session.owner === service.identity() && service.account() &&
-    editor.element.isConnected && session.source === editor.value && session.language === target.language();
+    editor.element.isConnected && !editor.input.disabled && session.source === editor.value &&
+    session.language === target.language() && session.route === location.hash;
   function paint(message) {
     menu.hidden = true;
-    toggle.hidden = Boolean(session);
+    toggle.hidden = Boolean(session) || editor.input.disabled;
+    toggle.disabled = busy;
     cancel.hidden = create.hidden = !session;
     separate.hidden = count() === ranges.length;
     merge.hidden = count() < 2 && !chosen.size;
@@ -641,20 +649,28 @@ function attachCloze(editor, target, tools) {
   }
   function start() {
     if (!service.account()) { service.login(); return; }
-    if (editor.input.disabled || session) return;
+    if (editor.input.disabled || session || busy) return;
     if (new TextEncoder().encode(editor.value).length > 48000) {
       return paint(label('挖空的代码文件不能超过 48,000 字节。', 'Cloze files must be at most 48,000 bytes.'));
     }
-    session = {source:editor.value, language:target.language(), owner:service.identity(), events:new AbortController()};
+    const block = editor.element.closest('[data-marking-key]') ||
+      [...document.querySelectorAll('[data-marking-key]')].find(block => block.getClientRects().length);
+    session = {source:editor.value, language:target.language(), owner:service.identity(), route:location.hash,
+      sourceRoute:clozeSourceRoute(block?.dataset.markingKey), events:new AbortController()};
     const {signal} = session.events;
+    const indexAt = event => {
+      if (editor.markIndex) return editor.markIndex(event);
+      return Number(event.target.closest('[data-mark-index]')?.dataset.markIndex ?? -1);
+    };
+    window.addEventListener('hashchange', () => finish(), {signal});
 
     editor.element.addEventListener('pointerdown', event => {
       if (!menu.contains(event.target)) menu.hidden = true;
       if (busy || event.button !== 0 || tools.contains(event.target)) return;
-      const mark = event.target.closest('[data-mark-index]');
-      if (event.altKey && mark) {
+      const marked = ranges[indexAt(event)];
+      if (event.altKey && marked) {
         event.preventDefault();
-        choose(keyOf(ranges[mark.dataset.markIndex]));
+        choose(keyOf(marked));
       } else {
         window.addEventListener('pointerup', release => {
           if (event.pointerId === release.pointerId) queueMicrotask(() => {
@@ -668,10 +684,9 @@ function attachCloze(editor, target, tools) {
       if (!editor.element.contains(event.relatedTarget)) menu.hidden = true;
     }, {signal});
     editor.element.addEventListener('contextmenu', event => {
-      const mark = event.target.closest('[data-mark-index]');
-      if (!mark || busy) return;
+      const range = ranges[indexAt(event)];
+      if (!range || busy) return;
       event.preventDefault();
-      const range = ranges[mark.dataset.markIndex];
       const button = (name, run) => action(name, run, '');
       menu.replaceChildren(button(label('清除挖空', 'Clear cloze'), () => change(ranges.filter(r => r !== range))),
         markMergeChoice({button, text:label, label:t('code.cloze'), chosen:chosen.has(keyOf(range)),
@@ -682,8 +697,11 @@ function attachCloze(editor, target, tools) {
       menu.style.left = Math.max(4, Math.min(event.clientX, innerWidth - menu.offsetWidth - 4)) + 'px';
       menu.style.top = Math.max(4, Math.min(event.clientY, innerHeight - menu.offsetHeight - 4)) + 'px';
     }, {signal});
+    for (const type of ['beforeinput', 'cut', 'paste', 'drop']) editor.element.addEventListener(type, event => {
+      if (!tools.contains(event.target)) event.preventDefault();
+    }, {signal, capture:true});
     editor.element.addEventListener('keydown', event => {
-      if (event.isComposing || event.altKey) return;
+      if (tools.contains(event.target)) return;
       const key = event.key.toLowerCase();
       if ((event.ctrlKey || event.metaKey) && ['z','y'].includes(key)) {
         event.preventDefault();
@@ -694,6 +712,13 @@ function attachCloze(editor, target, tools) {
         event.stopPropagation();
         if (chosen.size || !menu.hidden) { chosen.clear(); paint(); }
         else finish();
+      } else if (key === 'tab') {
+        // Leave the read-only selection surface by normal focus navigation.
+        event.stopPropagation();
+      } else if (!/^(arrow|home$|end$|page|shift$|control$|meta$|alt$)/.test(key) &&
+          !((event.ctrlKey || event.metaKey) && ['a','c'].includes(key))) {
+        event.preventDefault();
+        event.stopPropagation();
       }
     }, {signal, capture:true});
     editor.element.addEventListener('keyup', event => {
@@ -705,6 +730,7 @@ function attachCloze(editor, target, tools) {
     }, {signal});
     editor.input.addEventListener('input', () => queueMicrotask(() => { if (!current()) finish(); }), {signal});
     paint();
+    capture();
     editor.selectRange(editor.selection().to);
   }
   async function save() {
@@ -713,8 +739,7 @@ function attachCloze(editor, target, tools) {
     if (!ranges.length) return;
     const {source, language} = session;
     if (pending?.ranges !== ranges) pending = {ranges, id:crypto.randomUUID(),
-      source:{title:target.name || t('code.clozeTitle'), route:clozeSourceRoute(
-        [...document.querySelectorAll('[data-marking-key]')].find(block => block.getClientRects().length)?.dataset.markingKey)}};
+      source:{title:target.name || t('code.clozeTitle'), route:session.sourceRoute}};
     busy = true;
     paint(t('code.savingCloze'));
     try {
@@ -726,6 +751,7 @@ function attachCloze(editor, target, tools) {
       }});
       if (current()) {
         const owner = session.owner, cards = result.saved || [result];
+        busy = false;
         finish();
         status.replaceChildren(...cards.map(({id}, index) => action(
           t('code.viewCloze') + (cards.length > 1 ? ' ' + (index + 1) : ''),
@@ -736,8 +762,24 @@ function attachCloze(editor, target, tools) {
     } finally {
       busy = false;
       if (session && !current()) finish();
+      else toggle.disabled = false;
     }
   }
+  // External draft replacements, language switches and answer settlement can
+  // invalidate offsets without a user-generated input event.
+  editor.element.addEventListener('code-editor-state', () => {
+    if (session && !current()) finish();
+    else if (!session) {
+      toggle.hidden = editor.input.disabled;
+      toggle.disabled = busy;
+    }
+  });
+  editor.element.addEventListener('focusin', () => {
+    if (session && !current()) finish();
+  });
+  editor.element.addEventListener('code-editor-dispose', () => {
+    if (session) finish();
+  });
   paint();
 }
 
@@ -750,7 +792,7 @@ export function attachEditorAssistant(editor, {language, run, name, allowed, clo
     const tools = node('div', 'codeEditorTools');
     tools.dataset.contentActions = '';
     tools.append(button);
-    attachCloze(editor, target, tools);
+    attachEditorCloze(editor, target, tools);
     editor.element.prepend(tools);
   } else editor.element.prepend(button);
   editor.element.addEventListener('keydown', event => {

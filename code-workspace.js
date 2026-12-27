@@ -1,17 +1,17 @@
-import {t} from './i18n.js?v=17a1144bc28bb38d';
-import {attachEditorAssistant, attachSavedCode} from './code-assistant.js?v=17a1144bc28bb38d';
+import {t} from './i18n.js?v=d847dcae59496968';
+import {attachEditorAssistant, attachEditorCloze, attachSavedCode} from './code-assistant.js?v=d847dcae59496968';
 
-import {codeMarkup} from './code-syntax.js?v=17a1144bc28bb38d';
+import {codeMarkup} from './code-syntax.js?v=d847dcae59496968';
 
 let editorRuntime, analyzeJava;
 
 export function prepareCodeEditor() {
-  return editorRuntime ??= import('./vendor/code-blocks/editor.js?v=17a1144bc28bb38d');
+  return editorRuntime ??= import('./vendor/code-blocks/editor.js?v=d847dcae59496968');
 }
 const checkedShell = new Set(['git', 'bash', 'sh', 'shell', 'shellscript']);
 
 async function shellEditorAnalysis(source, signal) {
-  const {checkShellSyntax} = await import('./code-runner.js?v=17a1144bc28bb38d');
+  const {checkShellSyntax} = await import('./code-runner.js?v=d847dcae59496968');
   const reported = /^\/syntax\.sh: line (\d+): (.+)$/m.exec(await checkShellSyntax(source, signal));
   if (!reported) return [];
   const lines = source.split('\n');
@@ -156,7 +156,7 @@ async function highlight(source, language) {
 }
 
 export function codeEditor(source, {language, rows = 16, maxLength, disabled = false, inline = false,
-  context, project, analysisLayout, assistant = {}, activateOnTyping = true, selection} = {}) {
+  context, project, analysisLayout, assistant = {}, cloze = !inline && assistant !== false, activateOnTyping = true, selection} = {}) {
   const element = document.createElement(inline ? 'span' : 'div');
   element.className = 'programmingEditor';
   if (inline) element.classList.add('inlineCodeEditor');
@@ -185,6 +185,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
   }
   let surface, navigateBoundary, marks, composing = false;
   const destroy = () => {
+    element.dispatchEvent(new Event('code-editor-dispose'));
     surface?.destroy();
     surface = undefined;
     mountedEditors.delete(disposeIfDetached);
@@ -212,6 +213,12 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
         javaEditorAnalysis(source, language, project, analysisLayout, completion, signal) : undefined,
       onChange(value) {
         if (value === input.value) return;
+        // Do not publish editor transactions from the selection-only surface.
+        // This also protects the draft from commands that bypass DOM input.
+        if (marks) {
+          queueMicrotask(() => surface?.setValue(input.value));
+          return;
+        }
         input.value = value;
         input.dispatchEvent(new Event('input', {bubbles: true}));
       },
@@ -231,17 +238,20 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
     void prepareCodeEditor().then(enhance).catch(() => {}); // Keep the native input usable if enhancement fails.
   });
 
+  const stateChanged = () => element.dispatchEvent(new Event('code-editor-state'));
   const api = {
     element, input,
     setBoundaryNavigation(callback) { navigateBoundary = callback; },
     get value() { return input.value; },
     set value(value) {
       input.value = value;
+      stateChanged();
       if (inline) sizeInline();
       surface?.setValue(input.value);
     },
     setLanguage(value) {
       language = value;
+      stateChanged();
       surface?.setLanguage(editorLanguage(language));
     },
     refreshAnalysis() { surface?.refreshAnalysis(); },
@@ -252,6 +262,7 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
     },
     setDisabled(value) {
       input.disabled = value;
+      stateChanged();
       surface?.setDisabled(value);
     },
     goTo(line, column = 1) {
@@ -272,7 +283,9 @@ export function codeEditor(source, {language, rows = 16, maxLength, disabled = f
     },
     remove() { destroy(); element.remove(); },
   };
-  if (assistant) attachEditorAssistant(api, {language:() => language || 'text', ...assistant});
+  const target = {language:() => language || 'text', cloze, ...assistant};
+  if (assistant) attachEditorAssistant(api, target);
+  else if (cloze) attachEditorCloze(api, target);
   return api;
 }
 

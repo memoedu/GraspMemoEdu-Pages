@@ -1,6 +1,6 @@
-import {mountContentOutline, revealOutlineTarget} from './outline-disclosure.js?v=17a1144bc28bb38d';
-import {inspectUrls} from './url-import-input.js?v=17a1144bc28bb38d';
-import {getLanguage, translateMessage} from './i18n.js?v=17a1144bc28bb38d';
+import {mountContentOutline, revealOutlineTarget} from './outline-disclosure.js?v=d847dcae59496968';
+import {inspectUrls} from './url-import-input.js?v=d847dcae59496968';
+import {getLanguage, translateMessage} from './i18n.js?v=d847dcae59496968';
 
 function node(tag, className = '', text) {
   const element = document.createElement(tag);

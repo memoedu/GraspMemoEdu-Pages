@@ -1,11 +1,11 @@
-import {mountOutlineBranches} from './outline-disclosure.js?v=17a1144bc28bb38d';
-import {notebookEditor} from './notebook-editor.js?v=17a1144bc28bb38d';
-import {codeConversation} from './clipper-host.js?v=17a1144bc28bb38d';
-import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=17a1144bc28bb38d';
-import {t} from './i18n.js?v=17a1144bc28bb38d';
-import {renderSavedOutputs} from './notebook-output.js?v=17a1144bc28bb38d';
+import {mountOutlineBranches} from './outline-disclosure.js?v=d847dcae59496968';
+import {notebookEditor} from './notebook-editor.js?v=d847dcae59496968';
+import {codeConversation} from './clipper-host.js?v=d847dcae59496968';
+import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=d847dcae59496968';
+import {t} from './i18n.js?v=d847dcae59496968';
+import {renderSavedOutputs} from './notebook-output.js?v=d847dcae59496968';
 import {decodeNotebook, downloadNotebook, editedNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=17a1144bc28bb38d';
+  sourceBytes} from './notebook-source.js?v=d847dcae59496968';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
@@ -539,7 +539,7 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
     if (cell.cell_type === 'markdown') {
       element.classList.add('notebookText');
     } else if (cell.cell_type === 'code') {
-      const editor = notebookEditor(source, {language: editable.toLowerCase(), theme:screen.dataset.theme, maxLength:16_000});
+      const editor = notebookEditor(source, {language: editable.toLowerCase(), theme:screen.dataset.theme, maxLength:16_000, name: `#${origin + index + 1}`});
       element.classList.add('notebookCode');
       const controls = node('div', 'notebookCellBar');
       const runButton = iconButton('▶', '运行单元格', () => { select(state); void run([state]); });

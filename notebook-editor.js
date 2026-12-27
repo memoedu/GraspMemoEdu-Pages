@@ -1,9 +1,10 @@
-import {codeEditor, installCodePaste} from './code-workspace.js?v=17a1144bc28bb38d';
+import {attachEditorCloze} from './code-assistant.js?v=d847dcae59496968';
+import {codeEditor, installCodePaste} from './code-workspace.js?v=d847dcae59496968';
 
 let runtime;
 const themeName = theme => theme === 'dark' ? 'notebook-dark' : 'notebook-light';
 
-export function notebookEditor(source, {language, theme, maxLength}) {
+export function notebookEditor(source, {language, theme, maxLength, name}) {
   const element = document.createElement('div');
   element.className = 'notebookEditor';
   const surface = document.createElement('div');
@@ -16,7 +17,7 @@ export function notebookEditor(source, {language, theme, maxLength}) {
   input.setAttribute('aria-label', '代码编辑器');
   element.append(input, surface);
   installCodePaste(input, input);
-  let editor, model, fallback, destroyed = false, changing = false;
+  let editor, model, fallback, marks, decorations, destroyed = false, changing = false;
   let observer, resize, timer, composing = false;
   const size = () => {
     if (!editor) return;
@@ -40,6 +41,23 @@ export function notebookEditor(source, {language, theme, maxLength}) {
       endLineNumber:end.lineNumber,endColumn:end.column});
     editor.focus();
   };
+  function setMarks(ranges) {
+    marks = ranges;
+    input.readOnly = Boolean(marks);
+    fallback?.setMarks(marks);
+    if (!editor) return;
+    editor.updateOptions({readOnly: Boolean(marks), contextmenu: !marks});
+    decorations.set((marks || []).map(({from, to, classes, index}) => {
+      const start = model.getPositionAt(from), end = model.getPositionAt(to);
+      return {range: {startLineNumber: start.lineNumber, startColumn: start.column,
+        endLineNumber: end.lineNumber, endColumn: end.column},
+        options: {inlineClassName: `${classes} codeClozeMark-${index}`}};
+    }));
+  }
+  function markIndex(event) {
+    const target = event.target.closest('[data-mark-index], [class*="codeClozeMark-"]');
+    return Number(target?.dataset.markIndex ?? /(?:^|\s)codeClozeMark-(\d+)/.exec(target?.className || '')?.[1] ?? -1);
+  }
   function enhance(monaco) {
     if (destroyed || editor || composing) return;
     const focused = document.activeElement === input;
@@ -55,6 +73,8 @@ export function notebookEditor(source, {language, theme, maxLength}) {
       scrollbar:{alwaysConsumeMouseWheel:false, verticalScrollbarSize:8, horizontalScrollbarSize:8},
       automaticLayout:false,
     });
+    decorations = editor.createDecorationsCollection();
+    if (marks) setMarks(marks);
     installCodePaste(surface);
     editor.onDidContentSizeChange(size);
     editor.onDidChangeModelContent(() => {
@@ -84,17 +104,17 @@ export function notebookEditor(source, {language, theme, maxLength}) {
     if (destroyed || editor || fallback) return;
     if (!runtime) {
       globalThis.MonacoEnvironment ??= {
-        getWorker: () => new Worker(new URL('./vendor/notebook-editor/worker.js?v=17a1144bc28bb38d', import.meta.url), {type:'module'}),
+        getWorker: () => new Worker(new URL('./vendor/notebook-editor/worker.js?v=d847dcae59496968', import.meta.url), {type:'module'}),
       };
       const stylesheet = document.createElement('link');
       stylesheet.rel = 'stylesheet';
-      stylesheet.href = new URL('./vendor/notebook-editor/editor.css?v=17a1144bc28bb38d', import.meta.url);
+      stylesheet.href = new URL('./vendor/notebook-editor/editor.css?v=d847dcae59496968', import.meta.url);
       document.head.append(stylesheet);
       const loaded = new Promise((resolve, reject) => {
         stylesheet.addEventListener('load', resolve, {once:true});
         stylesheet.addEventListener('error', reject, {once:true});
       });
-      runtime = Promise.all([import('./vendor/notebook-editor/editor.js?v=17a1144bc28bb38d'), loaded]).then(([module]) => {
+      runtime = Promise.all([import('./vendor/notebook-editor/editor.js?v=d847dcae59496968'), loaded]).then(([module]) => {
         module.editor.defineTheme('notebook-dark', {base:'vs-dark', inherit:true, rules:[],
           colors:{'editor.background':'#282a2c', 'editor.foreground':'#e3e3e3'}});
         module.editor.defineTheme('notebook-light', {base:'vs', inherit:true, rules:[],
@@ -116,6 +136,7 @@ export function notebookEditor(source, {language, theme, maxLength}) {
       });
       input.hidden = true;
       surface.replaceChildren(fallback.element);
+      if (marks) fallback.setMarks(marks);
       if (focused) fallback.selectRange(from, to);
     });
   }
@@ -131,8 +152,8 @@ export function notebookEditor(source, {language, theme, maxLength}) {
     });
     timer = setTimeout(() => { if (!destroyed) observer.observe(element); }, 0);
   }
-  return {
-    element, input, selection, selectRange,
+  const api = {
+    element, input, selection, selectRange, setMarks, markIndex,
     focus() { (editor ?? fallback ?? input).focus(); },
     setTheme(next) {
       theme = next;
@@ -142,11 +163,13 @@ export function notebookEditor(source, {language, theme, maxLength}) {
     set value(value) {
       changing = true;
       input.value = value;
+      element.dispatchEvent(new Event('code-editor-state'));
       if (model && model.getValue() !== value) model.setValue(value);
       if (fallback) fallback.value = value;
       changing = false;
     },
     destroy() {
+      element.dispatchEvent(new Event('code-editor-dispose'));
       destroyed = true;
       clearTimeout(timer);
       observer?.disconnect();
@@ -155,4 +178,6 @@ export function notebookEditor(source, {language, theme, maxLength}) {
       model?.dispose();
     },
   };
+  attachEditorCloze(api, {language: () => language || 'text', name});
+  return api;
 }
