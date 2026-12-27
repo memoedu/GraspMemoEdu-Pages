@@ -1,6 +1,6 @@
-import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=aa86b8fbb474fc88';
-import {clipText as tx} from './clipper.js?v=aa86b8fbb474fc88';
-import {appendReviewQueueIcon} from './learning-ui.js?v=aa86b8fbb474fc88';
+import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=8f80f178187f597b';
+import {clipText as tx} from './clipper.js?v=8f80f178187f597b';
+import {appendReviewQueueIcon} from './learning-ui.js?v=8f80f178187f597b';
 
 const shared = new URL('./vendor/knowledge-clipper/', import.meta.url);
 let renderer;
@@ -43,7 +43,15 @@ export function createClipMaterialRenderer(request, onError) {
       const style = document.createElement('link');
       style.rel = 'stylesheet'; style.href = new URL('material.css', shared);
       const content = document.createElement('div');
-      shadow.append(style, content);
+      const emphasis = document.createElement('style');
+      emphasis.textContent = `
+        .clipperMaterial [data-streamdown=strong] { font-weight: 700; }
+        :host(.studyDeckFront) [data-streamdown=strong] {
+          color: var(--accent, #235ba5);
+          background-color: color-mix(in srgb, var(--accent, #235ba5) 12%, transparent);
+          border-radius: .12em;
+        }`;
+      shadow.append(style, emphasis, content);
       dispose = renderMaterial(content, value, digest => urls.get(digest) || '');
       for (const file of files.filter(file => !value.includes('asset:' + file.hash))) {
         const audio = file.mime.startsWith('audio/');
