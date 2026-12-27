@@ -1,5 +1,5 @@
-@import url('./outline-disclosure.css?v=8f80f178187f597b');
-@import url('./vendor/book-font/font.css?v=8f80f178187f597b');
+@import url('./outline-disclosure.css?v=349469cffc46cc44');
+@import url('./vendor/book-font/font.css?v=349469cffc46cc44');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -538,3 +538,13 @@ body > div > .cm-tooltip-autocomplete li[aria-selected="true"] {
 .expressionTools button { min-width: 36px; overflow-wrap: anywhere; }
 .expressionTools button, .answerInput.codeFragmentAnswer { font-family: ui-monospace, monospace; }
 .expressionTools button:hover, .diagramScale:hover { border-color: currentColor; }
+
+.latexPreview { border: 1px solid var(--source-code-border); border-radius: 5px; padding: .6rem; margin: .5rem 0; background: var(--answer-background); }
+.latexTarget { background: color-mix(in srgb, #476fa9 12%, var(--answer-background)); }
+.latexPreviewResult { overflow-x: auto; min-height: 2.2rem; }
+.latexPreviewResult .katex-display { margin: .3em 0; }
+.latexHint { padding: .3rem .5rem; }
+
+.pairedCodePractice { padding: .75rem .85rem; }
+.pairedCodePractice[hidden], .sourceCodeBlock > pre[hidden], .latexPracticeAnswer[hidden], .sourceCodeAction[hidden], .sourceCodeResult[hidden], .sourceCodeBlock[hidden] { display: none; }
+.sourceCodeLivePreview { min-height: 2rem; }

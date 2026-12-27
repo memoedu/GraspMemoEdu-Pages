@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=8f80f178187f597b';
+import {t} from './i18n.js?v=349469cffc46cc44';
 
-const workerURL = new URL('./vendor/code-blocks/runner.js?v=8f80f178187f597b', import.meta.url);
+const workerURL = new URL('./vendor/code-blocks/runner.js?v=349469cffc46cc44', import.meta.url);
 // Cold starts include the worker script and up to two 30 s integrity-checked downloads.
 // Keep the separate compilation and program execution deadlines below.
 const runtimeLoadTimeout = 75_000;
@@ -81,6 +81,7 @@ function outputSection(parent, key, label) {
   section.hidden = true;
   parent.append(section);
   return {
+    get value() { return output.textContent; },
     set(value) {
       output.textContent = value;
       section.hidden = !value;
@@ -112,7 +113,7 @@ function preview(language, source) {
   return frame;
 }
 
-export function openRunner(block, runtime, withSource, javaExecutor, initialSource, {stdin: getInput, diagnostics} = {}) {
+export function openRunner(block, runtime, withSource, javaExecutor, initialSource, {stdin: getInput, diagnostics, onResult} = {}) {
   const existing = panels.get(block);
   if (existing) {
     existing.execute(initialSource);
@@ -160,6 +161,7 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
       status.textContent = t('code.previewReady');
       return;
     }
+    const runInput = inputValue();
     stopCurrent?.('code.cancelled');
     status.textContent = t('code.starting');
     for (const section of [stdout, stderr, request, response]) section.set('');
@@ -182,6 +184,9 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
       status.textContent = t(key, params);
       const locations = diagnostics?.(errorText, project);
       if (locations) links.replaceChildren(locations);
+      if (key === 'code.complete' && !request.value && !response.value) {
+        onResult?.({stdout: stdout.value, stderr: stderr.value, stdin: runInput, program: text, panel});
+      }
     };
     stop = finish;
     stopCurrent = finish;
@@ -190,7 +195,7 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
       remote = new AbortController();
       status.textContent = t('code.running');
       void javaExecutor({...(project ? {files: project.files, entry: project.entry} : {source}),
-        stdin: inputValue(), structured_output: true}, remote.signal).then(result => {
+        stdin: runInput, structured_output: true}, remote.signal).then(result => {
         if (stop !== finish) return;
         if (!block.isConnected) return finish('code.cancelled');
         const http = result.http_response;
@@ -245,7 +250,7 @@ export function openRunner(block, runtime, withSource, javaExecutor, initialSour
           finish('code.assetsUnavailable');
         }
       });
-      worker.postMessage({runtime, source: text, stdin: inputValue(), project});
+      worker.postMessage({runtime, source: text, stdin: runInput, project});
     } catch { finish('code.runnerUnavailable'); }
   }
 
