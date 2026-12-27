@@ -1,11 +1,13 @@
-import {t} from './i18n.js?v=8f80f178187f597b';
-import {mountMermaid} from './vendor/mermaid/index.js?v=8f80f178187f597b';
-import {codeLanguage, shellExample} from './shell-examples.js?v=8f80f178187f597b';
-import {codeMarkup} from './code-syntax.js?v=8f80f178187f597b';
-import {codeDate, codeEditor} from './code-workspace.js?v=8f80f178187f597b';
-import {fenced, rememberSourceRun} from './code-assistant.js?v=8f80f178187f597b';
-import {copyIntoCodeWorkbench} from './code-workbench.js?v=8f80f178187f597b';
-import {verifiedCodeRuns} from './code-run-verifications.js?v=8f80f178187f597b';
+import {configureOutputPractice, mountOutputPractice, outputLanguages} from './output-practice.js?v=349469cffc46cc44';
+import {mountLatexExample} from './latex-practice.js?v=349469cffc46cc44';
+import {t} from './i18n.js?v=349469cffc46cc44';
+import {mountMermaid} from './vendor/mermaid/index.js?v=349469cffc46cc44';
+import {codeLanguage, shellExample} from './shell-examples.js?v=349469cffc46cc44';
+import {codeMarkup} from './code-syntax.js?v=349469cffc46cc44';
+import {codeDate, codeEditor} from './code-workspace.js?v=349469cffc46cc44';
+import {fenced, rememberSourceRun} from './code-assistant.js?v=349469cffc46cc44';
+import {copyIntoCodeWorkbench} from './code-workbench.js?v=349469cffc46cc44';
+import {verifiedCodeRuns} from './code-run-verifications.js?v=349469cffc46cc44';
 
 const browserLanguages = new Map([
   ['javascript', 'javascript'], ['js', 'javascript'], ['mjs', 'javascript'],
@@ -35,7 +37,7 @@ function hasRunInput(runtime, source) {
 export async function planCodeRun(runtime, source) {
   if (!hasRunInput(runtime, source)) return null;
   const module = ['java', 'c', 'cpp'].includes(runtime)
-    ? await import('./code-completion.js?v=8f80f178187f597b') : undefined;
+    ? await import('./code-completion.js?v=349469cffc46cc44') : undefined;
   const completion = module?.codeCompletion(runtime);
   const type = completion?.classify(source) || 'as-written';
   const complete = (input, selected) => input.length <= 48_000 && selected !== 'as-written'
@@ -136,6 +138,7 @@ async function highlightCode(code, language, source, example) {
 
 export function configureJavaExamples(execute) {
   javaExecutor = execute;
+  configureOutputPractice(execute);
 }
 
 export function configurePersonalCode(options) {
@@ -284,7 +287,7 @@ function personalControls({block, header, pre, source, language, status, start, 
 let runnerModule;
 async function loadRunner() {
   try {
-    return await (runnerModule ??= import('./code-runner.js?v=8f80f178187f597b'));
+    return await (runnerModule ??= import('./code-runner.js?v=349469cffc46cc44'));
   } catch (error) {
     runnerModule = undefined;
     throw error;
@@ -314,6 +317,11 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     }
 
     const source = (code || pre).textContent;
+    const next = pre.nextElementSibling;
+    const outputCode = next?.matches('pre') && (next.querySelector(':scope > code') || next);
+    const outputLanguage = outputCode && codeLanguage([...outputCode.classList, ...next.classList]);
+    const pairedOutput = outputLanguage && shellExample(outputLanguage, outputCode.textContent)?.kind === 'output'
+      ? outputCode.textContent : null;
     if (!code && language && language !== 'mermaid') {
       code = element('code', '');
       code.append(...pre.childNodes);
@@ -347,7 +355,12 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     const {example, runtime, source: runSource} = codeRunCandidate(language, source, pre.dataset.shellExample);
     const shell = example?.shell;
     if (example?.kind === 'ambiguous') status.textContent = t('code.commandAmbiguous');
-    let plan, activeType, activeSource = source;
+    let plan, activeType, activeSource = source, practiceCurrent;
+    function pairOutput(outputPre, expected, stdin = '') {
+      if (practiceCurrent || !expected?.trim() || expected.length > 8000 || source.length > 16000 || !outputLanguages.has(runtime)) return;
+      practiceCurrent = mountOutputPractice({block, pre, outputPre, actions, runtime, source: runSource, expected, stdin, services: personalCode});
+      const before = current; current = () => practiceCurrent() || before();
+    }
     function sourceChanged(next) {
       if (!plan || next === activeSource) return;
       activeSource = next;
@@ -381,7 +394,9 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
       sourceChanged(current().source);
       run = action(actions, 'code.run', () => withRunSource(initialSource => {
         status.textContent = '';
-        runner.openRunner(block, runtime, withRunSource, javaExecutor, initialSource);
+        runner.openRunner(block, runtime, withRunSource, javaExecutor, initialSource, {onResult(result) {
+          if (result.program === plan.program && !result.stderr) pairOutput(result.panel, result.stdout, result.stdin);
+        }});
       }));
       run.classList.add('sourceCodeRun');
       setEditing?.(true);
@@ -400,12 +415,12 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     if (!staticReading && shell && runSource?.trim() && /Windows/i.test(navigator.userAgent)) {
       action(actions, 'code.terminal', () => runExample(block, example, async () => {
         try {
-          const terminal = await import('./code-terminal.js?v=8f80f178187f597b');
+          const terminal = await import('./code-terminal.js?v=349469cffc46cc44');
           await terminal.sendToTerminal(block, shell, runSource, status);
         } catch { status.textContent = t('code.terminalUnavailable'); }
       })).classList.add('sourceCodeTerminal');
       const settings = action(actions, 'code.terminalSettings', async () => {
-        const terminal = await import('./code-terminal.js?v=8f80f178187f597b');
+        const terminal = await import('./code-terminal.js?v=349469cffc46cc44');
         terminal.openTerminalSettings(block, shell);
       });
       settings.setAttribute('aria-label', t('code.terminalSettings'));
@@ -415,12 +430,17 @@ export function mountCodeBlocks(root, {staticReading = false, whenVisible, signa
     block.append(pre, status);
     pre.tabIndex = 0;
     pre.setAttribute('aria-label', t('code.source', {language: displayed || ''}).trim());
+    if (language === 'latex') {
+      current = mountLatexExample(block, pre, source, actions, personalCode);
+      continue;
+    }
+    if (pairedOutput) pairOutput(next, pairedOutput);
     if ((code || displayed) && example?.kind !== 'output' && !/^(?:output\d*|no-highlight)$/.test(language || '')) {
       codeBlocks.set(block, {source, language: language || 'text', enable(blockKey, topicId) {
         workspaceTopic = topicId;
         workspaceKey = blockKey;
         const setPersonalEditing = personalControls({block, header, pre, source, language: language || 'text', status, getCurrent: () => current(),
-          sourceChanged, analysisLayout: input => plan?.editorSource?.(input, activeType), start: getter => { current = getter; }}, blockKey, topicId);
+          sourceChanged, analysisLayout: input => plan?.editorSource?.(input, activeType), start: getter => { current = () => practiceCurrent?.() || getter(); }}, blockKey, topicId);
         setEditing = enabled => {
           setPersonalEditing(enabled);
         };

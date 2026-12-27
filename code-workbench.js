@@ -1,8 +1,8 @@
-import {getLanguage, t} from './i18n.js?v=8f80f178187f597b';
-import {errorHelp} from './code-assistant.js?v=8f80f178187f597b';
-import {createToolSidebar} from './tool-sidebar.js?v=8f80f178187f597b';
+import {getLanguage, t} from './i18n.js?v=349469cffc46cc44';
+import {errorHelp} from './code-assistant.js?v=349469cffc46cc44';
+import {createToolSidebar} from './tool-sidebar.js?v=349469cffc46cc44';
 import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabStrip, codeTabs, fileRuntime, programFiles, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=8f80f178187f597b';
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=349469cffc46cc44';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -10,9 +10,9 @@ const defaultFile = 'Main.java';
 const snippetWorkspace = '~snippets';
 const languageAliases = {js: 'javascript', mjs: 'javascript', ts: 'typescript', py: 'python',
   'c++': 'cpp', cc: 'cpp', cxx: 'cpp', sh: 'bash', shell: 'bash', shellscript: 'bash'};
-const runLanguages = new Set(['java', 'python', 'javascript', 'typescript', 'c', 'cpp', 'html', 'css', 'bash']);
+const runLanguages = new Set(['java', 'python', 'javascript', 'typescript', 'c', 'cpp', 'html', 'css', 'bash', 'latex']);
 const extensions = {java: 'java', python: 'py', javascript: 'js', typescript: 'ts',
-  c: 'c', cpp: 'cpp', html: 'html', css: 'css', bash: 'sh'};
+  c: 'c', cpp: 'cpp', html: 'html', css: 'css', bash: 'sh', latex: 'tex'};
 const workspaceBytes = document => Object.values(document.projects).reduce(
   (total, project) => total + sourceBytes(project.files), 0);
 
@@ -417,12 +417,19 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=8f80f178187f597b'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=349469cffc46cc44'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');
         result.replaceChildren(block);
         cancelActiveRun = () => runner.cancelRunner(block);
+        if (runtime === 'latex') {
+          const {latexPreview} = await import('./latex-practice.js?v=349469cffc46cc44');
+          const preview = latexPreview();
+          block.append(preview.element);
+          await preview.render(project.files[project.entry]);
+          return;
+        }
         runner.openRunner(block, runtime, next => {
           const latest = snapshot();
           if (fileRuntime(latest.entry) !== runtime || !latest.files[latest.entry].trim()) {
@@ -511,7 +518,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       let completion;
       try {
         [completion] = await Promise.all([runtime === 'java'
-          ? import('./code-completion.js?v=8f80f178187f597b') : undefined, pending.ready || load(pending)]);
+          ? import('./code-completion.js?v=349469cffc46cc44') : undefined, pending.ready || load(pending)]);
       } catch {
         announce(pending, 'code.workspaceLoadFailed');
         return;
