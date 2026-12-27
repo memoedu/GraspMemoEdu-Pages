@@ -1,9 +1,9 @@
-import {autocompleteEnabled, refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=17a1144bc28bb38d';
-import {answerMatrix, formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=17a1144bc28bb38d';
-import {codeEditor} from './code-workspace.js?v=17a1144bc28bb38d';
-import {getLanguage} from './i18n.js?v=17a1144bc28bb38d';
-import {hasAnswerMarkdown, renderWrittenAnswer} from './written-answer.js?v=17a1144bc28bb38d';
-import previews from './vendor/formula/previews.mjs?v=17a1144bc28bb38d';
+import {autocompleteEnabled, refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=d847dcae59496968';
+import {answerMatrix, formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=d847dcae59496968';
+import {codeEditor} from './code-workspace.js?v=d847dcae59496968';
+import {getLanguage} from './i18n.js?v=d847dcae59496968';
+import {hasAnswerMarkdown, renderWrittenAnswer} from './written-answer.js?v=d847dcae59496968';
+import previews from './vendor/formula/previews.mjs?v=d847dcae59496968';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 const style = 'formulaSourceHidden';
@@ -43,7 +43,7 @@ export function focusAnswerFormula(input) {
 }
 
 function load() {
-  runtime ||= import('./vendor/formula/editor.mjs?v=17a1144bc28bb38d').catch(error => { runtime = null; throw error; });
+  runtime ||= import('./vendor/formula/editor.mjs?v=d847dcae59496968').catch(error => { runtime = null; throw error; });
   return runtime;
 }
 
@@ -357,7 +357,7 @@ export function attachFormulaEditing(input, {group = 'other', source = input, af
     const inline = input.classList.contains('passageBlankField');
     const surface = codeSurface = codeEditor(input.value, {
       inline, rows: input.rows || 1, maxLength: input.maxLength >= 0 ? input.maxLength : undefined,
-      disabled: !editable(), assistant: false, activateOnTyping: autocompleteEnabled(group),
+      disabled: !editable(), assistant: false, cloze: !inline, activateOnTyping: autocompleteEnabled(group),
       selection: [input.selectionStart, input.selectionEnd],
     });
     const label = input.getAttribute('aria-label') || input.labels?.[0]?.textContent;
