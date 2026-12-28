@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=dc3aaad82950a78b';
+import {t} from './i18n.js?v=f47f5661ee1093bd';
 
 const storageKey = 'gme-reading-appearance';
 const literatureDefaults = {format: 'pages', spread: 'auto', fastread: 'on', speed: '0.8'};

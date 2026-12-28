@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.js?v=dc3aaad82950a78b';
+import {getLanguage} from './i18n.js?v=f47f5661ee1093bd';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 export const literatureLibrary = 'literature';

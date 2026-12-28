@@ -1,6 +1,6 @@
-import {t, translateMessage} from './i18n.js?v=dc3aaad82950a78b';
-import {enhanceTopicContent} from './topic-content.js?v=dc3aaad82950a78b';
-import {drawLineMarquee, listenContentMarquee, marqueeHitsLine, measureLineBands} from './content-lines.js?v=dc3aaad82950a78b';
+import {t, translateMessage} from './i18n.js?v=f47f5661ee1093bd';
+import {enhanceTopicContent} from './topic-content.js?v=f47f5661ee1093bd';
+import {drawLineMarquee, listenContentMarquee, marqueeHitsLine, measureLineBands} from './content-lines.js?v=f47f5661ee1093bd';
 
 const node = (tag, cls = '', text) => { const el = document.createElement(tag); el.className = cls; if (text !== undefined) el.textContent = text; return el; };
 export const feedbackCategories = {
