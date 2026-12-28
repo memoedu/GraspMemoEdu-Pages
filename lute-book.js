@@ -1,10 +1,10 @@
-import {clipText as tx} from './clipper.js?v=8858effc8e487159';
-import {answerCallouts} from './self-assessment.js?v=8858effc8e487159';
-import {t} from './i18n.js?v=8858effc8e487159';
+import {clipText as tx} from './clipper.js?v=87589545e3c602aa';
+import {answerCallouts} from './self-assessment.js?v=87589545e3c602aa';
+import {t} from './i18n.js?v=87589545e3c602aa';
 
-import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=8858effc8e487159';
-import {isTerm, wordSegments} from './vocabulary-text.js?v=8858effc8e487159';
-import {selectionActions} from './selection-actions.js?v=8858effc8e487159';
+import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=87589545e3c602aa';
+import {isTerm, wordSegments} from './vocabulary-text.js?v=87589545e3c602aa';
+import {selectionActions} from './selection-actions.js?v=87589545e3c602aa';
 
 let phraseActions;
 const privateReadingPath = '#/free-study/reading';

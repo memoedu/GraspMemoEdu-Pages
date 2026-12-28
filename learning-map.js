@@ -1,5 +1,5 @@
-import {t} from './i18n.js?v=8858effc8e487159';
-import {subjectHref} from './subjects.js?v=8858effc8e487159';
+import {t} from './i18n.js?v=87589545e3c602aa';
+import {subjectHref} from './subjects.js?v=87589545e3c602aa';
 
 const labels = {done: 'graph.completed', learning: 'graph.inProgress', open: 'graph.available', locked: 'map.locked'};
 const reasons = {paused: 'graph.paused', prerequisites: 'map.prerequisites', pending: 'graph.pending',
