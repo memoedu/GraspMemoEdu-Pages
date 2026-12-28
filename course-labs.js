@@ -1,6 +1,6 @@
-import {notebookEditor} from './notebook-editor.js?v=4705f2587b60e36b';
-import {practiceTask} from './learning-ui.js?v=4705f2587b60e36b';
-import {getLanguage} from './i18n.js?v=4705f2587b60e36b';
+import {notebookEditor} from './notebook-editor.js?v=844104f02a404130';
+import {practiceTask} from './learning-ui.js?v=844104f02a404130';
+import {getLanguage} from './i18n.js?v=844104f02a404130';
 
 const label = (zh, en) => getLanguage() === 'en' ? en : zh;
 const node = (tag, text = '') => {
