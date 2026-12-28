@@ -1,7 +1,7 @@
-import {prepareAudioPlayback} from './audio-playback.js?v=b8d90bf55f8076be';
-import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=b8d90bf55f8076be';
-import {clipText as tx} from './clipper.js?v=b8d90bf55f8076be';
-import {appendReviewQueueIcon} from './learning-ui.js?v=b8d90bf55f8076be';
+import {prepareAudioPlayback} from './audio-playback.js?v=4705f2587b60e36b';
+import {cardCallout, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=4705f2587b60e36b';
+import {clipText as tx} from './clipper.js?v=4705f2587b60e36b';
+import {appendReviewQueueIcon} from './learning-ui.js?v=4705f2587b60e36b';
 
 const shared = new URL('./vendor/knowledge-clipper/', import.meta.url);
 let renderer;
@@ -95,16 +95,9 @@ export function createClipMaterialRenderer(request, onError) {
     }
     body.append(render(item, side, side === 'front' && item.path?.length ? 'clipperText studyDeckFront' : 'clipperText'));
     if (side === 'back') {
-      for (const [key, type, label] of [['mnemonic', 'hint', tx('注记', 'Memory aid')], ['note', 'note', tx('注释', 'Notes')]]) {
+      for (const [key, type, label] of [['mnemonic', 'hint', tx('记忆点注记', 'Memory point notes')], ['note', 'note', tx('卡片注释', 'Card notes')]]) {
         if (!item[key]?.trim()) continue;
-        const box = document.createElement('aside');
-        box.className = 'callout deckCallout';
-        box.dataset.callout = type;
-        const title = document.createElement('strong');
-        title.className = 'callout-title';
-        title.textContent = label;
-        box.append(title, render(item, key, 'clipperText callout-content'));
-        body.append(box);
+        body.append(cardCallout(type, label, render(item, key, 'clipperText callout-content')));
       }
     }
     return body;
@@ -308,12 +301,6 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
     return tree;
   }
 
-  function callout(type, title, text) {
-    const box = node('aside', 'callout deckCallout');
-    box.dataset.callout = type;
-    box.append(node('strong', 'callout-title', title), node('div', 'callout-content', text));
-    return box;
-  }
 
   async function load(grade, practice, variant = 0) {
     if (loading) return;
@@ -384,13 +371,13 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
           error(new Error(tx('录音无法播放。', 'Audio playback failed.')));
         };
         audio.src = URL.createObjectURL(recording.blob);
-        const [answer, ...legacyNotes] = card.back.split('\n\n');
+        const [answer, ...legacyNotes] = card.note ? [card.back] : card.back.split('\n\n');
         controls.replaceChildren();
         if (card.group) controls.append(node('small', 'stepCounter', card.group));
         controls.append(material.render({...card, back: answer}, 'back'), audio, duration);
-        if (card.mnemonic) controls.append(callout('hint', tx('助记信息', 'Memory aid'), card.mnemonic));
+        if (card.mnemonic) controls.append(cardCallout('hint', tx('记忆点注记', 'Memory point notes'), material.render(card, 'mnemonic', 'clipperText callout-content')));
         const note = card.note || legacyNotes.join('\n\n');
-        if (note) controls.append(callout('note', tx('注释', 'Notes'), note));
+        if (note) controls.append(cardCallout('note', tx('卡片注释', 'Card notes'), material.render({...card, note}, 'note', 'clipperText callout-content')));
         if (practice) {
           controls.append(action(tx('下一种设问', 'Next prompt'),
             () => load(null, practice, (variant + 1) % state.variants), 'secondaryButton nextVariant'));

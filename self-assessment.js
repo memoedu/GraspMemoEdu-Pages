@@ -1,11 +1,11 @@
-import {mountContentOutline} from './outline-disclosure.js?v=b8d90bf55f8076be';
-import {t} from './i18n.js?v=b8d90bf55f8076be';
-import {answerEmpty, choiceLetter} from './question-input.js?v=b8d90bf55f8076be';
-import {renderQuestionOption} from './topic-content.js?v=b8d90bf55f8076be';
-import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=b8d90bf55f8076be';
-import {answerAssessment} from './point-assessment.js?v=b8d90bf55f8076be';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=b8d90bf55f8076be';
-import {hasAnswerMarkdown, renderWrittenAnswer} from './written-answer.js?v=b8d90bf55f8076be';
+import {mountContentOutline} from './outline-disclosure.js?v=4705f2587b60e36b';
+import {t} from './i18n.js?v=4705f2587b60e36b';
+import {answerEmpty, choiceLetter} from './question-input.js?v=4705f2587b60e36b';
+import {renderQuestionOption} from './topic-content.js?v=4705f2587b60e36b';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=4705f2587b60e36b';
+import {answerAssessment} from './point-assessment.js?v=4705f2587b60e36b';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=4705f2587b60e36b';
+import {hasAnswerMarkdown, renderWrittenAnswer} from './written-answer.js?v=4705f2587b60e36b';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;
@@ -18,6 +18,67 @@ export function prepareAnswerContent(root, {explanation = false} = {}) {
   if (explanation) prepareExplanationLayout(root);
   if (!root.dataset.sourceEnhanced) mountContentOutline(root);
   return prepareMathContent(root, {literal: true});
+}
+
+// Answer-side callouts use the same presentation for course, review and deck cards.
+export function cardCallout(type, title, ...contents) {
+  const box = element('aside', 'callout deckCallout');
+  box.dataset.callout = type;
+  box.append(element('strong', 'callout-title', title), ...contents);
+  return box;
+}
+
+function annotationBody(text, html, render) {
+  if (html?.trim()) {
+    const body = element('div', 'courseContent callout-content');
+    body.innerHTML = html;
+    return prepareAnswerContent(body);
+  }
+  if (!text?.trim()) return null;
+  if (render) return render();
+  const body = element('div', 'writtenAnswerPreview callout-content');
+  void renderWrittenAnswer(body, text);
+  return body;
+}
+
+export function answerCallouts(question, explanation, {renderClip, answerOnly = false} = {}) {
+  const result = document.createDocumentFragment();
+  // Unstructured personal cards already render both notes together with the back.
+  if (question.clip && !question.clip.structured) {
+    if (explanation) result.append(prepareAnswerContent(explanation));
+    return result;
+  }
+  const mnemonic = (question.point_mnemonics || []).map(row => annotationBody(row.text, row.html)).filter(Boolean);
+  const ownMnemonic = annotationBody(question.mnemonic, question.mnemonic_html);
+  if (ownMnemonic) mnemonic.push(ownMnemonic);
+  const clipMnemonic = annotationBody(question.clip?.mnemonic, null, renderClip && (() => renderClip('mnemonic')));
+  if (clipMnemonic) mnemonic.push(clipMnemonic);
+  const notes = [];
+  if (explanation && !explanation.textContent.trim() && !explanation.querySelector('img, svg, math, audio, video, canvas, iframe, table')) explanation = null;
+  if (question.card_answer_html) {
+    // Reuse the existing rendered answer when it is also the full explanation.
+    const sameContent = question.explanation_html === question.card_answer_html;
+    if (answerOnly || !question.reference_answer_html || question.reference_answer_html !== question.card_answer_html) {
+      const body = sameContent && explanation ? explanation : element('div', 'courseContent referenceAnswerBody');
+      if (body !== explanation) body.innerHTML = question.card_answer_html;
+      body.classList.add('referenceAnswerBody');
+      result.append(prepareAnswerContent(body));
+    }
+    if (!question.clip?.structured && explanation && !sameContent) {
+      notes.push(prepareAnswerContent(explanation, {explanation: true}));
+    }
+  } else if (explanation) {
+    const body = prepareAnswerContent(explanation, {explanation: !answerOnly});
+    if (answerOnly) result.append(body);
+    else notes.push(body);
+  }
+  const ownNote = annotationBody(question.note, question.note_html);
+  if (ownNote) notes.push(ownNote);
+  const clipNote = annotationBody(question.clip?.note, null, renderClip && (() => renderClip('note')));
+  if (clipNote) notes.push(clipNote);
+  if (mnemonic.length) result.append(cardCallout('hint', t('card.memoryNote'), ...mnemonic));
+  if (notes.length) result.append(cardCallout('note', t('card.cardNote'), ...notes));
+  return result;
 }
 
 // Split only source boundaries. Moving DOM fragments retains TeX, images,
@@ -236,7 +297,7 @@ export function isCourseSelfRating(value) {
 }
 
 // Shared controls; each reader keeps its original submission and grading policy.
-export function selfAssessment(question, input, {disabled = false, reveal, rate, explanation, courseQuestion} = {}) {
+export function selfAssessment(question, input, {disabled = false, reveal, rate, explanation, courseQuestion, renderClip} = {}) {
   if (!question.can_self_rate) return null;
   const box = element('div', 'selfAssessment');
   if (!question.revealed) {
@@ -244,7 +305,7 @@ export function selfAssessment(question, input, {disabled = false, reveal, rate,
     return box;
   }
   const reference = referenceAnswer(question); if (reference) box.append(reference);
-  if (explanation) box.append(element('h3', 'exampleExplanationHeader', t('Explanation · 解析')), prepareAnswerContent(explanation, {explanation: true}));
+  box.append(answerCallouts(question, explanation, {renderClip, answerOnly: question.clip?.type_id === 'excerpt-cloze'}));
   const ratings = selfAssessmentChoices(question, {courseQuestion, disabled, selected: question.self_rating, onRate: rate});
   box.append(ratings); return box;
 }

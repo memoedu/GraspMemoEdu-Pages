@@ -1,17 +1,17 @@
 import {edgeTray, toolStrip, toolIcon, submitTools, resultRack, formatChooser,
-  chooseArea, cropImage, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels} from './whiteboard-runtime.js?v=b8d90bf55f8076be';
-import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=b8d90bf55f8076be';
-import {boardDraft} from './whiteboard-drafts.js?v=b8d90bf55f8076be';
-import {questionToolSession} from './tool-controls.js?v=b8d90bf55f8076be';
+  chooseArea, cropImage, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels} from './whiteboard-runtime.js?v=4705f2587b60e36b';
+import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=4705f2587b60e36b';
+import {boardDraft} from './whiteboard-drafts.js?v=4705f2587b60e36b';
+import {questionToolSession} from './tool-controls.js?v=4705f2587b60e36b';
 export {questionToolSession};
-import {createToolSidebar} from './tool-sidebar.js?v=b8d90bf55f8076be';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=b8d90bf55f8076be';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=b8d90bf55f8076be';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=b8d90bf55f8076be';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=b8d90bf55f8076be';
-import {whiteboardDocument} from './whiteboard-editor.js?v=b8d90bf55f8076be';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=b8d90bf55f8076be';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=b8d90bf55f8076be';
+import {createToolSidebar} from './tool-sidebar.js?v=4705f2587b60e36b';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=4705f2587b60e36b';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=4705f2587b60e36b';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=4705f2587b60e36b';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=4705f2587b60e36b';
+import {whiteboardDocument} from './whiteboard-editor.js?v=4705f2587b60e36b';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=4705f2587b60e36b';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=4705f2587b60e36b';
 
 const languageKey = 'graspmemoedu:whiteboard-language';
 const boardLabels = interfaceLabels({'白板语言':'Whiteboard language', '展开白板操作':'Board actions',

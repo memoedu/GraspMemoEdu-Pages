@@ -1,7 +1,7 @@
-import {t, locale} from './i18n.js?v=b8d90bf55f8076be';
-import {subjectHref} from './subjects.js?v=b8d90bf55f8076be';
-import {learningMap} from './learning-map.js?v=b8d90bf55f8076be';
-import {activityDays, activityGrid, activityTotals, dateLabel, dayLabel, gradedRate, heatLegend} from './activity-calendar.js?v=b8d90bf55f8076be';
+import {t, locale} from './i18n.js?v=4705f2587b60e36b';
+import {subjectHref} from './subjects.js?v=4705f2587b60e36b';
+import {learningMap} from './learning-map.js?v=4705f2587b60e36b';
+import {activityDays, activityGrid, activityTotals, dateLabel, dayLabel, gradedRate, heatLegend} from './activity-calendar.js?v=4705f2587b60e36b';
 
 const number = value => value.toLocaleString(locale());
 const attempts = count => t(count === 1 ? 'dashboard.oneAttempt' : 'dashboard.attempts', {count: number(count)});

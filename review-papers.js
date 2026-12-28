@@ -1,26 +1,26 @@
-import {focusLearningPage} from './focus-mode.js?v=b8d90bf55f8076be';
-import {mountContentOutline} from './outline-disclosure.js?v=b8d90bf55f8076be';
-import {t, translateMessage} from './i18n.js?v=b8d90bf55f8076be';
-import {setQuestionTools} from './question-tools.js?v=b8d90bf55f8076be';
-import {voiceAnswerPending} from './voice-input.js?v=b8d90bf55f8076be';
-import {pageTurn, answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress, appendCarelessMark} from './learning-ui.js?v=b8d90bf55f8076be';
-import {answerDraft, refreshSubmission, questionInput, choiceTypeField} from './question-input.js?v=b8d90bf55f8076be';
-import {createLearningCache} from './learning-cache.js?v=b8d90bf55f8076be';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=b8d90bf55f8076be';
-import {prepareMathContent} from './math-presentation.js?v=b8d90bf55f8076be';
+import {focusLearningPage} from './focus-mode.js?v=4705f2587b60e36b';
+import {mountContentOutline} from './outline-disclosure.js?v=4705f2587b60e36b';
+import {t, translateMessage} from './i18n.js?v=4705f2587b60e36b';
+import {setQuestionTools} from './question-tools.js?v=4705f2587b60e36b';
+import {voiceAnswerPending} from './voice-input.js?v=4705f2587b60e36b';
+import {pageTurn, answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress, appendCarelessMark} from './learning-ui.js?v=4705f2587b60e36b';
+import {answerDraft, refreshSubmission, questionInput, choiceTypeField} from './question-input.js?v=4705f2587b60e36b';
+import {createLearningCache} from './learning-cache.js?v=4705f2587b60e36b';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=4705f2587b60e36b';
+import {prepareMathContent} from './math-presentation.js?v=4705f2587b60e36b';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; mountContentOutline(x); return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=b8d90bf55f8076be';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=b8d90bf55f8076be';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, prepareAnswerContent} from './self-assessment.js?v=b8d90bf55f8076be';
-import {chunkPeek} from './memory-chunk.js?v=b8d90bf55f8076be';
-import {pointAssessment} from './point-assessment.js?v=b8d90bf55f8076be';
-import {trainingAudio} from './training-audio.js?v=b8d90bf55f8076be';
-import {learningHint} from './beginner-hints.js?v=b8d90bf55f8076be';
-import {trainingNotebook} from './training-notebook.js?v=b8d90bf55f8076be';
-import {createClipMaterialRenderer} from './clipper-library.js?v=b8d90bf55f8076be';
+import {createContentTimer} from './content-timer.js?v=4705f2587b60e36b';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=4705f2587b60e36b';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, answerCallouts} from './self-assessment.js?v=4705f2587b60e36b';
+import {chunkPeek} from './memory-chunk.js?v=4705f2587b60e36b';
+import {pointAssessment} from './point-assessment.js?v=4705f2587b60e36b';
+import {trainingAudio} from './training-audio.js?v=4705f2587b60e36b';
+import {learningHint} from './beginner-hints.js?v=4705f2587b60e36b';
+import {trainingNotebook} from './training-notebook.js?v=4705f2587b60e36b';
+import {createClipMaterialRenderer} from './clipper-library.js?v=4705f2587b60e36b';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -446,7 +446,8 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
     }}) || stem;
     if (state.phase === 'answer' && state.can_edit !== false && !item.completed && item.self_rated_only) {
       const controls = selfAssessment(item, null, {disabled: !state.can_submit, reveal: revealCurrent, rate: rateCurrent,
-        explanation: item.revealed ? content(item, 'explanation', item.explanation_html) : null});
+        explanation: item.revealed ? content(item, 'explanation', item.explanation_html) : null,
+        renderClip: item.clip?.structured ? side => clipMaterial.render(item.clip, side, 'clipperText callout-content') : undefined});
       if (controls) main.append(controls);
     } else if (state.phase === 'answer' && state.can_edit !== false && !item.completed && item.multi_step && item.revealed) {
       staticStepBlanks(stem, item.interaction);
@@ -481,7 +482,8 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       refresh(); if (!document.hidden) since = performance.now();
       const controls = selfAssessment(item, input, {disabled: !state.can_submit,
         reveal: revealCurrent, rate: rateCurrent,
-        explanation: item.revealed ? content(item, 'explanation', item.explanation_html) : null});
+        explanation: item.revealed ? content(item, 'explanation', item.explanation_html) : null,
+        renderClip: item.clip?.structured ? side => clipMaterial.render(item.clip, side, 'clipperText callout-content') : undefined});
       if (controls) main.append(controls);
       if (item.revealed) { editor.submit.hidden = true; if (input.questionControl) input.questionControl.setDisabled(true); else input.disabled = true; }
     } else if (!item.multi_step && item.interaction && item.interaction.type !== 'text') {
@@ -509,7 +511,8 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       const cloze = item.clip?.structured && item.clip.type_id === 'excerpt-cloze';
       const reference = !cloze && referenceAnswer(item);
       if (reference) answerSide.append(reference);
-      if (item.explanation_html) answerSide.append(prepareAnswerContent(content(item, 'explanation', item.explanation_html), {explanation: true}));
+      answerSide.append(answerCallouts(item, item.explanation_html || item.clip && !item.clip.structured ? content(item, 'explanation', item.explanation_html) : null, {
+        answerOnly: cloze, renderClip: item.clip?.structured ? side => clipMaterial.render(item.clip, side, 'clipperText callout-content') : undefined}));
       checkAnswer = appendAnswerSide(main, answerSide, {collapsed: !cloze && !item.revealed && item.self_rating == null && canCheckAnswer(item.interaction)});
       const due = item.notebook ? item.notebook.due_at : item.result.due_at;
       if (item.notebook?.stopped) main.append(node('p', 'inputHint', t('training.stopped')));
