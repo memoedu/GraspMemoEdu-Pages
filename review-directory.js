@@ -1,4 +1,4 @@
-import {t, getLanguage} from './i18n.js?v=53e97191c53f9d34';
+import {t, getLanguage} from './i18n.js?v=dc3aaad82950a78b';
 
 export function paperNumber(number) {
   if (getLanguage() !== 'zh-CN') return t('paper.number', {number});

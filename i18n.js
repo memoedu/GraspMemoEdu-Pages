@@ -1,11 +1,11 @@
 // UI strings only. Course HTML, names, answers and explanations never enter this module.
-import {trainingMessages} from './training-messages.js?v=53e97191c53f9d34';
-import {readerMessages} from './reader-messages.js?v=53e97191c53f9d34';
-import {portalMessages} from './portal-messages.js?v=53e97191c53f9d34';
-import {staticMessages} from './static-messages.js?v=53e97191c53f9d34';
+import {trainingMessages} from './training-messages.js?v=dc3aaad82950a78b';
+import {readerMessages} from './reader-messages.js?v=dc3aaad82950a78b';
+import {portalMessages} from './portal-messages.js?v=dc3aaad82950a78b';
+import {staticMessages} from './static-messages.js?v=dc3aaad82950a78b';
 
-import {paperMessages} from './review-paper-messages.js?v=53e97191c53f9d34';
-import {academyMessages} from './academy-messages.js?v=53e97191c53f9d34';
+import {paperMessages} from './review-paper-messages.js?v=dc3aaad82950a78b';
+import {academyMessages} from './academy-messages.js?v=dc3aaad82950a78b';
 
 export const LANGUAGE_KEY = 'graspmemoedu:ui-language';
 // Read the previous namespace once on the same origin. Renaming the public
@@ -128,6 +128,10 @@ const errors = {
   '当前页面没有可作答的题目。': 'There is no answerable question on this page.',
   '当前判题队列已满，请稍后重试；本次未计入作答。': 'Answer checking is busy. Try again shortly; this attempt has not been counted.',
   '判题服务暂时不可用，请重试；本次未计入作答。': 'Answer checking is temporarily unavailable. Please retry; this attempt has not been counted.',
+  '请重新打开阅读页面后再翻译。': 'Reopen the reading page before translating.',
+  '阅读内容已更新，请重新打开页面。': 'The reading content has changed. Reopen the page.',
+  '翻译未完成，请重试。': 'Translation incomplete. Try again.',
+  '翻译服务正在处理其他页面，请稍后重试。': 'The translation service is busy. Try again shortly.',
   '此身份尚无该任务的已完成作答记录。': 'There are no completed answers for this lesson under this identity.',
   '显示名称需要 1 至 100 个可显示字符。': 'Your display name must contain 1–100 visible characters.',
   '请填写反馈内容。': 'Please enter your feedback.',
