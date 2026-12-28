@@ -1,7 +1,7 @@
-import {collectLocalData, importLocalData, validateLocalData, entryCount, storageEntries} from './local-data.js?v=844104f02a404130';
+import {collectLocalData, importLocalData, validateLocalData, entryCount, storageEntries} from './local-data.js?v=e08f8c71d7090a89';
 import {archiveBackupLimit, archiveFiles, exportWhiteboardArchive, importWhiteboardArchive,
-  validateWhiteboardArchive, whiteboardArchiveLocation} from './whiteboard-archive.js?v=844104f02a404130';
-import {getLanguage} from './i18n.js?v=844104f02a404130';
+  validateWhiteboardArchive, whiteboardArchiveLocation} from './whiteboard-archive.js?v=e08f8c71d7090a89';
+import {getLanguage} from './i18n.js?v=e08f8c71d7090a89';
 
 function download(blob, filename) {
   const href = URL.createObjectURL(blob), link = document.createElement('a');
@@ -100,6 +100,7 @@ export function localDataSettings({node, link, access, origin, active}) {
     if (!active() || !confirm(say(`导入 ${entryCount(data)} 项本地数据？已有草稿与原稿将保留。`,
       `Restore ${entryCount(data)} local items? Existing drafts and drawings will be kept.`))) { status.textContent = ''; return; }
     imported(await importLocalData(data, scope, {active}));
+    document.dispatchEvent(new Event('local-data-restored'));
   })));
   browser.append(browserActions);
   async function root(mode = 'read') {

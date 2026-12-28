@@ -23,7 +23,7 @@
 .whiteboardCommands .inkShelf :is(input,button) { max-width: 100%; }
 .whiteboardPanel > .whiteboardStatus:not(:empty), .pageAnnotationLayer > .whiteboardStatus:not(:empty) {
   position: absolute; z-index: 2; bottom: 74px; left: 50%; transform: translateX(-50%);
-  color: white; background: #203b51; font: 13px/1.4 system-ui,sans-serif;
+  color: white; background: #203b51; font: 0.8125rem/1.4 system-ui,sans-serif;
   padding: 8px 12px; border-radius: 10px; width: max-content; max-width: 90%;
   pointer-events: none; box-shadow: 0 3px 10px #10293522;
 }

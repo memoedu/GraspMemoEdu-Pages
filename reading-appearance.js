@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=844104f02a404130';
+import {t} from './i18n.js?v=e08f8c71d7090a89';
 
 const storageKey = 'gme-reading-appearance';
 const literatureDefaults = {format: 'pages', spread: 'auto', fastread: 'on', speed: '0.8'};
@@ -22,20 +22,97 @@ const options = {
   measure: {initial: 'standard', values: ['narrow', 'standard', 'wide', 'wider', 'widest']},
 };
 
+const keyFor = scope => scope === 'default' ? storageKey : storageKey + '-' + scope;
+export function savedReadingTheme(scope) {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(keyFor(scope))); }
+  catch { /* Use defaults when preferences are unavailable. */ }
+  return readingThemePreferences(scope, saved);
+}
+
+function saveReadingTheme(scope, preferences) {
+  try { localStorage.setItem(keyFor(scope), JSON.stringify(preferences)); }
+  catch { return false; }
+  document.dispatchEvent(new CustomEvent('reading-style-change', {detail: scope}));
+  return true;
+}
+
+function syncReaderControls(scope) {
+  const preferences = savedReadingTheme(scope);
+  for (const select of document.querySelectorAll(`select[data-reading-style-scope="${scope}"]`)) {
+    select.value = preferences[select.dataset.readingStyleField];
+  }
+}
+window.addEventListener('storage', event => {
+  for (const scope of ['default', 'literature']) {
+    if (event.key === null || event.key === keyFor(scope)) syncReaderControls(scope);
+  }
+});
+document.addEventListener('reading-style-change', event => syncReaderControls(event.detail));
+document.addEventListener('local-data-restored', () => {
+  for (const scope of ['default', 'literature']) document.dispatchEvent(new CustomEvent('reading-style-change', {detail: scope}));
+});
+
+export function readingStyleSettings(scope) {
+  const group = document.createElement('fieldset');
+  group.className = 'styleGroup';
+  const heading = document.createElement('legend');
+  heading.textContent = t('pageStyle.' + scope);
+  group.append(heading);
+  const preferences = savedReadingTheme(scope);
+  const fields = scope === 'literature' ? {...options, ...literatureOptions} : options;
+  const status = document.createElement('p');
+  status.className = 'fieldHint';
+  status.setAttribute('role', 'status');
+  const controls = new Map();
+  function persist(next) {
+    status.textContent = t(saveReadingTheme(scope, next) ? 'pageStyle.saved' : 'pageStyle.saveFailed');
+  }
+  for (const [key, {values}] of Object.entries(fields)) {
+    const label = document.createElement('label');
+    label.className = 'styleField';
+    const title = document.createElement('span');
+    title.textContent = t('reader.appearance.' + key);
+    const select = document.createElement('select');
+    select.id = 'pageStyle-' + scope + '-' + key;
+    select.dataset.readingStyleScope = scope; select.dataset.readingStyleField = key;
+    for (const value of values) select.add(new Option(key === 'speed' ? value + '×' : t('reader.appearance.' + value), value));
+    select.value = preferences[key];
+    select.addEventListener('change', () => persist({...savedReadingTheme(scope), [key]: select.value}));
+    controls.set(key, select);
+    label.append(title, select);
+    group.append(label);
+  }
+  const reset = document.createElement('button');
+  reset.type = 'button'; reset.className = 'secondaryButton';
+  reset.textContent = t('pageStyle.reset');
+  reset.addEventListener('click', () => {
+    const defaults = readingThemePreferences(scope);
+    for (const [key, select] of controls) select.value = defaults[key];
+    persist(defaults);
+  });
+  group.append(reset, status);
+  return group;
+}
+
 export function createReadingAppearance(before) {
   let scope;
   let view;
   const sessions = new Map();
-  const keyFor = name => name === 'default' ? storageKey : storageKey + '-' + name;
   function preferencesFor(name) {
-    if (!sessions.has(name)) {
-      let saved;
-      try { saved = JSON.parse(localStorage.getItem(keyFor(name))); }
-      catch { /* Use the reader's defaults when storage is unavailable. */ }
-      sessions.set(name, readingThemePreferences(name, saved));
-    }
+    if (!sessions.has(name)) sessions.set(name, savedReadingTheme(name));
     return sessions.get(name);
   }
+  function refreshSaved(name) {
+    sessions.delete(name);
+    if (name === scope) apply();
+  }
+  document.addEventListener('reading-style-change', event => refreshSaved(event.detail));
+  window.addEventListener('storage', event => {
+    for (const name of ['default', 'literature']) {
+      if (event.key === null || event.key === keyFor(name)) refreshSaved(name);
+    }
+  });
 
   const button = document.createElement('button');
   button.type = 'button';
@@ -93,14 +170,12 @@ export function createReadingAppearance(before) {
   save.dataset.i18n = 'reader.appearance.save';
   save.textContent = t(save.dataset.i18n);
   save.addEventListener('click', () => {
-    try {
-      localStorage.setItem(keyFor(scope), JSON.stringify(preferencesFor(scope)));
-      status.textContent = t('reader.appearance.saved');
-    } catch {
-      status.textContent = t('reader.appearance.saveFailed');
-    }
+    status.textContent = t(saveReadingTheme(scope, preferencesFor(scope)) ? 'reader.appearance.saved' : 'reader.appearance.saveFailed');
   });
-  actions.append(save, status);
+  const allStyles = document.createElement('a');
+  allStyles.href = '#/settings/page-style'; allStyles.target = '_blank'; allStyles.rel = 'noopener';
+  allStyles.textContent = t('pageStyle.title');
+  actions.append(save, allStyles, status);
   panel.append(actions);
 
   function apply() {

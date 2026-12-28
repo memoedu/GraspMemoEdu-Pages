@@ -1,6 +1,6 @@
-import {calculateSelectedFormula} from './calculator-engine.js?v=844104f02a404130';
-import {whiteboardDiagnostic} from './whiteboard-formula.js?v=844104f02a404130';
-import {writtenStep} from './written-answer.js?v=844104f02a404130';
+import {calculateSelectedFormula} from './calculator-engine.js?v=e08f8c71d7090a89';
+import {whiteboardDiagnostic} from './whiteboard-formula.js?v=e08f8c71d7090a89';
+import {writtenStep} from './written-answer.js?v=e08f8c71d7090a89';
 
 const prefix = '\u241eGME-WHITEBOARD-1\n';
 

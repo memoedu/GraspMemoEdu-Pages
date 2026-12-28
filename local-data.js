@@ -2,7 +2,7 @@
 // bindings, cached server responses or pending submission/request records.
 const prefix = 'graspmemoedu:';
 const devicePreferences = new Set([
-  ...['ui-language', 'appearance', 'autocomplete', 'typo-report-settings', 'selection-report-prompt',
+  ...['ui-language', 'appearance', 'page-style', 'autocomplete', 'typo-report-settings', 'selection-report-prompt',
     'topic-notes:color-cut', 'whiteboard-language', 'whiteboard-cas', 'whiteboard-tutor'].map(key => prefix + key),
   'notebook-theme', 'gme-reading-appearance', 'gme-reading-appearance-literature',
   'gme-reading-guide-width', 'gme-literature-voice', 'grasp-jp-romaji-live-convert', 'graspMemoEdu.optionCodeBlocks',
@@ -167,6 +167,17 @@ export async function importLocalData(data, scope, {local = localStorage, sessio
       // Settings are explicitly restored; draft and edit conflicts keep the current copy.
       if (storage.getItem(key) !== null && !devicePreferences.has(key)) { skipped++; continue; }
       storage.setItem(key, value); imported++;
+    }
+  }
+  const styles = new Map(data.storage.local);
+  const styleKey = prefix + 'page-style';
+  if (!styles.has(styleKey)) {
+    const theme = [styles.get(prefix + 'appearance'), styles.get('notebook-theme')]
+      .find(value => ['light', 'dark'].includes(value));
+    if (theme) {
+      let previous;
+      try { previous = JSON.parse(local.getItem(styleKey)); } catch { /* Invalid old preferences fall back to defaults. */ }
+      local.setItem(styleKey, JSON.stringify({theme, font: previous?.font ?? 'default', size: previous?.size ?? '100'}));
     }
   }
   return {imported, skipped};

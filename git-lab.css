@@ -6,9 +6,9 @@
 }
 .gitHeader, .gitRow { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
 .gitHeader { padding:10px 14px; border-bottom:1px solid var(--ui-rule,#dae6e1); }
-.gitHeader strong { margin-inline-end:auto; font-size:16px; }
+.gitHeader strong { margin-inline-end:auto; font-size:1rem; }
 .gitBody { padding:14px; overflow:auto; min-height:0; overscroll-behavior:contain; }
-.gitLab { display:grid; grid-template-columns:minmax(0,1fr); gap:11px; font:14px/1.5 system-ui,sans-serif; }
+.gitLab { display:grid; grid-template-columns:minmax(0,1fr); gap:11px; font:0.875rem/1.5 system-ui,sans-serif; }
 .gitLab :is(textarea,button,select,input) {
   box-sizing:border-box; border:1px solid var(--ui-rule,#b6ccc6); color:inherit;
   background:var(--ui-paper,#fff); padding:7px 10px; border-radius:7px; font:inherit; margin:0;
@@ -22,16 +22,16 @@
 .gitLab button.gitPrimary { background:#096b58; color:#fff; border-color:#096b58; }
 .gitLab button:disabled { opacity:.5; cursor:default; }
 .gitLab button:hover:not(:disabled) { box-shadow:inset 0 0 0 1px currentColor; }
-.gitLab textarea { resize:vertical; width:100%; font:14px/1.55 Consolas,monospace; }
-.gitLab :is(p,pre) { white-space:pre-wrap; overflow-wrap:anywhere; font-size:13px; margin:0; }
+.gitLab textarea { resize:vertical; width:100%; font:0.875rem/1.55 Consolas,monospace; }
+.gitLab :is(p,pre) { white-space:pre-wrap; overflow-wrap:anywhere; font-size:0.8125rem; margin:0; }
 .gitLab .gitStatus { color:var(--ui-muted,#44655d); }
 .gitLab .gitError { border-inline-start:4px solid #de8249; padding-inline-start:9px; color:inherit; }
 .gitBoards { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); }
 .gitRepo { min-width:0; padding:8px; background:var(--ui-panel,#f3f8f6); border-radius:9px; }
-.gitRepo strong { font-size:13px; }
+.gitRepo strong { font-size:0.8125rem; }
 .gitScroll { max-height:340px; overflow:auto; }
 .gitScroll svg { display:block; margin-inline:auto; font-family:Consolas,monospace; font-weight:600; }
-.gitLab details { font-size:13px; }
+.gitLab details { font-size:0.8125rem; }
 .gitLab summary { cursor:pointer; font-weight:600; }
 .gitLab details :is(pre,p) { margin-top:6px; }
 .gitExercise .gitRow strong { min-width:0; overflow-wrap:anywhere; }

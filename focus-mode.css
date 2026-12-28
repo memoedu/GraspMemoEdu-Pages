@@ -153,7 +153,7 @@ body.learningFocus.historyDrawerOpen:not(.portalModalOpen) { overflow: visible; 
 
 .learningFocus[data-subject] :is(.step, .atomicMain) .courseContent {
   --article-font-size: var(--focus-text-size);
-  --focus-text-size: clamp(17px, 1.1vw + .45rem, 23px);
+  --focus-text-size: clamp(1.0625rem, 1.1vw + .45rem, 1.4375rem);
   font-size: var(--focus-text-size);
 }
 

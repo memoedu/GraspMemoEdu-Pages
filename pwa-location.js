@@ -1,4 +1,4 @@
-import {freeStudyTab, parsePlatformRoute} from './subjects.js?v=844104f02a404130';
+import {freeStudyTab, parsePlatformRoute} from './subjects.js?v=e08f8c71d7090a89';
 
 const siteRoot = new URL('./', import.meta.url);
 const freeStudy = {id: 'free-study', directory: 'pwa-free-study/', home: '#/free-study', installLabel: 'pwa.installFreeStudy'};
@@ -41,7 +41,7 @@ export function restorableHash(app, hash) {
   const route = parsePlatformRoute(hash);
   const {subjectId, path, params} = route;
   if (!routeInPwaScope(app, route)) return false;
-  if (!subjectId) return Boolean(freeStudyTab(route)) || /^\/(?:collections\/[^/]+|settings(?:\/data)?|progress|help|qa(?:\/[^/]+)?|admin\/(?:pauses|students))?$/.test(path);
+  if (!subjectId) return Boolean(freeStudyTab(route)) || /^\/(?:collections\/[^/]+|settings(?:\/(?:data|page-style))?|progress|help|qa(?:\/[^/]+)?|admin\/(?:pauses|students))?$/.test(path);
   // A review without an existing session can start new work on open.
   if (reviewPage(path)) return !path.endsWith('/atomic') && Boolean(params.get('session'));
   if (/^\/banks(?:\/[^/]+){0,2}$/.test(path)) return params.get('review') !== '1' && params.get('card') !== '1';

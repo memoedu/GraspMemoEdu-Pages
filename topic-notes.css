@@ -21,8 +21,8 @@
   padding: .45rem 1rem;
   border-bottom: 1px solid #e3e8ee;
 }
-.topicNotesPanel h2 { margin: 0 auto 0 0; font-size: 16px; color: var(--ma-navy); }
+.topicNotesPanel h2 { margin: 0 auto 0 0; font-size: 1rem; color: var(--ma-navy); }
 .topicNotesPanel > p, .topicNotesPanel > button { margin: 0 .9rem; align-self: flex-start; }
-.topicNotesPanel > p { font-size: 12px; color: var(--muted); padding-top: .3rem; }
+.topicNotesPanel > p { font-size: 0.75rem; color: var(--muted); padding-top: .3rem; }
 .topicNotesOutline { position: relative; flex: 1; min-height: 0; }
 .topicNotesFrame { display: block; position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }

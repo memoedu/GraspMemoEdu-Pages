@@ -24,11 +24,11 @@
 .duckTranscript { border-top: 1px solid var(--control-border); padding-top: .55rem; }
 .duckTranscript summary { color: var(--ma-blue); cursor: pointer; }
 .duckSpoken { white-space: pre-wrap; overflow-wrap: anywhere; }
-.trainingSectionTitle { margin: 28px 0 18px; font-size: 20px; }
+.trainingSectionTitle { margin: 28px 0 18px; font-size: 1.25rem; }
 .trainingRatings { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 22px; }
 .trainingRating { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; border: 1px solid transparent; border-radius: 3px; padding: 10px 5px; color: #fff; }
-.trainingRating > span { font-size: 16px; }
-.trainingRating > small { font-size: 11px; line-height: 1.5; font-weight: 400; }
+.trainingRating > span { font-size: 1rem; }
+.trainingRating > small { font-size: 0.6875rem; line-height: 1.5; font-weight: 400; }
 .trainingRating.rating1 { background: #b73a3a; }
 .trainingRating.rating2 { background: #ad620e; }
 .trainingRating.rating3 { background: #237443; }
@@ -49,7 +49,7 @@
 /* Keep six navigation entries evenly spaced without splitting Chinese labels. */
 @media (max-width: 600px) {
   .topBarContainer .mainNavigation { overflow-x: auto; scrollbar-width: none; justify-content: safe flex-end; }
-  .topBarContainer .mainNavigation :is(a, .catalogToggle) { white-space: nowrap; flex-shrink: 0; padding-inline: 4px; margin-right: 2px; font-size: 11px; }
+  .topBarContainer .mainNavigation :is(a, .catalogToggle) { white-space: nowrap; flex-shrink: 0; padding-inline: 4px; margin-right: 2px; font-size: 0.6875rem; }
   .trainingRatings { gap: 4px; }
   .trainingRating { padding-inline: 2px; }
 }
@@ -58,8 +58,8 @@
 :root { --rating-ink: #fff; }
 .trainingRatings, .selfAssessment .trainingRatings { grid-template-columns: repeat(var(--rating-count, 5), minmax(0, 1fr)); gap: 10px; }
 .trainingRating { min-width: 0; min-height: 82px; justify-content: center; padding: 12px 6px; border-radius: 9px; gap: 6px; color: var(--rating-ink); }
-.trainingRating > span { font-size: 21px; line-height: 1.1; font-weight: 600; }
-.trainingRating > small { font-size: 12px; white-space: nowrap; }
+.trainingRating > span { font-size: 1.3125rem; line-height: 1.1; font-weight: 600; }
+.trainingRating > small { font-size: 0.75rem; white-space: nowrap; }
 .trainingRating .ratingCompactLabel { display: none; }
 .trainingRating:focus-visible { outline: 3px solid var(--ma-navy); outline-offset: 3px; }
 .trainingRating:active:not(:disabled) { transform: translateY(1px); }
@@ -67,13 +67,13 @@
 .trainingRating[aria-busy="true"] { opacity: .8; cursor: progress; }
 .trainingRating[aria-busy="true"] > span { opacity: .5; }
 .trainingRating.stepOutcome { min-height: 52px; }
-.trainingRating.stepOutcome > span { font-size: 16px; white-space: nowrap; }
+.trainingRating.stepOutcome > span { font-size: 1rem; white-space: nowrap; }
 .trainingRating.outcomeCorrect { background: var(--answer-true); }
 .trainingRating.outcomeIncorrect { background: var(--answer-false); }
 @media (max-width: 700px) {
   .trainingRatings, .selfAssessment .trainingRatings { gap: 5px; }
   .trainingRating { padding: 12px 2px; min-height: 74px; border-radius: 8px; }
-  .trainingRating > span { font-size: 18px; }
+  .trainingRating > span { font-size: 1.125rem; }
   .trainingRating .ratingLabel { display: none; }
-  .trainingRating .ratingCompactLabel { display: block; font-size: 11px; }
+  .trainingRating .ratingCompactLabel { display: block; font-size: 0.6875rem; }
 }

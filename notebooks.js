@@ -1,11 +1,11 @@
-import {mountOutlineBranches} from './outline-disclosure.js?v=844104f02a404130';
-import {notebookEditor} from './notebook-editor.js?v=844104f02a404130';
-import {codeConversation} from './clipper-host.js?v=844104f02a404130';
-import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=844104f02a404130';
-import {t} from './i18n.js?v=844104f02a404130';
-import {renderSavedOutputs} from './notebook-output.js?v=844104f02a404130';
+import {mountOutlineBranches} from './outline-disclosure.js?v=e08f8c71d7090a89';
+import {notebookEditor} from './notebook-editor.js?v=e08f8c71d7090a89';
+import {codeConversation} from './clipper-host.js?v=e08f8c71d7090a89';
+import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=e08f8c71d7090a89';
+import {t} from './i18n.js?v=e08f8c71d7090a89';
+import {renderSavedOutputs} from './notebook-output.js?v=e08f8c71d7090a89';
 import {decodeNotebook, downloadNotebook, editedNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=844104f02a404130';
+  sourceBytes} from './notebook-source.js?v=e08f8c71d7090a89';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
@@ -386,10 +386,6 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
     editedNotebook(copy, changed, outputs, embedded?.compatibleCells);
     downloadNotebook(JSON.stringify(copy, null, 1) + '\n', data.name.replace(/\.ipynb$/i, '-编辑.ipynb'));
   }
-  const appearance = document.querySelector('.topRibbon [data-theme-toggle]')?.cloneNode(true) ?? node('button', 'themeToggle');
-  appearance.type = 'button';
-  appearance.dataset.themeToggle = '';
-  if (!appearance.title) appearance.setAttribute('aria-label', '切换浅色或深色外观');
   const syncTheme = ({detail}) => {
     screen.dataset.theme = detail;
     for (const state of states) state.editor.setTheme?.(detail);
@@ -404,8 +400,10 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
   const viewMenu = node('details', 'notebookFileMenu');
   const viewItems = node('div', 'notebookMenuItems');
   viewItems.append(button('切换目录', () => setOutline(contents.hidden)),
-    button('切换代码助手', () => setAssistant(assistant.hidden)),
-    button('切换颜色主题', () => appearance.click()));
+    button('切换代码助手', () => setAssistant(assistant.hidden)));
+  const styleSettings = link(t('pageStyle.title'), '#/settings/page-style');
+  styleSettings.target = '_blank'; styleSettings.rel = 'noopener';
+  viewItems.append(styleSettings);
   viewMenu.append(node('summary', '', '视图'), viewItems);
   viewMenu.addEventListener('click', event => { if (event.target.closest('button')) viewMenu.open = false; });
   const docInfo = node('div', 'notebookDocument');
@@ -420,7 +418,7 @@ function openNotebook(root, request, data, isCurrent, embedded = null) {
   actions.append(runAll, resetButton);
   if (reading) actions.append(editionToggle);
   actions.append(notice, node('span', 'notebookRuntime', python ? 'Mac · Python' : editable));
-  header.append(back, docInfo, appearance);
+  header.append(back, docInfo);
   if (!python) notice.textContent = `此笔记本使用 ${editable}。`;
   workspace.append(rail, contents, notebook, assistant);
   const footer = node('footer', 'notebookFooter');

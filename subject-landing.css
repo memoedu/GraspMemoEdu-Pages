@@ -21,9 +21,9 @@
 }
 .subjectLandingHeader { gap: 24px; margin-bottom: 32px; }
 .subjectLanding h1, .subjectLanding h2, .subjectLanding p { margin: 0; overflow-wrap: anywhere; }
-.subjectLanding h1 { font-size: clamp(27px, 3vw, 36px); font-weight: 600; line-height: 1.35; }
+.subjectLanding h1 { font-size: clamp(1.6875rem, 3vw, 2.25rem); font-weight: 600; line-height: 1.35; }
 .subjectLandingHeader p, .subjectEntryDescription, .subjectNoMatches, .subjectResult small {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ui-muted);
   line-height: 1.6;
 }
@@ -49,10 +49,10 @@
   padding: 0 8px;
   background: transparent;
   color: var(--ui-ink);
-  font: 14px var(--ui-font);
+  font: 0.875rem var(--ui-font);
   border-radius: 20px;
 }
-.subjectSearch input { padding-left: 14px; font-size: 16px; }
+.subjectSearch input { padding-left: 14px; font-size: 1rem; }
 .subjectSearch select { cursor: pointer; padding-inline: 8px 2px; margin-right: 8px; width: auto; }
 .subjectSearch option { background: var(--ui-paper); }
 .subjectSearch button {
@@ -80,7 +80,7 @@
   border-radius: inherit;
 }
 .subjectEntry { flex: 1; grid-template-columns: auto 1fr auto; padding: 20px; gap: 12px; }
-.subjectEntry strong { font-size: 16px; font-weight: 550; }
+.subjectEntry strong { font-size: 1rem; font-weight: 550; }
 .subjectEntry svg:first-child { color: var(--study-action); }
 .subjectEntry svg:last-of-type, .subjectResult svg {
   width: 18px;
@@ -103,11 +103,11 @@
   background: var(--study-selected);
   color: var(--study-selected-ink);
 }
-.subjectPrimary .subjectEntry strong { grid-area: 2 / 1 / 3 / -1; margin-top: 16px; font-size: 21px; }
+.subjectPrimary .subjectEntry strong { grid-area: 2 / 1 / 3 / -1; margin-top: 16px; font-size: 1.3125rem; }
 .subjectEntryDescription { grid-column: 1 / -1; }
 .subjectResume {
   padding: 12px 24px;
-  font-size: 14px;
+  font-size: 0.875rem;
   border-top: 1px solid var(--ui-rule);
   text-decoration: none;
   color: var(--study-action);
@@ -117,7 +117,7 @@
 .subjectSecondary .subjectDestination { flex: 1 1 185px; border-radius: 16px; }
 .subjectSecondary .subjectEntry { padding-block: 17px; }
 .subjectResultSummary { margin-block: 24px 16px; }
-.subjectResultSummary h2 { font-size: 18px; font-weight: 550; }
+.subjectResultSummary h2 { font-size: 1.125rem; font-weight: 550; }
 .subjectResultSummary button { flex-shrink: 0; }
 .subjectResultList:empty { display: none; }
 .subjectResult { grid-template-columns: 88px minmax(0, 1fr) auto; gap: 18px; padding: 18px 24px; border-radius: 0; }
@@ -125,12 +125,12 @@
 .subjectResult:last-child { border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
 .subjectResult + *, .subjectPagination { border-top: 1px solid var(--ui-rule); }
 .subjectResult:hover, .subjectResume:hover { background: var(--ui-hover); }
-.subjectResult strong { font-size: 17px; font-weight: 550; }
+.subjectResult strong { font-size: 1.0625rem; font-weight: 550; }
 .subjectResult div { overflow-wrap: anywhere; line-height: 1.5; }
 .subjectResult small { display: block; margin-top: 3px; }
-.subjectResult p { font-size: 15px; line-height: 1.65; margin-top: 8px; }
+.subjectResult p { font-size: 0.9375rem; line-height: 1.65; margin-top: 8px; }
 .subjectResult mark { color: var(--study-selected-ink); background: var(--study-selected); }
-.subjectResultKind { padding: 5px 9px; border-radius: 8px; font-size: 13px; background: var(--ui-panel); text-align: center; }
+.subjectResultKind { padding: 5px 9px; border-radius: 8px; font-size: 0.8125rem; background: var(--ui-panel); text-align: center; }
 .subjectPagination, .subjectNoMatches { padding: 20px; }
 @media (max-width: 840px) {
   .subjectLandingHeader { flex-direction: column; align-items: stretch; gap: 18px; margin-bottom: 24px; }
@@ -142,7 +142,7 @@
   .subjectPrimary { grid-template-columns: 1fr; }
   .subjectPrimary .subjectEntry { grid-template-columns: auto 1fr auto; gap: 3px 14px; }
   .subjectPrimary .subjectEntry svg:first-child { grid-row: 1 / 3; }
-  .subjectPrimary .subjectEntry strong { grid-area: 1 / 2; margin: 0; font-size: 18px; }
+  .subjectPrimary .subjectEntry strong { grid-area: 1 / 2; margin: 0; font-size: 1.125rem; }
   .subjectPrimary .subjectEntry svg:last-of-type { grid-area: 1 / 3 / 3; }
   .subjectEntryDescription { grid-column: 2; }
   .subjectSecondary { margin-top: 12px; gap: 10px; }
