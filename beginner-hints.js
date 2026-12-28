@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=87589545e3c602aa';
+import {t} from './i18n.js?v=ea08fc5f70e54428';
 
 const icons = {success: '✓', incorrect: '×', warning: 'Ⅱ', info: 'i', schedule: '◷'};
 const seenEvents = new Set();
@@ -128,7 +128,8 @@ export function installButtonHints() {
     const button = event.target.closest?.('button, [data-hint]');
     if (!button || button === target || event.pointerType === 'touch' ||
         (event.type === 'focusin' && !button.matches(':focus-visible')) ||
-        button.matches('[role=tab], .historyItem, .coursePercent, .sequenceTab') ||
+        // The shared board positions its own label below the open action icons.
+        button.matches('[role=tab], .historyItem, .coursePercent, .sequenceTab, .inkEdgeTray .inkTool') ||
         button.closest('.codeFileTree, .cm-editor')) return;
     hide();
     target = button;
