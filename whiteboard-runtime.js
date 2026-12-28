@@ -1,4 +1,4 @@
-// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/b5457b6c7b290e5c94f3ead93dac3dbde64d5d30
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/f7ca47ed0ec45e9c8c9771c2b4a35ebb78fbe0a2
 // src/browser/anchors.js
 var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
 var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);
@@ -171,7 +171,8 @@ function edgeTray(tray, edge, label) {
       hint.hidden = false;
       const w = hint.offsetWidth, h = hint.offsetHeight;
       hint.style.left = Math.max(5, Math.min(innerWidth - w - 5, box.left + (box.width - w) / 2)) + "px";
-      hint.style.top = Math.max(4, Math.min(innerHeight - h - 4, edge === "top" ? pos.bottom + 6 : Math.min(pos.top, box.top, tray.querySelector(".inkShelf:not([hidden]),.whiteboardShapeOptions:not([hidden])")?.getBoundingClientRect().top ?? Infinity) - h - 6)) + "px";
+      const flyout = tray.querySelector(".inkFlyout:not([hidden])");
+      hint.style.top = Math.max(4, Math.min(innerHeight - h - 4, edge === "top" ? (flyout?.getBoundingClientRect().bottom ?? pos.bottom) + 6 : Math.min(pos.top, box.top, tray.querySelector(".inkShelf:not([hidden]),.whiteboardShapeOptions:not([hidden])")?.getBoundingClientRect().top ?? Infinity) - h - 6)) + "px";
     }, event.type === "focusin" ? 0 : 320);
   }
   tray.addEventListener("pointerover", describe);
@@ -339,24 +340,29 @@ function bindToolHover(trigger, open, leave) {
 // src/renderer/annotation/toolStrip.ts
 function toolStrip(root) {
   let current, origin;
+  let cleanup;
   const hide = () => {
     if (!current) return false;
+    cleanup?.();
+    cleanup = void 0;
     current.hidden = true;
     origin?.setAttribute("aria-expanded", "false");
     current = origin = void 0;
     return true;
   };
-  function extend(button, pane, click = false) {
+  function extend(button, pane, click = false, shown) {
     pane.hidden = true;
     pane.classList.add("inkShelf");
     button.setAttribute("aria-expanded", "false");
     const open = () => {
-      if (button.disabled || button.hidden || current === pane) return;
+      if (button.disabled || button.hidden || current === pane || shown && (!button.getClientRects().length || !pane.querySelector(":scope > :not([hidden])")))
+        return;
       hide();
       current = pane;
       origin = button;
       button.setAttribute("aria-expanded", "true");
       pane.hidden = false;
+      cleanup = shown?.();
     };
     bindToolHover(button, open, () => {
     });
@@ -365,7 +371,7 @@ function toolStrip(root) {
       e.preventDefault();
       open();
       pane.querySelector(
-        "button:enabled,select:enabled,input:enabled"
+        "button:enabled:not([hidden]),select:enabled:not([hidden]),input:enabled:not([hidden])"
       )?.focus({ preventScroll: true });
     });
     if (click) button.addEventListener("click", open);
@@ -376,8 +382,10 @@ function toolStrip(root) {
         button.addEventListener(
           "click",
           (event) => {
-            event.preventDefault();
-            event.stopImmediatePropagation();
+            if (event instanceof PointerEvent && event.pointerType === "touch") {
+              event.preventDefault();
+              event.stopImmediatePropagation();
+            }
           },
           { once: true, capture: true }
         );
@@ -850,7 +858,7 @@ function displayPart(result, text) {
 function numericDisplay(text) {
   return /^[+-]?\d+(?:\.\d+)?(?: ± [+-]?\d+(?:\.\d+)?)?$/.test(text);
 }
-async function applyRecognition(result, recognized, decimalPlaces, calculateWhiteboardResult) {
+async function applyRecognition(result, recognized, decimalPlaces2, calculateWhiteboardResult) {
   const format = result.outputFormat ?? "latex";
   const separator = format === "markdown" ? "\n\n,\n\n" : ", ";
   result.latex = recognized.formulas?.join(separator) ?? recognized.latex;
@@ -877,7 +885,7 @@ async function applyRecognition(result, recognized, decimalPlaces, calculateWhit
       const { text, latex } = await calculateWhiteboardResult(
         formula,
         format !== "calculator",
-        decimalPlaces
+        decimalPlaces2
       );
       if (academy && !latex) throw Error("公式格式不兼容");
       const output = academy && latex ? mathAcademyOutput(latex) : text;
@@ -1104,6 +1112,105 @@ function captureResultSlot(slot, preview, parts, copy, fill, t, rows) {
 }
 
 // src/browser/tool-strip.js
+function actionFlyout(strip, trigger, { local, preferences, save, report, region, decimal }) {
+  const root = trigger.closest(".inkEdgeTray");
+  const pane = document.createElement("div");
+  pane.className = "inkFlyout";
+  root.append(pane);
+  const position = () => {
+    const bar = root.getBoundingClientRect(), box = trigger.getBoundingClientRect();
+    const bounds = root.parentElement.getBoundingClientRect();
+    const center = box.left + box.width / 2;
+    pane.style.setProperty("--ink-limit", Math.max(0, bounds.width - 16) + "px");
+    const width = pane.offsetWidth;
+    const left = Math.max(bounds.left + 8, Math.min(center - width / 2, bounds.right - width - 8));
+    pane.style.left = left - bar.left - root.clientLeft + "px";
+    pane.style.top = trigger.parentElement.getBoundingClientRect().bottom - bar.top + 13 + "px";
+    pane.style.setProperty("--ink-tip", center - left - pane.clientLeft + "px");
+  };
+  strip.extend(trigger, pane, false, () => {
+    position();
+    const observer = new ResizeObserver(position);
+    for (const item of [pane, root, root.parentElement]) observer.observe(item);
+    return () => {
+      observer.disconnect();
+      for (const row of pane.querySelectorAll(".inkOption")) row.hidden = true;
+      for (const button of pane.querySelectorAll("[aria-expanded]")) button.setAttribute("aria-expanded", "false");
+    };
+  });
+  const add = ([icon, zh], en, run) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = local(zh, en);
+    toolIcon(button, icon);
+    pane.append(button);
+    button.addEventListener("click", async (event) => {
+      if (!event.isTrusted || trigger.disabled || trigger.hidden) return;
+      try {
+        await run();
+      } catch (error) {
+        report(error.message);
+      }
+    });
+    return button;
+  };
+  function option(item, en, label, control, init) {
+    const row = document.createElement("label");
+    row.className = "inkOption";
+    row.hidden = true;
+    row.append(label, control);
+    const button = add(item, en, () => {
+      const open = row.hidden;
+      for (const other of pane.querySelectorAll(".inkOption")) other.hidden = true;
+      for (const b of pane.querySelectorAll("[aria-expanded]")) b.setAttribute("aria-expanded", "false");
+      if (!open) return;
+      init?.();
+      row.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+      control.focus({ preventScroll: true });
+      if (control.type === "number") control.select();
+    });
+    button.setAttribute("aria-expanded", "false");
+    pane.append(row);
+    return button;
+  }
+  const area = add(submitTools.region, "Select region", region);
+  const round = add(submitTools.decimal, "Keep decimals", decimal);
+  const input = document.createElement("input");
+  input.type = "number";
+  input.min = "0";
+  input.max = "14";
+  input.required = true;
+  const reset = () => {
+    input.value = String(decimalPlaces(preferences()));
+  };
+  const settings = option(submitTools.settings, "Settings", local("小数位数", "Decimal places"), input, reset);
+  input.addEventListener("change", async () => {
+    if (!input.validity.valid) {
+      reset();
+      report(local("小数位数应在 0–14 之间", "Choose 0–14 decimal places"));
+      return;
+    }
+    try {
+      await save({ calculatorDecimalPlaces: input.valueAsNumber });
+    } catch (error) {
+      reset();
+      report(error.message);
+    }
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
+    if (e.key === "Escape") reset();
+    if (e.key === "Enter") {
+      e.preventDefault();
+      settings.focus({ preventScroll: true });
+    }
+  });
+  return { pane, area, round, settings, add, option };
+}
+function decimalPlaces(preferences) {
+  return preferences.calculatorDecimalPlaces ?? 3;
+}
 function resultRack(container, english = false) {
   const rack = document.createElement("aside");
   const refresh = /* @__PURE__ */ new WeakMap();
@@ -1316,10 +1423,12 @@ function interfaceLabels(pairs = {}) {
   return { text, local, apply };
 }
 export {
+  actionFlyout,
   asPng,
   chooseArea,
   chooseBoardLanguage,
   cropImage,
+  decimalPlaces,
   edgeTray,
   formatChooser,
   inkJournal,

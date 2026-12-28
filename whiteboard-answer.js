@@ -1,6 +1,7 @@
-import {calculateSelectedFormula} from './calculator-engine.js?v=8858effc8e487159';
-import {whiteboardDiagnostic} from './whiteboard-formula.js?v=8858effc8e487159';
-import {writtenStep} from './written-answer.js?v=8858effc8e487159';
+import {calculateSelectedFormula} from './calculator-engine.js?v=87589545e3c602aa';
+import {permitsKey, permitsModule} from './calculator-policy.js?v=87589545e3c602aa';
+import {whiteboardDiagnostic} from './whiteboard-formula.js?v=87589545e3c602aa';
+import {writtenStep} from './written-answer.js?v=87589545e3c602aa';
 
 const prefix = '\u241eGME-WHITEBOARD-1\n';
 
@@ -53,12 +54,17 @@ function calculationContext(text, question, activePart) {
     ? {question: text + '\n[[s1]]', fields: [field(0, 'latex')]} : null;
 }
 
-async function calculationAnswer(answers, context, language) {
+async function calculationAnswer(answers, context, language, output, config) {
   const fields = new Map(context.fields.map(field => [field.id, field]));
   return (await Promise.all(answers.map(async ({id, value, calculation}, index) => {
     const field = fields.get(id);
     let resolved = value;
-    if (calculation) {
+    if (output && output.type !== 'latex') {
+      const result = await calculateSelectedFormula({expression: calculation || value, config, exact: true,
+        cas: output.cas && permitsModule(config, 'symbolic'), decimalPlaces: output.decimalPlaces});
+      if (result.nonZero?.length) throw Error('conditional');
+      resolved = result.text;
+    } else if (!output && calculation) {
       try {
         const result = await calculateSelectedFormula({expression: calculation, exact: true});
         if (!result.nonZero?.length) {
@@ -105,17 +111,32 @@ export function questionWhiteboard({key, editable, canSubmit = editable, current
   const text = [...[content.content.textContent || question.question || '', question.constraints || ''].join('\n').trim()]
     .slice(0, 7000).join('').toWellFormed();
   const calculation = calculationContext(text, question, activePart);
+  const submitCalculation = permitsKey(question.calculate, 'evaluate') &&
+    !!calculation?.fields.every(field => field.format === 'latex');
   return {
-    ...options,
-    submit: async (png, archive, signal) => {
+    ...options, submitCalculation,
+    submit: async (png, archive, signal, output) => {
       const active = () => !signal?.aborted && current();
       if (!active()) return '';
+      const retry = ocrLanguage === 'en' ? 'Check the expression or submit the original answer.' : '请检查算式，或直接提交原作答。';
+      if (output && (!submitCalculation || !permitsKey(question.calculate, 'evaluate'))) return retry;
       const [result] = await Promise.all([recognize(png, request, ocrLanguage, {question: text,
         ...(calculation ? {calculation} : {})}, signal), archive]);
       if (!active()) return '';
       if (result.status === 'insufficient') return result.feedback;
-      const answer = result.status === 'ready' && calculation && Array.isArray(result.answers)
-        ? await calculationAnswer(result.answers, calculation, ocrLanguage) : result.answer;
+      let answer = result.answer;
+      if (result.status === 'ready' && calculation && Array.isArray(result.answers)) {
+        if (output && (result.answers.length !== calculation.fields.length ||
+            result.answers.some((entry, i) => entry.id !== calculation.fields[i].id))) return retry;
+        try { answer = await calculationAnswer(result.answers, calculation, ocrLanguage, output, question.calculate); }
+        catch (error) {
+          if (!output) throw error;
+          return retry;
+        }
+      } else if (output && output.type !== 'latex') {
+        // A transcription fallback cannot stand in for a requested calculation.
+        return retry;
+      }
       if (result.status !== 'ready' || typeof answer !== 'string' || !answer.trim()) {
         throw Error(ocrLanguage === 'en' ? 'The whiteboard could not be read.' : '未能读取白板作答。');
       }

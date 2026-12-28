@@ -1,17 +1,17 @@
-import {edgeTray, toolStrip, toolIcon, submitTools, resultRack, formatChooser,
-  chooseArea, cropImage, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels} from './whiteboard-runtime.js?v=8858effc8e487159';
-import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=8858effc8e487159';
-import {boardDraft} from './whiteboard-drafts.js?v=8858effc8e487159';
-import {questionToolSession} from './tool-controls.js?v=8858effc8e487159';
+import {edgeTray, toolStrip, actionFlyout, decimalPlaces, toolIcon, submitTools, resultRack, formatChooser,
+  chooseArea, cropImage, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels} from './whiteboard-runtime.js?v=87589545e3c602aa';
+import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=87589545e3c602aa';
+import {boardDraft} from './whiteboard-drafts.js?v=87589545e3c602aa';
+import {questionToolSession} from './tool-controls.js?v=87589545e3c602aa';
 export {questionToolSession};
-import {createToolSidebar} from './tool-sidebar.js?v=8858effc8e487159';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=8858effc8e487159';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=8858effc8e487159';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=8858effc8e487159';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=8858effc8e487159';
-import {whiteboardDocument} from './whiteboard-editor.js?v=8858effc8e487159';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=8858effc8e487159';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=8858effc8e487159';
+import {createToolSidebar} from './tool-sidebar.js?v=87589545e3c602aa';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=87589545e3c602aa';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=87589545e3c602aa';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=87589545e3c602aa';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=87589545e3c602aa';
+import {whiteboardDocument} from './whiteboard-editor.js?v=87589545e3c602aa';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=87589545e3c602aa';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=87589545e3c602aa';
 
 const languageKey = 'graspmemoedu:whiteboard-language';
 const boardLabels = interfaceLabels({'白板语言':'Whiteboard language', '展开白板操作':'Board actions',
@@ -264,9 +264,10 @@ function floatingBoardTools({container, frame, header, context, english, status,
     return pane;
   }
   const read = control(header, '识别', 'Recognize', () => choose(false), 'ocr');
-  const readPane = shelf(read);
-  control(readPane, '区域选择', 'Select region', () => choose(true), submitTools.region[0]);
-  control(readPane, '按偏好识别', 'Use default', () => recognize(currentBoardPreferences().outputFormat || 'latex', false), 'ocr');
+  const actions = {local, preferences: currentBoardPreferences, save: boardPreferences, report};
+  const reading = actionFlyout(strip, read, {...actions, region: () => choose(true),
+    decimal: () => recognize('calculatorDecimal', false)});
+  reading.add(['ocr', '按偏好识别'], 'Use default format', () => recognize(currentBoardPreferences().outputFormat || 'latex', false));
   const format = node('div', 'inkDetail inkShelf');
   format.hidden = true;
   commands.append(format);
@@ -299,17 +300,32 @@ function floatingBoardTools({container, frame, header, context, english, status,
   }
   const close = control(header, '收起', 'Close', dismiss);
   toolIcon(close, 'close');
-  const submitPane = shelf(submit);
-  const region = control(submitPane, '区域选择', 'Select region', () => selectionAction('region'), submitTools.region[0]);
-  const selected = control(submitPane, '提交选区', 'Submit selection', () => selectionAction('submit'), 'free_select');
+  const sending = actionFlyout(strip, submit, {...actions,
+    region: () => context()?.whiteboard?.submitCalculation ? choose(true, true) : send('region'),
+    decimal: () => send(selection() === undefined ? undefined : 'submit', 'calculatorDecimal')});
+  const selected = sending.add(['free_select', '提交选区'], 'Submit selection', () => send('submit'));
+  function send(source, type) {
+    const current = context()?.whiteboard;
+    if (!current?.submit || !current.isCurrent() || pending || isBusy() || submit.disabled) return;
+    strip.hide();
+    format.hidden = true;
+    return selectionAction(source, type && {type, cas: whiteboardCasEnabled(),
+      decimalPlaces: type === 'calculatorDecimal' ? decimalPlaces(currentBoardPreferences()) : undefined});
+  }
   function refresh() {
     const ctx = context();
     const available = ctx?.whiteboard?.editable && ctx.whiteboard.isCurrent?.();
     setToolState(read, 'hidden', !ctx?.whiteboard?.recognizeSelection);
     setToolState(read, 'disabled', !available || !!pending || isBusy());
     setToolState(close, 'disabled', isBusy());
-    setToolState(region, 'hidden', !ctx?.whiteboard?.submit);
-    setToolState(selected, 'hidden', region.hidden || selection() === undefined);
+    const canCalculate = permitsKey(ctx?.question?.calculate, 'evaluate');
+    for (const button of [reading.round, reading.settings]) setToolState(button, 'hidden', !canCalculate);
+    setToolState(sending.area, 'hidden', !ctx?.whiteboard?.submit);
+    for (const button of [sending.round, sending.settings]) {
+      setToolState(button, 'hidden', sending.area.hidden || !canCalculate || !ctx.whiteboard.submitCalculation);
+    }
+    setToolState(selected, 'hidden', sending.area.hidden || selection() === undefined);
+    if ((!sending.pane.hidden || !reading.pane.hidden) && (isBusy() || pending || !available)) strip.hide();
     setToolState(more, 'hidden', false);
   }
   function reset() {
@@ -323,15 +339,16 @@ function floatingBoardTools({container, frame, header, context, english, status,
     reset();
     frame.focus({preventScroll: true});
   }
-  function choose(area) {
-    if (pending || read.disabled || read.hidden) return;
+  function choose(area, forSubmit = false) {
+    if (pending || (forSubmit ? submit.disabled || submit.hidden : read.disabled || read.hidden)) return;
     strip.hide();
     const ctx = context();
     const formats = permitsKey(ctx.question.calculate, 'evaluate') ? undefined :
       ['auto', 'text', 'markdownText', 'inlineMath', 'latex', 'mathAcademy', 'markdown', 'mermaid'];
-    const select = formatChooser(format, {preferences: currentBoardPreferences(), english, formats, save: boardPreferences,
+    const select = formatChooser(format, {preferences: currentBoardPreferences(), english,
+      submit: forSubmit, formats: forSubmit ? undefined : formats, save: boardPreferences,
       confirm: area ? local('开始框选', 'Select region') : selection() !== undefined ? local('识别选区', 'Read selection') : local('开始识别', 'Recognize'),
-      run: type => recognize(type, area), cancel: back, report});
+      run: type => forSubmit ? send('region', type) : recognize(type, area), cancel: back, report});
     format.hidden = false;
     tray.near(true);
     select.focus({preventScroll: true});
@@ -371,9 +388,9 @@ function floatingBoardTools({container, frame, header, context, english, status,
       if (!valid()) return;
       if (response.status !== 'ready') throw Error(response.feedback || local('请重新框选。', 'Select the ink again.'));
       const compute = (expression, cas, decimalPlaces) => calculateSelectedFormula({
-        expression, config: ctx.question.calculate, cas: cas && whiteboardCasEnabled(), exact: true,
+        expression, config: ctx.question.calculate, cas: cas && whiteboardCasEnabled() && permitsModule(ctx.question.calculate, 'symbolic'), exact: true,
         decimalPlaces, latex: true, memory: Object.fromEntries([...ctx.session.memory].map(([key, entry]) => [key, entry.value]))});
-      const card = await recognitionCard(response, type, compute, currentBoardPreferences().calculatorDecimalPlaces ?? 6);
+      const card = await recognitionCard(response, type, compute, decimalPlaces(currentBoardPreferences()));
       const {text, displayParts} = card;
       if (!valid() || snap.revision !== await port.send('revision') || !valid()) throw Error(local('原稿已变化，请重新识别。', 'The source changed. Try again.'));
       report(card.warning || '');
@@ -512,7 +529,7 @@ function createPageAnnotation(route, sceneKey, english) {
   layer.append(status);
   const floating = floatingBoardTools({container:layer, frame, header, english, status, port, submit,
     context: () => state.entrance?.context?.(), selection: () => selected, dismiss: () => hide(),
-    selectionAction: action => selectionAction({action: 'submit', id: selected, region: action === 'region'}),
+    selectionAction: (action, output) => selectionAction({action: 'submit', id: selected, region: action === 'region', output}),
     isBusy: () => !ready || !!pending, setEnglish: value => { english = value; }});
   submit.addEventListener('click', () => selectionAction({action:'submit', id:selected}));
   const archiveKey = key => JSON.stringify(['page-annotation', key]);
@@ -543,7 +560,7 @@ function createPageAnnotation(route, sceneKey, english) {
     void port.send('selectionActions', actions).catch(() => {});
   }
 
-  async function selectionAction({action, id, region = false}) {
+  async function selectionAction({action, id, region = false, output}) {
     const entrance = state.entrance;
     const context = entrance?.context?.();
     const options = context?.whiteboard;
@@ -578,7 +595,7 @@ function createPageAnnotation(route, sceneKey, english) {
         if (!active()) return;
         if (!root) throw Error(local('请先选择并授权本机归档目录。', 'Choose and authorize a local archive folder first.'));
         const archive = saveWhiteboard(root, archiveKey(options.key), snapshot, context.session.memory);
-        const [saved, outcome] = await Promise.allSettled([archive, options.submit(snapshot.png, archive, attempt.signal)]);
+        const [saved, outcome] = await Promise.allSettled([archive, options.submit(snapshot.png, archive, attempt.signal, output)]);
         if (saved.status === 'rejected') throw saved.reason;
         if (outcome.status === 'rejected') throw outcome.reason;
         const feedback = outcome.value;
@@ -997,7 +1014,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
     dismiss: () => toggle(), extra:[sidebar.swap, folder, math],
     isBusy: () => !ready || busy || selectionBusy || !!tutorRequest || !!tutorSelection,
     setEnglish: value => { english = value; },
-    selectionAction: action => submitBoard(action)});
+    selectionAction: submitBoard});
   const dismiss = floating.close;
   show(initiallyOpen);
 
@@ -1371,7 +1388,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   }
 
   let submitting;
-  async function submitBoard(source) {
+  async function submitBoard(source, output) {
     if (busy || floating.busy() || !ready || !state.options.editable || !state.options.submit) return;
     if (selectionBusy || voiceFieldPending(expression) || voiceFieldPending(variable)) {
       status.textContent = local('请先结束录音并等待转写完成。', 'Stop recording and wait for the transcript before submitting.');
@@ -1403,7 +1420,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
       if (closed || !state.options.submit || !current.isCurrent()) return;
       status.textContent = local('正在保存白板并识别作答…', 'Saving the board and reading your work…');
       const archive = saveWhiteboard(root, current.key, snapshot, session.memory);
-      const [saved, outcome] = await Promise.allSettled([archive, current.submit(snapshot.png, archive)]);
+      const [saved, outcome] = await Promise.allSettled([archive, current.submit(snapshot.png, archive, attempt.signal, output)]);
       if (saved.status === 'rejected') throw saved.reason;
       hydrated = true;
       if (closed || !state.options.submit || !current.isCurrent()) return;
