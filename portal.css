@@ -940,3 +940,11 @@ body.portalModalOpen { overflow: hidden; }
 .syllabusTopic { display: grid; grid-template-columns: 18px minmax(0, 1fr); padding: 8px; gap: 3px 10px; text-decoration: none; color: inherit; border-radius: 6px; overflow-wrap: anywhere; }
 .syllabusTopic small { color: var(--ui-muted); }
 .sequenceUnits { max-height: 60dvh; overflow: auto; overscroll-behavior: contain; }
+
+.localDataPage .localDataSection { margin: 16px 0; }
+.localDataSection h2 { font-size: 1.125rem; margin: 0 0 12px; }
+.localDataSection p { overflow-wrap: anywhere; }
+.localDataActions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.localDataFiles { max-height: 320px; overflow: auto; margin-top: 14px; }
+.localDataFile { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--ui-rule, #ddd); }
+.localDataFile span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.75rem; }

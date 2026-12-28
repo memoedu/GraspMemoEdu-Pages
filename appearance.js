@@ -20,7 +20,8 @@ const startupDeployment = document.currentScript?.hasAttribute('data-discover-ap
     try {
       const saved = localStorage.getItem(key);
       if (saved !== null) return normalize(JSON.parse(saved));
-      const legacy = localStorage.getItem('graspmemoedu:appearance') || localStorage.getItem('notebook-theme');
+      const legacy = [localStorage.getItem('graspmemoedu:appearance'), localStorage.getItem('notebook-theme')]
+        .find(value => ['light', 'dark'].includes(value));
       return normalize({theme: legacy});
     } catch { return {...defaults}; }
   }
@@ -49,6 +50,7 @@ const startupDeployment = document.currentScript?.hasAttribute('data-discover-ap
   sync();
   document.addEventListener('DOMContentLoaded', sync, {once: true});
   media.addEventListener('change', sync);
+  document.addEventListener('local-data-restored', () => { preferences = read(); sync(); });
   window.addEventListener('storage', event => {
     if (![key, 'graspmemoedu:appearance', 'notebook-theme', null].includes(event.key)) return;
     preferences = read();

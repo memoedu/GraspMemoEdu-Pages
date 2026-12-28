@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=33dec2964793d984';
+import {t} from './i18n.js?v=e08f8c71d7090a89';
 
 const storageKey = 'gme-reading-appearance';
 const literatureDefaults = {format: 'pages', spread: 'auto', fastread: 'on', speed: '0.8'};
@@ -49,6 +49,9 @@ window.addEventListener('storage', event => {
   }
 });
 document.addEventListener('reading-style-change', event => syncReaderControls(event.detail));
+document.addEventListener('local-data-restored', () => {
+  for (const scope of ['default', 'literature']) document.dispatchEvent(new CustomEvent('reading-style-change', {detail: scope}));
+});
 
 export function readingStyleSettings(scope) {
   const group = document.createElement('fieldset');
