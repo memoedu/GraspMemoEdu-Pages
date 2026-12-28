@@ -1,14 +1,14 @@
-import {currentModal, icon, toolbarAction} from './tool-controls.js?v=349469cffc46cc44';
+import {currentModal, icon, toolbarAction} from './tool-controls.js?v=cd50b59784bda60e';
 export {currentModal, toolbarAction};
-import {setVoiceContext} from './voice-context.js?v=349469cffc46cc44';
-import {getLanguage} from './i18n.js?v=349469cffc46cc44';
-import {holdCalculator} from './calculator-panel.js?v=349469cffc46cc44';
-import {focusNextLink} from './focus-mode.js?v=349469cffc46cc44';
-import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=349469cffc46cc44';
-import {unrestrictedCalculator} from './calculator-policy.js?v=349469cffc46cc44';
+import {setVoiceContext} from './voice-context.js?v=cd50b59784bda60e';
+import {getLanguage} from './i18n.js?v=cd50b59784bda60e';
+import {holdCalculator} from './calculator-panel.js?v=cd50b59784bda60e';
+import {focusNextLink} from './focus-mode.js?v=cd50b59784bda60e';
+import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=cd50b59784bda60e';
+import {unrestrictedCalculator} from './calculator-policy.js?v=cd50b59784bda60e';
 import {configureWhiteboard, holdWhiteboard, openWhiteboard, pageAnnotationActive, prepareWhiteboard, questionToolSession,
-  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=349469cffc46cc44';
-import {questionWhiteboard} from './whiteboard-answer.js?v=349469cffc46cc44';
+  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=cd50b59784bda60e';
+import {questionWhiteboard} from './whiteboard-answer.js?v=cd50b59784bda60e';
 
 const toolbars = new WeakMap();
 const toolActions = new WeakMap();
@@ -23,6 +23,17 @@ export function beginQuestionToolTransition() {
   finishQuestionToolTransition();
   const rail = [...document.querySelectorAll('.questionToolRail')].find(rail => rail.getClientRects().length);
   transition = {rail, board: holdWhiteboard(), calculator: holdCalculator(), destinations: new Map()};
+}
+
+// A reader may rebuild its entire question workspace while remaining on the same route.
+export function withQuestionToolTransition(root, render) {
+  if (transition || !root?.querySelector('.whiteboardPanel:not([hidden])')) return render();
+  beginQuestionToolTransition();
+  try {
+    return render();
+  } finally {
+    finishQuestionToolTransition();
+  }
 }
 
 export function questionToolTransitionPending() {
@@ -563,7 +574,9 @@ export function setQuestionTools(anchor, question, whiteboard, topicBody) {
       language, question: {}, editable: true, canSubmit: false, reading});
   }
   const workspaceBefore = anchor.parentElement;
-  if (!transition || !transition.board) configureWhiteboard(workspaceBefore, whiteboard);
+  const boardHandoff = !transition && whiteboard && existing?.key !== whiteboard.key
+    ? holdWhiteboard(workspaceBefore) : null;
+  if (!transition?.board && !boardHandoff) configureWhiteboard(workspaceBefore, whiteboard);
   if (!anchor.parentNode || !question) {
     existing?.rail.remove();
     toolbars.delete(anchor);
@@ -632,6 +645,7 @@ export function setQuestionTools(anchor, question, whiteboard, topicBody) {
   transition?.destinations.set(anchor, context);
   const launcher = toolbar.querySelector('[data-question-tool=whiteboard]');
   if (launcher) {
+    boardHandoff?.(workspace, launcher, question, whiteboard, session, english);
     const prepare = priority => {
       const current = toolbars.get(anchor);
       if (!transition && current?.rail === rail) prepareWhiteboard(current.workspace, launcher, current.question,
