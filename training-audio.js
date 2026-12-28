@@ -1,4 +1,5 @@
-import {ct, contextError} from './context-library-messages.js?v=cd50b59784bda60e';
+import {encodePcmWave, prepareAudioPlayback} from './audio-playback.js?v=b8d90bf55f8076be';
+import {ct, contextError} from './context-library-messages.js?v=b8d90bf55f8076be';
 /* Audio is an input/content capability; text still uses the shared answer path. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -10,14 +11,7 @@ const button = (text, action) => {
 };
 
 export function encodeWave(samples, sampleRate = 16000) {
-  const buffer = new ArrayBuffer(44 + samples.length * 2), view = new DataView(buffer);
-  const string = (offset, value) => { for (let i = 0; i < value.length; i++) view.setUint8(offset + i, value.charCodeAt(i)); };
-  string(0, 'RIFF'); view.setUint32(4, 36 + samples.length * 2, true); string(8, 'WAVE');
-  string(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
-  view.setUint32(24, sampleRate, true); view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
-  string(36, 'data'); view.setUint32(40, samples.length * 2, true);
-  samples.forEach((sample, i) => { const value = Math.max(-1, Math.min(1, sample)); view.setInt16(44 + i * 2, value < 0 ? value * 32768 : value * 32767, true); });
-  return buffer;
+  return encodePcmWave([samples], sampleRate);
 }
 
 function bytesFromBase64(value) {
@@ -36,7 +30,7 @@ export function trainingAudio(question, {request, contentVersion, onTranscript, 
   if (!media || media.version !== 1 || !/^training-audio\?/.test(media.url || '')) return null;
   const root = node('section', 'trainingAudio'); root.setAttribute('aria-label', ct('听说练习'));
   const message = node('p', 'trainingAudioStatus'); message.setAttribute('role', 'status'); message.setAttribute('aria-live', 'polite');
-  const audio = node('audio'); audio.controls = true; audio.preload = 'none'; audio.hidden = true;
+  const audio = node('audio'); audio.controls = true; audio.preload = 'metadata'; audio.hidden = true;
   const actions = node('div', 'trainingAudioActions');
   let disposed = false, busy = false, originalUrl = null, recordingUrl = null, recording = null;
   let stream = null, audioContext = null, source = null, processor = null, mute = null, chunks = [], frames = 0, interval = null, observer = null;
@@ -51,7 +45,11 @@ export function trainingAudio(question, {request, contentVersion, onTranscript, 
       const result = await request(media.url, {timeout: 60000});
       if (disposed) return;
       if (result.mime_type !== media.mime_type || typeof result.data_base64 !== 'string' || result.data_base64.length > 14 * 1024 * 1024) throw new Error(ct('音频格式不正确。'));
-      originalUrl = URL.createObjectURL(new Blob([bytesFromBase64(result.data_base64)], {type: result.mime_type}));
+      const recording = new Blob([bytesFromBase64(result.data_base64)], {type: result.mime_type});
+      const {blob} = await prepareAudioPlayback(recording, 48000);
+      if (disposed) return;
+      if (originalUrl) URL.revokeObjectURL(originalUrl);
+      originalUrl = URL.createObjectURL(blob);
       audio.src = originalUrl; audio.hidden = false; load.hidden = true; status(ct('音频已就绪。'), 'success');
     } catch (error) { if (!disposed) status(contextError(error.message) || ct('音频读取失败，请重试。'), 'error'); }
     finally { busy = false; update(); }
