@@ -1,7 +1,7 @@
-import {bindProcessingTarget} from './reading-workbench.js?v=651f47019ce08927';
-import {t, translateMessage} from './i18n.js?v=651f47019ce08927';
-import {collectionHref, subjectLabel, subjectPalette} from './subjects.js?v=651f47019ce08927';
-import {appendCatalogOutline} from './catalog-outline.js?v=651f47019ce08927';
+import {bindProcessingTarget} from './reading-workbench.js?v=53e97191c53f9d34';
+import {t, translateMessage} from './i18n.js?v=53e97191c53f9d34';
+import {collectionHref, subjectLabel, subjectPalette} from './subjects.js?v=53e97191c53f9d34';
+import {appendCatalogOutline} from './catalog-outline.js?v=53e97191c53f9d34';
 import {
   DEFAULT_COLLECTIONS,
   DEFAULT_DOMAINS,
@@ -11,7 +11,7 @@ import {
   normalizeCollectionsData,
   referencedCollectionSubjects,
   resolveCollectionSections,
-} from './taxonomy.js?v=651f47019ce08927';
+} from './taxonomy.js?v=53e97191c53f9d34';
 
 const node = (tag, cls, text) => {
   const item = document.createElement(tag);

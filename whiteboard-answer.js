@@ -1,7 +1,7 @@
-import {calculateSelectedFormula} from './calculator-engine.js?v=651f47019ce08927';
-import {permitsKey, permitsModule} from './calculator-policy.js?v=651f47019ce08927';
-import {whiteboardDiagnostic} from './whiteboard-formula.js?v=651f47019ce08927';
-import {writtenStep} from './written-answer.js?v=651f47019ce08927';
+import {calculateSelectedFormula} from './calculator-engine.js?v=53e97191c53f9d34';
+import {permitsKey, permitsModule} from './calculator-policy.js?v=53e97191c53f9d34';
+import {whiteboardDiagnostic} from './whiteboard-formula.js?v=53e97191c53f9d34';
+import {writtenStep} from './written-answer.js?v=53e97191c53f9d34';
 
 const prefix = '\u241eGME-WHITEBOARD-1\n';
 
