@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=e08f8c71d7090a89';
+import {t} from './i18n.js?v=8858effc8e487159';
 
 const branchSelector = 'li,.outlineNode,[id^="node-"]';
 const childrenSelector = 'ul,ol,.outlineNode,.outlineChildren,.sourceFigureRow';
