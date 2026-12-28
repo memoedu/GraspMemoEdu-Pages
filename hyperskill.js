@@ -1,7 +1,8 @@
-import {assessmentInput} from './assessment-input.js?v=b8d90bf55f8076be';
-import {questionInput,answerDraft,refreshSubmission,answerReady,choiceTypeField} from './question-input.js?v=b8d90bf55f8076be';
-import {attachFormulaEditing} from './formula-input.js?v=b8d90bf55f8076be';
-import {mountAnswerConversion} from './answer-conversion.js?v=b8d90bf55f8076be';
+import {assessmentInput} from './assessment-input.js?v=4705f2587b60e36b';
+import {questionInput,answerDraft,refreshSubmission,answerReady,choiceTypeField} from './question-input.js?v=4705f2587b60e36b';
+import {attachFormulaEditing} from './formula-input.js?v=4705f2587b60e36b';
+import {answerCallouts} from './self-assessment.js?v=4705f2587b60e36b';
+import {mountAnswerConversion} from './answer-conversion.js?v=4705f2587b60e36b';
 
 export async function localHyperskill(action,body,{timeout=120000}={}) {
   let response;
@@ -50,6 +51,11 @@ export function hyperskillQuestion(box,{question,history,disabled,data,draft,onD
   if(question.phase==='feedback') {
     if(question.answer)box.append(node('pre','answerInput',question.answer));
     box.append(node('p','feedback',question.reason));
+    if (topic) {
+      const explanation = question.explanation_html ? node('div', 'courseContent') : null;
+      if (explanation) explanation.innerHTML = question.explanation_html;
+      box.append(answerCallouts(question, explanation));
+    }
     if(!history)box.append(button('继续',next,true));
     return box;
   }

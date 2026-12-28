@@ -734,8 +734,9 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 .deckPath { font-size: .9rem; line-height: 1.6; margin-block: 1rem .5rem; }
 .studyDeckCard .selfAssessment { grid-template-columns: minmax(0, 1fr); }
 .deckDuration { margin-top: -.7rem; font-variant-numeric: tabular-nums; font-size: .85rem; }
-.studyDeck .deckCallout, .personalFace .deckCallout {
+.deckCallout {
   --tone: #168564;
+  margin-block-start: 1rem;
   width: 100%;
   box-sizing: border-box;
   text-align: start;
@@ -747,7 +748,7 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.studyDeck .deckCallout[data-callout="note"], .personalFace .deckCallout[data-callout="note"] { --tone: #3884cf; }
+.deckCallout[data-callout="note"] { --tone: #3884cf; }
 .deckCallout .callout-title { color: color-mix(in srgb, var(--tone) 65%, currentColor); }
 @media (max-width: 760px) {
   .studyDeck.withOutline { grid-template-columns: minmax(0, 1fr); }

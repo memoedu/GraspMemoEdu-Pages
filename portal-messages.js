@@ -510,6 +510,8 @@ export const portalMessages = {
   'atomic.viewChunk': ['查看记忆组块', 'View memory chunk'],
   'atomic.chunk': ['记忆组块', 'Memory chunk'],
   'atomic.chunkCore': ['核心内容', 'Key content'],
+  'card.memoryNote': ['记忆点注记', 'Memory point notes'],
+  'card.cardNote': ['卡片注释', 'Card notes'],
   'atomic.mnemonic': ['助记信息', 'Memory aid'],
   'atomic.sourceHint': ['划线部分对应当前记忆组块', 'Underlined passages belong to this memory chunk'],
   'atomic.closeChunk': ['返回作答', 'Back to answer'],

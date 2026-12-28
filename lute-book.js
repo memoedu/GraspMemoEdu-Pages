@@ -1,9 +1,10 @@
-import {clipText as tx} from './clipper.js?v=b8d90bf55f8076be';
-import {t} from './i18n.js?v=b8d90bf55f8076be';
+import {clipText as tx} from './clipper.js?v=4705f2587b60e36b';
+import {answerCallouts} from './self-assessment.js?v=4705f2587b60e36b';
+import {t} from './i18n.js?v=4705f2587b60e36b';
 
-import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=b8d90bf55f8076be';
-import {isTerm, wordSegments} from './vocabulary-text.js?v=b8d90bf55f8076be';
-import {selectionActions} from './selection-actions.js?v=b8d90bf55f8076be';
+import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=4705f2587b60e36b';
+import {isTerm, wordSegments} from './vocabulary-text.js?v=4705f2587b60e36b';
+import {selectionActions} from './selection-actions.js?v=4705f2587b60e36b';
 
 let phraseActions;
 const privateReadingPath = '#/free-study/reading';
@@ -144,7 +145,7 @@ function createVocabularyReview({request, node, link, control, loading, signal, 
           void submitRating(current);
         }));
       }
-      content.replaceChildren(word, answer, actions);
+      content.replaceChildren(word, answer, answerCallouts(card), actions);
       actions.firstElementChild.focus();
     });
     content.replaceChildren(word, reveal);
@@ -337,7 +338,7 @@ function createVocabularyReview({request, node, link, control, loading, signal, 
       source.addEventListener('click', closeReview);
       actions.append(source);
     }
-    content.replaceChildren(word, definition, actions);
+    content.replaceChildren(word, definition, answerCallouts(result), actions);
     next.focus();
   }
 
