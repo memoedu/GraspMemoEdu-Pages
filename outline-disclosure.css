@@ -1,12 +1,14 @@
-/* A fold has the same visible, keyboard-operable triangle in the reader and editor. */
+/* One marker per branch. Its hit area stays in place as the glyph changes. */
 button.outlineDisclosure {
+  --outline-fold-visible: 0;
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.1rem;
-  min-width: 1.1rem;
+  width: 1.2rem;
+  min-width: 1.2rem;
   height: 1.5rem;
+  height: max(1.5rem, 1lh);
   padding: 0;
   margin: 0;
   border: 0;
@@ -14,21 +16,38 @@ button.outlineDisclosure {
   background: transparent;
   color: inherit;
   cursor: pointer;
-  opacity: .75;
   vertical-align: middle;
 }
 button.outlineDisclosure::before {
   content: '';
+  position: absolute;
   width: .62rem;
   height: .62rem;
   background: currentColor;
   clip-path: polygon(25% 5%, 85% 50%, 25% 95%);
   transform: rotate(90deg);
+  opacity: var(--outline-fold-visible);
 }
 button.outlineDisclosure[aria-expanded="false"]::before { transform: none; }
-button.outlineDisclosure:is(:hover, :focus-visible) { opacity: 1; }
+button.outlineDisclosure::after {
+  content: '';
+  width: .36rem;
+  height: .36rem;
+  background: currentColor;
+  border-radius: 50%;
+  opacity: calc(1 - var(--outline-fold-visible));
+}
+[data-outline-branch]:hover:not(:has(> [data-outline-children]:hover)) > button.outlineDisclosure,
+.block-main:hover:not(:has(.block-main:hover)) > .block-controls > button.outlineDisclosure,
+button.outlineDisclosure:focus-visible { --outline-fold-visible: 1; }
 button.outlineDisclosure:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
-button.outlineDisclosure:disabled { visibility: hidden; }
 [data-outline-branch] { position: relative; padding-inline-start: 1.2rem; }
 [data-outline-branch] > button.outlineDisclosure { position: absolute; inset-inline-start: 0; inset-block-start: 0; }
+li[data-outline-branch] { padding-inline-start: 0; }
+ul > li[data-outline-branch] { list-style-type: none; }
+li[data-outline-branch] > button.outlineDisclosure { inset-inline-start: auto; inset-inline-end: 100%; }
+/* Ordered lists retain their native numbering, including start and reversed. */
+ol > li[data-outline-branch] > button.outlineDisclosure::after { content: none; }
+ol > li[data-outline-branch]:hover:not(:has(> [data-outline-children]:hover))::marker,
+ol > li[data-outline-branch]:has(> button.outlineDisclosure:focus-visible)::marker { color: transparent; }
 [data-outline-collapsed] > [data-outline-children] { display: none !important; }
