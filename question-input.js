@@ -1,15 +1,15 @@
-import {outputQuestionInput} from './output-practice.js?v=f47f5661ee1093bd';
-import {latexQuestionInput} from './latex-practice.js?v=f47f5661ee1093bd';
-import {assessmentInput} from './assessment-input.js?v=f47f5661ee1093bd';
-import {t} from './i18n.js?v=f47f5661ee1093bd';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=f47f5661ee1093bd';
-import {kanaInputOptions} from './kana-input.js?v=f47f5661ee1093bd';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=f47f5661ee1093bd';
-import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=f47f5661ee1093bd';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=f47f5661ee1093bd';
-import {orderingInput} from './ordering-input.js?v=f47f5661ee1093bd';
-import {gitGraphInput} from './git-graph-input.js?v=f47f5661ee1093bd';
-import {codeEditor} from './code-workspace.js?v=f47f5661ee1093bd';
+import {outputQuestionInput} from './output-practice.js?v=7d540c1a72a6031d';
+import {latexQuestionInput} from './latex-practice.js?v=7d540c1a72a6031d';
+import {assessmentInput} from './assessment-input.js?v=7d540c1a72a6031d';
+import {t} from './i18n.js?v=7d540c1a72a6031d';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=7d540c1a72a6031d';
+import {kanaInputOptions} from './kana-input.js?v=7d540c1a72a6031d';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=7d540c1a72a6031d';
+import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=7d540c1a72a6031d';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=7d540c1a72a6031d';
+import {orderingInput} from './ordering-input.js?v=7d540c1a72a6031d';
+import {gitGraphInput} from './git-graph-input.js?v=7d540c1a72a6031d';
+import {codeEditor} from './code-workspace.js?v=7d540c1a72a6031d';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -118,7 +118,7 @@ function pythonCheckpointInput(spec, {id, value, disabled, formId}) {
     run.disabled = true;
     status.textContent = t('code.running');
     try {
-      const {openRunner, prepareRunner} = await import('./code-runner.js?v=f47f5661ee1093bd');
+      const {openRunner, prepareRunner} = await import('./code-runner.js?v=7d540c1a72a6031d');
       await prepareRunner('python');
       if (element.isConnected && !input.disabled) {
         openRunner(actions, 'python', callback => callback(input.value), null, input.value);
