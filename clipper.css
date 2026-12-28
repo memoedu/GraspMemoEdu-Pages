@@ -756,12 +756,23 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
 }
 
 ::highlight(content-mark-context) { background-color: color-mix(in srgb, #42a5eb 13%, transparent); }
-.contentMarkCode-cloze, .contentMarkFormula-cloze, ::highlight(content-mark-cloze), .clozePreview mark {
-  background-color: #cfe5ff;
-  color: #103e78;
-  text-decoration: underline solid #4589cd 1px;
+.contentMarkCode-cloze, ::highlight(content-mark-cloze), .clozePreview mark {
+  text-decoration: underline solid #4589cd 2px;
+  text-underline-offset: .22em;
+  text-decoration-skip-ink: none;
 }
-.contentMarkImage-cloze { outline: 2px solid #4589cd; }
+.clozePreview mark { background-color: transparent; color: inherit; }
+/* Formula glyphs are not ordinary text. Underline their visible box, not the
+   full-width display container, and leave the equation's colors intact. */
+.contentMarkFormula-cloze .katex-html:not(:has(> .katex-tag)) { display: inline-block; }
+.contentMarkFormula-cloze math[display="block"]:not(.katex-mathml math),
+.contentMarkFormula-cloze:is(math[display="block"]) { inline-size: fit-content; margin-inline: auto; }
+.contentMarkFormula-cloze :is(.katex-html, mjx-container > svg, .mjpage > svg),
+.contentMarkFormula-cloze math:not(.katex-mathml math),
+.contentMarkFormula-cloze:is(math),
+.contentMarkImage-cloze {
+  box-shadow: 0 2px 0 #4589cd;
+}
 .clozePassage { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.9; }
 .clipperDock.clozeWindow { inset: 12.5dvh auto auto 12.5vw; width: 75vw; height: 75dvh; }
 .clozeEdit { padding: 1rem 5% 2rem; display: grid; gap: .8rem; grid-template-columns: minmax(0, 1fr); }
