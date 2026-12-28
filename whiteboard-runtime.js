@@ -1,4 +1,4 @@
-// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/f7ca47ed0ec45e9c8c9771c2b4a35ebb78fbe0a2
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/5a19c7c3d7cc1bf5ac73586d68b1dbf326a417de
 // src/browser/anchors.js
 var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
 var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);
@@ -211,7 +211,9 @@ function edgeTray(tray, edge, label) {
   });
   tray.addEventListener("pointerenter", () => near(true));
   tray.addEventListener("pointermove", () => clearTimeout(timer));
-  tray.addEventListener("pointerleave", () => near(false));
+  tray.addEventListener("pointerleave", (e) => {
+    if (e.pointerType !== "touch") near(false);
+  });
   tray.addEventListener("pointerdown", () => {
     keyboard = false;
   });
@@ -401,7 +403,8 @@ function toolStrip(root) {
     hide();
     button?.focus({ preventScroll: true });
   });
-  root.addEventListener("pointerleave", () => {
+  root.addEventListener("pointerleave", (e) => {
+    if (e.pointerType === "touch") return;
     if (!current?.matches(":focus-within") || !current.querySelector(
       "input:focus,select:focus,textarea:focus,:focus-visible"
     ))

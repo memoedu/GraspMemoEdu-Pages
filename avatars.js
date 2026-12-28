@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=ea08fc5f70e54428';
+import {t} from './i18n.js?v=651f47019ce08927';
 
 // The order here matches the two sprite sheets. Only the original animals seed guest defaults.
 const animals = ['cat', 'rabbit', 'bear', 'penguin', 'fox', 'frog', 'duck', 'panda', 'lamb', 'dog'];
