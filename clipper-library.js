@@ -1,6 +1,7 @@
-import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=cd50b59784bda60e';
-import {clipText as tx} from './clipper.js?v=cd50b59784bda60e';
-import {appendReviewQueueIcon} from './learning-ui.js?v=cd50b59784bda60e';
+import {prepareAudioPlayback} from './audio-playback.js?v=b8d90bf55f8076be';
+import {selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=b8d90bf55f8076be';
+import {clipText as tx} from './clipper.js?v=b8d90bf55f8076be';
+import {appendReviewQueueIcon} from './learning-ui.js?v=b8d90bf55f8076be';
 
 const shared = new URL('./vendor/knowledge-clipper/', import.meta.url);
 let renderer;
@@ -33,7 +34,13 @@ export function createClipMaterialRenderer(request, onError) {
         return {...media, blob: blobFrom(bytes.data, bytes.mime)};
       }));
       if (signal.aborted || !block.isConnected) return;
-      const urls = new Map(files.map(file => [file.hash, URL.createObjectURL(file.blob)]));
+      const playable = await Promise.all(files.map(async file => {
+        if (file.mime !== 'audio/mpeg') return file;
+        const {blob} = await prepareAudioPlayback(file.blob);
+        return {...file, blob};
+      }));
+      if (signal.aborted || !block.isConnected) return;
+      const urls = new Map(playable.map(file => [file.hash, URL.createObjectURL(file.blob)]));
       let dispose;
       signal.addEventListener('abort', () => {
         dispose?.();
@@ -57,7 +64,7 @@ export function createClipMaterialRenderer(request, onError) {
         const audio = file.mime.startsWith('audio/');
         const element = document.createElement(audio ? 'audio' : 'img');
         element.src = urls.get(file.hash);
-        if (audio) { element.controls = true; element.preload = 'none'; }
+        if (audio) { element.controls = true; element.preload = 'metadata'; }
         else { element.alt = tx('剪藏图片', 'Clipped image'); element.style.maxWidth = '100%'; }
         shadow.append(element);
       }
@@ -349,6 +356,7 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
         return;
       }
       const {blobFrom} = await import(new URL('storage.js', shared));
+      const recording = await prepareAudioPlayback(blobFrom(card.audio, 'audio/mpeg'));
       if (!active()) return;
       material = createClipMaterialRenderer(request, error);
       const body = node('article', 'studyDeckCard');
@@ -362,14 +370,20 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
         player.setAttribute('aria-label', tx('示范朗读', 'Model reading'));
         const duration = node('span', 'deckDuration');
         const audio = player;
-        audio.ondurationchange = audio.onloadedmetadata = () => {
-          if (Number.isFinite(audio.duration) && audio.duration > 0) {
-            duration.textContent = tx('时长 ', 'Duration ') + audio.duration.toFixed(1) + tx(' 秒', ' s');
-          }
+        const showDuration = () => {
+          const seconds = recording.duration ?? audio.duration;
+          duration.textContent = Number.isFinite(seconds) && seconds > 0
+            ? tx('时长 ', 'Duration ') + (seconds < .1 ? '<0.1' : seconds.toFixed(1)) + tx(' 秒', ' s')
+            : tx('正在读取时长…', 'Reading duration…');
         };
+        audio.ondurationchange = audio.onloadedmetadata = showDuration;
+        showDuration();
         audio.preload = 'auto';
-        audio.onerror = () => error(new Error(tx('录音无法播放。', 'Audio playback failed.')));
-        audio.src = URL.createObjectURL(blobFrom(card.audio, 'audio/mpeg'));
+        audio.onerror = () => {
+          if (!recording.duration) duration.textContent = tx('无法读取时长', 'Duration unavailable');
+          error(new Error(tx('录音无法播放。', 'Audio playback failed.')));
+        };
+        audio.src = URL.createObjectURL(recording.blob);
         const [answer, ...legacyNotes] = card.back.split('\n\n');
         controls.replaceChildren();
         if (card.group) controls.append(node('small', 'stepCounter', card.group));

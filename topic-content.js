@@ -1,11 +1,11 @@
-import {mountContentOutline, revealOutlineTarget} from './outline-disclosure.js?v=cd50b59784bda60e';
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=cd50b59784bda60e';
-import {t} from './i18n.js?v=cd50b59784bda60e';
-import {prepareMathContent, setOptionContent} from './math-presentation.js?v=cd50b59784bda60e';
-import {mountInteractiveDemos} from './interactive-demo.js?v=cd50b59784bda60e';
-import {mountCodeBlocks} from './code-blocks.js?v=cd50b59784bda60e';
-import {attachSourceAssist} from './code-assistant.js?v=cd50b59784bda60e';
-import {enhanceSourceTables} from './source-tables.js?v=cd50b59784bda60e';
+import {mountContentOutline, revealOutlineTarget} from './outline-disclosure.js?v=b8d90bf55f8076be';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=b8d90bf55f8076be';
+import {t} from './i18n.js?v=b8d90bf55f8076be';
+import {prepareMathContent, setOptionContent} from './math-presentation.js?v=b8d90bf55f8076be';
+import {mountInteractiveDemos} from './interactive-demo.js?v=b8d90bf55f8076be';
+import {mountCodeBlocks} from './code-blocks.js?v=b8d90bf55f8076be';
+import {attachSourceAssist} from './code-assistant.js?v=b8d90bf55f8076be';
+import {enhanceSourceTables} from './source-tables.js?v=b8d90bf55f8076be';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -198,7 +198,7 @@ export function enhanceSourceContent(root, {staticReading = false, whenVisible, 
   }
   mountCodeBlocks(root, {staticReading, whenVisible, signal});
   if (root.querySelector('pre[data-source-program]')) {
-    void import('./code-lesson-trace.js?v=cd50b59784bda60e').then(({mountLessonTraces}) => {
+    void import('./code-lesson-trace.js?v=b8d90bf55f8076be').then(({mountLessonTraces}) => {
       if (!signal?.aborted) mountLessonTraces(root, signal);
     }).catch(() => {});
   }

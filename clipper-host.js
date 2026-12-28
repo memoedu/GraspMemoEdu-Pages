@@ -1,8 +1,9 @@
-import {codeCopyControls, copySelection} from './code-clipboard.js?v=cd50b59784bda60e';
-import {getLanguage} from './i18n.js?v=cd50b59784bda60e';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=cd50b59784bda60e';
-import {vocabularyChanged} from './vocabulary.js?v=cd50b59784bda60e';
-import {isTerm} from './vocabulary-text.js?v=cd50b59784bda60e';
+import {prepareAudioPlayback} from './audio-playback.js?v=b8d90bf55f8076be';
+import {codeCopyControls, copySelection} from './code-clipboard.js?v=b8d90bf55f8076be';
+import {getLanguage} from './i18n.js?v=b8d90bf55f8076be';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=b8d90bf55f8076be';
+import {vocabularyChanged} from './vocabulary.js?v=b8d90bf55f8076be';
+import {isTerm} from './vocabulary-text.js?v=b8d90bf55f8076be';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
@@ -10,8 +11,8 @@ const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
 chatUrl.search = frameUrl.search;
-const readingStyle = new URL('./clipper.css?v=cd50b59784bda60e', import.meta.url);
-let activeAudio, audioOwner, latestPlayback=0;
+const readingStyle = new URL('./clipper.css?v=b8d90bf55f8076be', import.meta.url);
+let activeAudio, audioOwner, pendingAudioOwner, latestPlayback=0, playbackRequest=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;
 function loadRules(request) {
@@ -20,7 +21,32 @@ function loadRules(request) {
 export function warmFloating(request, preferences) {
   return Promise.all([preferences(), loadRules(request)]);
 }
-function stopAudio(){activeAudio?.pause();if(activeAudio?.src)URL.revokeObjectURL(activeAudio.src);activeAudio=null;}
+function stopAudio(){
+  if (!activeAudio) return;
+  const audio = activeAudio;
+  activeAudio = null;
+  audioOwner = null;
+  audio.pause();
+  URL.revokeObjectURL(audio.src);
+}
+async function startRecording(data, owner, ticket, live) {
+  const {blobFrom} = await import(new URL('storage.js', base));
+  const {blob} = await prepareAudioPlayback(blobFrom(data.data, data.mime));
+  if (ticket !== playbackRequest || !live()) return;
+  pendingAudioOwner = null;
+  stopAudio();
+  audioOwner = owner;
+  const audio = new Audio(URL.createObjectURL(blob));
+  activeAudio = audio;
+  audio.addEventListener('ended', () => { if (activeAudio === audio) stopAudio(); }, {once: true});
+  try { await audio.play(); } catch(error) {
+    if (activeAudio === audio) stopAudio();
+    if (ticket === playbackRequest && live()) throw error;
+    return;
+  }
+  if (!live() && activeAudio === audio) stopAudio();
+  return () => { if (activeAudio === audio) stopAudio(); };
+}
 
 function styleReadingFrame(frame, panel) {
   const doc = frame.contentDocument;
@@ -215,35 +241,37 @@ async function seedCards(frame, owner, source, live) {
 }
 
 async function archive(owner){const {localArchive}=await import(new URL('storage.js',base));return localArchive(owner);}
-async function play(owner,key,enabled=true){
-  const db=await archive(owner);
-  try{
-    const data=await db.get('recordings',key);
-    if(!data)throw new Error(tx('原录音已不可用。','The original recording is unavailable.'));
-    await db.put('meta','lastRecording',key);
-    if(enabled){
-      const {blobFrom}=await import(new URL('storage.js',base));stopAudio();audioOwner=owner;
-      const audio=new Audio(URL.createObjectURL(blobFrom(data.data,data.mime)));activeAudio=audio;
-      try {await audio.play();}catch{throw new Error(tx('浏览器暂停了播放，可点「播放原录音」。','Press Play recording to start audio.'));}
+async function play(owner, key, enabled = true, live = () => true) {
+  const ticket = enabled ? ++playbackRequest : null;
+  if (enabled) pendingAudioOwner = owner;
+  let db;
+  try {
+    db = await archive(owner);
+    const data = await db.get('recordings', key);
+    if (!data) throw new Error(tx('原录音已不可用。','The original recording is unavailable.'));
+    if (!live() || (enabled && ticket !== playbackRequest)) return false;
+    await db.put('meta', 'lastRecording', key);
+    if (enabled) {
+      try { await startRecording(data, owner, ticket, live); }
+      catch { throw new Error(tx('浏览器暂停了播放，可点「播放原录音」。','Press Play recording to start audio.')); }
     }
     return true;
-  }finally{db.close();}
+  } finally {
+    db?.close();
+    if (ticket === playbackRequest) pendingAudioOwner = null;
+  }
 }
 export async function playVocabularyRecording(data, live) {
-  const {blobFrom} = await import(new URL('storage.js',base));
   if (!live()) return;
-  stopAudio();
-  audioOwner = null;
-  const audio = new Audio(URL.createObjectURL(blobFrom(data.data, data.mime)));
-  activeAudio = audio;
-  try { await audio.play(); } catch(error) {
-    if (activeAudio === audio) stopAudio();
-    throw error;
-  }
-  if (!live() && activeAudio === audio) stopAudio();
-  return () => { if (activeAudio === audio) stopAudio(); };
+  const ticket = ++playbackRequest;
+  pendingAudioOwner = null;
+  return startRecording(data, null, ticket, live);
 }
 export function pauseClipperRecording(owner) {
+  if (owner && owner === pendingAudioOwner) {
+    playbackRequest++;
+    pendingAudioOwner = null;
+  }
   if (owner && owner === audioOwner) stopAudio();
 }
 export async function replayRecording(owner){
@@ -372,7 +400,7 @@ export async function mountFloating(session,{request,identity,preferences,langua
   let channel, savedId = session.savedId ?? null, tutor, connectedDocument, frameLoad = 0, recording, state;
   function reportState(update, done) {
     state = {...state, ...update};
-    report({...state, done, savedId, replay: recording && livePlayback() ? () => play(owner, recording) : null});
+    report({...state, done, savedId, replay: recording && livePlayback() ? () => play(owner, recording, true, livePlayback) : null});
   }
   const livePlayback = () => owner === identity() && epoch === latestPlayback;
   const tutorPoints=()=>tutor??=mountTutorPoints(layout,{archive:()=>archive(owner),request,live,language,
@@ -384,7 +412,7 @@ export async function mountFloating(session,{request,identity,preferences,langua
     if(!live())throw new Error(tx('账号已切换。','Your account changed.'));
     if(name==='play'){
       recording = data.key;
-      return livePlayback() ? play(owner, data.key, data.play) : false;
+      return livePlayback() ? play(owner, data.key, data.play, livePlayback) : false;
     }
     if (background && name === 'progress') { session.ready(); reportState(data, false); return true; }
     if (background && name === 'complete') { reportState(data, true); session.finish(); return true; }

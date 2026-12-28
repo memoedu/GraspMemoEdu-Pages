@@ -1,9 +1,9 @@
-import {t} from './i18n.js?v=cd50b59784bda60e';
-import {codeEditor} from './code-workspace.js?v=cd50b59784bda60e';
+import {t} from './i18n.js?v=b8d90bf55f8076be';
+import {codeEditor} from './code-workspace.js?v=b8d90bf55f8076be';
 
 let compiler;
 function loadCompiler() {
-  return compiler ??= import('./vendor/formula/latex-runtime.mjs?v=cd50b59784bda60e').catch(error => {
+  return compiler ??= import('./vendor/formula/latex-runtime.mjs?v=b8d90bf55f8076be').catch(error => {
     compiler = undefined;
     throw error;
   });
