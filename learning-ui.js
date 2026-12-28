@@ -1,21 +1,21 @@
-import {mountCourseVisual} from './interactive-demo.js?v=dc3aaad82950a78b';
-import {pairEditions, translatableEdition} from './study-tools.js?v=dc3aaad82950a78b';
-import {bindReadingSelectionPage} from './content-lines.js?v=dc3aaad82950a78b';
-import {t, learningTitle} from './i18n.js?v=dc3aaad82950a78b';
-import {attachFormulaEditing} from './formula-input.js?v=dc3aaad82950a78b';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=dc3aaad82950a78b';
-import {referenceAnswer, answerCallouts, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=dc3aaad82950a78b';
-import {enhanceTopicContent} from './topic-content.js?v=dc3aaad82950a78b';
-import {prepareMathContent} from './math-presentation.js?v=dc3aaad82950a78b';
-import {sourceAttributions} from './memory-chunk.js?v=dc3aaad82950a78b';
-import {mountPassageBlanks} from './composite-input.js?v=dc3aaad82950a78b';
-import {placeContentActions} from './content-report.js?v=dc3aaad82950a78b';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=dc3aaad82950a78b';
-import {setQuestionTools} from './question-tools.js?v=dc3aaad82950a78b';
-import {enableVoiceAnswer} from './voice-input.js?v=dc3aaad82950a78b';
-import {mountAnswerConversion} from './answer-conversion.js?v=dc3aaad82950a78b';
-import {fromWhiteboard} from './whiteboard-answer.js?v=dc3aaad82950a78b';
-import {writtenStep} from './written-answer.js?v=dc3aaad82950a78b';
+import {mountCourseVisual} from './interactive-demo.js?v=f47f5661ee1093bd';
+import {pairEditions, translatableEdition} from './study-tools.js?v=f47f5661ee1093bd';
+import {bindReadingSelectionPage} from './content-lines.js?v=f47f5661ee1093bd';
+import {t, learningTitle} from './i18n.js?v=f47f5661ee1093bd';
+import {attachFormulaEditing} from './formula-input.js?v=f47f5661ee1093bd';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=f47f5661ee1093bd';
+import {referenceAnswer, answerCallouts, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=f47f5661ee1093bd';
+import {enhanceTopicContent} from './topic-content.js?v=f47f5661ee1093bd';
+import {prepareMathContent} from './math-presentation.js?v=f47f5661ee1093bd';
+import {sourceAttributions} from './memory-chunk.js?v=f47f5661ee1093bd';
+import {mountPassageBlanks} from './composite-input.js?v=f47f5661ee1093bd';
+import {placeContentActions} from './content-report.js?v=f47f5661ee1093bd';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=f47f5661ee1093bd';
+import {setQuestionTools} from './question-tools.js?v=f47f5661ee1093bd';
+import {enableVoiceAnswer} from './voice-input.js?v=f47f5661ee1093bd';
+import {mountAnswerConversion} from './answer-conversion.js?v=f47f5661ee1093bd';
+import {fromWhiteboard} from './whiteboard-answer.js?v=f47f5661ee1093bd';
+import {writtenStep} from './written-answer.js?v=f47f5661ee1093bd';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -403,7 +403,16 @@ export function renderReaderStep(target, step, {titleId = 'stepTitle', title = r
     const reference = referenceAnswer(referenceSource); if (reference) answerSide.append(reference);
     const explanation = step.explanation_html ? decorate(readerContent(step.explanation_html, references), 'explanation') : null;
     const details = answerCallouts(referenceSource, explanation);
-    if (explanation && details.contains(explanation)) bindReadingSelectionPage(explanation, details.querySelector('.deckCallout[data-callout="note"] .callout-title') || titleNode);
+    if (explanation && details.contains(explanation)) {
+      const heading = details.querySelector('.deckCallout[data-callout="note"] .callout-title') || titleNode;
+      bindReadingSelectionPage(explanation, heading);
+      if (step.original_explanation_html && step.original_explanation_html !== step.explanation_html) {
+        const original = readerContent(step.original_explanation_html, references);
+        bindReadingSelectionPage(original, heading);
+        explanation.after(original);
+        pairEditions(explanation, original);
+      }
+    }
     answerSide.append(details);
   }
   const checkAnswer = appendAnswerSide(target, answerSide, {collapsed: collapseAnswer, ...answerDisclosure});
