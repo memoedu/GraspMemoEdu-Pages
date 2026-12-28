@@ -1,11 +1,21 @@
-import {hasCodeHistory, openCodeHistory} from './code-assistant.js?v=53e97191c53f9d34';
-import {toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=53e97191c53f9d34';
-import {getLanguage} from './i18n.js?v=53e97191c53f9d34';
+import {hasCodeHistory, openCodeHistory} from './code-assistant.js?v=dc3aaad82950a78b';
+import {toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=dc3aaad82950a78b';
+import {getLanguage} from './i18n.js?v=dc3aaad82950a78b';
 
 const text = (zh, en) => getLanguage() === 'en' ? en : zh;
 const show = (item, visible) => { if (item.hidden === visible) item.hidden = !visible; };
 const visible = element => element.isConnected && !element.closest('[hidden],[inert]');
 const pairs = new WeakMap();
+const translations = new WeakMap();
+
+// The server supplies a ticket for the exact authorized source. The original
+// mounted content stays in place while a display-only translation is loaded.
+export function translatableEdition(source, item, render) {
+  if (!item.translation || !item.html) return;
+  source.dataset.contentTranslation = '';
+  translations.set(source, {source, data: item.translation, html: item.html, render,
+    translated: null, showing: false, pending: false, error: null});
+}
 
 // Keep both DOM trees intact. Switching prose must not remount an editor, discard
 // an answer or change the block identity used by annotations and reading history.
@@ -54,6 +64,54 @@ export function installStudyTools({request, identity, account}) {
   const runtimes = new Map(), labs = new Map();
   let owner, workspace, frame, useReading = true, selected, directory;
   const scope = () => account() ? identity() : null;
+  const currentTranslation = root => [...root.querySelectorAll('[data-content-translation]')]
+    .map(source => translations.get(source)).find(record => record &&
+      visible(record.source.parentElement));
+  const translationLabel = target => target === 'zh' ? text('中文', 'Chinese') : text('英文', 'English');
+
+  async function switchTranslation(record, root) {
+    if (record.pending) return;
+    if (record.translated) {
+      record.showing = !record.showing;
+      show(record.source, !record.showing);
+      show(record.translated, record.showing);
+      schedule();
+      return;
+    }
+    const generation = identity();
+    const live = () => identity() === generation && record.source.isConnected && content() === root;
+    record.error?.remove();
+    record.error = null;
+    record.pending = true;
+    schedule();
+    try {
+      let result = typeof record.data.translated_html === 'string' ?
+        {status:'ready', html:record.data.translated_html} :
+        await request('page-translation', {method:'POST', body:{ticket:record.data.ticket, html:record.html}});
+      while (result.status === 'pending' && live()) {
+        await new Promise(resolve => setTimeout(resolve, 1800));
+        if (!live()) return;
+        result = await request('page-translation', {method:'POST', body:{ticket:record.data.ticket}});
+      }
+      if (!live()) return;
+      if (result.status !== 'ready' || typeof result.html !== 'string') throw new Error(text('翻译未完成，请重试。', 'Translation incomplete. Try again.'));
+      record.translated = record.render(result.html);
+      record.source.after(record.translated);
+      record.data.cached = true;
+      record.showing = true;
+      show(record.source, false);
+    } catch (error) {
+      if (!live()) return;
+      record.error = document.createElement('p');
+      record.error.className = 'inputHint';
+      record.error.setAttribute('role', 'alert');
+      record.error.textContent = error.message;
+      record.source.after(record.error);
+    } finally {
+      record.pending = false;
+      schedule();
+    }
+  }
   function schedule() { frame ||= requestAnimationFrame(sync); }
 
   async function hydrate(root) {
@@ -67,7 +125,7 @@ export function installStudyTools({request, identity, account}) {
     }
     const loading = workspace;
     try {
-      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=53e97191c53f9d34'), loading.task]);
+      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=dc3aaad82950a78b'), loading.task]);
       if (!live()) { mounted.delete(root); return; }
       if (!runtimes.has(data.id)) runtimes.set(data.id, {
         session:crypto.randomUUID().replaceAll('-', ''), drafts:new Map(), outputs:new Map(),
@@ -118,7 +176,7 @@ export function installStudyTools({request, identity, account}) {
       const entry = {owner};
       const live = () => labs.get(marker) === entry && scope() === entry.owner && marker.isConnected;
       labs.set(marker, entry);
-      import('./course-labs.js?v=53e97191c53f9d34').then(({mountLab}) => {
+      import('./course-labs.js?v=dc3aaad82950a78b').then(({mountLab}) => {
         if (live()) return mountLab(marker, request, live);
       }).then(destroy => { entry.destroy = destroy; }).catch(error => {
         if (live()) marker.textContent = error.message;
@@ -142,21 +200,42 @@ export function installStudyTools({request, identity, account}) {
     const editions = [...root.querySelectorAll('[data-edition-pair]')].filter(item => pairs.has(item));
     for (const pair of editions) pairs.get(pair)(useReading);
     const paired = Boolean(editions.length || markers.some(item => mounted.get(item)));
+    const translation = paired ? null : currentTranslation(root);
     const active = mounted.get(current(root));
     const ordinary = editors(root);
     show(outline, Boolean(active || ordinary.length));
     show(historyMenu.item, Boolean(active?.hasCode || ordinary.length || history));
     if (!history) historyMenu.hide();
-    if (edition.disabled === paired) edition.disabled = !paired;
-    edition.setAttribute('aria-pressed', String(paired && useReading));
-    const tag = !paired ? text('单', '1') : useReading ? text('中', 'ZH') : text('原', 'A');
+    const disabled = !(paired || translation) || Boolean(translation?.pending);
+    if (edition.disabled !== disabled) edition.disabled = disabled;
+    edition.setAttribute('aria-pressed', String(translation ? translation.showing : paired && useReading));
+    edition.setAttribute('aria-busy', String(Boolean(translation?.pending)));
+    const tag = translation ? translation.pending ? '…' : translation.showing ?
+      (translation.data.target === 'zh' ? text('中', 'ZH') : text('英', 'EN')) :
+      translation.data.cached ? text('原', 'A') : text('译', 'T') :
+      !paired ? text('单', '1') : useReading ? text('中', 'ZH') : text('原', 'A');
     if (caption.textContent !== tag) caption.textContent = tag;
-    label(edition, !paired ? text('仅有当前版本', 'Only one edition is available') : useReading ?
-      text('中文整理版 · 切换到原文', 'Chinese edition · Show original') : text('原文 · 切换到中文整理版', 'Original · Show Chinese edition'));
+    if (translation) {
+      const language = translationLabel(translation.data.target);
+      label(edition, translation.pending ? text('正在翻译…', 'Translating…') : translation.showing ?
+        text('切换到原文', 'Show original') : translation.data.cached ?
+        text(`切换到${language}`, `Show ${language}`) : text(`翻译成${language}`, `Translate to ${language}`));
+    } else {
+      label(edition, !paired ? text('仅有当前版本', 'Only one edition is available') : useReading ?
+        text('中文整理版 · 切换到原文', 'Chinese edition · Show original') : text('原文 · 切换到中文整理版', 'Original · Show Chinese edition'));
+    }
     label(outline, text('代码目录与查找', 'Code outline and search'));
     label(assistant, text('代码助手', 'Code assistant'));
   }
-  edition.onclick = () => { useReading = !useReading; schedule(); };
+  edition.onclick = () => {
+    const root = content();
+    if (!root) return;
+    const hasPair = [...root.querySelectorAll('[data-edition-pair]')].some(item => pairs.has(item)) ||
+      [...root.querySelectorAll('[data-notebook-topic]')].some(item => mounted.get(item));
+    const translation = hasPair ? null : currentTranslation(root);
+    if (translation) void switchTranslation(translation, root);
+    else { useReading = !useReading; schedule(); }
+  };
   assistant.onclick = () => {
     const history = hasCodeHistory();
     const root = content(history);
