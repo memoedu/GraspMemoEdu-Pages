@@ -3,11 +3,11 @@
   display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
 }
 .avatarTile {
-  background: url("./avatars.svg?v=4705f2587b60e36b") no-repeat;
+  background: url("./avatars.svg?v=33dec2964793d984") no-repeat;
   background-size: 500% 200%;
 }
 .avatarTile.avatarZine {
-  background-image: url("./avatars-zine.svg?v=4705f2587b60e36b");
+  background-image: url("./avatars-zine.svg?v=33dec2964793d984");
   background-size: 600% 300%;
 }
 dialog.avatarDialog {
@@ -15,16 +15,16 @@ dialog.avatarDialog {
   max-height: calc(100dvh - 32px); overflow: auto; overscroll-behavior: contain;
   margin: auto; padding: clamp(16px, 5vw, 26px); border: 1px solid var(--ui-rule);
   border-radius: 20px; color: var(--ui-ink); background: var(--ui-paper);
-  font: 14px/1.5 var(--ui-font); box-shadow: 0 20px 70px #12233b30;
+  font: 0.875rem/1.5 var(--ui-font); box-shadow: 0 20px 70px #12233b30;
 }
 .avatarDialog::backdrop { background: #12203570; }
-.avatarDialog h2 { margin: 0; font: 600 20px/1.4 var(--ui-font); color: inherit; }
-.avatarDialog p { margin: 6px 0 0; color: var(--ui-muted); font-size: 13px; }
+.avatarDialog h2 { margin: 0; font: 600 1.25rem/1.4 var(--ui-font); color: inherit; }
+.avatarDialog p { margin: 6px 0 0; color: var(--ui-muted); font-size: 0.8125rem; }
 .avatarDialog .avatarError { color: #b33636; }
 :root[data-theme="dark"] .avatarDialog .avatarError { color: #ffb4ab; }
 .avatarDialog .avatarError:empty { display: none; }
 .avatarDialog button {
-  font: 500 14px/1.4 var(--ui-font); color: var(--ui-ink); background: transparent;
+  font: 500 0.875rem/1.4 var(--ui-font); color: var(--ui-ink); background: transparent;
   border: 1px solid var(--ui-rule); border-radius: 10px; padding: 9px 16px; cursor: pointer;
 }
 .avatarDialog button:disabled { opacity: .55; cursor: default; }
@@ -37,7 +37,7 @@ dialog.avatarDialog {
 .avatarZoom { display: flex; align-items: center; gap: 12px; margin: -4px 0 16px; }
 .avatarZoom input { min-width: 0; flex: 1; accent-color: var(--ui-action); }
 .avatarGroup { display: flex; align-items: baseline; gap: 7px; }
-.avatarGroup span { color: var(--ui-muted); font-size: 12px; font-weight: 400; }
+.avatarGroup span { color: var(--ui-muted); font-size: 0.75rem; font-weight: 400; }
 .avatarGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(10px, 3vw, 15px); margin: 12px 5px 20px; }
 .avatarZineGrid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 @media (min-height: 570px) {
@@ -54,7 +54,7 @@ dialog.avatarDialog {
 .avatarOption[aria-pressed="true"]::after {
   content: "✓"; position: absolute; right: -3px; bottom: -3px; width: 18px; line-height: 18px;
   border: 2px solid var(--ui-paper); border-radius: 50%; background: var(--ui-action);
-  color: var(--ui-paper); font-size: 12px; font-weight: bold;
+  color: var(--ui-paper); font-size: 0.75rem; font-weight: bold;
 }
 .avatarActions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 18px; border-top: 1px solid var(--ui-rule); }
 .avatarDialog .avatarSave, .avatarDialog .avatarSave:enabled:hover {

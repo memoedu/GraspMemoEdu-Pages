@@ -31,11 +31,11 @@ dialog.graphDialog:has(.courseGraph .atlas) {
 .courseGraph .node[data-status=completed]:not(.current) { background: #dfede4; }
 .courseGraph .node[data-status=in_progress]:not(.current) { background: #e1edf6; }
 .courseGraph .node[data-status=paused] { border-style: dotted; }
-.courseGraph .node .node-origin { flex-wrap: nowrap; max-width: 100%; font-size: 11px; }
+.courseGraph .node .node-origin { flex-wrap: nowrap; max-width: 100%; font-size: 0.6875rem; }
 .courseGraph .node[data-status=pending] .node-title { -webkit-line-clamp: 2; }
 .courseGraph .node[data-status=pending] .node-origin { flex-wrap: wrap; }
 .courseGraph button.node-link { padding: 0; }
-.courseGraph button.source-jump { font-size: 14px; background: none; border: 0; text-decoration: underline; padding: 0; }
+.courseGraph button.source-jump { font-size: 0.875rem; background: none; border: 0; text-decoration: underline; padding: 0; }
 .courseGraph button:active:not(:disabled) { filter: brightness(.94); }
 .courseGraph .mini svg { stroke: none; }
 .courseGraph .zone-title { max-width: 720px; overflow: hidden; text-overflow: ellipsis; }
@@ -44,7 +44,7 @@ dialog.graphDialog:has(.courseGraph .atlas) {
 .courseGraph .atlas-progress {
   display: flex; align-items: center; gap: 10px 24px; flex-wrap: wrap;
   padding: 8px clamp(16px, 2.8vw, 48px); background: var(--surface);
-  border-bottom: 1px solid var(--rule); font-size: 13px; line-height: 1.4;
+  border-bottom: 1px solid var(--rule); font-size: 0.8125rem; line-height: 1.4;
 }
 .courseGraph .atlas-progress strong {
   display: flex; align-items: center; flex-wrap: wrap; gap: 7px 14px;
@@ -74,7 +74,7 @@ dialog.graphDialog:has(.courseGraph .atlas) {
 .courseGraph .atlas:has(.atlas-progress) .rg-count { flex: none; }
 .courseGraph .atlas-mark {
   display: inline-grid; place-items: center; flex: none; width: 13px; height: 13px;
-  border: 1.6px solid #687a75; border-radius: 50%; font: 700 10px/1 var(--text);
+  border: 1.6px solid #687a75; border-radius: 50%; font: 700 0.625rem/1 var(--text);
 }
 .courseGraph .atlas-mark.done { background: #19734f; border-color: #19734f; color: white; }
 .courseGraph .atlas-mark.learning { border: 2px solid #2262ae; }
@@ -99,11 +99,11 @@ dialog.graphDialog:has(.courseGraph .atlas) {
 }
 .courseGraph .node .atlas-score {
   position: absolute; right: 10px; bottom: 8px; color: var(--tone);
-  font: 650 12px/1.2 var(--text); font-variant-numeric: tabular-nums;
+  font: 650 0.75rem/1.2 var(--text); font-variant-numeric: tabular-nums;
 }
 .courseGraph .node[data-state].recommended { box-shadow: 0 0 0 2px #ce870d; }
 .courseGraph .node.recommended .atlas-mark { outline: 2px solid #ce870d; outline-offset: 1px; }
-.courseGraph .world.overview .node .atlas-score { inset: 0; justify-content: center; font-size: 24px; gap: 14px; }
+.courseGraph .world.overview .node .atlas-score { inset: 0; justify-content: center; font-size: 1.5rem; gap: 14px; }
 .courseGraph .world.overview .node .atlas-mark { transform: scale(1.7); }
 .courseGraph .world.overview .node[data-state] .node-origin { display: none; }
 :root[data-theme=dark] .courseGraph {
@@ -136,7 +136,7 @@ dialog.graphDialog:has(.courseGraph .atlas) {
   .graphDialog .courseGraph .mast { padding-right: 56px; }
   .courseGraph .workspace .rail { max-height: 25dvh; overflow: auto; }
   .courseGraph .atlas .identity h1 { overflow-wrap: anywhere; }
-  .courseGraph .atlas-progress { padding: 6px 12px; gap: 6px 10px; font-size: 12px; }
+  .courseGraph .atlas-progress { padding: 6px 12px; gap: 6px 10px; font-size: 0.75rem; }
   .courseGraph .atlas-progress strong { flex-direction: column; align-items: start; gap: 4px; }
   .courseGraph .atlas-progress progress { width: 100%; height: 4px; }
   .courseGraph .atlas-key { order: 1; flex-basis: 100%; gap: 4px 10px; }
@@ -153,7 +153,7 @@ dialog.graphDialog:has(.courseGraph .atlas) {
   .graphDialog .courseGraph .mast { grid-template-columns: minmax(0,1fr); padding-right: 12px; }
   .graphDialog .courseGraph .identity { padding-right: 44px; }
   .courseGraph .atlas-progress strong { flex: 1; }
-  .courseGraph .atlas-key { font-size: 11px; }
+  .courseGraph .atlas-key { font-size: 0.6875rem; }
   .courseGraph .atlas-key span { gap: 4px; }
 }
 @media(max-width:370px) {

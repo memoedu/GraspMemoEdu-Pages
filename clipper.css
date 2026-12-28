@@ -728,7 +728,7 @@ body.clipperWindow > .clipperWorkspace, .clipperDock.clipperExpanded {
   justify-content: space-between;
   width: 100%;
   line-height: 1.55;
-  font-size: 13px;
+  font-size: 0.8125rem;
   cursor: pointer;
 }
 .deckPath { font-size: .9rem; line-height: 1.6; margin-block: 1rem .5rem; }

@@ -15,12 +15,12 @@ dialog.inkLanguage {
     border-radius:18px;
     box-shadow:0 16px 45px #132e4838;
     pointer-events:auto;
-    font:14px/1.5 system-ui,sans-serif;
+    font:0.875rem/1.5 system-ui,sans-serif;
     text-align:left;
 }
 dialog.inkLanguage::backdrop { background:#142d4642; }
-dialog.inkLanguage h2 { margin:0; font:600 20px/1.4 system-ui,sans-serif; color:#18344c; }
-dialog.inkLanguage p { margin:2px 0 16px; font:14px/1.4 system-ui,sans-serif; color:#526e83; }
+dialog.inkLanguage h2 { margin:0; font:600 1.25rem/1.4 system-ui,sans-serif; color:#18344c; }
+dialog.inkLanguage p { margin:2px 0 16px; font:0.875rem/1.4 system-ui,sans-serif; color:#526e83; }
 dialog.inkLanguage button {
     display:block;
     box-sizing:border-box;
@@ -32,7 +32,7 @@ dialog.inkLanguage button {
     border:1px solid #d6e1ea;
     background:white;
     color:#1e4565;
-    font:500 15px/1.4 system-ui,sans-serif;
+    font:500 0.9375rem/1.4 system-ui,sans-serif;
     cursor:pointer;
     text-align:left;
 }
@@ -51,7 +51,7 @@ dialog.inkLanguage button:is(:hover,:focus-visible,[aria-pressed=true]) {
     pointer-events: none;
     background: #20364a;
     color: #fff;
-    font: 12px/1.45 system-ui,sans-serif;
+    font: 0.75rem/1.45 system-ui,sans-serif;
     text-align: center;
     box-shadow: 0 2px 6px #0f2b4120;
 }
@@ -96,11 +96,11 @@ dialog.inkLanguage button:is(:hover,:focus-visible,[aria-pressed=true]) {
     min-width: 0;
     min-height: 30px;
     color: #19547d;
-    font: 13px/1.4 system-ui,sans-serif;
+    font: 0.8125rem/1.4 system-ui,sans-serif;
 }
 .inkResults .ac-capture-result {
     color: #163347;
-    font: 16px/1.45 "Cambria Math", Consolas, system-ui;
+    font: 1rem/1.45 "Cambria Math", Consolas, system-ui;
     text-align: left;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
@@ -115,7 +115,7 @@ dialog.inkLanguage button:is(:hover,:focus-visible,[aria-pressed=true]) {
     overflow-wrap: anywhere;
     white-space: pre-wrap;
     text-align: start;
-    font: 16px/1.45 "Cambria Math", system-ui, sans-serif;
+    font: 1rem/1.45 "Cambria Math", system-ui, sans-serif;
     color: #163347;
 }
 .inkPreview .ac-recognition-math {
@@ -139,7 +139,7 @@ dialog.inkLanguage button:is(:hover,:focus-visible,[aria-pressed=true]) {
     content:attr(data-index);
     color:#516e83;
     text-align:center;
-    font:12px/1.4 system-ui,sans-serif;
+    font:0.75rem/1.4 system-ui,sans-serif;
 }
 .inkResults .inkPinActions { grid-column:1/-1; flex-wrap:wrap; }
 .inkResults .inkPinActions { display:none; justify-content:flex-end; }
@@ -157,7 +157,7 @@ dialog.inkLanguage button:is(:hover,:focus-visible,[aria-pressed=true]) {
     z-index: 3;
     box-sizing: border-box;
     color: #263c50;
-    font: 13px/1.4 system-ui, "Microsoft YaHei", sans-serif;
+    font: 0.8125rem/1.4 system-ui, "Microsoft YaHei", sans-serif;
     color-scheme: light;
 }
 .inkEdgeTray {
