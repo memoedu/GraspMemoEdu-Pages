@@ -1,17 +1,17 @@
 import {edgeTray, toolStrip, boardCommands, resultEditor, decimalPlaces, toolIcon, submitTools, resultRack, formatChooser,
-  recognizeCapture, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels} from './whiteboard-runtime.js?v=3e36e1147c1db637';
-import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=3e36e1147c1db637';
-import {boardDraft} from './whiteboard-drafts.js?v=3e36e1147c1db637';
-import {questionToolSession} from './tool-controls.js?v=3e36e1147c1db637';
+  recognizeCapture, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels} from './whiteboard-runtime.js?v=041bcabcd3035312';
+import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=041bcabcd3035312';
+import {boardDraft} from './whiteboard-drafts.js?v=041bcabcd3035312';
+import {questionToolSession} from './tool-controls.js?v=041bcabcd3035312';
 export {questionToolSession};
-import {createToolSidebar} from './tool-sidebar.js?v=3e36e1147c1db637';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=3e36e1147c1db637';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=3e36e1147c1db637';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=3e36e1147c1db637';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=3e36e1147c1db637';
-import {whiteboardDocument} from './whiteboard-editor.js?v=3e36e1147c1db637';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=3e36e1147c1db637';
-import {boardFormula, formulaLatex, prepareBoardFormula, whiteboardDiagnostic} from './whiteboard-formula.js?v=3e36e1147c1db637';
+import {createToolSidebar} from './tool-sidebar.js?v=041bcabcd3035312';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=041bcabcd3035312';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=041bcabcd3035312';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=041bcabcd3035312';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=041bcabcd3035312';
+import {whiteboardDocument} from './whiteboard-editor.js?v=041bcabcd3035312';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=041bcabcd3035312';
+import {boardFormula, formulaLatex, prepareBoardFormula, whiteboardDiagnostic} from './whiteboard-formula.js?v=041bcabcd3035312';
 
 const languageKey = 'graspmemoedu:whiteboard-language';
 const boardLabels = interfaceLabels({'区域识别':'Region recognition','全屏识别':'Full-screen recognition','小数识别':'Decimal recognition',
@@ -249,7 +249,10 @@ function floatingBoardTools({container, frame, header, context, english, status,
   const tray = edgeTray(commands, 'top', local('展开白板操作', 'Board actions'));
   const strip = toolStrip(commands);
   const pins = resultRack(container, english);
-  let pending;
+  let pending, formulaPreparation;
+  function warmFormula() {
+    if (!formulaPreparation) formulaPreparation = prepareBoardFormula().catch(() => { formulaPreparation = undefined; });
+  }
   const report = text => { status.textContent = text; };
   const control = (parent, zh, en, click, icon) => {
     const b = node('button', '', local(zh, en));
@@ -362,6 +365,8 @@ function floatingBoardTools({container, frame, header, context, english, status,
   function refresh() {
     const ctx = context();
     const available = current(ctx);
+    // Start loading the existing SVG renderer while the visible board is being used.
+    if (available && ctx.whiteboard.recognizeSelection && container.getClientRects().length) warmFormula();
     setToolState(read, 'hidden', !ctx?.whiteboard?.recognizeSelection);
     setToolState(read, 'disabled', !available || !!pending || isBusy());
     if (!ctx?.whiteboard?.tutor) setToolState(submit, 'disabled', !available || !ctx?.whiteboard?.canFill || !!pending || isBusy());
@@ -446,8 +451,8 @@ function floatingBoardTools({container, frame, header, context, english, status,
     try {
       await port.send('lock', true);
       const snapshot = await port.send('snapshot', {transparent:true});
-      // Load the local SVG renderer while the learner chooses the region.
-      void prepareBoardFormula().catch(() => {});
+      // Retry a failed warmup while the learner chooses the region.
+      warmFormula();
       const valid = async () => active() && snapshot.revision === await port.send('revision') && active();
       await recognizeCapture({...request, english, container, frame, signal:attempt.signal, snapshot, valid,
         preferences:currentBoardPreferences(), save:boardPreferences, target:actions.target,

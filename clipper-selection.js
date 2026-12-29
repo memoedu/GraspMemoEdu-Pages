@@ -1,5 +1,5 @@
-import {sourceMathLatex} from './math-presentation.js?v=3e36e1147c1db637';
-import {learningSelectionBlock} from './content-report.js?v=3e36e1147c1db637';
+import {sourceMathLatex} from './math-presentation.js?v=041bcabcd3035312';
+import {learningSelectionBlock} from './content-report.js?v=041bcabcd3035312';
 
 export const formulaSelector='[data-math-source],[data-tex],.katex-display,.katex,math,mjx-container,.mjpage';
 export const readingSourceSelector = '[data-reading-source]';
@@ -133,7 +133,7 @@ function listNumber(item) {
   return null;
 }
 
-export {copySelection} from './code-clipboard.js?v=3e36e1147c1db637';
+export {copySelection} from './code-clipboard.js?v=041bcabcd3035312';
 
 function clipboardFormat(element, style, parent) {
   const tags = [];
