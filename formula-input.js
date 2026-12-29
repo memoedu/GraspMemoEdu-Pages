@@ -1,9 +1,9 @@
-import {autocompleteEnabled, refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=a4edc00f2a1f6030';
-import {answerMatrix, formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=a4edc00f2a1f6030';
-import {codeEditor} from './code-workspace.js?v=a4edc00f2a1f6030';
-import {getLanguage} from './i18n.js?v=a4edc00f2a1f6030';
-import {hasAnswerMarkdown, renderWrittenAnswer} from './written-answer.js?v=a4edc00f2a1f6030';
-import previews from './vendor/formula/previews.mjs?v=a4edc00f2a1f6030';
+import {autocompleteEnabled, refreshCompletionSurface, setCompletionSurface, setInputCompletions} from './autocomplete.js?v=e33dc839199dc5c0';
+import {answerMatrix, formulaSpans, formulaTemplates, formulaToken, matchesCompletion} from './formula-catalog.js?v=e33dc839199dc5c0';
+import {codeEditor} from './code-workspace.js?v=e33dc839199dc5c0';
+import {getLanguage} from './i18n.js?v=e33dc839199dc5c0';
+import {hasAnswerMarkdown, renderWrittenAnswer} from './written-answer.js?v=e33dc839199dc5c0';
+import previews from './vendor/formula/previews.mjs?v=e33dc839199dc5c0';
 
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;
 const style = 'formulaSourceHidden';
@@ -43,7 +43,7 @@ export function focusAnswerFormula(input) {
 }
 
 function load() {
-  runtime ||= import('./vendor/formula/editor.mjs?v=a4edc00f2a1f6030').catch(error => { runtime = null; throw error; });
+  runtime ||= import('./vendor/formula/editor.mjs?v=e33dc839199dc5c0').catch(error => { runtime = null; throw error; });
   return runtime;
 }
 

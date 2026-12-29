@@ -1,4 +1,4 @@
-import {escapedAt, mathSpans} from './math-syntax.js?v=a4edc00f2a1f6030';
+import {escapedAt, mathSpans} from './math-syntax.js?v=e33dc839199dc5c0';
 
 const namespace = 'http://www.w3.org/1998/Math/MathML';
 const greek = /[Α-Ωα-ω]/;
@@ -85,7 +85,7 @@ const archivedSources = new WeakMap();
 let fragmentNumber = 0, renderer, svgGlyphLookup;
 
 function loadRenderer() {
-  renderer ||= import('./vendor/formula/editor.mjs?v=a4edc00f2a1f6030').catch(error => { renderer = null; throw error; });
+  renderer ||= import('./vendor/formula/editor.mjs?v=e33dc839199dc5c0').catch(error => { renderer = null; throw error; });
   return renderer;
 }
 
@@ -121,16 +121,19 @@ export function renderPlainMath(element, text = element.textContent) {
 function scopeGlyphs(root) {
   const svgs = [...root.querySelectorAll('svg')].filter(svg => !mountedSvg.has(svg));
   if (!svgs.length) return;
-  const ids = new Map(), prefix = 'rendered-math-' + ++fragmentNumber + '-';
+  const ids = new Map(), localIds = new Map(), prefix = 'rendered-math-' + ++fragmentNumber + '-';
   let count = 0;
   for (const svg of svgs) {
     mountedSvg.add(svg);
+    const local = new Map();
+    localIds.set(svg, local);
     // MathJax cache identifiers can repeat in separate mounts of stored HTML.
     for (const glyph of svg.querySelectorAll('defs :is([id^="MJX-"],[id^="rendered-math-"])')) {
       const old = glyph.id;
       const codepoint = /^MJX-.*-([A-F0-9]{2,6})$/i.exec(old)?.[1];
       if (codepoint) glyphCodepoints.set(glyph, codepoint);
       glyph.id = prefix + ++count;
+      local.set(old, glyph.id);
       if (!ids.has(old)) ids.set(old, glyph.id);
     }
   }
@@ -138,15 +141,16 @@ function scopeGlyphs(root) {
   for (const svg of svgs) for (const use of svg.querySelectorAll('use')) {
     const href = use.getAttribute('href');
     const xlink = use.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
-    if (href?.startsWith('#') && ids.has(href.slice(1))) use.setAttribute('href', '#' + ids.get(href.slice(1)));
-    if (xlink?.startsWith('#') && ids.has(xlink.slice(1))) use.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', '#' + ids.get(xlink.slice(1)));
+    const scoped = value => value?.startsWith('#') && (localIds.get(svg).get(value.slice(1)) || ids.get(value.slice(1)));
+    if (scoped(href)) use.setAttribute('href', '#' + scoped(href));
+    if (scoped(xlink)) use.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', '#' + scoped(xlink));
   }
 }
 
 async function identifyArchivedPaths(math, hashes) {
   const paths = [...math.querySelectorAll('svg [data-mml-node="math"] path[d]:not([d=""],[data-c])')];
   if (!paths.length || !globalThis.crypto?.subtle) return;
-  svgGlyphLookup ||= import('./vendor/mathjax-svg-glyphs/index.mjs?v=a4edc00f2a1f6030').catch(error => {
+  svgGlyphLookup ||= import('./vendor/mathjax-svg-glyphs/index.mjs?v=e33dc839199dc5c0').catch(error => {
     svgGlyphLookup = null;
     throw error;
   });
@@ -177,9 +181,12 @@ function presentationLatex(node) {
     if (!point && tag === 'path' && node.getAttribute('d') === '') return '';
     return point >= 32 && point <= 0x10ffff ? mathEscape(String.fromCodePoint(point)) : null;
   }
-  const children = node.childElementCount
-    ? [...node.children].filter(child => !presentationOnly.has(child.localName)).map(presentationLatex)
-    : [mathEscape(node.textContent)];
+  const parts = [...node.children].filter(child => !presentationOnly.has(child.localName));
+  // The SVG renderer appends a drawing glyph after the radicand and
+  // optional index. This does not exist in the corresponding MathML.
+  if (node.namespaceURI === 'http://www.w3.org/2000/svg' && (tag === 'msqrt' || tag === 'mroot')
+      && parts.at(-1)?.getAttribute('data-mml-node') === 'mo') parts.pop();
+  const children = node.childElementCount ? parts.map(presentationLatex) : [mathEscape(node.textContent)];
   if (children.includes(null)) return null;
   const [base = '', sub = '', upper = ''] = children;
   switch (tag) {
@@ -216,9 +223,11 @@ export function presentationMathSource(node) {
 
 function storedLatex(math) {
   const source = math.closest('[data-tex]');
+  const legacyAnswer = math.parentElement?.matches('.mathInline[aria-label],.mathDisplay[aria-label]') ? math.parentElement : null;
   const tex = source && source.querySelectorAll('mjx-container,.mjpage').length <= 1
     ? source.getAttribute('data-tex')
-    : math.querySelector('annotation[encoding="application/x-tex"],:scope.mjpage > svg > title')?.textContent;
+    : math.querySelector('annotation[encoding="application/x-tex"],:scope.mjpage > svg > title')?.textContent
+      || legacyAnswer?.getAttribute('aria-label');
   const value = tex?.trim();
   if (!value) return '';
   const first = mathSpans(value).next().value;
