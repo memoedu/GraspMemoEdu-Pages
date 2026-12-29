@@ -1,21 +1,22 @@
-import {mountCourseVisual} from './interactive-demo.js?v=949da5bd0667f805';
-import {pairEditions, translatableEdition} from './study-tools.js?v=949da5bd0667f805';
-import {bindReadingSelectionPage} from './content-lines.js?v=949da5bd0667f805';
-import {t, learningTitle} from './i18n.js?v=949da5bd0667f805';
-import {attachFormulaEditing} from './formula-input.js?v=949da5bd0667f805';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=949da5bd0667f805';
-import {referenceAnswer, answerCallouts, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=949da5bd0667f805';
-import {enhanceTopicContent} from './topic-content.js?v=949da5bd0667f805';
-import {prepareMathContent} from './math-presentation.js?v=949da5bd0667f805';
-import {sourceAttributions} from './memory-chunk.js?v=949da5bd0667f805';
-import {mountPassageBlanks} from './composite-input.js?v=949da5bd0667f805';
-import {placeContentActions} from './content-report.js?v=949da5bd0667f805';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=949da5bd0667f805';
-import {setQuestionTools} from './question-tools.js?v=949da5bd0667f805';
-import {enableVoiceAnswer} from './voice-input.js?v=949da5bd0667f805';
-import {mountAnswerConversion} from './answer-conversion.js?v=949da5bd0667f805';
-import {fromWhiteboard} from './whiteboard-answer.js?v=949da5bd0667f805';
-import {writtenStep} from './written-answer.js?v=949da5bd0667f805';
+import {mountCourseVisual} from './interactive-demo.js?v=45a78857c840f639';
+import {pairEditions, translatableEdition} from './study-tools.js?v=45a78857c840f639';
+import {bindReadingSelectionPage} from './content-lines.js?v=45a78857c840f639';
+import {t, learningTitle} from './i18n.js?v=45a78857c840f639';
+import {attachFormulaEditing} from './formula-input.js?v=45a78857c840f639';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=45a78857c840f639';
+import {referenceAnswer, answerCallouts, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=45a78857c840f639';
+import {enhanceTopicContent} from './topic-content.js?v=45a78857c840f639';
+import {prepareMathContent} from './math-presentation.js?v=45a78857c840f639';
+import {sourceAttributions} from './memory-chunk.js?v=45a78857c840f639';
+import {mountPassageBlanks} from './composite-input.js?v=45a78857c840f639';
+import {placeContentActions} from './content-report.js?v=45a78857c840f639';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=45a78857c840f639';
+import {setQuestionTools} from './question-tools.js?v=45a78857c840f639';
+import {enableVoiceAnswer} from './voice-input.js?v=45a78857c840f639';
+import {mountAnswerConversion} from './answer-conversion.js?v=45a78857c840f639';
+import {fromWhiteboard} from './whiteboard-answer.js?v=45a78857c840f639';
+import {writtenStep} from './written-answer.js?v=45a78857c840f639';
+import {hintCallout} from './outline-disclosure.js?v=45a78857c840f639';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -181,16 +182,7 @@ export function practiceTask(content, hint, {title, checkbox} = {}) {
   } else body.append(content);
   requirement.append(body);
   row.append(requirement);
-  if (hint) {
-    const details = node('details', 'inline-document-callout callout');
-    details.dataset.callout = 'hint';
-    const summary = node('summary', 'callout-label');
-    summary.append(node('strong', '', t('training.taskHint')));
-    const answer = node('div', 'callout-content');
-    answer.append(hint);
-    details.append(summary, answer);
-    row.append(details);
-  }
+  if (hint) row.append(hintCallout(hint, t('training.taskHint')));
   return row;
 }
 
@@ -404,7 +396,7 @@ export function renderReaderStep(target, step, {titleId = 'stepTitle', title = r
     const explanation = step.explanation_html ? decorate(readerContent(step.explanation_html, references), 'explanation') : null;
     const details = answerCallouts(referenceSource, explanation);
     if (explanation && details.contains(explanation)) {
-      const heading = details.querySelector('.deckCallout[data-callout="note"] .callout-title') || titleNode;
+      const heading = details.querySelector('.answerExplanation .exampleExplanationHeader') || titleNode;
       bindReadingSelectionPage(explanation, heading);
       if (step.original_explanation_html && step.original_explanation_html !== step.explanation_html) {
         const original = readerContent(step.original_explanation_html, references);

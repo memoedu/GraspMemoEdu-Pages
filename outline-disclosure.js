@@ -1,4 +1,21 @@
-import {t} from './i18n.js?v=949da5bd0667f805';
+import {t} from './i18n.js?v=45a78857c840f639';
+
+// Keep the disclosure control and its contents inside the same reader callout.
+export function hintCallout(content, title) {
+  const details = document.createElement('details');
+  details.className = 'inline-document-callout callout';
+  details.dataset.callout = 'hint';
+  const summary = document.createElement('summary');
+  summary.className = 'callout-label';
+  const label = document.createElement('strong');
+  label.textContent = title;
+  summary.append(label);
+  const body = document.createElement('div');
+  body.className = 'callout-content';
+  body.append(content);
+  details.append(summary, body);
+  return details;
+}
 
 const branchSelector = 'li,.outlineNode,[id^="node-"]';
 const childrenSelector = 'ul,ol,.outlineNode,.outlineChildren,.sourceFigureRow';

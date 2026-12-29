@@ -63,6 +63,7 @@ export const trainingMessages = {
   'training.referenceAnswer': ['参考答案', 'Reference answer'],
   'training.showHint': ['若题目不方便书写作答，可直接点击 Show answer 自行核对', 'If writing an answer is inconvenient, click Show answer to check it yourself.'],
   'training.explanation': ['Explanation', 'Explanation'],
+  'training.answerExplanation': ['答案解析', 'Answer explanation'],
   'training.again': ['做错了', 'Incorrect'],
   'training.hard': ['勉强做对，但很困难', 'Correct, but very difficult'],
   'training.good': ['正常做对', 'Correct'],

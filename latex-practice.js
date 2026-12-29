@@ -1,9 +1,10 @@
-import {t} from './i18n.js?v=949da5bd0667f805';
-import {codeEditor} from './code-workspace.js?v=949da5bd0667f805';
+import {t} from './i18n.js?v=45a78857c840f639';
+import {codeEditor} from './code-workspace.js?v=45a78857c840f639';
+import {hintCallout} from './outline-disclosure.js?v=45a78857c840f639';
 
 let compiler;
 function loadCompiler() {
-  return compiler ??= import('./vendor/formula/latex-runtime.mjs?v=949da5bd0667f805').catch(error => {
+  return compiler ??= import('./vendor/formula/latex-runtime.mjs?v=45a78857c840f639').catch(error => {
     compiler = undefined;
     throw error;
   });
@@ -56,19 +57,15 @@ export function latexQuestionInput(spec, {id, value, disabled, formId}) {
   input.name = 'answer';
   if (id) input.id = id;
   if (formId) input.setAttribute('form', formId);
-  const actions = node('div', 'sourceCodeActions');
-  const run = node('button', 'secondaryButton', 'code.run');
-  run.type = 'button';
-  run.disabled = disabled;
-  actions.append(run);
-  if (spec.hint) {
-    const hint = node('details', 'latexHint');
-    hint.append(node('summary', '', 'latex.hint'), document.createTextNode(spec.hint));
-    actions.append(hint);
+  if (spec.hint?.trim()) {
+    const hint = node('div', 'reading-outline latexHint');
+    const body = node('p', '');
+    body.textContent = spec.hint;
+    hint.append(hintCallout(body, t('latex.hint')));
+    element.append(hint);
   }
-  element.append(actions, preview.element);
+  element.append(preview.element);
   function render() { void preview.render(editor.value); }
-  run.addEventListener('click', render);
   input.addEventListener('input', render);
   render();
   input.questionControl = {
@@ -76,7 +73,7 @@ export function latexQuestionInput(spec, {id, value, disabled, formId}) {
     empty: () => !input.value.trim(),
     complete: () => Boolean(input.value.trim()),
     focus: () => editor.focus(),
-    setDisabled(value) { editor.setDisabled(value); run.disabled = value; },
+    setDisabled(value) { editor.setDisabled(value); },
   };
   return {element, input};
 }
@@ -88,7 +85,7 @@ export function mountLatexExample(block, pre, source, actions, services) {
   const current = latexPreview();
   const editor = codeEditor(source, {language: 'latex', maxLength: 4000, rows: 3, assistant: false});
   const practice = node('button', 'sourceCodeAction', 'latex.practice');
-  const run = node('button', 'sourceCodeAction', 'code.run');
+  const submitAnswer = node('button', 'sourceCodeAction', 'latex.submit');
   const reset = node('button', 'sourceCodeAction', 'code.original');
   const unknown = node('button', 'sourceCodeAction', 'latex.unknown');
   const feedback = node('div', 'sourceCodeStatus');
@@ -98,17 +95,18 @@ export function mountLatexExample(block, pre, source, actions, services) {
   const code = node('code', 'language-latex');
   code.textContent = source;
   answer.append(code);
-  answer.hidden = unknown.hidden = true;
-  practice.type = run.type = reset.type = unknown.type = 'button';
+  answer.hidden = unknown.hidden = submitAnswer.hidden = true;
+  practice.type = submitAnswer.type = reset.type = unknown.type = 'button';
   pre.hidden = true;
   block.append(original.element, editor.element, current.element, feedback, answer);
-  actions.append(practice, run, reset, unknown);
+  actions.append(practice, submitAnswer, reset, unknown);
   void original.render(source);
   let practicing = false, busy = false, pending;
   function render() { void current.render(editor.value); }
   function update() {
     practice.disabled = busy;
-    run.disabled = busy;
+    submitAnswer.hidden = !practicing;
+    submitAnswer.disabled = busy;
     unknown.hidden = !practicing;
     unknown.disabled = busy;
     reset.hidden = practicing && answer.hidden;
@@ -153,7 +151,7 @@ export function mountLatexExample(block, pre, source, actions, services) {
     }
   }
   practice.addEventListener('click', start);
-  run.addEventListener('click', () => { render(); if (practicing) void submit(); });
+  submitAnswer.addEventListener('click', () => void submit());
   unknown.addEventListener('click', () => void submit(true));
   reset.addEventListener('click', () => {
     practicing = false;

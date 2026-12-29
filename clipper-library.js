@@ -1,7 +1,7 @@
-import {prepareAudioPlayback} from './audio-playback.js?v=949da5bd0667f805';
-import {cardCallout, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=949da5bd0667f805';
-import {clipText as tx} from './clipper.js?v=949da5bd0667f805';
-import {appendReviewQueueIcon} from './learning-ui.js?v=949da5bd0667f805';
+import {prepareAudioPlayback} from './audio-playback.js?v=45a78857c840f639';
+import {cardCallout, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=45a78857c840f639';
+import {clipText as tx} from './clipper.js?v=45a78857c840f639';
+import {appendReviewQueueIcon} from './learning-ui.js?v=45a78857c840f639';
 
 const shared = new URL('./vendor/knowledge-clipper/', import.meta.url);
 let renderer;
@@ -95,7 +95,7 @@ export function createClipMaterialRenderer(request, onError) {
     }
     body.append(render(item, side, side === 'front' && item.path?.length ? 'clipperText studyDeckFront' : 'clipperText'));
     if (side === 'back') {
-      for (const [key, type, label] of [['mnemonic', 'hint', tx('记忆点注记', 'Memory point notes')], ['note', 'note', tx('卡片注释', 'Card notes')]]) {
+      for (const [key, type, label] of [['mnemonic', 'hint', tx('记忆点注记', 'Memory point notes')], ['note', 'note', tx('注释', 'Notes')]]) {
         if (!item[key]?.trim()) continue;
         body.append(cardCallout(type, label, render(item, key, 'clipperText callout-content')));
       }
@@ -377,7 +377,7 @@ export function mountStudyDeck({root, deck, request, node, link, isCurrent}) {
         controls.append(material.render({...card, back: answer}, 'back'), audio, duration);
         if (card.mnemonic) controls.append(cardCallout('hint', tx('记忆点注记', 'Memory point notes'), material.render(card, 'mnemonic', 'clipperText callout-content')));
         const note = card.note || legacyNotes.join('\n\n');
-        if (note) controls.append(cardCallout('note', tx('卡片注释', 'Card notes'), material.render({...card, note}, 'note', 'clipperText callout-content')));
+        if (note) controls.append(cardCallout('note', tx('注释', 'Notes'), material.render({...card, note}, 'note', 'clipperText callout-content')));
         if (practice) {
           controls.append(action(tx('下一种设问', 'Next prompt'),
             () => load(null, practice, (variant + 1) % state.variants), 'secondaryButton nextVariant'));
