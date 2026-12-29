@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=25a658f5071c2dde';
-import {createOutlineGroup} from './task-tree.js?v=25a658f5071c2dde';
-import {localizedTitle} from './taxonomy.js?v=25a658f5071c2dde';
+import {t} from './i18n.js?v=a4edc00f2a1f6030';
+import {createOutlineGroup} from './task-tree.js?v=a4edc00f2a1f6030';
+import {localizedTitle} from './taxonomy.js?v=a4edc00f2a1f6030';
 
 // Categories are directory branches. Only their bank children have routes or
 // selection actions, and only entries visible to the current identity arrive here.

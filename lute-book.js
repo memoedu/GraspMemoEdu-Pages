@@ -1,11 +1,11 @@
-import {clipText as tx} from './clipper.js?v=25a658f5071c2dde';
-import {answerCallouts} from './self-assessment.js?v=25a658f5071c2dde';
-import {t} from './i18n.js?v=25a658f5071c2dde';
-import {bindSubmissionShortcut} from './question-input.js?v=25a658f5071c2dde';
+import {clipText as tx} from './clipper.js?v=a4edc00f2a1f6030';
+import {answerCallouts} from './self-assessment.js?v=a4edc00f2a1f6030';
+import {t} from './i18n.js?v=a4edc00f2a1f6030';
+import {bindSubmissionShortcut} from './question-input.js?v=a4edc00f2a1f6030';
 
-import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=25a658f5071c2dde';
-import {isTerm, wordSegments} from './vocabulary-text.js?v=25a658f5071c2dde';
-import {selectionActions} from './selection-actions.js?v=25a658f5071c2dde';
+import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=a4edc00f2a1f6030';
+import {isTerm, wordSegments} from './vocabulary-text.js?v=a4edc00f2a1f6030';
+import {selectionActions} from './selection-actions.js?v=a4edc00f2a1f6030';
 
 let phraseActions;
 const privateReadingPath = '#/free-study/reading';
