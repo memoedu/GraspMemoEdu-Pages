@@ -1,25 +1,25 @@
-import {focusLearningPage} from './focus-mode.js?v=78ce28e9422e78ca';
-import {mountCourseVisual} from './interactive-demo.js?v=78ce28e9422e78ca';
-import {bindReadingSelectionPage} from './content-lines.js?v=78ce28e9422e78ca';
-import {t, translateMessage, getLanguage, learningTitle} from './i18n.js?v=78ce28e9422e78ca';
-import {attachFormulaEditing} from './formula-input.js?v=78ce28e9422e78ca';
-import {setQuestionTools, withQuestionToolTransition} from './question-tools.js?v=78ce28e9422e78ca';
-import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=78ce28e9422e78ca';
-import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=78ce28e9422e78ca';
-import {mountAnswerConversion} from './answer-conversion.js?v=78ce28e9422e78ca';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, answerCallouts, ratingChoices} from './self-assessment.js?v=78ce28e9422e78ca';
-import {reportableContent} from './content-report.js?v=78ce28e9422e78ca';
-import {createLearningCache} from './learning-cache.js?v=78ce28e9422e78ca';
-import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=78ce28e9422e78ca';
-import {enhanceSourceContent} from './topic-content.js?v=78ce28e9422e78ca';
-import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=78ce28e9422e78ca';
-import {pageTurn, topicProgress, topicHistory, readerHistoryGroup, markHistoryLocked, appendHistoryPageIcons, appendReviewQueueIcon, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=78ce28e9422e78ca';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=78ce28e9422e78ca';
-import {trainingAudio} from './training-audio.js?v=78ce28e9422e78ca';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=78ce28e9422e78ca';
-import {learningHint} from './beginner-hints.js?v=78ce28e9422e78ca';
-import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=78ce28e9422e78ca';
-import {checkpointWhiteboard} from './whiteboard.js?v=78ce28e9422e78ca';
+import {focusLearningPage} from './focus-mode.js?v=ff3efbad21a26939';
+import {mountCourseVisual} from './interactive-demo.js?v=ff3efbad21a26939';
+import {bindReadingSelectionPage} from './content-lines.js?v=ff3efbad21a26939';
+import {t, translateMessage, getLanguage, learningTitle} from './i18n.js?v=ff3efbad21a26939';
+import {attachFormulaEditing} from './formula-input.js?v=ff3efbad21a26939';
+import {setQuestionTools, withQuestionToolTransition} from './question-tools.js?v=ff3efbad21a26939';
+import {enableVoiceAnswer, voiceAnswerPending} from './voice-input.js?v=ff3efbad21a26939';
+import {answerDraft, refreshSubmission, questionInput, answerReady, choiceTypeField} from './question-input.js?v=ff3efbad21a26939';
+import {mountAnswerConversion} from './answer-conversion.js?v=ff3efbad21a26939';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, answerCallouts, ratingChoices} from './self-assessment.js?v=ff3efbad21a26939';
+import {reportableContent} from './content-report.js?v=ff3efbad21a26939';
+import {createLearningCache} from './learning-cache.js?v=ff3efbad21a26939';
+import {hyperskillQuestion,localHyperskill} from './hyperskill.js?v=ff3efbad21a26939';
+import {enhanceSourceContent} from './topic-content.js?v=ff3efbad21a26939';
+import {memoryChunk, chunkPeek, prerequisiteStudy, sourceAttributions} from './memory-chunk.js?v=ff3efbad21a26939';
+import {pageTurn, topicProgress, topicHistory, readerHistoryGroup, markHistoryLocked, appendHistoryPageIcons, appendReviewQueueIcon, atomicRoundProgress, readingBlockTitle, readingFields, readingSectionHeading} from './learning-ui.js?v=ff3efbad21a26939';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=ff3efbad21a26939';
+import {trainingAudio} from './training-audio.js?v=ff3efbad21a26939';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=ff3efbad21a26939';
+import {learningHint} from './beginner-hints.js?v=ff3efbad21a26939';
+import {questionWhiteboard, whiteboardText} from './whiteboard-answer.js?v=ff3efbad21a26939';
+import {checkpointWhiteboard} from './whiteboard.js?v=ff3efbad21a26939';
 
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -459,7 +459,6 @@ export function createAtomicView(bridge) {
         key: questionId ? JSON.stringify([bridge.getApiOrigin(), learner, topic, questionId]) : null, question,
         editable: Boolean(topicBody) || canSubmit, canSubmit,
         current: canSubmit ? current : viewing, language: getLanguage(), request: bridge.request,
-        submit: answer => submit(null, {whiteboard: answer}),
       }), topicBody);
     };
     if (selected) {

@@ -1,4 +1,4 @@
-// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/1a46d580b5e57d4232315b1fd8c33f04345b3353
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/e3af8b880600dff30dd132ee82aa899be1283481
 // src/browser/anchors.js
 var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
 var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);
@@ -171,7 +171,7 @@ function edgeTray(tray, edge, label) {
       hint.hidden = false;
       const w = hint.offsetWidth, h = hint.offsetHeight;
       hint.style.left = Math.max(5, Math.min(innerWidth - w - 5, box.left + (box.width - w) / 2)) + "px";
-      const flyout = tray.querySelector(".inkFlyout:not([hidden])");
+      const flyout = tray.querySelector(".inkFlyout:not([hidden]) .inkPreferences:not([hidden])") || tray.querySelector(".inkFlyout:not([hidden])");
       hint.style.top = Math.max(4, Math.min(innerHeight - h - 4, edge === "top" ? (flyout?.getBoundingClientRect().bottom ?? pos.bottom) + 6 : Math.min(pos.top, box.top, tray.querySelector(".inkShelf:not([hidden]),.whiteboardShapeOptions:not([hidden])")?.getBoundingClientRect().top ?? Infinity) - h - 6)) + "px";
     }, event.type === "focusin" ? 0 : 320);
   }
@@ -252,78 +252,60 @@ function watchInkEdges(bottom, top) {
   window.addEventListener("blur", leave);
 }
 
-// src/browser/area.js
-async function asPng(blob) {
-  if (typeof blob === "string") return blob;
-  return new Promise((resolve2, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve2(reader.result);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
-  });
+// lib/annotation.ts
+var submitTools = {
+  submit: ["ai_check", "提交"],
+  region: ["rect_select", "区域选择"],
+  decimal: ["number", "保留小数"],
+  settings: ["setting", "设置"]
+};
+var outputFormats = [
+  "auto",
+  "text",
+  "markdownText",
+  "inlineMath",
+  "calculator",
+  "calculatorCas",
+  "calculatorDecimal",
+  "latex",
+  "mathAcademy",
+  "markdown",
+  "mermaid"
+];
+var outputFormatLabels = {
+  auto: "自动判断（公式用 $）",
+  text: "普通文字",
+  markdownText: "Markdown 文字",
+  inlineMath: "公式（$…$）",
+  calculator: "Calculator",
+  calculatorCas: "Calculator（含 CAS）",
+  calculatorDecimal: "Calculate（保留小数）",
+  latex: "原始 LaTeX",
+  mathAcademy: "Math Academy 公式",
+  markdown: "Markdown 公式（RemNote / Obsidian）",
+  mermaid: "Mermaid 图"
+};
+function usesMathAcademyFormat(result) {
+  const format = result.outputFormat ?? "latex";
+  return format === "mathAcademy" || format === "calculatorCas" || result.academyStudy === true && ([
+    "inlineMath",
+    "latex",
+    "markdown",
+    "calculator",
+    "calculatorDecimal"
+  ].includes(format) || format === "auto" && result.detectedType === "formula");
 }
-async function chooseArea(container, signal) {
-  const box = document.createElement("div"), rect = document.createElement("i");
-  box.className = "inkCrop";
-  box.tabIndex = 0;
-  box.append(rect);
-  container.append(box);
-  box.focus({ preventScroll: true });
-  let cancel;
-  try {
-    return await new Promise((resolve2, reject) => {
-      cancel = () => reject(Error("已取消框选"));
-      signal.addEventListener("abort", cancel, { once: true });
-      box.onkeydown = (e) => {
-        if (e.key === "Escape") {
-          e.preventDefault();
-          e.stopPropagation();
-          cancel();
-        }
-      };
-      let x, y;
-      box.onpointerdown = (e) => {
-        x = e.clientX;
-        y = e.clientY;
-        box.setPointerCapture(e.pointerId);
-      };
-      box.onpointermove = (e) => {
-        if (x === void 0) return;
-        Object.assign(rect.style, {
-          left: Math.min(x, e.clientX) + "px",
-          top: Math.min(y, e.clientY) + "px",
-          width: Math.abs(e.clientX - x) + "px",
-          height: Math.abs(e.clientY - y) + "px"
-        });
-      };
-      box.onpointerup = (e) => {
-        box.onpointermove(e);
-        const area = rect.getBoundingClientRect();
-        if (area.width < 5 || area.height < 5) cancel();
-        else resolve2(area);
-      };
-      box.onpointercancel = cancel;
-    });
-  } finally {
-    signal.removeEventListener("abort", cancel);
-    box.remove();
-  }
-}
-async function cropImage(source, area, bounds) {
-  const image = new Image();
-  image.src = await asPng(source);
-  await image.decode();
-  const sx = image.width / bounds.width, sy = image.height / bounds.height;
-  if (![sx, sy].every((n) => Number.isFinite(n) && n > 0) || area.width * area.height * sx * sy > 16777216) throw Error("请缩小选区");
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(area.width * sx);
-  canvas.height = Math.round(area.height * sy);
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "white";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(image, (bounds.left - area.left) * sx, (bounds.top - area.top) * sy);
-  const png = await new Promise((resolve2, reject) => canvas.toBlob((blob) => blob ? resolve2(blob) : reject(Error("无法读取选区"))));
-  return { png, crop: { left: area.left * sx, top: area.top * sy, width: canvas.width, height: canvas.height, scale: sx } };
+function selectedRect(a, b, width, height) {
+  const x = Math.max(0, Math.floor(Math.min(a.x, b.x)));
+  const y = Math.max(0, Math.floor(Math.min(a.y, b.y)));
+  const right = Math.min(width, Math.ceil(Math.max(a.x, b.x)));
+  const bottom = Math.min(height, Math.ceil(Math.max(a.y, b.y)));
+  return {
+    x,
+    y,
+    width: Math.max(0, right - x),
+    height: Math.max(0, bottom - y)
+  };
 }
 
 // src/renderer/annotation/shapeTools.ts
@@ -415,55 +397,6 @@ function toolStrip(root) {
       hide();
   });
   return { extend, hide };
-}
-
-// lib/annotation.ts
-var submitTools = {
-  submit: ["ai_check", "提交"],
-  region: ["rect_select", "区域选择"],
-  decimal: ["number", "保留小数"],
-  settings: ["setting", "设置"]
-};
-var webAnswerModes = [
-  "latex",
-  "calculatorCas",
-  "calculatorDecimal"
-];
-var outputFormats = [
-  "auto",
-  "text",
-  "markdownText",
-  "inlineMath",
-  "calculator",
-  "calculatorCas",
-  "calculatorDecimal",
-  "latex",
-  "mathAcademy",
-  "markdown",
-  "mermaid"
-];
-var outputFormatLabels = {
-  auto: "自动判断（公式用 $）",
-  text: "普通文字",
-  markdownText: "Markdown 文字",
-  inlineMath: "公式（$…$）",
-  calculator: "Calculator",
-  calculatorCas: "Calculator（含 CAS）",
-  calculatorDecimal: "Calculate（保留小数）",
-  latex: "原始 LaTeX",
-  mathAcademy: "Math Academy 公式",
-  markdown: "Markdown 公式（RemNote / Obsidian）",
-  mermaid: "Mermaid 图"
-};
-function usesMathAcademyFormat(result) {
-  const format = result.outputFormat ?? "latex";
-  return format === "mathAcademy" || format === "calculatorCas" || result.academyStudy === true && ([
-    "inlineMath",
-    "latex",
-    "markdown",
-    "calculator",
-    "calculatorDecimal"
-  ].includes(format) || format === "auto" && result.detectedType === "formula");
 }
 
 // src/renderer/annotation/recognitionControls.ts
@@ -999,10 +932,12 @@ async function recognitionCard(value, format, calculate, decimals, academyStudy 
     calculatorSupported: input.calculatorSupported
   }, format === "calculatorDecimal" ? decimals : void 0, calculate);
   const displayParts = output.displayParts;
+  const calculationSource = ok && format.startsWith("calculator") && displayParts.length === 1 ? normalized2.calculatorParts?.[0] || normalized2.formulas?.[0] || normalized2.latex : void 0;
   return {
     text: output.latex,
     displayParts,
     parts: displayParts.map((part) => part.text),
+    calculationSource,
     warning: ok ? void 0 : output.message,
     review: !ok
   };
@@ -1115,21 +1050,31 @@ function captureResultSlot(slot, preview, parts, copy, fill, t, rows) {
 }
 
 // src/browser/tool-strip.js
-function actionFlyout(strip, trigger, { local, preferences, save, report, region, decimal }) {
+var scopes = Object.freeze(["region", "full"]);
+var choices = Object.freeze(["calculatorCas", "calculatorDecimal"]);
+function actionFlyout(strip, trigger, name, local, report, start) {
   const root = trigger.closest(".inkEdgeTray");
-  const pane = document.createElement("div");
+  const pane = document.createElement("div"), submenu = document.createElement("div");
   pane.className = "inkFlyout";
+  pane.dataset.inkGroup = name;
+  submenu.className = "inkPreferences";
+  submenu.hidden = true;
   root.append(pane);
+  let owner;
   const position = () => {
     const bar = root.getBoundingClientRect(), box = trigger.getBoundingClientRect();
     const bounds = root.parentElement.getBoundingClientRect();
     const center = box.left + box.width / 2;
     pane.style.setProperty("--ink-limit", Math.max(0, bounds.width - 16) + "px");
-    const width = pane.offsetWidth;
-    const left = Math.max(bounds.left + 8, Math.min(center - width / 2, bounds.right - width - 8));
+    const left = Math.max(bounds.left + 8, Math.min(center - pane.offsetWidth / 2, bounds.right - pane.offsetWidth - 8));
     pane.style.left = left - bar.left - root.clientLeft + "px";
     pane.style.top = trigger.parentElement.getBoundingClientRect().bottom - bar.top + 13 + "px";
     pane.style.setProperty("--ink-tip", center - left - pane.clientLeft + "px");
+  };
+  const close = () => {
+    owner?.setAttribute("aria-expanded", "false");
+    owner = void 0;
+    if (!submenu.hidden) submenu.hidden = true;
   };
   strip.extend(trigger, pane, false, () => {
     position();
@@ -1137,86 +1082,76 @@ function actionFlyout(strip, trigger, { local, preferences, save, report, region
     for (const item of [pane, root, root.parentElement]) observer.observe(item);
     return () => {
       observer.disconnect();
-      for (const row of pane.querySelectorAll(".inkOption")) row.hidden = true;
-      for (const button of pane.querySelectorAll("[aria-expanded]")) button.setAttribute("aria-expanded", "false");
+      close();
     };
   });
-  const add = ([icon, zh], en, run) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = local(zh, en);
-    toolIcon(button, icon);
-    pane.append(button);
-    button.addEventListener("click", async (event) => {
-      if (!event.isTrusted || trigger.disabled || trigger.hidden) return;
-      try {
-        await run();
-      } catch (error) {
-        report(error.message);
-      }
-    });
-    return button;
+  const expand = (button) => {
+    if (button.disabled || pane.hidden || submenu.hidden && !submenu.querySelector("button:not([hidden])")) return;
+    close();
+    owner = button;
+    button.setAttribute("aria-expanded", "true");
+    submenu.hidden = false;
+    submenu.style.setProperty("--ink-tip", button.offsetLeft + button.offsetWidth / 2 + "px");
+    submenu.setAttribute("aria-label", button.getAttribute("aria-label"));
   };
-  function option(item, en, label, control, init) {
-    const row = document.createElement("label");
-    row.className = "inkOption";
-    row.hidden = true;
-    row.append(label, control);
-    const button = add(item, en, () => {
-      const open = row.hidden;
-      for (const other of pane.querySelectorAll(".inkOption")) other.hidden = true;
-      for (const b of pane.querySelectorAll("[aria-expanded]")) b.setAttribute("aria-expanded", "false");
-      if (!open) return;
-      init?.();
-      row.hidden = false;
-      button.setAttribute("aria-expanded", "true");
-      control.focus({ preventScroll: true });
-      if (control.type === "number") control.select();
-    });
+  const branch = (scope, icon, label) => {
+    const button = command(pane, scope, icon, label, () => start(name, scope), report);
     button.setAttribute("aria-expanded", "false");
-    pane.append(row);
-    return button;
-  }
-  const area = add(submitTools.region, "Select region", region);
-  const round = add(submitTools.decimal, "Keep decimals", decimal);
-  const input = document.createElement("input");
-  input.type = "number";
-  input.min = "0";
-  input.max = "14";
-  input.required = true;
-  const reset = () => {
-    input.value = String(decimalPlaces(preferences()));
-  };
-  const settings = option(submitTools.settings, "Settings", local("小数位数", "Decimal places"), input, reset);
-  input.addEventListener("change", async () => {
-    if (!input.validity.valid) {
-      reset();
-      report(local("小数位数应在 0–14 之间", "Choose 0–14 decimal places"));
-      return;
-    }
-    try {
-      await save({ calculatorDecimalPlaces: input.valueAsNumber });
-    } catch (error) {
-      reset();
-      report(error.message);
-    }
-  });
-  input.addEventListener("keydown", (e) => {
-    if (e.isComposing) return;
-    if (e.key === "Escape") reset();
-    if (e.key === "Enter") {
+    button.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "touch") expand(button);
+    });
+    button.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "touch" || owner === button) return;
+      expand(button);
+      if (owner === button) button.addEventListener("click", (e2) => {
+        if (e2.pointerType === "touch") {
+          e2.preventDefault();
+          e2.stopImmediatePropagation();
+        }
+      }, { once: true, capture: true });
+    });
+    button.addEventListener("focus", () => {
+      if (owner !== button) close();
+    });
+    button.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowRight") return;
       e.preventDefault();
-      settings.focus({ preventScroll: true });
-    }
+      expand(button);
+      submenu.querySelector("button:not([hidden])")?.focus({ preventScroll: true });
+    });
+  };
+  branch("region", submitTools.region[0], local("区域识别", "Region recognition"));
+  branch("full", "screen", local("全屏识别", "Full-screen recognition"));
+  pane.append(submenu);
+  submenu.setAttribute("role", "group");
+  const preference = (format, icon, label) => {
+    const button = command(submenu, format, icon, label, () => start(name, owner.dataset.inkAction, format), report);
+    button.dataset.inkPreference = format;
+    delete button.dataset.inkAction;
+    return button;
+  };
+  const cas = preference("calculatorCas", "formula", "CAS");
+  const decimal = preference("calculatorDecimal", submitTools.decimal[0], local("小数识别", "Decimal recognition"));
+  pane.addEventListener("keydown", (e) => {
+    if (!owner || e.isComposing || !["Escape", "ArrowUp", "ArrowLeft"].includes(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    owner.focus({ preventScroll: true });
+    close();
   });
-  area.dataset.inkAction = "region";
-  round.dataset.inkAction = "decimal";
-  settings.dataset.inkAction = "precision";
-  return { pane, area, round, settings, add, option };
+  const ids = [...submenu.children].map((b) => b.dataset.inkPreference);
+  if (ids.join() !== choices.join()) throw Error("Invalid recognition preferences");
+  return { pane, update(enabled, calculate, symbolic) {
+    for (const button of pane.querySelectorAll("[data-ink-action]")) visible(button, enabled);
+    visible(cas, calculate && symbolic);
+    visible(decimal, calculate);
+    if (!calculate || !enabled) close();
+  } };
 }
 var boardActions = Object.freeze({
-  submit: ["region", "decimal", "precision", "field", "review", "computeFill", "selection"],
-  recognize: ["region", "decimal", "precision", "screen", "calculate", "preferred"],
+  submit: scopes,
+  recognize: scopes,
+  preferences: choices,
   more: ["expression", "language", "settings", "export"],
   result: ["fill", "copy", "pin", "insert", "exact", "decimal", "back"]
 });
@@ -1248,41 +1183,18 @@ function command(parent, name, icon, label, run, report) {
   parent.append(button);
   return button;
 }
-function boardCommands(strip, { submit, recognize, more, local, preferences, save, report, run }) {
-  requireEffects(run, [
-    "submitRegion",
-    "submitDecimal",
-    "region",
-    "decimal",
-    "review",
-    "computeFill",
-    "selection",
-    "screen",
-    "calculate",
-    "preferred",
-    "expression",
-    "language",
-    "settings",
-    "export"
-  ]);
-  const common = { local, preferences, save, report };
-  const sending = actionFlyout(strip, submit, { ...common, region: run.submitRegion, decimal: run.submitDecimal });
-  const reading = actionFlyout(strip, recognize, { ...common, region: run.region, decimal: run.decimal });
+function boardCommands(strip, { submit, recognize, more, local, report, run }) {
+  requireEffects(run, ["capture", "expression", "language", "settings", "export"]);
   const target = document.createElement("select");
-  const label = local("答题框", "Answer field");
-  target.setAttribute("aria-label", label);
-  const field = sending.option(["position", "答题框"], "Answer field", label, target);
-  target.onchange = () => field.setAttribute("aria-pressed", String(!!target.value));
-  const review = sending.add(["scan", "识别填答"], "Review answers", run.review);
-  const computeFill = sending.add(["formula", "计算填答"], "Calculate and fill", run.computeFill);
-  const selection = sending.add(["free_select", "提交选区"], "Submit selection", run.selection);
-  const screen = reading.add(["screen", "框选网页识别"], "Read screen region", run.screen);
-  const calculate = reading.add(["formula", "计算"], "Calculate", run.calculate);
-  const preferred = reading.add(["ocr", "按偏好识别"], "Use default format", run.preferred);
-  for (const [name, b] of Object.entries({ field, review, computeFill, selection, screen, calculate, preferred }))
-    b.dataset.inkAction = name;
-  sending.pane.dataset.inkGroup = "submit";
-  reading.pane.dataset.inkGroup = "recognize";
+  target.setAttribute("aria-label", local("答题框", "Answer field"));
+  const start = (intent, scope = "region", format) => {
+    const button = intent === "submit" ? submit : recognize;
+    if (button.disabled || button.hidden) return;
+    strip.hide();
+    return run.capture({ intent, scope, format });
+  };
+  const sending = actionFlyout(strip, submit, "submit", local, report, start);
+  const reading = actionFlyout(strip, recognize, "recognize", local, report, start);
   const add = (name, icon, zh, en) => command(more, name, icon, local(zh, en), run[name], report);
   add("expression", "text", "输入原式", "Enter expression");
   add("language", "translate", "白板语言", "Whiteboard language");
@@ -1295,19 +1207,13 @@ function boardCommands(strip, { submit, recognize, more, local, preferences, sav
     if (!reset && target.length === count + 1) return;
     target.replaceChildren(new Option(local("自动定位", "Automatic"), ""));
     for (let i = 1; i <= count; i++) target.add(new Option(local("第 " + i + " 空", "Field " + i), "s" + i));
-    target.onchange();
   }
-  function update({ canSubmit, canCalculate, canSubmitCalculation, canFill, hasSelection }) {
-    visible(sending.area, canSubmit);
-    for (const b of [sending.round, sending.settings]) visible(b, canSubmit && canCalculate && canSubmitCalculation);
-    visible(selection, canSubmit && hasSelection);
-    visible(field, canFill && target.length > 1);
-    visible(review, canFill);
-    visible(computeFill, canFill && canCalculate);
-    for (const b of [reading.round, reading.settings, calculate]) visible(b, canCalculate);
-    if (!sending.pane.hidden && !canSubmit || [sending, reading].some((group) => group.pane.querySelector('button[hidden][aria-expanded="true"]'))) strip.hide();
+  function update({ canSubmit, canCalculate, canCas = canCalculate }) {
+    sending.update(canSubmit, canCalculate, canCas);
+    reading.update(true, canCalculate, canCas);
+    if (!sending.pane.hidden && !canSubmit) strip.hide();
   }
-  return { target, fields, update, screen, sending, reading };
+  return { target, fields, update, start, sending, reading };
 }
 function resultEditor(parent, { local, report, preferences, save, typeset, calculate, fill, pin, insert, back }) {
   requireEffects({ typeset, calculate, fill, pin, insert, back }, ["typeset", "calculate", "fill", "pin", "insert", "back"]);
@@ -1387,7 +1293,7 @@ function resultEditor(parent, { local, report, preferences, save, typeset, calcu
     timer = setTimeout(() => showPreview(editor.value ? [editedPart(editor.value)] : []), 190);
   };
   async function evaluate(places) {
-    const source = editor.value.trim();
+    const source = editor.value === binding?.text && binding.calculationSource ? binding.calculationSource : editor.value.trim();
     const now = ++epoch;
     const output = await calculate(source, places);
     if (now !== epoch || panel.hidden) return;
@@ -1501,74 +1407,357 @@ function resultRack(container, english = false) {
   } };
 }
 var englishLabels = ["Automatic ($ math)", "Plain text", "Markdown text", "Inline math ($…$)", "Calculator", "Calculator (CAS)", "Calculate (decimals)", "Raw LaTeX", "Math Academy", "Markdown math", "Mermaid"];
-function formatChooser(pane, { preferences, save, submit = false, english = false, formats, confirm, run, cancel, report }) {
+function formatChooser(pane, { preferences, save, english = false, canCalculate = true, canCas = true, cancel, report }) {
   pane.replaceChildren();
-  const select = recognitionFormats(pane, { preferences, save, submit, english, formats });
-  const action = (title, perform) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = title;
-    button.addEventListener("click", async (event) => {
-      if (!event.isTrusted || button.disabled) return;
-      button.disabled = true;
-      try {
-        await perform();
-      } catch (error) {
-        report(error.message);
-      } finally {
-        button.disabled = false;
-      }
-    });
-    pane.append(button);
-    return button;
-  };
-  action(confirm, () => run(select.value)).className = "primary";
-  if (!submit) {
-    const label = document.createElement("label");
-    const exit = document.createElement("input");
-    exit.type = "checkbox";
-    exit.checked = !!preferences.exitAfterRecognition;
-    exit.addEventListener("change", async () => {
-      exit.disabled = true;
-      try {
-        await save({ exitAfterRecognition: exit.checked });
-      } catch (error) {
-        exit.checked = !exit.checked;
-        report(error.message);
-      } finally {
-        exit.disabled = false;
-      }
-    });
-    label.append(exit, english ? "Exit after recognition" : "识别后自动退出");
-    pane.append(label);
-  }
-  action(english ? "Back to annotation" : "返回批注", cancel);
+  const select = recognitionFormats(pane, { preferences, save, english, canCalculate, canCas });
+  const label = document.createElement("label");
+  const exit = document.createElement("input");
+  exit.type = "checkbox";
+  exit.checked = !!preferences.exitAfterRecognition;
+  exit.addEventListener("change", async () => {
+    exit.disabled = true;
+    try {
+      await save({ exitAfterRecognition: exit.checked });
+    } catch (error) {
+      exit.checked = !exit.checked;
+      report(error.message);
+    } finally {
+      exit.disabled = false;
+    }
+  });
+  label.append(exit, english ? "Exit after recognition" : "识别后自动退出");
+  pane.append(label);
+  const back = document.createElement("button");
+  back.type = "button";
+  back.textContent = english ? "Back to annotation" : "返回批注";
+  back.onclick = cancel;
+  pane.append(back);
   return select;
 }
-function recognitionFormats(pane, { preferences, save, submit = false, english = false, formats = submit ? webAnswerModes : outputFormats }) {
+function recognitionFormats(pane, { preferences, save, english = false, canCalculate = true, canCas = true, initial }) {
+  const formats = outputFormats.filter((f) => !f.startsWith("calculator") || canCalculate && (f !== "calculatorCas" || canCas));
   const select = document.createElement("select");
   select.setAttribute("aria-label", english ? "Output format" : "识别类型");
   for (const format of formats) {
-    let label = formatLabel(format, submit);
-    if (english) label = submit && format === "latex" ? "Standard formula" : englishLabels[outputFormats.indexOf(format)];
+    const label = english ? englishLabels[outputFormats.indexOf(format)] : formatLabel(format, false);
     select.add(new Option(label, format));
   }
   const preferred = formats.includes(preferences.outputFormat) ? preferences.outputFormat : "latex";
-  select.value = submit ? "latex" : preferred;
+  select.value = formats.includes(initial) ? initial : preferred;
   pane.append(select);
-  if (!submit) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = english ? "Save as default" : "保存为默认";
-    const status = document.createElement("output");
-    status.setAttribute("role", "status");
-    pane.append(button, status);
-    bindDefaultFormat(select, button, status, preferred, async (format) => {
-      await save({ outputFormat: format });
-      return format;
-    }, (text) => english ? "Default saved" : text);
-  }
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = english ? "Save as default" : "保存为默认";
+  const status = document.createElement("output");
+  status.setAttribute("role", "status");
+  pane.append(button, status);
+  bindDefaultFormat(select, button, status, preferred, async (format) => {
+    await save({ outputFormat: format });
+    return format;
+  }, (text) => english ? "Default saved" : text);
   return select;
+}
+
+// src/browser/area.js
+async function asPng(blob) {
+  if (typeof blob === "string") return blob;
+  return new Promise((resolve2, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve2(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+async function decode(source) {
+  const image = new Image();
+  image.src = await asPng(source);
+  await image.decode();
+  return image;
+}
+function crop(image, rect, screen, local) {
+  const { x, y, width, height } = rect;
+  if (width * height > 16777216) throw Error(local("请缩小选区", "Select a smaller area"));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, width, height);
+  ctx.drawImage(image, -x, -y);
+  if (!screen) {
+    const rgba = ctx.getImageData(0, 0, width, height).data;
+    let i = 0;
+    while (i < rgba.length && rgba[i] > 248 && rgba[i + 1] > 248 && rgba[i + 2] > 248) i += 4;
+    if (i === rgba.length) throw Error(local("选区没有批注笔迹，请重新框选", "No ink here. Select your writing."));
+  }
+  return new Promise((resolve2, reject) => canvas.toBlob((blob) => blob ? resolve2(blob) : reject(Error(local("无法读取选区", "Could not capture this area")))));
+}
+async function captureRecognition({
+  container,
+  signal,
+  snapshot,
+  scope,
+  format,
+  intent,
+  preferences,
+  save,
+  target,
+  english,
+  screenCapture,
+  canCalculate = true,
+  canCas = canCalculate
+}) {
+  const local = (zh, en) => english ? en : zh;
+  const full = scope === "full";
+  const title = full ? local("全屏识别", "Full-screen recognition") : local("区域识别", "Region recognition");
+  const ink = await decode(snapshot.png);
+  signal.throwIfAborted();
+  const dialog = document.createElement("dialog");
+  dialog.className = "inkCapture";
+  dialog.dataset.scope = scope;
+  dialog.setAttribute("aria-label", title);
+  dialog.lang = english ? "en" : "zh-CN";
+  function add(parent, tag, text) {
+    const el = document.createElement(tag);
+    if (text) el.textContent = text;
+    parent.append(el);
+    return el;
+  }
+  const top = add(dialog, "div");
+  top.className = "inkCaptureBar";
+  add(top, "strong", title);
+  const select = recognitionFormats(top, { preferences, save, english, canCalculate, canCas, initial: format });
+  const precision = add(top, "label", local("小数位数", "Decimal places"));
+  const places = add(precision, "input");
+  places.type = "number";
+  places.min = "0";
+  places.max = "14";
+  places.required = true;
+  places.value = String(decimalPlaces(preferences));
+  let digits = Number(places.value);
+  const update = () => {
+    precision.hidden = select.value !== "calculatorDecimal";
+  };
+  select.addEventListener("change", update);
+  update();
+  if (target?.length > 2) top.append(target);
+  const back = add(top, "button", local("返回批注", "Back to annotation"));
+  back.type = "button";
+  const viewport = add(dialog, "div");
+  viewport.className = "inkCaptureViewport";
+  const surface = add(viewport, "div");
+  surface.className = "inkCrop";
+  const rect = add(surface, "i");
+  rect.hidden = true;
+  const bottom = add(dialog, "div");
+  bottom.className = "inkCaptureBar";
+  const hint = add(bottom, "output");
+  hint.setAttribute("role", "status");
+  const instruction = full ? local("确认后识别整张白板", "Confirm to read the whole board") : local("拖动框选，松开后识别", "Drag to select, release to recognize");
+  const report = (text = instruction) => {
+    hint.textContent = text;
+    hint.classList.toggle("ac-error", text !== instruction);
+  };
+  report();
+  const exit = add(add(bottom, "label"), "input");
+  exit.type = "checkbox";
+  exit.checked = !!preferences.exitAfterRecognition;
+  exit.after(local("识别后自动退出", "Exit after recognition"));
+  const start = full ? add(bottom, "button", intent === "submit" ? local("提交", "Submit") : local("识别", "Recognize")) : null;
+  if (start) {
+    start.type = "button";
+    start.className = "primary";
+  }
+  let source, origin, screen = false, working = false;
+  function reset() {
+    origin = void 0;
+    rect.hidden = true;
+  }
+  function preview(image) {
+    source = image;
+    screen = image !== ink;
+    image.alt = screen ? local("当前页面", "Current tab") : local("当前白板", "Current board");
+    image.draggable = false;
+    surface.replaceChildren(image, rect);
+    reset();
+    report();
+  }
+  preview(ink);
+  const previous = container.getRootNode().activeElement;
+  let cancel;
+  try {
+    container.append(dialog);
+    dialog.showModal();
+    select.focus({ preventScroll: true });
+    return await new Promise((resolve2) => {
+      cancel = () => resolve2(null);
+      signal.addEventListener("abort", cancel, { once: true });
+      dialog.oncancel = (e) => {
+        e.preventDefault();
+        cancel();
+      };
+      back.onclick = cancel;
+      const saves = /* @__PURE__ */ new Set();
+      function persist(input, patch, restore) {
+        input.disabled = true;
+        const task = Promise.resolve().then(() => save(patch)).catch((error) => {
+          restore();
+          report(error.message);
+          return false;
+        }).finally(() => {
+          input.disabled = false;
+          saves.delete(task);
+        });
+        saves.add(task);
+      }
+      exit.onchange = () => persist(exit, { exitAfterRecognition: exit.checked }, () => {
+        exit.checked = !exit.checked;
+      });
+      places.onchange = () => {
+        if (!places.validity.valid) {
+          places.value = String(digits);
+          return report(local("小数位数应在 0–14 之间", "Choose 0–14 decimal places"));
+        }
+        const before = digits;
+        digits = places.valueAsNumber;
+        persist(places, { calculatorDecimalPlaces: digits }, () => {
+          digits = before;
+          places.value = String(before);
+        });
+      };
+      if (!full && screenCapture) {
+        const toggle = add(bottom, "button", local("选择网页内容", "Use tab content"));
+        toggle.type = "button";
+        toggle.setAttribute("aria-pressed", "false");
+        toggle.onclick = async () => {
+          if (working) return;
+          working = true;
+          toggle.disabled = true;
+          dialog.classList.add("inkCapturing");
+          try {
+            const next = screen ? ink : await decode(await screenCapture(signal));
+            if (signal.aborted || !dialog.open) return;
+            preview(next);
+            toggle.setAttribute("aria-pressed", String(screen));
+            toggle.textContent = screen ? local("返回白板", "Use board") : local("选择网页内容", "Use tab content");
+          } catch (error) {
+            report(error.message);
+          } finally {
+            dialog.classList.remove("inkCapturing");
+            working = false;
+            toggle.disabled = false;
+          }
+        };
+      }
+      async function finish(bounds2) {
+        if (working || !dialog.open) return;
+        places.blur();
+        working = true;
+        dialog.setAttribute("aria-busy", "true");
+        const request = { format: select.value, decimalPlaces: digits, exit: exit.checked };
+        try {
+          if ((await Promise.all(saves)).includes(false)) return;
+          const png = await crop(source, bounds2, screen, local);
+          if (!signal.aborted && dialog.open) resolve2({ ...request, png, rect: bounds2, screen, bitmapWidth: source.naturalWidth });
+        } catch (error) {
+          report(error.message);
+        } finally {
+          working = false;
+          dialog.removeAttribute("aria-busy");
+          reset();
+        }
+      }
+      const whole = () => finish({ x: 0, y: 0, width: source.naturalWidth, height: source.naturalHeight });
+      if (start) start.onclick = whole;
+      dialog.onkeydown = (e) => {
+        if (e.isComposing) return;
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.stopPropagation();
+          cancel();
+        } else if (full && e.key === "Enter" && e.target === dialog) {
+          e.preventDefault();
+          void whole();
+        }
+      };
+      if (full) return;
+      function point(e) {
+        const box = source.getBoundingClientRect();
+        return {
+          x: (e.clientX - box.left) * source.naturalWidth / box.width,
+          y: (e.clientY - box.top) * source.naturalHeight / box.height
+        };
+      }
+      const bounds = (e) => selectedRect(origin, point(e), source.naturalWidth, source.naturalHeight);
+      surface.onpointerdown = (e) => {
+        if (working || origin || e.button !== 0 || !e.isPrimary) return;
+        origin = { ...point(e), id: e.pointerId };
+        surface.setPointerCapture(e.pointerId);
+        report();
+      };
+      surface.onpointermove = (e) => {
+        if (e.pointerId !== origin?.id) return;
+        const b = bounds(e);
+        rect.hidden = false;
+        Object.assign(rect.style, {
+          left: 100 * b.x / source.naturalWidth + "%",
+          top: 100 * b.y / source.naturalHeight + "%",
+          width: 100 * b.width / source.naturalWidth + "%",
+          height: 100 * b.height / source.naturalHeight + "%"
+        });
+      };
+      surface.onpointerup = (e) => {
+        if (e.pointerId !== origin?.id) return;
+        const b = bounds(e);
+        reset();
+        if (b.width >= 2 && b.height >= 2) void finish(b);
+      };
+      surface.onpointercancel = surface.onlostpointercapture = (e) => {
+        if (e.pointerId === origin?.id) reset();
+      };
+    });
+  } finally {
+    signal.removeEventListener("abort", cancel);
+    dialog.close();
+    dialog.remove();
+    if (previous?.isConnected) previous.focus({ preventScroll: true });
+  }
+}
+async function recognizeCapture({ read, valid, pin, fill, close, report, ...options }) {
+  const { english, signal } = options;
+  const current = async () => {
+    if (signal.aborted) return false;
+    if (!await valid()) throw Error(english ? "The ink or page changed. Recognize again." : "笔迹或页面已变化，请重新识别");
+    return !signal.aborted;
+  };
+  if (!await current()) return;
+  const selection = await captureRecognition(options);
+  if (!selection || !await current()) return;
+  report(english ? "Recognizing…" : "正在识别…");
+  const card = await read(selection);
+  if (!await current()) return;
+  report(card.warning || (english ? "Recognition complete" : "识别完成"));
+  if (!selection.exit || card.review) pin(card);
+  if (card.review) return;
+  if (options.intent === "submit") {
+    let written = false;
+    try {
+      written = await fill(card);
+    } finally {
+      if (!written && selection.exit && !signal.aborted) pin(card);
+    }
+    if (!written || !await current()) return;
+  }
+  if (selection.exit) {
+    try {
+      await navigator.clipboard.writeText(card.text);
+    } catch {
+      pin(card);
+      report(english ? "Use Copy on the result card." : "浏览器未允许自动复制，请在识别结果中点复制");
+      return;
+    }
+    if (await current()) close();
+  }
 }
 
 // browser/board-language.mjs
@@ -1633,9 +1822,8 @@ export {
   asPng,
   boardActions,
   boardCommands,
-  chooseArea,
+  captureRecognition,
   chooseBoardLanguage,
-  cropImage,
   decimalPlaces,
   edgeTray,
   formatChooser,
@@ -1647,6 +1835,7 @@ export {
   recognitionCard,
   recognitionFormats,
   recognitionRequest,
+  recognizeCapture,
   resultEditor,
   resultPreview,
   resultRack,
