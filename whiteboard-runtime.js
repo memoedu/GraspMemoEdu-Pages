@@ -1,4 +1,4 @@
-// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/c6b8a6be38f83dc02077a65dbbfb48098e1bc1f5
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/1c47f88cccb63ad2782150e38f4512741baafff9
 // src/browser/anchors.js
 var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
 var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);
@@ -850,16 +850,16 @@ function normalizeAcademyLatex(source) {
 function mathAcademyOutput(source) {
   const value = normalizeAcademyLatex(source).replace(/\\(?:lvert|rvert|vert)\b/g, "|").replace(/(\\(?:ln|log))\s*\|([^|]+)\|/g, "$1\\left|$2\\right|");
   if (/\\(?:ln|log)\s*\|/.test(value)) unsupported("对数绝对值未闭合");
-  const tokens = value.match(/\\[A-Za-z]+|\\.|[^\s]/g) ?? [];
+  const tokens2 = value.match(/\\[A-Za-z]+|\\.|[^\s]/g) ?? [];
   let index = 0;
   let depth = 0;
   function delimiter() {
-    const token = tokens[index++];
+    const token = tokens2[index++];
     if (!token || !["(", ")", "[", "]", "|", ".", "\\{", "\\}"].includes(token))
       unsupported("括号格式");
   }
   function atom() {
-    const token = tokens[index++];
+    const token = tokens2[index++];
     if (!token) unsupported("缺少公式内容或参数");
     if (token === "{") {
       sequence("}");
@@ -871,13 +871,13 @@ function mathAcademyOutput(source) {
       atom();
       atom();
     } else if (token === "\\sqrt") {
-      if (tokens[index] === "[") {
+      if (tokens2[index] === "[") {
         index++;
         sequence("]");
       }
       atom();
     } else if (wrappers.has(token.slice(1)) && token.startsWith("\\")) {
-      if (tokens[index++] !== "{") unsupported(`${token} 缺少花括号`);
+      if (tokens2[index++] !== "{") unsupported(`${token} 缺少花括号`);
       sequence("}");
     } else if (token.startsWith("\\")) {
       if (!symbols.has(token.slice(1)) && !["\\{", "\\}", "\\%"].includes(token))
@@ -890,11 +890,11 @@ function mathAcademyOutput(source) {
   function sequence(end) {
     if (++depth > 64) unsupported("嵌套层数过多");
     const start = index;
-    while (index < tokens.length && tokens[index] !== end) {
+    while (index < tokens2.length && tokens2[index] !== end) {
       const base = atom();
       const scripts = /* @__PURE__ */ new Set();
-      while (tokens[index] === "^" || tokens[index] === "_") {
-        const script = tokens[index++];
+      while (tokens2[index] === "^" || tokens2[index] === "_") {
+        const script = tokens2[index++];
         if (!base) unsupported("上下标缺少主体");
         if (scripts.has(script)) unsupported("同一位置的重复上下标");
         scripts.add(script);
@@ -902,7 +902,7 @@ function mathAcademyOutput(source) {
       }
     }
     if (index === start) unsupported("空参数");
-    if (end && tokens[index++] !== end) unsupported("括号或参数未闭合");
+    if (end && tokens2[index++] !== end) unsupported("括号或参数未闭合");
     depth--;
   }
   sequence();
@@ -1080,27 +1080,28 @@ async function recognitionCard(value, format, calculate, decimals, academyStudy 
     calculatorSupported: input.calculatorSupported
   }, format === "calculatorDecimal" ? decimals : void 0, calculate);
   const displayParts = output.displayParts;
-  const calculationSource = ok && format.startsWith("calculator") && displayParts.length === 1 ? normalized2.calculatorParts?.[0] || normalized2.formulas?.[0] || normalized2.latex : void 0;
+  const calculationSource = format.startsWith("calculator") && displayParts.length === 1 ? normalized2.calculatorParts?.[0] ?? (normalized2.calculatorSupported === false ? void 0 : normalized2.formulas?.[0] || normalized2.latex) : void 0;
   return {
     text: output.latex,
     displayParts,
     parts: displayParts.map((part) => part.text),
     calculationSource,
+    outputFormat: format,
     warning: ok ? void 0 : output.message,
     review: !ok
   };
 }
 function inlineParts(text) {
-  const tokens = [];
+  const tokens2 = [];
   let pos = 0;
   for (const match of text.matchAll(/(?<!\\)(\$\$[\s\S]+?\$\$|\$[^$\n]+\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\])/g)) {
-    if (tokens.length >= 24) return [{ text }];
-    if (match.index > pos) tokens.push({ text: text.slice(pos, match.index) });
-    tokens.push({ text: match[0], latex: unwrapLatex(match[0]) });
+    if (tokens2.length >= 24) return [{ text }];
+    if (match.index > pos) tokens2.push({ text: text.slice(pos, match.index) });
+    tokens2.push({ text: match[0], latex: unwrapLatex(match[0]) });
     pos = match.index + match[0].length;
   }
-  if (pos < text.length) tokens.push({ text: text.slice(pos) });
-  return tokens;
+  if (pos < text.length) tokens2.push({ text: text.slice(pos) });
+  return tokens2;
 }
 function resultPreview(part, typeset, translate) {
   const preview = document.createElement("span");
@@ -1195,6 +1196,241 @@ function captureResultSlot(slot, preview, parts, copy, fill, t, rows) {
   return () => {
     for (const refresh of labels) refresh();
   };
+}
+
+// scripts/build-inputs/calculator/calculator-policy.js
+var subscripts = "₀₁₂₃₄₅₆₇₈₉ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ";
+var plainSubscripts = "0123456789aehijklmnoprstuvx";
+var superscripts = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+var reserved = /* @__PURE__ */ new Set(["Ans", "ans", "answer", "i", "Infinity", "NaN", "true", "false", "null", "undefined", "logBase"]);
+function normalizeVariableName(name) {
+  return name.trim().normalize("NFC").replace(/_\{([\p{L}\p{Nd}]+)\}/gu, "_$1").replace(/[₀-₉ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ]+/gu, (value) => "_" + [...value].map((char) => plainSubscripts[subscripts.indexOf(char)]).join("")).replace(/\^(?:\{(\d+)\}|(\d+))$/u, (_, grouped, digits) => [...grouped || digits].map((digit) => superscripts[digit]).join(""));
+}
+function assignableVariable(name) {
+  return /^[\p{L}][\p{L}\p{M}\p{Nd}_⁰¹²³⁴⁵⁶⁷⁸⁹]{0,23}$/u.test(name) && name !== "π" && !reserved.has(name) && (!Object.hasOwn(constants, name) || name === "G") && !Object.hasOwn(functions, name);
+}
+var optionalModules = [
+  "modular",
+  "machine_learning",
+  "physics",
+  "chemistry",
+  "signal",
+  "programmer",
+  "astronomy",
+  "geography",
+  "finance",
+  "optimization",
+  "ecology"
+];
+var unrestrictedCalculator = Object.freeze({ level: "cas", enable_modules: Object.freeze(optionalModules) });
+var constants = {
+  pi: ["π", "圆周率", "Pi", Math.PI, ""],
+  e: ["e", "欧拉数", "Euler’s number", Math.E, ""],
+  c: ["c", "真空光速", "Speed of light", 299792458, "m/s"],
+  h: ["h", "普朗克常数", "Planck constant", 662607015e-42, "J·s"],
+  hbar: ["ℏ", "约化普朗克常数", "Reduced Planck constant", 1054571817e-43, "J·s"],
+  g0: ["g₀", "标准重力加速度", "Standard gravity", 9.80665, "m/s²"],
+  G: ["G", "万有引力常数", "Gravitational constant", 66743e-15, "m³/(kg·s²)"],
+  k_B: ["kᵦ", "玻尔兹曼常数", "Boltzmann constant", 1380649e-29, "J/K"],
+  N_A: ["Nₐ", "阿伏伽德罗常数", "Avogadro constant", 602214076e15, "mol⁻¹"],
+  q_e: ["e₀", "元电荷", "Elementary charge", 1602176634e-28, "C"],
+  R: ["R", "摩尔气体常数", "Molar gas constant", 8.31446261815324, "J/(mol·K)"]
+};
+var functions = {
+  log: ["ln", 1, 1, 2],
+  log10: ["log10", 1, 1],
+  ln: ["ln", 1, 1],
+  sqrt: ["sqrt", 1, 1],
+  abs: ["abs", 1, 1],
+  exp: ["exp", 2, 1],
+  cbrt: ["cbrt", 2, 1],
+  sin: ["sin", 2, 1],
+  cos: ["cos", 2, 1],
+  tan: ["tan", 2, 1],
+  asin: ["asin", 2, 1],
+  acos: ["acos", 2, 1],
+  atan: ["atan", 2, 1],
+  sinh: ["sinh", 2, 1],
+  cosh: ["cosh", 2, 1],
+  tanh: ["tanh", 2, 1],
+  floor: ["floor", 2, 1],
+  ceil: ["ceil", 2, 1],
+  round: ["round", 2, 1, 2],
+  factorial: ["factorial", 2, 1],
+  nCr: ["combinations", 2, 2],
+  nPr: ["permutations", 2, 2],
+  combinations: ["combinations", 2, 2],
+  permutations: ["permutations", 2, 2]
+};
+var tools = [
+  ["graph", "函数绘图", "Graph", [["plot", "绘制 y=f(x)", "Plot y=f(x)", [
+    ["expression", "函数 f(x)", "Function f(x)", "sin(x)"],
+    ["lower", "x 最小值", "x minimum", "-10"],
+    ["upper", "x 最大值", "x maximum", "10"]
+  ]]]],
+  ["integral", "数值积分", "Integral", [["definite_integral", "定积分", "Definite integral", [
+    ["expression", "被积函数 f(x)", "Integrand f(x)", "x^2"],
+    ["lower", "下限", "Lower bound", "0"],
+    ["upper", "上限", "Upper bound", "1"]
+  ]]]],
+  ["matrix", "矩阵", "Matrices", [
+    ["matrix_multiply", "矩阵乘法 A·B", "Multiply A·B", [["a", "矩阵 A", "Matrix A", "[[1,2],[3,4]]"], ["b", "矩阵 B", "Matrix B", "[[2,0],[0,2]]"]]],
+    ["determinant", "行列式", "Determinant", [["a", "矩阵 A", "Matrix A", "[[1,2],[3,4]]"]]],
+    ["transpose", "转置", "Transpose", [["a", "矩阵 A", "Matrix A", "[[1,2],[3,4]]"]]],
+    ["matrix_inverse", "逆矩阵", "Inverse matrix", [["a", "矩阵 A", "Matrix A", "[[1,2],[3,4]]"]]],
+    ["linear_system", "线性方程组 Ax=b", "Linear system Ax=b", [["a", "矩阵 A", "Matrix A", "[[1,2],[3,4]]"], ["b", "向量 b", "Vector b", "[5,11]"]]]
+  ]],
+  ["probability", "概率分布", "Probability", [
+    ["normal_cdf", "正态累计概率", "Normal CDF", [["x", "x", "x", "1.96"], ["mean", "均值 μ", "Mean μ", "0"], ["sd", "标准差 σ", "Standard deviation σ", "1"]]],
+    ["normal_quantile", "正态分位数", "Normal quantile", [["p", "概率 p", "Probability p", "0.975"], ["mean", "均值 μ", "Mean μ", "0"], ["sd", "标准差 σ", "Standard deviation σ", "1"]]],
+    ["binomial_pmf", "二项点概率", "Binomial PMF", [["x", "成功次数 k", "Successes k", "3"], ["n", "试验次数 n", "Number of trials n", "10"], ["p", "单次成功概率 p", "Success probability p", "0.5"]]],
+    ["binomial_cdf", "二项累计概率", "Binomial CDF", [["x", "成功次数 k", "Successes k", "3"], ["n", "试验次数 n", "Number of trials n", "10"], ["p", "单次成功概率 p", "Success probability p", "0.5"]]],
+    ["poisson_pmf", "泊松点概率", "Poisson PMF", [["x", "次数 k", "Count k", "2"], ["rate", "均值 λ", "Rate λ", "3"]]],
+    ["student_t_cdf", "Student t 累计概率", "Student t CDF", [["x", "t 值", "t value", "2"], ["df", "自由度", "Degrees of freedom", "12"]]]
+  ]],
+  ["statistics", "统计与回归", "Statistics", [
+    ["describe", "描述统计", "Descriptive statistics", [["x", "数据", "Data", "1,2,3,4"]]],
+    ["linear_regression", "一元线性回归", "Linear regression", [["x", "自变量 x", "Predictors x", "1,2,3"], ["y", "因变量 y", "Responses y", "2,4,6"]]]
+  ]],
+  ["modular", "精确模幂", "Modular powers", [["modular_power", "计算余数", "Compute remainder", [
+    ["expression", "整数幂表达式", "Integer power expression", "(-7)^12345678901234567890"],
+    ["modulus", "正整数模数", "Positive modulus", "101"]
+  ]]]],
+  ["symbolic", "符号运算", "CAS", [
+    ["antiderivative", "不定积分", "Antiderivative", [["expression", "被积函数", "Integrand", "x^2"], ["variable", "变量", "Variable", "x"]]],
+    ["solve", "解方程", "Solve equation", [["expression", "方程", "Equation", "x^2=2"], ["variable", "变量", "Variable", "x"]]],
+    ["differentiate", "求导", "Differentiate", [["expression", "函数", "Function", "x^3"], ["variable", "变量", "Variable", "x"]]],
+    ["simplify", "化简", "Simplify", [["expression", "表达式", "Expression", "(x+1)^2-x^2"]]]
+  ]]
+];
+var vector = (id, zh, en, example) => [id, zh, en, example];
+var logits = vector("x", "输入值 / logits", "Inputs / logits", "1000,1001,1002");
+var pair = [vector("x", "向量 x", "Vector x", "1,2,3"), vector("y", "向量 y", "Vector y", "3,2,1")];
+tools.push(
+  ["machine_learning", "机器学习", "Machine learning", [
+    ["sigmoid", "Sigmoid", "Sigmoid", [logits]],
+    ["softplus", "Softplus", "Softplus", [logits]],
+    ["relu", "ReLU", "ReLU", [logits]],
+    ["softmax", "Softmax", "Softmax", [logits]],
+    ["log_softmax", "Log-Softmax", "Log-Softmax", [logits]],
+    ["cross_entropy", "交叉熵（logits）", "Cross-entropy (logits)", [logits, ["label", "正确类别（从 1 开始）", "Target class (1-based)", "3"]]],
+    ["mse", "均方误差", "Mean squared error", pair],
+    ["cosine_similarity", "余弦相似度", "Cosine similarity", pair],
+    ["standardize", "Z-score 标准化", "Z-score scaling", [pair[0]]],
+    ["min_max", "Min–Max 归一化", "Min–max scaling", [pair[0]]],
+    ["classification", "分类指标", "Classification metrics", [["a", "真实标签", "Actual labels", "cat,dog,cat"], ["b", "预测标签", "Predicted labels", "cat,cat,cat"]]],
+    ["pca", "主成分分析", "Principal component analysis", [["a", "样本矩阵（每行一个样本）", "Sample matrix (one row per sample)", "[[1,3],[2,4],[3,5]]"]]]
+  ]],
+  ["physics", "物理与工程", "Physics and engineering", [
+    ["convert_units", "单位换算", "Convert units", [["value", "带单位的数值", "Quantity with unit", "9.8 m/s^2"], ["unit", "目标单位", "Target unit", "cm/s^2"]]],
+    ["ohms_law", "欧姆定律", "Ohm’s law", [["voltage", "电压 (V)", "Voltage (V)", "12"], ["resistance", "电阻 (Ω)", "Resistance (Ω)", "4"]]],
+    ["rc_time", "RC 时间常数", "RC time constant", [["resistance", "电阻 (Ω)", "Resistance (Ω)", "10000"], ["capacitance", "电容 (F)", "Capacitance (F)", "0.0001"]]],
+    ["ideal_gas", "理想气体压强", "Ideal gas pressure", [["amount", "物质的量 (mol)", "Amount (mol)", "1"], ["temperature", "温度 (K)", "Temperature (K)", "273.15"], ["volume", "体积 (m³)", "Volume (m³)", "0.0224"]]]
+  ]],
+  ["chemistry", "化学", "Chemistry", [
+    ["balance", "化学方程式配平", "Balance equation", [["expression", "反应式", "Reaction", "Fe + O2 -> Fe2O3"]]],
+    ["dilution", "稀释浓度", "Diluted concentration", [["concentration", "初始浓度 (mol/L)", "Initial concentration (mol/L)", "1"], ["initial", "初始体积 (L)", "Initial volume (L)", "0.1"], ["final", "稀释后体积 (L)", "Final volume (L)", "0.25"]]]
+  ]],
+  ["signal", "信号与频谱", "Signal and spectrum", [["fft", "实数 FFT", "Real FFT", [["x", "等间隔采样值（长度为 2 的幂）", "Equally spaced samples (power-of-two length)", "0,1,0,-1"], ["rate", "采样率 (Hz)", "Sample rate (Hz)", "4"]]]]],
+  ["programmer", "进制与位运算", "Bases and bits", [
+    ["base_convert", "进制转换", "Convert base", [["value", "整数", "Integer", "FF"], ["from", "原进制", "Input base", "16"], ["to", "输出进制", "Output base", "2"]]],
+    ["bit_and", "位与", "Bitwise AND", [["a", "十进制整数 A", "Decimal integer A", "12"], ["b", "十进制整数 B", "Decimal integer B", "10"]]],
+    ["bit_xor", "位异或", "Bitwise XOR", [["a", "十进制整数 A", "Decimal integer A", "12"], ["b", "十进制整数 B", "Decimal integer B", "10"]]]
+  ]],
+  ["astronomy", "天文", "Astronomy", [["moon_phase", "月相角", "Lunar phase angle", [["date", "UTC 日期", "UTC date", "2026-11-22"]]]]],
+  ["geography", "地理", "Geography", [["geodesic", "椭球测地距离", "Ellipsoidal geodesic distance", [
+    ["lat1", "起点纬度 (°)", "Start latitude (°)", "22.55"],
+    ["lon1", "起点经度 (°)", "Start longitude (°)", "114.05"],
+    ["lat2", "终点纬度 (°)", "End latitude (°)", "39.90"],
+    ["lon2", "终点经度 (°)", "End longitude (°)", "116.40"]
+  ]]]],
+  ["finance", "金融数学", "Financial mathematics", [
+    ["future_value", "复利终值", "Future value", [["rate", "每期利率（小数）", "Rate per period (decimal)", "0.03"], ["periods", "期数", "Periods", "5"], ["present", "本金", "Principal", "1000"]]],
+    ["net_present_value", "净现值（含第 0 期）", "Net present value (including period 0)", [["rate", "每期利率（小数）", "Rate per period (decimal)", "0.05"], ["x", "现金流", "Cash flows", "-100,40,50,60"]]],
+    ["internal_rate", "内部收益率", "Internal rate of return", [["x", "现金流", "Cash flows", "-100,40,50,60"]]]
+  ]],
+  ["optimization", "运筹优化", "Optimization", [["linear_program", "线性规划", "Linear program", [[
+    "model",
+    "模型",
+    "Model",
+    '{"optimize":"profit","opType":"max","constraints":{"capacity":{"max":100}},"variables":{"x":{"capacity":10,"profit":5}}}'
+  ]]]]],
+  ["ecology", "群落统计", "Community ecology", [["diversity", "群落多样性", "Community diversity", [["x", "各类群数量", "Category abundances", "4,3,2,1"]]]]]
+);
+var callableOperations = {
+  matrix_multiply: ["matrix", "matrix"],
+  determinant: ["matrix"],
+  transpose: ["matrix"],
+  matrix_inverse: ["matrix"],
+  linear_system: ["matrix", "vector"],
+  normal_cdf: [],
+  normal_quantile: [],
+  binomial_pmf: [],
+  binomial_cdf: [],
+  poisson_pmf: [],
+  student_t_cdf: [],
+  sigmoid: ["vector"],
+  softplus: ["vector"],
+  relu: ["vector"],
+  softmax: ["vector"],
+  log_softmax: ["vector"],
+  cross_entropy: ["vector"],
+  mse: ["vector", "vector"],
+  cosine_similarity: ["vector", "vector"],
+  standardize: ["vector"],
+  min_max: ["vector"],
+  ohms_law: [],
+  rc_time: [],
+  ideal_gas: [],
+  dilution: [],
+  future_value: [],
+  net_present_value: ["number", "vector"],
+  internal_rate: ["vector"]
+};
+var expressionExtensions = new Map(tools.flatMap(([module, , , operations]) => operations.filter(([id]) => Object.hasOwn(callableOperations, id)).map(([id, , , fields]) => [id, [module, fields.map(([field, , , example], index) => [field, callableOperations[id][index] === "vector" && !example.startsWith("[") ? "[" + example + "]" : example])]])));
+
+// src/browser/result-substitution.js
+var tokens = /\d+(?:\.\d*)?(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?|[\p{L}][\p{L}\p{M}\p{Nd}_₀-₉]*/gu;
+var operators = /* @__PURE__ */ new Set(["sum", "product", "mod"]);
+function substitutionPlan(source) {
+  const [formula, ...conditions] = source.trim().replace(/_\{([\p{L}\p{Nd}]+)\}/gu, "_$1").split(";");
+  const given = new Map(conditions.map((condition) => condition.split("=").map((part) => part.trim())));
+  const expression = formula.slice(formula.indexOf("=") + 1);
+  const scopes2 = [];
+  const stack = [];
+  for (const match of expression.matchAll(/\b(?:sum|product)\s*\(|[(),[\]]/gu)) {
+    const token = match[0], at = match.index;
+    if (token.endsWith("(") || token === "[") stack.push(token.length > 1 ? { start: at + token.length, commas: [] } : null);
+    else if (token === ",") stack.at(-1)?.commas.push(at);
+    else {
+      const scope = stack.pop();
+      if (scope?.commas.length === 3) {
+        const [termEnd, indexEnd] = scope.commas;
+        scopes2.push({ name: expression.slice(termEnd + 1, indexEnd).trim(), start: scope.start, end: indexEnd });
+      }
+    }
+  }
+  const variables = /* @__PURE__ */ new Set();
+  for (const match of expression.matchAll(tokens)) {
+    const name = normalizeVariableName(match[0]);
+    if (expression[match.index - 1] === "\\" || !assignableVariable(name) || operators.has(name) || expressionExtensions.has(name) || /^log_/.test(name) || scopes2.some((scope) => scope.name === name && scope.start <= match.index && match.index < scope.end)) continue;
+    variables.add(name);
+  }
+  return { formula, variables: [...variables], given };
+}
+function substitutionExpression(plan, values) {
+  const bindings = new Map(plan.given);
+  for (const name of plan.variables) {
+    const value = values.get(name)?.trim();
+    if (!value || /[;=]/.test(value)) throw Error(name + " = ?");
+    bindings.set(name, value);
+  }
+  const formula = plan.formula.replace(tokens, (token, offset, source) => {
+    if (!/^\p{L}/u.test(token)) return token;
+    const name = normalizeVariableName(token);
+    return /[\d.]/.test(source[offset - 1] || "") ? "*" + name : name;
+  });
+  return [formula, ...[...bindings].map(([name, value]) => `${name}=${value}`)].join(";");
 }
 
 // src/browser/tool-strip.js
@@ -1375,9 +1611,31 @@ function resultEditor(parent, { local, report, preferences, save, typeset, calcu
   editor.rows = 2;
   editor.maxLength = 8192;
   editor.setAttribute("aria-label", local("识别结果与原式", "Recognition result and expression"));
-  panel.append(preview, editor);
-  let binding, timer, epoch = 0;
-  const add = (name, icon, zh, en, run) => command(panel, name, icon, local(zh, en), run, report);
+  const substitution = document.createElement("div");
+  substitution.className = "inkSubstitution";
+  substitution.hidden = true;
+  const duplicate = document.createElement("textarea");
+  duplicate.rows = 1;
+  duplicate.readOnly = true;
+  duplicate.setAttribute("aria-label", local("代入原式", "Substitution expression"));
+  const assignments = document.createElement("div");
+  assignments.className = "inkAssignments";
+  substitution.append(duplicate, assignments);
+  const controls = document.createElement("div");
+  controls.className = "inkResultControls";
+  panel.append(preview, editor, controls);
+  let binding, timer, epoch = 0, canCompute = true, defaultDecimal = false, plan;
+  const fields = /* @__PURE__ */ new Map();
+  const tray = parent.closest(".inkEdgeTray");
+  const rack = tray?.parentElement.querySelector(":scope > .inkResults");
+  const rackPosition = rack && new ResizeObserver(() => {
+    const popup = tray.getBoundingClientRect(), results = rack.getBoundingClientRect();
+    const overlaps = popup.left < results.right && popup.right > results.left;
+    const offset = overlaps ? Math.max(74, Math.ceil(popup.bottom - tray.parentElement.getBoundingClientRect().top + 8)) : 74;
+    const top2 = `${offset}px`;
+    if (rack.style.getPropertyValue("--ink-result-top") !== top2) rack.style.setProperty("--ink-result-top", top2);
+  });
+  const add = (name, icon, zh, en, run) => command(controls, name, icon, local(zh, en), run, report);
   const write = add("fill", "paste", "填入", "Fill", async () => {
     if (!binding) return;
     const op = binding;
@@ -1407,9 +1665,10 @@ function resultEditor(parent, { local, report, preferences, save, typeset, calcu
   decimals.max = "14";
   decimals.title = local("小数位数", "Decimal places");
   decimals.setAttribute("aria-label", decimals.title);
-  panel.append(decimals);
+  controls.append(decimals);
   const reset = () => {
     decimals.value = String(decimalPlaces(preferences()));
+    resizeFields();
   };
   decimals.onchange = async () => {
     try {
@@ -1418,6 +1677,10 @@ function resultEditor(parent, { local, report, preferences, save, typeset, calcu
       reset();
       report(error.message);
     }
+  };
+  decimals.oninput = () => {
+    epoch++;
+    resizeFields();
   };
   const decimal = add("decimal", "number", "小数", "Decimal", () => evaluate(precision()));
   add("back", "down", "返回批注", "Back to annotation", back);
@@ -1435,37 +1698,117 @@ function resultEditor(parent, { local, report, preferences, save, typeset, calcu
     preview.replaceChildren(...parts.map((part) => resultPreview(part, typeset, tr)));
     preview.hidden = !parts.length;
   }
+  function sourceExpression() {
+    return editor.value === binding?.text && binding.calculationSource ? binding.calculationSource : editor.value.trim();
+  }
+  function resizeFields() {
+    const length = Math.max(...editor.value.split("\n").map((line) => line.length));
+    const assignmentSize = [...fields].reduce((width, [name, { input }]) => {
+      const size = Math.max(5, input.value.length + 1);
+      input.style.setProperty("--ink-input-size", `${size}ch`);
+      return width + (name.length + size + 4) * 8;
+    }, 0);
+    decimals.style.setProperty("--ink-input-size", `${Math.max(3, decimals.value.length + 1)}ch`);
+    const expressionSize = Math.max(100, length * 8 + 24);
+    duplicate.style.setProperty("--ink-expression-size", `${expressionSize}px`);
+    parent.style.setProperty("--ink-editor-width", `${Math.max(390, expressionSize + assignmentSize + 38)}px`);
+  }
+  function refreshSubstitution() {
+    const source = sourceExpression();
+    plan = substitutionPlan(source);
+    const shown = substitutionPlan(editor.value).variables.length;
+    const variables = canCompute && shown ? plan.variables : [];
+    for (const [name, field] of fields) if (!variables.includes(name)) {
+      field.label.remove();
+      fields.delete(name);
+    }
+    for (const name of variables) {
+      let field = fields.get(name);
+      if (!field) {
+        const label = document.createElement("label");
+        label.append(name + " =");
+        const input = document.createElement("input");
+        input.type = "text";
+        input.autocomplete = "off";
+        input.spellcheck = false;
+        input.setAttribute("aria-label", name + " =");
+        input.value = plan.given.get(name) || "";
+        input.oninput = () => {
+          epoch++;
+          resizeFields();
+        };
+        input.onkeydown = (event) => {
+          if (event.isComposing || event.key !== "Enter") return;
+          event.preventDefault();
+          event.stopPropagation();
+          void Promise.resolve().then(() => evaluate(defaultDecimal ? precision() : void 0, true)).catch((error) => report(error.message));
+        };
+        label.append(input);
+        field = { label, input };
+        fields.set(name, field);
+      }
+      assignments.append(field.label);
+    }
+    duplicate.value = editor.value;
+    substitution.hidden = !variables.length;
+    if (variables.length && substitution.parentElement !== panel) panel.insertBefore(substitution, controls);
+    else if (!variables.length) substitution.remove();
+    resizeFields();
+  }
   editor.oninput = () => {
     epoch++;
+    refreshSubstitution();
     clearTimeout(timer);
     timer = setTimeout(() => showPreview(editor.value ? [editedPart(editor.value)] : []), 190);
   };
-  async function evaluate(places) {
-    const source = editor.value === binding?.text && binding.calculationSource ? binding.calculationSource : editor.value.trim();
+  async function evaluate(places, forced = false) {
+    defaultDecimal = places !== void 0;
+    const substitute = !substitution.hidden && (forced || [...fields.values()].some(({ input }) => input.value.trim()));
+    const source = substitute ? substitutionExpression(plan, new Map([...fields].map(([name, { input }]) => [name, input.value]))) : sourceExpression();
     const now = ++epoch;
-    const output = await calculate(source, places);
+    const result = await calculate(source, places);
     if (now !== epoch || panel.hidden) return;
+    const output = typeof result === "string" ? editedPart(result) : result;
     clearTimeout(timer);
-    editor.value = output;
-    showPreview([editedPart(output)]);
-    report(source + " = " + output);
+    if (substitute) {
+      pin({ text: output.text, displayParts: [output] });
+    } else {
+      editor.value = output.text;
+      refreshSubstitution();
+      showPreview([output]);
+    }
+    report(source + " = " + output.text);
   }
   function close() {
     clearTimeout(timer);
     epoch++;
+    rackPosition?.disconnect();
+    rack?.style.removeProperty("--ink-result-top");
     binding = void 0;
+    fields.clear();
+    assignments.replaceChildren();
+    substitution.hidden = true;
+    substitution.remove();
+    parent.style.removeProperty("--ink-editor-width");
     panel.hidden = true;
   }
   function open(text, op, { canFill = false, canCalculate = true } = {}) {
     close();
-    reset();
     editor.value = text;
     binding = op;
+    canCompute = canCalculate;
+    defaultDecimal = (op?.outputFormat ?? preferences().outputFormat) === "calculatorDecimal";
+    reset();
+    refreshSubstitution();
     write.hidden = !canFill;
     for (const el of [exact, decimal, decimals]) visible(el, canCalculate);
     showPreview(op?.displayParts || (text ? [editedPart(text)] : []));
     editor.rows = Math.max(2, Math.min(7, text.split("\n").length));
     panel.hidden = false;
+    if (rackPosition) {
+      rackPosition.observe(tray);
+      rackPosition.observe(rack);
+    }
   }
   return { editor, panel, open, close, reset };
 }
@@ -1621,6 +1964,34 @@ async function decode(source) {
   image.src = await asPng(source);
   await image.decode();
   return image;
+}
+async function prepareCalculationInk(png, format, screen = false) {
+  if (screen || !format?.startsWith("calculator")) return png;
+  const image = await decode(png);
+  const { naturalWidth: width, naturalHeight: height } = image;
+  const ratio = Math.min(3, 360 / height, Math.sqrt(4e6 / (width * height)));
+  if (ratio <= 1) return png;
+  const source = document.createElement("canvas");
+  source.width = width;
+  source.height = height;
+  const ctx = source.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, width, height);
+  ctx.drawImage(image, 0, 0);
+  const pixels = ctx.getImageData(0, 0, width, height);
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const gray = Math.round(0.299 * pixels.data[i] + 0.587 * pixels.data[i + 1] + 0.114 * pixels.data[i + 2]);
+    pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = gray;
+  }
+  ctx.putImageData(pixels, 0, 0);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.floor(width * ratio));
+  canvas.height = Math.max(1, Math.floor(height * ratio));
+  const output = canvas.getContext("2d");
+  output.imageSmoothingQuality = "high";
+  output.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const normalized2 = await new Promise((resolve2) => canvas.toBlob(resolve2, "image/png"));
+  return normalized2 && normalized2.size <= 3e6 ? normalized2 : png;
 }
 function inkRect(image, selection, local) {
   const { x, y, width, height } = selection;
@@ -2040,6 +2411,8 @@ export {
   interfaceLabels,
   locate,
   mathAcademyRecognitionParts,
+  numericDisplay,
+  prepareCalculationInk,
   project,
   recognitionCard,
   recognitionFormats,

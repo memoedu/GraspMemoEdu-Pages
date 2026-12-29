@@ -1,17 +1,17 @@
 import {edgeTray, toolStrip, boardCommands, resultEditor, decimalPlaces, toolIcon, submitTools, resultRack, formatChooser,
-  recognizeCapture, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels} from './whiteboard-runtime.js?v=041bcabcd3035312';
-import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=041bcabcd3035312';
-import {boardDraft} from './whiteboard-drafts.js?v=041bcabcd3035312';
-import {questionToolSession} from './tool-controls.js?v=041bcabcd3035312';
+  recognizeCapture, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels, numericDisplay, prepareCalculationInk} from './whiteboard-runtime.js?v=25a658f5071c2dde';
+import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=25a658f5071c2dde';
+import {boardDraft} from './whiteboard-drafts.js?v=25a658f5071c2dde';
+import {questionToolSession} from './tool-controls.js?v=25a658f5071c2dde';
 export {questionToolSession};
-import {createToolSidebar} from './tool-sidebar.js?v=041bcabcd3035312';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=041bcabcd3035312';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=041bcabcd3035312';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=041bcabcd3035312';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=041bcabcd3035312';
-import {whiteboardDocument} from './whiteboard-editor.js?v=041bcabcd3035312';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=041bcabcd3035312';
-import {boardFormula, formulaLatex, prepareBoardFormula, whiteboardDiagnostic} from './whiteboard-formula.js?v=041bcabcd3035312';
+import {createToolSidebar} from './tool-sidebar.js?v=25a658f5071c2dde';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=25a658f5071c2dde';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=25a658f5071c2dde';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=25a658f5071c2dde';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=25a658f5071c2dde';
+import {whiteboardDocument} from './whiteboard-editor.js?v=25a658f5071c2dde';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=25a658f5071c2dde';
+import {boardFormula, formulaLatex, prepareBoardFormula, whiteboardDiagnostic} from './whiteboard-formula.js?v=25a658f5071c2dde';
 
 const languageKey = 'graspmemoedu:whiteboard-language';
 const boardLabels = interfaceLabels({'区域识别':'Region recognition','全屏识别':'Full-screen recognition','小数识别':'Decimal recognition',
@@ -293,7 +293,8 @@ function floatingBoardTools({container, frame, header, context, english, status,
       if (!current(ctx) || !canCalculate(ctx)) throw Error(local('本题未开放计算。','Calculation is unavailable.'));
       const value = await compute(ctx, source, true, places);
       if (!current(ctx) || value.nonZero?.length) throw Error(local('请检查原式。','Check the expression.'));
-      return value.text;
+      const latex = value.label && value.latex ? `${value.label} = ${value.latex}` : value.latex;
+      return {text:value.text, latex:numericDisplay(value.text) ? undefined : latex};
     },
     fill: async (op, text) => {
       if (!current(op.ctx) || (op.revision !== undefined && op.revision !== await port.send('revision'))) {
@@ -457,11 +458,13 @@ function floatingBoardTools({container, frame, header, context, english, status,
       await recognizeCapture({...request, english, container, frame, signal:attempt.signal, snapshot, valid,
         preferences:currentBoardPreferences(), save:boardPreferences, target:actions.target,
         canCalculate:canCalculate(ctx), canCas:canCas(ctx), report, pin, close:dismiss,
-        read: async ({png, format:type, decimalPlaces:places}) => {
+        read: async ({png, format:type, decimalPlaces:places, screen}) => {
           const allowed = () => !type.startsWith('calculator') || canCalculate(ctx) && (type !== 'calculatorCas' || canCas(ctx));
           if (!allowed()) throw Error(local('本题未开放计算。','Calculation is unavailable.'));
           const {outputFormat, multipleFormulas} = recognitionRequest(type);
-          const response = await options.recognizeSelection(png, attempt.signal, outputFormat, multipleFormulas);
+          const calculationPng = await prepareCalculationInk(png, type, screen);
+          if (!active() || !allowed()) throw Error(local('题目已变化，请重新识别。','The question changed. Recognize again.'));
+          const response = await options.recognizeSelection(calculationPng, attempt.signal, outputFormat, multipleFormulas);
           if (!active() || !allowed()) throw Error(local('题目已变化，请重新识别。','The question changed. Recognize again.'));
           if (response.status !== 'ready') throw Error(response.feedback || local('请重新框选。', 'Select the ink again.'));
           const card = await recognitionCard(response, type, (...args) => compute(ctx, ...args), places);

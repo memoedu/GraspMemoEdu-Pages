@@ -1,4 +1,4 @@
-import {t, getLanguage} from './i18n.js?v=041bcabcd3035312';
+import {t, getLanguage} from './i18n.js?v=25a658f5071c2dde';
 
 export const ideaSetupSection = 'idea-setup';
 export const ideaSetupHash = `#/subjects/cs/guide?section=${ideaSetupSection}`;
