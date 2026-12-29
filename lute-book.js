@@ -1,10 +1,11 @@
-import {clipText as tx} from './clipper.js?v=9af48f9dc02ce0ba';
-import {answerCallouts} from './self-assessment.js?v=9af48f9dc02ce0ba';
-import {t} from './i18n.js?v=9af48f9dc02ce0ba';
+import {clipText as tx} from './clipper.js?v=048d069d3786e11a';
+import {answerCallouts} from './self-assessment.js?v=048d069d3786e11a';
+import {t} from './i18n.js?v=048d069d3786e11a';
+import {bindSubmissionShortcut} from './question-input.js?v=048d069d3786e11a';
 
-import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=9af48f9dc02ce0ba';
-import {isTerm, wordSegments} from './vocabulary-text.js?v=9af48f9dc02ce0ba';
-import {selectionActions} from './selection-actions.js?v=9af48f9dc02ce0ba';
+import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=048d069d3786e11a';
+import {isTerm, wordSegments} from './vocabulary-text.js?v=048d069d3786e11a';
+import {selectionActions} from './selection-actions.js?v=048d069d3786e11a';
 
 let phraseActions;
 const privateReadingPath = '#/free-study/reading';
@@ -279,6 +280,7 @@ function createVocabularyReview({request, node, link, control, loading, signal, 
     sentence.append(card.before, input, card.after);
     const submit = node('button', 'primaryButton', tx('提交', 'Submit'));
     submit.type = 'submit';
+    bindSubmissionShortcut(submit, input, {ready: () => Boolean(input.value.trim())});
     const formatHint = node('p', 'inputHint', tx(
       '线索在本书词形、离线词表和已收录词汇中对应一个答案。',
       'The clues identify one answer in the book forms, offline lexicon, and your saved vocabulary.'));

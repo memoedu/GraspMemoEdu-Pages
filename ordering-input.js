@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=9af48f9dc02ce0ba';
-import {renderQuestionOption} from './topic-content.js?v=9af48f9dc02ce0ba';
-import {answerShortcut, bindAnswerKeyboard} from './composite-input.js?v=9af48f9dc02ce0ba';
+import {t} from './i18n.js?v=048d069d3786e11a';
+import {renderQuestionOption} from './topic-content.js?v=048d069d3786e11a';
+import {answerShortcut, bindAnswerKeyboard} from './composite-input.js?v=048d069d3786e11a';
 
 const MAX_LEVEL = 10;
 const node = (tag, className, text) => {
