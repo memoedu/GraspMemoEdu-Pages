@@ -1,12 +1,12 @@
-import {clozeSourceRoute} from './content-mark-anchors.js?v=45a78857c840f639';
-import {codeCopyControls, fenced} from './code-clipboard.js?v=45a78857c840f639';
-import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=45a78857c840f639';
-import {getLanguage, t} from './i18n.js?v=45a78857c840f639';
+import {clozeSourceRoute} from './content-mark-anchors.js?v=c6860d893b868aac';
+import {codeCopyControls, fenced} from './code-clipboard.js?v=c6860d893b868aac';
+import {conversationTabs, newThread, recordExchange, temporaryThreads, topicThreads} from './code-threads.js?v=c6860d893b868aac';
+import {getLanguage, t} from './i18n.js?v=c6860d893b868aac';
 
-import {markMergeChoice, markMergeActions} from './mark-history.js?v=45a78857c840f639';
-import {codeConversation, splitClipperCloze} from './clipper-host.js?v=45a78857c840f639';
+import {markMergeChoice, markMergeActions} from './mark-history.js?v=c6860d893b868aac';
+import {codeConversation, splitClipperCloze} from './clipper-host.js?v=c6860d893b868aac';
 
-import {visibleQuestionText, voiceContext} from './voice-context.js?v=45a78857c840f639';
+import {visibleQuestionText, voiceContext} from './voice-context.js?v=c6860d893b868aac';
 
 export {fenced};
 
@@ -494,7 +494,7 @@ async function clozeParts(source, ranges) {
 }
 
 async function viewCloze(id, owner) {
-  const {createReadingToolWindow} = await import('./clipper-workspace.js?v=45a78857c840f639');
+  const {createReadingToolWindow} = await import('./clipper-workspace.js?v=c6860d893b868aac');
   const current = () => service.account() && owner === service.identity();
   if (!current()) return;
   const view = createReadingToolWindow(() => label('挖空卡', 'Cloze card'), {

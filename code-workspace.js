@@ -1,17 +1,17 @@
-import {t} from './i18n.js?v=45a78857c840f639';
-import {attachEditorAssistant, attachEditorCloze, attachSavedCode} from './code-assistant.js?v=45a78857c840f639';
+import {t} from './i18n.js?v=c6860d893b868aac';
+import {attachEditorAssistant, attachEditorCloze, attachSavedCode} from './code-assistant.js?v=c6860d893b868aac';
 
-import {codeMarkup} from './code-syntax.js?v=45a78857c840f639';
+import {codeMarkup} from './code-syntax.js?v=c6860d893b868aac';
 
 let editorRuntime, analyzeJava;
 
 export function prepareCodeEditor() {
-  return editorRuntime ??= import('./vendor/code-blocks/editor.js?v=45a78857c840f639');
+  return editorRuntime ??= import('./vendor/code-blocks/editor.js?v=c6860d893b868aac');
 }
 const checkedShell = new Set(['git', 'bash', 'sh', 'shell', 'shellscript']);
 
 async function shellEditorAnalysis(source, signal) {
-  const {checkShellSyntax} = await import('./code-runner.js?v=45a78857c840f639');
+  const {checkShellSyntax} = await import('./code-runner.js?v=c6860d893b868aac');
   const reported = /^\/syntax\.sh: line (\d+): (.+)$/m.exec(await checkShellSyntax(source, signal));
   if (!reported) return [];
   const lines = source.split('\n');
