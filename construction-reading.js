@@ -1,8 +1,8 @@
-import {mountContentOutline} from './outline-disclosure.js?v=9af48f9dc02ce0ba';
-import {getLanguage} from './i18n.js?v=9af48f9dc02ce0ba';
-import {refreshSubmission, answerReady, questionInput, choiceTypeField} from './question-input.js?v=9af48f9dc02ce0ba';
-import {prepareMathContent} from './math-presentation.js?v=9af48f9dc02ce0ba';
-import {prepareAnswerContent} from './self-assessment.js?v=9af48f9dc02ce0ba';
+import {mountContentOutline} from './outline-disclosure.js?v=048d069d3786e11a';
+import {getLanguage} from './i18n.js?v=048d069d3786e11a';
+import {refreshSubmission, bindSubmissionShortcut, answerReady, questionInput, choiceTypeField} from './question-input.js?v=048d069d3786e11a';
+import {prepareMathContent} from './math-presentation.js?v=048d069d3786e11a';
+import {prepareAnswerContent} from './self-assessment.js?v=048d069d3786e11a';
 
 const tr = (zh, en) => getLanguage() === 'en' ? en : zh;
 const node = (tag, cls = '', text) => {
@@ -253,6 +253,7 @@ export function mountConstructionReading({root, id, paragraph, readingPath, read
           if (active()) status.textContent = error.message;
         } finally { submit.disabled = false; }
       });
+      bindSubmissionShortcut(submit, null, {root: container, ready: () => input.value() !== null});
       container.append(input.element, submit, status);
     }
 

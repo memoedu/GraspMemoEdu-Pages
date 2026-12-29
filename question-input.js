@@ -1,15 +1,15 @@
-import {outputQuestionInput} from './output-practice.js?v=9af48f9dc02ce0ba';
-import {latexQuestionInput} from './latex-practice.js?v=9af48f9dc02ce0ba';
-import {assessmentInput} from './assessment-input.js?v=9af48f9dc02ce0ba';
-import {t} from './i18n.js?v=9af48f9dc02ce0ba';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=9af48f9dc02ce0ba';
-import {kanaInputOptions} from './kana-input.js?v=9af48f9dc02ce0ba';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=9af48f9dc02ce0ba';
-import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=9af48f9dc02ce0ba';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=9af48f9dc02ce0ba';
-import {orderingInput} from './ordering-input.js?v=9af48f9dc02ce0ba';
-import {gitGraphInput} from './git-graph-input.js?v=9af48f9dc02ce0ba';
-import {codeEditor} from './code-workspace.js?v=9af48f9dc02ce0ba';
+import {outputQuestionInput} from './output-practice.js?v=048d069d3786e11a';
+import {latexQuestionInput} from './latex-practice.js?v=048d069d3786e11a';
+import {assessmentInput} from './assessment-input.js?v=048d069d3786e11a';
+import {t} from './i18n.js?v=048d069d3786e11a';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=048d069d3786e11a';
+import {kanaInputOptions} from './kana-input.js?v=048d069d3786e11a';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=048d069d3786e11a';
+import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=048d069d3786e11a';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=048d069d3786e11a';
+import {orderingInput} from './ordering-input.js?v=048d069d3786e11a';
+import {gitGraphInput} from './git-graph-input.js?v=048d069d3786e11a';
+import {codeEditor} from './code-workspace.js?v=048d069d3786e11a';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -58,6 +58,7 @@ let listeningForSubmissions = false;
 // when their backing textarea belongs to a learning form.
 export function bindSubmissionShortcut(button, input, {root, ready = () => button.type === 'submit'} = {}) {
   answerSubmissions.set(button, {input, root, ready});
+  button.dataset.answerSubmission = '';
   button.setAttribute('aria-keyshortcuts', 'Control+Enter Meta+Enter');
   if (!listeningForSubmissions) {
     window.addEventListener('keydown', submitWithKeyboard, true);
@@ -78,18 +79,18 @@ function submitWithKeyboard(event) {
   const form = target.form ?? target.closest('form') ?? field?.form;
   const visible = button => !button.closest('[hidden], [inert]') && button.getClientRects().length &&
     getComputedStyle(button).visibility === 'visible' && (!dialog || dialog.contains(button));
-  const candidates = [...document.querySelectorAll('.answerSubmit')].filter(button => answerSubmissions.has(button) && visible(button));
+  const candidates = [...document.querySelectorAll('button[data-answer-submission]')].filter(button => answerSubmissions.has(button) && visible(button));
   const owned = candidates.filter(button => {
     const {input, root} = answerSubmissions.get(button);
     const scope = root ?? button.form ?? input?.form ?? input?.closest('.questionInteraction, .programmingEditor');
     return target === button || scope && (scope.contains(target) || scope === form);
   });
   let button = owned.length === 1 ? owned[0] : null;
-  if (!button && modified && !owned.length && !dialog && document.body.classList.contains('learningFocus') &&
-      (target === document.body || target.closest(answerSurface) || target.id === 'focusToggle') &&
+  if (!button && modified && !owned.length && document.body.classList.contains('learningFocus') &&
+      (target === document.body || target.closest(answerSurface) || target.id === 'focusToggle' || dialog?.contains(target)) &&
       !target.closest('input, textarea, select, [contenteditable], [role="textbox"], form') &&
       document.getSelection()?.isCollapsed) {
-    const active = candidates.filter(control => control.closest(answerSurface) || answerSubmissions.get(control).root?.matches('.codeExercise'));
+    const active = candidates.filter(control => dialog || control.closest(answerSurface) || answerSubmissions.get(control).root?.matches('.codeExercise'));
     if (active.length === 1) button = active[0];
   }
   if (!button) return;
@@ -174,7 +175,7 @@ function pythonCheckpointInput(spec, {id, value, disabled, formId}) {
     run.disabled = true;
     status.textContent = t('code.running');
     try {
-      const {openRunner, prepareRunner} = await import('./code-runner.js?v=9af48f9dc02ce0ba');
+      const {openRunner, prepareRunner} = await import('./code-runner.js?v=048d069d3786e11a');
       await prepareRunner('python');
       if (element.isConnected && !input.disabled) {
         openRunner(actions, 'python', callback => callback(input.value), null, input.value);
