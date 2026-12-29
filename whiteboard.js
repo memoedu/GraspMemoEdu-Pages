@@ -1,17 +1,17 @@
 import {edgeTray, toolStrip, boardCommands, resultEditor, decimalPlaces, toolIcon, submitTools, resultRack, formatChooser,
-  recognizeCapture, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels} from './whiteboard-runtime.js?v=c1a87d0b8281ee39';
-import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=c1a87d0b8281ee39';
-import {boardDraft} from './whiteboard-drafts.js?v=c1a87d0b8281ee39';
-import {questionToolSession} from './tool-controls.js?v=c1a87d0b8281ee39';
+  recognizeCapture, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels} from './whiteboard-runtime.js?v=a95dc3ae9c3607f6';
+import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=a95dc3ae9c3607f6';
+import {boardDraft} from './whiteboard-drafts.js?v=a95dc3ae9c3607f6';
+import {questionToolSession} from './tool-controls.js?v=a95dc3ae9c3607f6';
 export {questionToolSession};
-import {createToolSidebar} from './tool-sidebar.js?v=c1a87d0b8281ee39';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=c1a87d0b8281ee39';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=c1a87d0b8281ee39';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=c1a87d0b8281ee39';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=c1a87d0b8281ee39';
-import {whiteboardDocument} from './whiteboard-editor.js?v=c1a87d0b8281ee39';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=c1a87d0b8281ee39';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=c1a87d0b8281ee39';
+import {createToolSidebar} from './tool-sidebar.js?v=a95dc3ae9c3607f6';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=a95dc3ae9c3607f6';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=a95dc3ae9c3607f6';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=a95dc3ae9c3607f6';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=a95dc3ae9c3607f6';
+import {whiteboardDocument} from './whiteboard-editor.js?v=a95dc3ae9c3607f6';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=a95dc3ae9c3607f6';
+import {boardFormula, formulaLatex, prepareBoardFormula, whiteboardDiagnostic} from './whiteboard-formula.js?v=a95dc3ae9c3607f6';
 
 const languageKey = 'graspmemoedu:whiteboard-language';
 const boardLabels = interfaceLabels({'区域识别':'Region recognition','全屏识别':'Full-screen recognition','小数识别':'Decimal recognition',
@@ -446,6 +446,8 @@ function floatingBoardTools({container, frame, header, context, english, status,
     try {
       await port.send('lock', true);
       const snapshot = await port.send('snapshot', {transparent:true});
+      // Load the local SVG renderer while the learner chooses the region.
+      void prepareBoardFormula().catch(() => {});
       const valid = async () => active() && snapshot.revision === await port.send('revision') && active();
       await recognizeCapture({...request, english, container, frame, signal:attempt.signal, snapshot, valid,
         preferences:currentBoardPreferences(), save:boardPreferences, target:actions.target,
