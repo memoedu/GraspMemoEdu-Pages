@@ -1,34 +1,34 @@
-import {focusLearningPage} from './focus-mode.js?v=25a658f5071c2dde';
-import {t, translateMessage, getLanguage} from './i18n.js?v=25a658f5071c2dde';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=25a658f5071c2dde';
-import {localHyperskill} from './hyperskill.js?v=25a658f5071c2dde';
-import {answerDraft, refreshSubmission, bindSubmissionShortcut, setSubmissionLabel, confirmEmptySubmission, answerEmpty, questionInput} from './question-input.js?v=25a658f5071c2dde';
-import {createLearningCache} from './learning-cache.js?v=25a658f5071c2dde';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=25a658f5071c2dde';
-import {helpableContent} from './content-report.js?v=25a658f5071c2dde';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=25a658f5071c2dde';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=25a658f5071c2dde';
-import {prerequisiteStudy} from './memory-chunk.js?v=25a658f5071c2dde';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=25a658f5071c2dde';
-import {learningHint} from './beginner-hints.js?v=25a658f5071c2dde';
-import {trainingNotebook} from './training-notebook.js?v=25a658f5071c2dde';
+import {focusLearningPage} from './focus-mode.js?v=a4edc00f2a1f6030';
+import {t, translateMessage, getLanguage} from './i18n.js?v=a4edc00f2a1f6030';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=a4edc00f2a1f6030';
+import {localHyperskill} from './hyperskill.js?v=a4edc00f2a1f6030';
+import {answerDraft, refreshSubmission, bindSubmissionShortcut, setSubmissionLabel, confirmEmptySubmission, answerEmpty, questionInput} from './question-input.js?v=a4edc00f2a1f6030';
+import {createLearningCache} from './learning-cache.js?v=a4edc00f2a1f6030';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=a4edc00f2a1f6030';
+import {helpableContent} from './content-report.js?v=a4edc00f2a1f6030';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=a4edc00f2a1f6030';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=a4edc00f2a1f6030';
+import {prerequisiteStudy} from './memory-chunk.js?v=a4edc00f2a1f6030';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=a4edc00f2a1f6030';
+import {learningHint} from './beginner-hints.js?v=a4edc00f2a1f6030';
+import {trainingNotebook} from './training-notebook.js?v=a4edc00f2a1f6030';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=25a658f5071c2dde';
-import {mountCodeBlocks} from './code-blocks.js?v=25a658f5071c2dde';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=25a658f5071c2dde';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=25a658f5071c2dde';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=a4edc00f2a1f6030';
+import {mountCodeBlocks} from './code-blocks.js?v=a4edc00f2a1f6030';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=a4edc00f2a1f6030';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=a4edc00f2a1f6030';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=25a658f5071c2dde';
-import {setQuestionTools} from './question-tools.js?v=25a658f5071c2dde';
-import {voiceAnswerPending} from './voice-input.js?v=25a658f5071c2dde';
-import {questionWhiteboard} from './whiteboard-answer.js?v=25a658f5071c2dde';
-import {checkpointWhiteboard} from './whiteboard.js?v=25a658f5071c2dde';
-import {rubberDuck} from './rubber-duck.js?v=25a658f5071c2dde';
+import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=a4edc00f2a1f6030';
+import {setQuestionTools} from './question-tools.js?v=a4edc00f2a1f6030';
+import {voiceAnswerPending} from './voice-input.js?v=a4edc00f2a1f6030';
+import {questionWhiteboard} from './whiteboard-answer.js?v=a4edc00f2a1f6030';
+import {checkpointWhiteboard} from './whiteboard.js?v=a4edc00f2a1f6030';
+import {rubberDuck} from './rubber-duck.js?v=a4edc00f2a1f6030';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -62,6 +62,7 @@ export function createTrainingView(bridge) {
   let selectedRoot = null;
   const expandedCatalog = new Map();
   let reviewCard = false, reviewQuestion = null;
+  let reviewFromBank = false;
   let reviewCourse = null;
   let fieldFocus = null;
   let selectedIntroduction = null;
@@ -76,7 +77,7 @@ export function createTrainingView(bridge) {
   const answerDisclosureKey = attemptId => key('answer-expanded', attemptId);
   const link = (label, path, cls = '') => { const a = node('a', cls, label); a.href = href(path); return a; };
   const bankPath = bank => `/banks/${encode(bank)}${selectedRoot ? '?root=' + encode(selectedRoot) : ''}`;
-  const groupPath = (bank, id, question, rootId = reviewCard ? null : selectedRoot) => {
+  const groupPath = (bank, id, question, rootId = reviewCard && !reviewFromBank ? null : selectedRoot) => {
     const params = new URLSearchParams();
     if (question) params.set('question', question);
     if (rootId) params.set('root', rootId);
@@ -192,7 +193,7 @@ export function createTrainingView(bridge) {
     const frame = keepFrame ? reader?.frame : null;
     if (frame) frame.inert = true;
     reader?.destroy(keepFrame); reader = null;
-    reviewCard = false; reviewQuestion = null; reviewCourse = null;
+    reviewCard = false; reviewQuestion = null; reviewCourse = null; reviewFromBank = false;
     fieldFocus = null;
     mathStyle?.remove(); mathStyle = null; embedded = null;
     return frame ? () => frame.remove() : null;
@@ -213,9 +214,10 @@ export function createTrainingView(bridge) {
       throw new Error(t('reader.referenceUnavailable'));
     }
     reviewCard = params.get('review') === '1' || params.get('card') === '1';
+    reviewFromBank = reviewCard && params.get('bank_review') === '1';
     reviewQuestion = reviewCard ? params.get('question') : null;
     reviewCourse = reviewCard && params.get('course') ? {course: params.get('course'), root: params.get('root')} : null;
-    selectedRoot = reviewCard ? null : params.get('root');
+    selectedRoot = reviewCard && !reviewFromBank ? null : params.get('root');
     const e = ++epoch; ++selection;
     if (!continuing) root.replaceChildren(node('p', '', t('training.loading')));
     const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
@@ -242,6 +244,7 @@ export function createTrainingView(bridge) {
         {training: true, href: bankPath(bank.id), questionCount: count}));
       const pending = node('section', 'incompleteTasks'); pending.setAttribute('aria-label', t('training.groups'));
       tasks.append(bridge.taskVisibilityOptions(tasks));
+      if (bank.reviews) tasks.append(renderReviews(bank.reviews, selectedRoot));
       const historyList = node('section', 'completedTasks'); historyList.setAttribute('aria-label', t('portal.completed.tasks.68'));
       tasks.append(pending, historyList);
       root.replaceChildren(layout);
@@ -250,8 +253,8 @@ export function createTrainingView(bridge) {
       if (!data.tasks.length) pending.append(node('p', 'portalEmpty', t(data.history.length ? 'portal.all.current.tasks.in.this.course.are.complete.65' : 'training.empty')));
       };
       renderBank(bank);
-      const signature = value => JSON.stringify(value.groups.map(g => [g.id, g.completed_count, g.completed_at,
-        g.dependency_ready, g.prerequisites, g.point_prerequisites?.map(p => [p.id, p.ready, p.reason])]));
+      const signature = value => JSON.stringify([value.reviews, value.groups.map(g => [g.id, g.completed_count, g.completed_at,
+        g.dependency_ready, g.prerequisites, g.point_prerequisites?.map(p => [p.id, p.ready, p.reason])])]);
       let lastSignature = signature(bank);
       const validateBank = async () => {
         try {
@@ -282,9 +285,9 @@ export function createTrainingView(bridge) {
       root.hidden = true; root.after(reader.frame); document.body.classList.add('topicPage');
       refs.loadingState.hidden = true; refs.courseShell.hidden = false;
       const back = reviewCourse ? catalogPath('courses', reviewCourse.course, reviewCourse.root)
-        : reviewCard ? '/reviews' : bankPath(group.bank_id);
+        : reviewCard && !reviewFromBank ? '/reviews' : bankPath(group.bank_id);
       refs.topicHomeLink.href = href(back);
-      refs.topicHomeLink.textContent = reviewCourse ? t('nav.backHome') : '← ' + t(reviewCard ? 'paper.back' : 'training.back');
+      refs.topicHomeLink.textContent = reviewCourse ? t('nav.backHome') : '← ' + t(reviewCard && !reviewFromBank ? 'paper.back' : 'training.back');
       refs.topicFeedbackButton.hidden = true;
       refs.lessonTitle.textContent = reviewCard ? group.questions[0].title : group.title;
       reader.frame.querySelector('.eyebrow').textContent = t(reviewCard ? 'paper.title' : group.questions.length ? 'lesson.topic' : 'reader.introductionTask');
@@ -300,7 +303,7 @@ export function createTrainingView(bridge) {
         || (!params.has('question') && group.content_order?.[0]?.type === 'introduction'
           ? group.introductions.find(i => i.id === group.content_order[0].id) : null);
       if (intro) selectIntroduction(intro.id);
-      else if (selected) await select(selected.id, params.get('review') === '1'
+      else if (selected) await select(selected.id, !params.has('attempt') && params.get('review') === '1'
         && (Boolean(reviewCourse) || !(selected.latest_attempt_mode === 'review' && selected.latest_attempt_phase !== 'done')),
         reviewCard ? params.get('attempt') : null);
       scheduleValidation();
@@ -409,8 +412,9 @@ export function createTrainingView(bridge) {
       const items = item.type === 'introduction' ? group.introductions : group.questions;
       return {...items.find(value => value.id === item.id), kind: item.type};
     };
-    if (reviewCourse && current?.phase === 'done' && !primary) {
-      const back = link(t('nav.backHome'), catalogPath('courses', reviewCourse.course, reviewCourse.root), 'primaryButton');
+    if ((reviewCourse || reviewFromBank) && current?.phase === 'done' && !primary) {
+      const back = reviewCourse ? link(t('nav.backHome'), catalogPath('courses', reviewCourse.course, reviewCourse.root), 'primaryButton')
+        : link(t('training.back'), bankPath(group.bank_id), 'primaryButton');
       back.addEventListener('click', () => bridge.progressChanged());
       primary = bridge.completionAction?.(back, {review: true}) ?? back;
     }
@@ -487,6 +491,7 @@ export function createTrainingView(bridge) {
       }
       if (!embedded && !fieldFocus) {
         const card = new URLSearchParams({card: '1', attempt: state.attempt_id});
+        if (reviewFromBank) card.set('bank_review', '1');
         if (reviewCourse) {
           card.set('course', reviewCourse.course);
           if (reviewCourse.root) card.set('root', reviewCourse.root);
@@ -1383,12 +1388,15 @@ export function createTrainingView(bridge) {
       } finally { if (e === epoch) scheduleValidation(); }
     }, 5000);
   }
-  function renderReviews(data) {
+  function renderReviews(data, rootId = null) {
     const section = node('section', 'trainingReviewSection'); section.append(node('h2', 'trainingSectionTitle', t('training.reviewCards')));
     const grid = node('div', 'atomicReviewList'); section.append(grid);
     for (const item of data.items) {
+      const params = new URLSearchParams({review: '1', bank_review: '1'});
+      if (item.attempt_id) params.set('attempt', item.attempt_id);
+      const target = groupPath(item.bank_id, item.group_id, item.question_id, rootId) + '&' + params;
       const card = node('article', 'courseChoice'); card.append(node('h3', '', item.title), node('p', '', `${item.bank_title} · ${item.group_title}`),
-        link(t('training.review'), groupPath(item.bank_id, item.group_id, item.question_id) + '&review=1', 'primaryButton')); grid.append(card);
+        link(t(item.attempt_id ? 'paper.active' : 'training.review'), target, 'primaryButton')); grid.append(card);
     }
     if (data.waiting_review_count) section.append(node('p', 'inputHint', t('review.waitingCount', {count: data.waiting_review_count})
       + ' · ' + t('review.nextDue', {time: formatDate(data.next_waiting_at)})));
@@ -1482,6 +1490,6 @@ export function createTrainingView(bridge) {
     if (embedded.practicePickers) renderSidebar();
   }
   return {open, mount, stop, refreshFocusFeedback() {
-    if (reviewCourse && current?.phase === 'done') renderQuestion();
+    if ((reviewCourse || reviewFromBank) && current?.phase === 'done') renderQuestion();
   }, renderReviews, updatePractice, selectPractice, renderPending};
 }
