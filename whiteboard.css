@@ -51,11 +51,6 @@
 .pageAnnotationLayer[data-passing], .pageAnnotationLayer[data-passing] iframe { pointer-events:none; }
 .pageAnnotationLayer[data-passing] .whiteboardCommands { pointer-events:auto; }
 .pageAnnotationLayer.capturingPage, .whiteboardPanel.capturingPage > :not(.whiteboardSurface) { visibility:hidden; }
-dialog.whiteboardScreen {
-  position:fixed; inset:0; margin:0; border:0; padding:0; max-width:none; max-height:none;
-  width:100%; height:100%; overflow:hidden; background:#fff;
-}
-.whiteboardScreen canvas { display:block; width:100%; height:100%; }
 .pageAnnotationLayer:not([data-active]) { visibility: hidden; }
 @media print { .pageAnnotationLayer { display: none; } }
 .whiteboardSurface { position: relative; flex: 1 0 160px; min-inline-size: 0; }

@@ -1,34 +1,34 @@
-import {focusLearningPage} from './focus-mode.js?v=78ce28e9422e78ca';
-import {t, translateMessage, getLanguage} from './i18n.js?v=78ce28e9422e78ca';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=78ce28e9422e78ca';
-import {localHyperskill} from './hyperskill.js?v=78ce28e9422e78ca';
-import {answerDraft, refreshSubmission, bindSubmissionShortcut, setSubmissionLabel, confirmEmptySubmission, answerEmpty, questionInput} from './question-input.js?v=78ce28e9422e78ca';
-import {createLearningCache} from './learning-cache.js?v=78ce28e9422e78ca';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=78ce28e9422e78ca';
-import {helpableContent} from './content-report.js?v=78ce28e9422e78ca';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=78ce28e9422e78ca';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=78ce28e9422e78ca';
-import {prerequisiteStudy} from './memory-chunk.js?v=78ce28e9422e78ca';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=78ce28e9422e78ca';
-import {learningHint} from './beginner-hints.js?v=78ce28e9422e78ca';
-import {trainingNotebook} from './training-notebook.js?v=78ce28e9422e78ca';
+import {focusLearningPage} from './focus-mode.js?v=e5d075b7178b8618';
+import {t, translateMessage, getLanguage} from './i18n.js?v=e5d075b7178b8618';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=e5d075b7178b8618';
+import {localHyperskill} from './hyperskill.js?v=e5d075b7178b8618';
+import {answerDraft, refreshSubmission, bindSubmissionShortcut, setSubmissionLabel, confirmEmptySubmission, answerEmpty, questionInput} from './question-input.js?v=e5d075b7178b8618';
+import {createLearningCache} from './learning-cache.js?v=e5d075b7178b8618';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=e5d075b7178b8618';
+import {helpableContent} from './content-report.js?v=e5d075b7178b8618';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=e5d075b7178b8618';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=e5d075b7178b8618';
+import {prerequisiteStudy} from './memory-chunk.js?v=e5d075b7178b8618';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=e5d075b7178b8618';
+import {learningHint} from './beginner-hints.js?v=e5d075b7178b8618';
+import {trainingNotebook} from './training-notebook.js?v=e5d075b7178b8618';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=78ce28e9422e78ca';
-import {mountCodeBlocks} from './code-blocks.js?v=78ce28e9422e78ca';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=78ce28e9422e78ca';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=78ce28e9422e78ca';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=e5d075b7178b8618';
+import {mountCodeBlocks} from './code-blocks.js?v=e5d075b7178b8618';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=e5d075b7178b8618';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=e5d075b7178b8618';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=78ce28e9422e78ca';
-import {setQuestionTools} from './question-tools.js?v=78ce28e9422e78ca';
-import {voiceAnswerPending} from './voice-input.js?v=78ce28e9422e78ca';
-import {questionWhiteboard} from './whiteboard-answer.js?v=78ce28e9422e78ca';
-import {checkpointWhiteboard} from './whiteboard.js?v=78ce28e9422e78ca';
-import {rubberDuck} from './rubber-duck.js?v=78ce28e9422e78ca';
+import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=e5d075b7178b8618';
+import {setQuestionTools} from './question-tools.js?v=e5d075b7178b8618';
+import {voiceAnswerPending} from './voice-input.js?v=e5d075b7178b8618';
+import {questionWhiteboard} from './whiteboard-answer.js?v=e5d075b7178b8618';
+import {checkpointWhiteboard} from './whiteboard.js?v=e5d075b7178b8618';
+import {rubberDuck} from './rubber-duck.js?v=e5d075b7178b8618';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -530,19 +530,10 @@ export function createTrainingView(bridge) {
     const canSubmit = !state.revealed && currentBoard();
     const whiteboard = !outline && !state.assessment && !state.academy && questionWhiteboard({
       key: JSON.stringify([location.origin, getAccess()?.learner_id, state.bank_id, state.question_id]), question: state.question,
-      activePart: state.multi_step?.steps?.[state.multi_step.current_index],
       editable: Boolean(topicBody) || canSubmit, canSubmit,
       current: canSubmit ? currentBoard : viewing, language: getLanguage(), request,
       correct: result?.correct ?? state.multi_step?.steps?.[state.multi_step.current_index]?.result?.correct,
       submitted: state.answer_display ?? state.answer,
-      submit: async answer => {
-        const payload = {request_id: crypto.randomUUID(), attempt_id: state.attempt_id, answer, elapsed_ms: flushClock(),
-          ...(state.multi_step ? {step_id: state.multi_step.current_step_id} : {})};
-        save('submission', answerKey(state), JSON.stringify(payload));
-        const next = await post('submit', payload);
-        if (!alive(e, s)) return;
-        showSubmission(state, next, e, s);
-      },
     });
     const disclosureKey = answerDisclosureKey(state.attempt_id);
     const {stem, checkAnswer} = renderReaderStep(main, {...state.question, kind: 'question', answer: state.answer, answer_display: state.answer_display,
