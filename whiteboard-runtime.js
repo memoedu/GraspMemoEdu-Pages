@@ -1,4 +1,4 @@
-// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/781c1c5a58d28ad34b3452de0673dd598c052e6e
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/c6b8a6be38f83dc02077a65dbbfb48098e1bc1f5
 // src/browser/anchors.js
 var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
 var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);
@@ -253,6 +253,7 @@ function watchInkEdges(bottom, top2) {
 }
 
 // lib/annotation.ts
+var inkCropPadding = 20;
 var submitTools = {
   submit: ["ai_check", "提交"],
   region: ["rect_select", "区域选择"],
@@ -305,6 +306,31 @@ function selectedRect(a, b, width, height) {
     y,
     width: Math.max(0, right - x),
     height: Math.max(0, bottom - y)
+  };
+}
+function inkBounds(pixels, width, height) {
+  let left = width;
+  let top2 = height;
+  let right = -1;
+  let bottom = -1;
+  for (let y = 0; y < height; y++) {
+    const row = y * width * 4 + 3;
+    let first = 0;
+    while (first < width && pixels[row + first * 4] <= 8) first++;
+    if (first === width) continue;
+    let last = width - 1;
+    while (last > first && pixels[row + last * 4] <= 8) last--;
+    left = Math.min(left, first);
+    right = Math.max(right, last);
+    top2 = Math.min(top2, y);
+    bottom = y;
+  }
+  if (right < left) return null;
+  return {
+    x: left,
+    y: top2,
+    width: right - left + 1,
+    height: bottom - top2 + 1
   };
 }
 
@@ -1596,7 +1622,29 @@ async function decode(source) {
   await image.decode();
   return image;
 }
-async function crop(image, rect, screen, local, page) {
+function inkRect(image, selection, local) {
+  const { x, y, width, height } = selection;
+  const mask = document.createElement("canvas");
+  const ratio = Math.min(1, Math.sqrt(4e6 / (width * height)));
+  const w = mask.width = Math.max(1, Math.floor(width * ratio));
+  const h = mask.height = Math.max(1, Math.floor(height * ratio));
+  const ctx = mask.getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = "white";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(image, x, y, width, height, 0, 0, w, h);
+  const pixels = ctx.getImageData(0, 0, w, h).data;
+  for (let i = 0; i < pixels.length; i += 4)
+    pixels[i + 3] = pixels[i] > 248 && pixels[i + 1] > 248 && pixels[i + 2] > 248 ? 0 : 255;
+  const bounds = inkBounds(pixels, w, h);
+  if (!bounds) throw Error(local("选区没有批注笔迹，请重新框选", "No ink here. Select your writing."));
+  const left = Math.max(0, Math.floor(bounds.x * width / w) - inkCropPadding);
+  const top2 = Math.max(0, Math.floor(bounds.y * height / h) - inkCropPadding);
+  const right = Math.min(width, Math.ceil((bounds.x + bounds.width) * width / w) + inkCropPadding);
+  const bottom = Math.min(height, Math.ceil((bounds.y + bounds.height) * height / h) + inkCropPadding);
+  return { x: x + left, y: y + top2, width: right - left, height: bottom - top2 };
+}
+async function crop(image, selection, screen, local, page) {
+  const rect = screen ? selection : inkRect(image, selection, local);
   const { x, y, width, height } = rect;
   const canvas = document.createElement("canvas");
   let ratio = Math.min(1, Math.sqrt(4e6 / (width * height)));
@@ -1608,16 +1656,10 @@ async function crop(image, rect, screen, local, page) {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.scale(canvas.width / width, canvas.height / height);
     if (screen) page.draw(ctx, screen, x, y);
-    else {
-      ctx.drawImage(image, -x, -y);
-      const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-      let i = 0;
-      while (i < rgba.length && rgba[i] > 248 && rgba[i + 1] > 248 && rgba[i + 2] > 248) i += 4;
-      if (i === rgba.length) throw Error(local("选区没有批注笔迹，请重新框选", "No ink here. Select your writing."));
-    }
-    const png = await new Promise((resolve2) => canvas.toBlob(resolve2));
+    else ctx.drawImage(image, -x, -y);
+    const png = canvas.width * canvas.height <= 65536 && typeof Uint8Array.fromBase64 === "function" ? new Blob([Uint8Array.fromBase64(canvas.toDataURL().split(",")[1])], { type: "image/png" }) : await new Promise((resolve2) => canvas.toBlob(resolve2));
     if (!png) throw Error(local("无法读取选区", "Could not capture this area"));
-    if (png.size <= 3e6) return png;
+    if (png.size <= 3e6) return { png, rect };
     ratio *= Math.min(0.85, Math.sqrt(29e5 / png.size));
   }
   throw Error(local("请缩小选区", "Select a smaller area"));
@@ -1798,6 +1840,19 @@ async function captureRecognition({
           if (start) start.disabled = false;
         }
       };
+      const allInk = { x: 0, y: 0, width: ink.naturalWidth, height: ink.naturalHeight };
+      let prepared, source = ink;
+      requestAnimationFrame(() => {
+        if (working || screen || !dialog.open || signal.aborted) return;
+        if (full) prepared = crop(ink, allInk, null, local, page).catch(() => null);
+        else if (allInk.width * allInk.height <= 4e6) {
+          const pixels = document.createElement("canvas");
+          pixels.width = allInk.width;
+          pixels.height = allInk.height;
+          pixels.getContext("2d", { willReadFrequently: true }).drawImage(ink, 0, 0);
+          source = pixels;
+        }
+      });
       async function finish(bounds2) {
         if (working || !dialog.open) return;
         places.blur();
@@ -1806,8 +1861,9 @@ async function captureRecognition({
         const request = { format: select.value, decimalPlaces: digits, exit: exit.checked };
         try {
           if ((await Promise.all(saves)).includes(false)) return;
-          const png = await crop(ink, bounds2, screen, local, page);
-          if (!signal.aborted && dialog.open) resolve2({ ...request, png, rect: bounds2, screen: !!screen, bitmapWidth: (screen || ink).naturalWidth });
+          const ready = full && !screen && prepared ? await prepared : null;
+          const image = ready || await crop(source, bounds2, screen, local, page);
+          if (!signal.aborted && dialog.open) resolve2({ ...request, ...image, selection: bounds2, screen: !!screen, bitmapWidth: (screen || ink).naturalWidth });
         } catch (error) {
           report(error.message);
         } finally {
@@ -1831,11 +1887,11 @@ async function captureRecognition({
       };
       if (full) return;
       function point(e) {
-        const source = screen || ink;
-        const box = source.getBoundingClientRect();
+        const source2 = screen || ink;
+        const box = source2.getBoundingClientRect();
         return {
-          x: (e.clientX - box.left) * source.naturalWidth / box.width,
-          y: (e.clientY - box.top) * source.naturalHeight / box.height
+          x: (e.clientX - box.left) * source2.naturalWidth / box.width,
+          y: (e.clientY - box.top) * source2.naturalHeight / box.height
         };
       }
       const bounds = (e) => selectedRect(origin, point(e), (screen || ink).naturalWidth, (screen || ink).naturalHeight);

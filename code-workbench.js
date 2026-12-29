@@ -1,8 +1,8 @@
-import {getLanguage, t} from './i18n.js?v=c1a87d0b8281ee39';
-import {errorHelp} from './code-assistant.js?v=c1a87d0b8281ee39';
-import {createToolSidebar} from './tool-sidebar.js?v=c1a87d0b8281ee39';
+import {getLanguage, t} from './i18n.js?v=a95dc3ae9c3607f6';
+import {errorHelp} from './code-assistant.js?v=a95dc3ae9c3607f6';
+import {createToolSidebar} from './tool-sidebar.js?v=a95dc3ae9c3607f6';
 import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabStrip, codeTabs, fileRuntime, programFiles, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=c1a87d0b8281ee39';
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=a95dc3ae9c3607f6';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -417,14 +417,14 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=c1a87d0b8281ee39'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=a95dc3ae9c3607f6'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');
         result.replaceChildren(block);
         cancelActiveRun = () => runner.cancelRunner(block);
         if (runtime === 'latex') {
-          const {latexPreview} = await import('./latex-practice.js?v=c1a87d0b8281ee39');
+          const {latexPreview} = await import('./latex-practice.js?v=a95dc3ae9c3607f6');
           const preview = latexPreview();
           block.append(preview.element);
           await preview.render(project.files[project.entry]);
@@ -518,7 +518,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       let completion;
       try {
         [completion] = await Promise.all([runtime === 'java'
-          ? import('./code-completion.js?v=c1a87d0b8281ee39') : undefined, pending.ready || load(pending)]);
+          ? import('./code-completion.js?v=a95dc3ae9c3607f6') : undefined, pending.ready || load(pending)]);
       } catch {
         announce(pending, 'code.workspaceLoadFailed');
         return;
