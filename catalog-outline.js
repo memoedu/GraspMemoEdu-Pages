@@ -1,5 +1,35 @@
-import {t} from './i18n.js?v=13d2d5b0c9638669';
-import {createOutlineGroup} from './task-tree.js?v=13d2d5b0c9638669';
+import {t} from './i18n.js?v=c1a87d0b8281ee39';
+import {createOutlineGroup} from './task-tree.js?v=c1a87d0b8281ee39';
+import {localizedTitle} from './taxonomy.js?v=c1a87d0b8281ee39';
+
+// Categories are directory branches. Only their bank children have routes or
+// selection actions, and only entries visible to the current identity arrive here.
+export function categorizeCatalog(grid, {expanded, keyPrefix = ''} = {}) {
+  const branches = new Map();
+  return {
+    append(entry, card) {
+      const groups = [], path = [];
+      let parent = grid;
+      for (const segment of entry.category_path || []) {
+        path.push(segment.id);
+        const key = `${keyPrefix}:category:${path.join('/')}`;
+        if (!branches.has(key)) {
+          const branch = createOutlineGroup(localizedTitle(segment), {expanded, key,
+            className: 'catalogCategory'});
+          branch.group.dataset.categoryId = segment.id;
+          branch.body.classList.add(grid.classList.contains('courseGrid') ? 'courseGrid' : 'catalogCourseGrid');
+          parent.append(branch.group);
+          branches.set(key, branch);
+        }
+        const branch = branches.get(key);
+        groups.push(branch.group);
+        parent = branch.body;
+      }
+      parent.append(card);
+      return groups;
+    },
+  };
+}
 
 // Selection and navigation are views of the existing course/bank tree. They
 // never create synthetic courses or change the ownership of learning records.

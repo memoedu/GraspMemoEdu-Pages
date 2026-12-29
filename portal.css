@@ -139,6 +139,12 @@ body { padding-top: 50px; }
 .courseAvailability { color: #909090; font-size: 0.75rem; margin: 10px 0 0; }
 .hasCatalogOutline { --outline-inset: clamp(8px, 1.5vw, 14px); grid-column: 1 / -1; min-width: 0; min-height: auto; }
 .catalogSelection > .catalogCourse { width: 100%; }
+.catalogCategory { grid-column: 1 / -1; min-width: 0; }
+.courseGrid > .catalogCategory, .catalogCourseGrid > .catalogCategory { margin: 0; }
+.catalogCategory[data-filtered] { display: none; }
+.catalogCategory > .courseUnitHeading { color: var(--ui-ink); }
+.catalogCategory > .courseUnitBody { gap: 10px; }
+.catalogCategory .catalogCategory { border-color: var(--colab-bold-border-color, var(--ui-border)); }
 .catalogOutline { margin-top: 12px; min-width: 0; }
 .catalogOutline details.courseUnitGroup { margin: 0; border: 0; }
 .catalogOutline summary {

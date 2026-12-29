@@ -1,6 +1,6 @@
-import {appendCatalogOutline} from './catalog-outline.js?v=13d2d5b0c9638669';
-import {createOutlineExpansion} from './task-tree.js?v=13d2d5b0c9638669';
-import {t} from './i18n.js?v=13d2d5b0c9638669';
+import {appendCatalogOutline, categorizeCatalog} from './catalog-outline.js?v=c1a87d0b8281ee39';
+import {createOutlineExpansion} from './task-tree.js?v=c1a87d0b8281ee39';
+import {t} from './i18n.js?v=c1a87d0b8281ee39';
 
 const node = (tag, className) => {
   const element = document.createElement(tag); element.className = className; return element;
@@ -77,17 +77,19 @@ export function catalogView({title, entries, renderEntry, expanded, keyPrefix, e
       if (!beforeSearch && open !== (expanded.get(key) ?? false)) expanded.set(key, open);
     },
   };
+  const categories = categorizeCatalog(grid, {expanded: outlineState, keyPrefix});
   const rows = entries.map(entry => {
     const card = renderEntry(entry);
     appendCatalogOutline(card, entry, renderEntry, {expanded: outlineState, keyPrefix});
-    grid.append(card);
-    const text = [entry.title, entry.subject_title, entry.description].filter(Boolean).join(' ').toLocaleLowerCase();
+    const groups = categories.append(entry, card);
+    const categoryNames = (entry.category_path || []).flatMap(segment => [segment.title, segment.title_en]);
+    const text = [entry.title, entry.subject_title, entry.description, ...categoryNames].filter(Boolean).join(' ').toLocaleLowerCase();
     const outline = [...card.querySelectorAll('.catalogOutlineRow')].map(row =>
       ({row, text: row.querySelector('h2').textContent.toLocaleLowerCase()}));
-    return {card, text, outline};
+    return {card, text, outline, groups};
   });
   if (!rows.length && empty) grid.append(empty());
-  const hasOutline = entries.some(entry => entry.outline?.length);
+  const hasOutline = entries.some(entry => entry.outline?.length || entry.category_path?.length);
   if (rows.length > 1 || hasOutline) {
     const controls = node('div', 'studyCatalogControls');
     const expansion = hasOutline ? createOutlineExpansion(grid) : null;
@@ -103,11 +105,11 @@ export function catalogView({title, entries, renderEntry, expanded, keyPrefix, e
     function updateFilter() {
       const query = filter.value.trim().toLocaleLowerCase();
       if (query && expansion && !beforeSearch) {
-        beforeSearch = new Map([...grid.querySelectorAll('.catalogOutline details')].map(group => [group, group.open]));
+        beforeSearch = new Map([...grid.querySelectorAll('.courseUnitGroup')].map(group => [group, group.open]));
       }
       const reveal = new Set();
       let count = 0, total = 0;
-      for (const {card, text, outline} of rows) {
+      for (const {card, text, outline, groups} of rows) {
         // Prerequisites own `hidden`. Clearing a search must never unlock a card.
         let match = text.includes(query);
         if (query && !card.hidden) {
@@ -122,8 +124,13 @@ export function catalogView({title, entries, renderEntry, expanded, keyPrefix, e
         card.toggleAttribute('data-filtered', !match);
         if (card.hidden) continue;
         total++;
-        if (match) count++;
+        if (match) {
+          count++;
+          if (query) for (const group of groups) reveal.add(group);
+        }
       }
+      for (const group of grid.querySelectorAll('.catalogCategory')) group.toggleAttribute('data-filtered',
+        Boolean(query) && !reveal.has(group));
       if (beforeSearch) {
         for (const [group, open] of beforeSearch) group.open = open || reveal.has(group);
         if (!query) beforeSearch = null;

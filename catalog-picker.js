@@ -1,7 +1,7 @@
-import {bindProcessingTarget} from './reading-workbench.js?v=13d2d5b0c9638669';
-import {t, translateMessage} from './i18n.js?v=13d2d5b0c9638669';
-import {collectionHref, subjectLabel, subjectPalette} from './subjects.js?v=13d2d5b0c9638669';
-import {appendCatalogOutline} from './catalog-outline.js?v=13d2d5b0c9638669';
+import {bindProcessingTarget} from './reading-workbench.js?v=c1a87d0b8281ee39';
+import {t, translateMessage} from './i18n.js?v=c1a87d0b8281ee39';
+import {collectionHref, subjectLabel, subjectPalette} from './subjects.js?v=c1a87d0b8281ee39';
+import {appendCatalogOutline, categorizeCatalog} from './catalog-outline.js?v=c1a87d0b8281ee39';
 import {
   DEFAULT_COLLECTIONS,
   DEFAULT_DOMAINS,
@@ -11,7 +11,7 @@ import {
   normalizeCollectionsData,
   referencedCollectionSubjects,
   resolveCollectionSections,
-} from './taxonomy.js?v=13d2d5b0c9638669';
+} from './taxonomy.js?v=c1a87d0b8281ee39';
 
 const node = (tag, cls, text) => {
   const item = document.createElement(tag);
@@ -54,10 +54,12 @@ export function createCatalogPicker({
     content.append(node('h3', '', t(workspaceLabels[kind])));
     if (!items.length) content.append(node('p', 'catalogStatus', t(kind === 'bank' ? 'training.empty' : 'catalog.empty')));
     const grid = node('div', 'catalogCourseGrid');
+    const keyPrefix = scope + ':' + kind + ':' + browsing;
+    const categories = categorizeCatalog(grid, {expanded, keyPrefix});
     for (const item of items) {
       const entry = node('div', 'catalogSelection'); entry.append(choice(item));
-      appendCatalogOutline(entry, item, choice, {expanded, keyPrefix: scope + ':' + kind + ':' + browsing});
-      grid.append(entry);
+      appendCatalogOutline(entry, item, choice, {expanded, keyPrefix});
+      categories.append(item, entry);
     }
     content.append(grid);
   }
