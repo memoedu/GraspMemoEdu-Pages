@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=041bcabcd3035312';
+import {t} from './i18n.js?v=25a658f5071c2dde';
 
 // Keep the disclosure control and its contents inside the same reader callout.
 export function hintCallout(content, title) {

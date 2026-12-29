@@ -1,11 +1,11 @@
-import {clipText as tx} from './clipper.js?v=041bcabcd3035312';
-import {answerCallouts} from './self-assessment.js?v=041bcabcd3035312';
-import {t} from './i18n.js?v=041bcabcd3035312';
-import {bindSubmissionShortcut} from './question-input.js?v=041bcabcd3035312';
+import {clipText as tx} from './clipper.js?v=25a658f5071c2dde';
+import {answerCallouts} from './self-assessment.js?v=25a658f5071c2dde';
+import {t} from './i18n.js?v=25a658f5071c2dde';
+import {bindSubmissionShortcut} from './question-input.js?v=25a658f5071c2dde';
 
-import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=041bcabcd3035312';
-import {isTerm, wordSegments} from './vocabulary-text.js?v=041bcabcd3035312';
-import {selectionActions} from './selection-actions.js?v=041bcabcd3035312';
+import {createVocabulary, levelLabel, wordPanel} from './vocabulary.js?v=25a658f5071c2dde';
+import {isTerm, wordSegments} from './vocabulary-text.js?v=25a658f5071c2dde';
+import {selectionActions} from './selection-actions.js?v=25a658f5071c2dde';
 
 let phraseActions;
 const privateReadingPath = '#/free-study/reading';
