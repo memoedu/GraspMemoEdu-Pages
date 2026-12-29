@@ -1,8 +1,8 @@
-import {optionLabel} from './math-presentation.js?v=b92a63810820212d';
-import {bindChoice, mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=b92a63810820212d';
-import {attachLiteralAnswer} from './formula-input.js?v=b92a63810820212d';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=b92a63810820212d';
-import {codeEditor} from './code-workspace.js?v=b92a63810820212d';
+import {optionLabel} from './math-presentation.js?v=9af48f9dc02ce0ba';
+import {bindChoice, mountPassageBlanks, passageSelect, passageTextField, syncPassageField, focusPassageField, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=9af48f9dc02ce0ba';
+import {attachLiteralAnswer} from './formula-input.js?v=9af48f9dc02ce0ba';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=9af48f9dc02ce0ba';
+import {codeEditor} from './code-workspace.js?v=9af48f9dc02ce0ba';
 
 const node=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text!==undefined)e.textContent=text;return e;};
 const parsed=value=>{try{return JSON.parse(value);}catch{return null;}};
@@ -109,7 +109,6 @@ export function assessmentInput(spec,{value='',disabled=false,formId}={}) {
   input.addEventListener('input',()=>{
     if(!emitting){current=JSON.parse(input.value);sync();}
   });
-  bindAnswerKeyboard(element, input, formId, {enterFromPage: spec.type === 'table_choice' ||
-    spec.type === 'template_fields' && spec.fields.every(field => field.type === 'select')});
+  bindAnswerKeyboard(element, input, formId);
   return {element,input};
 }

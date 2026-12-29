@@ -1,10 +1,10 @@
 // Hallmark · component: composite-answer · genre: editorial · theme: existing learning UI
 // States: default, hover, focus, active, disabled, loading (parent), error, success.
-import {optionLabel, optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=b92a63810820212d';
-import {answerCodeEditor, answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=b92a63810820212d';
-import {codeEditor} from './code-workspace.js?v=b92a63810820212d';
-import {renderQuestionOption} from './topic-content.js?v=b92a63810820212d';
-import {codeLanguage} from './shell-examples.js?v=b92a63810820212d';
+import {optionLabel, optionUsesMath, prepareMathContent, setOptionContent} from './math-presentation.js?v=9af48f9dc02ce0ba';
+import {answerCodeEditor, answerFormulaSelection, attachLiteralAnswer, focusAnswerFormula} from './formula-input.js?v=9af48f9dc02ce0ba';
+import {codeEditor} from './code-workspace.js?v=9af48f9dc02ce0ba';
+import {renderQuestionOption} from './topic-content.js?v=9af48f9dc02ce0ba';
+import {codeLanguage} from './shell-examples.js?v=9af48f9dc02ce0ba';
 
 const node = (tag, cls, text) => {
   const el = document.createElement(tag); el.className = cls;
@@ -189,8 +189,8 @@ export function bindPassageShortcut(field, formId, blanks) {
   }, Boolean(editor));
 }
 
-export function bindAnswerKeyboard(root, input, formId, {enterFromPage = false, choice = false, enterSelectsOption = false} = {}) {
-  answerKeyboards.set(root, {input, formId, enterFromPage, choice, enterSelectsOption});
+export function bindAnswerKeyboard(root, input, formId, {choice = false, enterSelectsOption = false} = {}) {
+  answerKeyboards.set(root, {input, formId, choice, enterSelectsOption});
   if (!listeningForAnswerKeys) {
     document.addEventListener('keydown', handleAnswerKey);
     listeningForAnswerKeys = true;
@@ -247,10 +247,10 @@ function handleAnswerKey(event) {
       (dialog && !dialog.contains(widget))) return [];
     const answerForm = document.getElementById(keyboard.formId) ?? widget.closest('form');
     if (!answerForm || (form && form !== answerForm)) return [];
-    return [{widget, keyboard, answerForm}];
+    return [{widget, keyboard}];
   });
   if (active.length !== 1) return;
-  const [{widget, keyboard, answerForm}] = active;
+  const [{widget, keyboard}] = active;
   if (letter) {
     if (!keyboard.choice || blank || event.repeat) return;
     const option = widget.querySelectorAll('.choiceList input')[event.key.toUpperCase().charCodeAt(0) - 65];
@@ -260,18 +260,12 @@ function handleAnswerKey(event) {
     option.click();
     return;
   }
-  // Let the existing button and submit handler decide whether the answer
-  // can be sent. form.elements also includes the reader's detached footer.
-  const submit = [...answerForm.elements].find(control => control.type === 'submit');
-  if (radio || blank || keyboard.enterFromPage) {
+  // Some imported choice tasks use Enter to select an unchecked radio.
+  // Submitting the answer always requires Ctrl+Enter.
+  if (keyboard.enterSelectsOption && target.matches('.choiceList input[type="radio"]:not(:checked)') && !event.repeat) {
     event.preventDefault();
-    if (event.repeat) return;
-    if (keyboard.enterSelectsOption && target.matches('.choiceList input[type="radio"]:not(:checked)')) {
-      target.click();
-      return;
-    }
-    if (submit?.getClientRects().length && !submit.matches(':disabled')) answerForm.requestSubmit(submit);
-  }
+    target.click();
+  } else if (radio || target.matches('input[type="text"]')) event.preventDefault();
 }
 
 export function passageTextField(className = '', {code, maxLength} = {}) {
@@ -429,8 +423,12 @@ export function passageSelect(control, number, {formId, disabled = false, litera
 }
 
 export function answerShortcut(event, formId, disabled = false) {
-  if (!disabled && !event.defaultPrevented && (event.ctrlKey || event.metaKey) && event.key === 'Enter' && !event.isComposing) {
-    event.preventDefault(); document.getElementById(formId)?.requestSubmit();
+  if (!disabled && !event.defaultPrevented && (event.ctrlKey || event.metaKey) && event.key === 'Enter' &&
+      !event.isComposing && event.keyCode !== 229 && !event.altKey && !event.shiftKey) {
+    event.preventDefault();
+    const form = document.getElementById(formId);
+    const submit = form && [...form.elements].find(control => control.type === 'submit' && control.getClientRects().length);
+    if (!event.repeat && submit && !submit.matches(':disabled')) form.requestSubmit(submit);
   }
 }
 
@@ -605,6 +603,6 @@ export function compositeInput(spec, {id, value = '', stem, disabled = false, fo
     save(false); render();
   });
   save(false); render();
-  bindAnswerKeyboard(root, input, formId, {enterFromPage: spec.controls.every(control => control.type === 'select')});
+  bindAnswerKeyboard(root, input, formId);
   return {element: root, input, complete, focus};
 }

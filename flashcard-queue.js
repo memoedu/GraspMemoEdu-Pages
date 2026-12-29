@@ -1,8 +1,8 @@
-import {getLanguage} from './i18n.js?v=b92a63810820212d';
-import {readingHref, readingHome} from './reading-workbench.js?v=b92a63810820212d';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=b92a63810820212d';
-import {markedText} from './content-mark-anchors.js?v=b92a63810820212d';
-import {renderPlainMath} from './math-presentation.js?v=b92a63810820212d';
+import {getLanguage} from './i18n.js?v=9af48f9dc02ce0ba';
+import {readingHref, readingHome} from './reading-workbench.js?v=9af48f9dc02ce0ba';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=9af48f9dc02ce0ba';
+import {markedText} from './content-mark-anchors.js?v=9af48f9dc02ce0ba';
+import {renderPlainMath} from './math-presentation.js?v=9af48f9dc02ce0ba';
 
 const endpoint = 'clipper/flashcard-queue';
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;

@@ -1,7 +1,7 @@
-import {collectLocalData, importLocalData, validateLocalData, entryCount, storageEntries} from './local-data.js?v=b92a63810820212d';
+import {collectLocalData, importLocalData, validateLocalData, entryCount, storageEntries} from './local-data.js?v=9af48f9dc02ce0ba';
 import {archiveBackupLimit, archiveFiles, exportWhiteboardArchive, importWhiteboardArchive,
-  validateWhiteboardArchive, whiteboardArchiveLocation} from './whiteboard-archive.js?v=b92a63810820212d';
-import {getLanguage} from './i18n.js?v=b92a63810820212d';
+  validateWhiteboardArchive, whiteboardArchiveLocation} from './whiteboard-archive.js?v=9af48f9dc02ce0ba';
+import {getLanguage} from './i18n.js?v=9af48f9dc02ce0ba';
 
 function download(blob, filename) {
   const href = URL.createObjectURL(blob), link = document.createElement('a');
