@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=b92a63810820212d';
-import {codeEditor, javaPublicType} from './code-workspace.js?v=b92a63810820212d';
-import {bindSplitDivider} from './tool-sidebar.js?v=b92a63810820212d';
+import {t} from './i18n.js?v=9af48f9dc02ce0ba';
+import {codeEditor, javaPublicType} from './code-workspace.js?v=9af48f9dc02ce0ba';
+import {bindSplitDivider} from './tool-sidebar.js?v=9af48f9dc02ce0ba';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;
@@ -144,13 +144,13 @@ function codeDivider(container, primary, {label, axis, property, initial, min, m
   return divider;
 }
 
-export function codeProgramLayout(editor, runtime, run, reset) {
+export function codeProgramLayout(editor, runtime, run, reset, {runShortcut = true} = {}) {
   const layout = codeNode('div', 'codeProgramLayout');
   runtime.classList.add('codeProgramRuntime');
   const divider = codeDivider(layout, editor, {label: 'code.resizeRuntime', axis: 'y',
     property: '--code-editor-height', initial: 68, min: 42, max: 80});
   layout.append(editor, divider, runtime);
-  run.setAttribute('aria-keyshortcuts', 'Control+Enter Meta+Enter');
+  if (runShortcut) run.setAttribute('aria-keyshortcuts', 'Control+Enter Meta+Enter');
   iconAction(reset, 'Reset');
   reset.setAttribute('aria-keyshortcuts', 'Alt+G');
   layout.addEventListener('keydown', event => {

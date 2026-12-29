@@ -1,34 +1,34 @@
-import {focusLearningPage} from './focus-mode.js?v=b92a63810820212d';
-import {t, translateMessage, getLanguage} from './i18n.js?v=b92a63810820212d';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=b92a63810820212d';
-import {localHyperskill} from './hyperskill.js?v=b92a63810820212d';
-import {answerDraft, refreshSubmission, setSubmissionLabel, confirmEmptySubmission, answerEmpty, questionInput} from './question-input.js?v=b92a63810820212d';
-import {createLearningCache} from './learning-cache.js?v=b92a63810820212d';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=b92a63810820212d';
-import {helpableContent} from './content-report.js?v=b92a63810820212d';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=b92a63810820212d';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=b92a63810820212d';
-import {prerequisiteStudy} from './memory-chunk.js?v=b92a63810820212d';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=b92a63810820212d';
-import {learningHint} from './beginner-hints.js?v=b92a63810820212d';
-import {trainingNotebook} from './training-notebook.js?v=b92a63810820212d';
+import {focusLearningPage} from './focus-mode.js?v=9af48f9dc02ce0ba';
+import {t, translateMessage, getLanguage} from './i18n.js?v=9af48f9dc02ce0ba';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=9af48f9dc02ce0ba';
+import {localHyperskill} from './hyperskill.js?v=9af48f9dc02ce0ba';
+import {answerDraft, refreshSubmission, bindSubmissionShortcut, setSubmissionLabel, confirmEmptySubmission, answerEmpty, questionInput} from './question-input.js?v=9af48f9dc02ce0ba';
+import {createLearningCache} from './learning-cache.js?v=9af48f9dc02ce0ba';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=9af48f9dc02ce0ba';
+import {helpableContent} from './content-report.js?v=9af48f9dc02ce0ba';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=9af48f9dc02ce0ba';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=9af48f9dc02ce0ba';
+import {prerequisiteStudy} from './memory-chunk.js?v=9af48f9dc02ce0ba';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=9af48f9dc02ce0ba';
+import {learningHint} from './beginner-hints.js?v=9af48f9dc02ce0ba';
+import {trainingNotebook} from './training-notebook.js?v=9af48f9dc02ce0ba';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=b92a63810820212d';
-import {mountCodeBlocks} from './code-blocks.js?v=b92a63810820212d';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=b92a63810820212d';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=b92a63810820212d';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=9af48f9dc02ce0ba';
+import {mountCodeBlocks} from './code-blocks.js?v=9af48f9dc02ce0ba';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=9af48f9dc02ce0ba';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=9af48f9dc02ce0ba';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=b92a63810820212d';
-import {setQuestionTools} from './question-tools.js?v=b92a63810820212d';
-import {voiceAnswerPending} from './voice-input.js?v=b92a63810820212d';
-import {questionWhiteboard} from './whiteboard-answer.js?v=b92a63810820212d';
-import {checkpointWhiteboard} from './whiteboard.js?v=b92a63810820212d';
-import {rubberDuck} from './rubber-duck.js?v=b92a63810820212d';
+import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=9af48f9dc02ce0ba';
+import {setQuestionTools} from './question-tools.js?v=9af48f9dc02ce0ba';
+import {voiceAnswerPending} from './voice-input.js?v=9af48f9dc02ce0ba';
+import {questionWhiteboard} from './whiteboard-answer.js?v=9af48f9dc02ce0ba';
+import {checkpointWhiteboard} from './whiteboard.js?v=9af48f9dc02ce0ba';
+import {rubberDuck} from './rubber-duck.js?v=9af48f9dc02ce0ba';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -704,7 +704,7 @@ export function createTrainingView(bridge) {
       form.append(bottom); main.append(form); primary = submit;
       form.addEventListener('voiceinputchange', refresh);
       input.addEventListener('input', () => { save('draft', draftKey, answerDraft(input)); refresh(); });
-      input.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !event.isComposing) { event.preventDefault(); form.requestSubmit(); } });
+
       form.addEventListener('submit', event => {
         event.preventDefault();
         if (!submit.disabled && submit.type === 'submit') void send(false);
@@ -976,7 +976,8 @@ export function createTrainingView(bridge) {
     }
     if (!signedIn) runtime.append(node('p', 'inputHint', t('training.codeAccount')));
     if (state.read_only) runtime.append(node('p', 'inputHint', t('training.questionReadOnly')));
-    box.append(codeProgramLayout(editorHost, runtime, run, reset));
+    box.append(codeProgramLayout(editorHost, runtime, run, reset, {runShortcut: false}));
+    bindSubmissionShortcut(submit, null, {root: box, ready: () => !emptyProgram()});
     const gated = state.assessment.code.requires_run === true;
     let busy = false, editor, trial;
     const trialStatus = node('p', 'inputHint');
@@ -1004,7 +1005,6 @@ export function createTrainingView(bridge) {
             tabs: value.tabs, active: value.active, folders: value.folders}));
           refresh();
         }});
-      editor.bindRun(() => run.click());
       editorHost.replaceChildren(editor.element);
       refresh();
     }

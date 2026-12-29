@@ -1,15 +1,15 @@
-import {outputQuestionInput} from './output-practice.js?v=b92a63810820212d';
-import {latexQuestionInput} from './latex-practice.js?v=b92a63810820212d';
-import {assessmentInput} from './assessment-input.js?v=b92a63810820212d';
-import {t} from './i18n.js?v=b92a63810820212d';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=b92a63810820212d';
-import {kanaInputOptions} from './kana-input.js?v=b92a63810820212d';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=b92a63810820212d';
-import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=b92a63810820212d';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=b92a63810820212d';
-import {orderingInput} from './ordering-input.js?v=b92a63810820212d';
-import {gitGraphInput} from './git-graph-input.js?v=b92a63810820212d';
-import {codeEditor} from './code-workspace.js?v=b92a63810820212d';
+import {outputQuestionInput} from './output-practice.js?v=9af48f9dc02ce0ba';
+import {latexQuestionInput} from './latex-practice.js?v=9af48f9dc02ce0ba';
+import {assessmentInput} from './assessment-input.js?v=9af48f9dc02ce0ba';
+import {t} from './i18n.js?v=9af48f9dc02ce0ba';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=9af48f9dc02ce0ba';
+import {kanaInputOptions} from './kana-input.js?v=9af48f9dc02ce0ba';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=9af48f9dc02ce0ba';
+import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=9af48f9dc02ce0ba';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=9af48f9dc02ce0ba';
+import {orderingInput} from './ordering-input.js?v=9af48f9dc02ce0ba';
+import {gitGraphInput} from './git-graph-input.js?v=9af48f9dc02ce0ba';
+import {codeEditor} from './code-workspace.js?v=9af48f9dc02ce0ba';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -50,9 +50,65 @@ export function confirmEmptySubmission(button, event) {
     window.confirm(t('training.confirmEmptySubmission'));
 }
 
+const answerSubmissions = new WeakMap();
+const answerSurface = '.appLayout:not([hidden]) .lesson, #portalContent:not([hidden])';
+let listeningForSubmissions = false;
+
+// Capture before embedded editor keymaps, which can consume Ctrl+Enter even
+// when their backing textarea belongs to a learning form.
+export function bindSubmissionShortcut(button, input, {root, ready = () => button.type === 'submit'} = {}) {
+  answerSubmissions.set(button, {input, root, ready});
+  button.setAttribute('aria-keyshortcuts', 'Control+Enter Meta+Enter');
+  if (!listeningForSubmissions) {
+    window.addEventListener('keydown', submitWithKeyboard, true);
+    listeningForSubmissions = true;
+  }
+}
+
+function submitWithKeyboard(event) {
+  if (event.key !== 'Enter' || event.defaultPrevented || event.isComposing || event.keyCode === 229 ||
+      event.altKey || event.shiftKey || !(event.target instanceof Element)) return;
+  const modified = event.ctrlKey || event.metaKey;
+  const target = event.target;
+  if (target.closest('[hidden], [inert], .answerConversion, .expressionTools') ||
+      document.querySelector(':popover-open')) return;
+  const dialog = document.querySelector('dialog[open]');
+  if (dialog && !dialog.contains(target)) return;
+  const field = target.closest('.passageBlank')?.querySelector('input[form], textarea[form], select[form]');
+  const form = target.form ?? target.closest('form') ?? field?.form;
+  const visible = button => !button.closest('[hidden], [inert]') && button.getClientRects().length &&
+    getComputedStyle(button).visibility === 'visible' && (!dialog || dialog.contains(button));
+  const candidates = [...document.querySelectorAll('.answerSubmit')].filter(button => answerSubmissions.has(button) && visible(button));
+  const owned = candidates.filter(button => {
+    const {input, root} = answerSubmissions.get(button);
+    const scope = root ?? button.form ?? input?.form ?? input?.closest('.questionInteraction, .programmingEditor');
+    return target === button || scope && (scope.contains(target) || scope === form);
+  });
+  let button = owned.length === 1 ? owned[0] : null;
+  if (!button && modified && !owned.length && !dialog && document.body.classList.contains('learningFocus') &&
+      (target === document.body || target.closest(answerSurface) || target.id === 'focusToggle') &&
+      !target.closest('input, textarea, select, [contenteditable], [role="textbox"], form') &&
+      document.getSelection()?.isCollapsed) {
+    const active = candidates.filter(control => control.closest(answerSurface) || answerSubmissions.get(control).root?.matches('.codeExercise'));
+    if (active.length === 1) button = active[0];
+  }
+  if (!button) return;
+  if (!modified) {
+    // Textareas and editor surfaces retain their normal newline behavior.
+    // Prevent native implicit form submission from a single-line field.
+    if (target !== button && !target.matches('input:not([type="checkbox"]):not([type="radio"])')) return;
+    event.preventDefault();
+    return;
+  }
+  event.preventDefault();
+  event.stopPropagation();
+  if (!event.repeat && !button.matches(':disabled, [aria-disabled="true"]') && answerSubmissions.get(button).ready()) button.click();
+}
+
 // Empty answers require an explicit click. Implicit Enter, Ctrl+Enter and
 // requestSubmit() must never turn an unfinished draft into a wrong answer.
 export function refreshSubmission(button, input, onUnknown, {disabled = false, voice = false, status = ''} = {}) {
+  bindSubmissionShortcut(button, input);
   const unknown = !status && !voice && answerEmpty(input);
   button.type = unknown ? 'button' : 'submit';
   button.disabled = disabled || (!status && !voice && !unknown && !answerReady(input));
@@ -118,7 +174,7 @@ function pythonCheckpointInput(spec, {id, value, disabled, formId}) {
     run.disabled = true;
     status.textContent = t('code.running');
     try {
-      const {openRunner, prepareRunner} = await import('./code-runner.js?v=b92a63810820212d');
+      const {openRunner, prepareRunner} = await import('./code-runner.js?v=9af48f9dc02ce0ba');
       await prepareRunner('python');
       if (element.isConnected && !input.disabled) {
         openRunner(actions, 'python', callback => callback(input.value), null, input.value);
@@ -517,7 +573,6 @@ function createInput(spec, {id, value = '', stem, disabled = false, formId, feed
     syncPassage();
   });
   bindAnswerKeyboard(root, input, formId, {
-    enterFromPage: ['choice', 'true_false', 'matching'].includes(spec.type),
     choice: spec.type === 'choice',
     enterSelectsOption: spec.type === 'choice' && !spec.multiple && spec.enter_selects_option === true,
   });
