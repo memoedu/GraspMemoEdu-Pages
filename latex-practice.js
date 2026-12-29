@@ -1,10 +1,10 @@
-import {t} from './i18n.js?v=a4edc00f2a1f6030';
-import {codeEditor} from './code-workspace.js?v=a4edc00f2a1f6030';
-import {hintCallout} from './outline-disclosure.js?v=a4edc00f2a1f6030';
+import {t} from './i18n.js?v=e33dc839199dc5c0';
+import {codeEditor} from './code-workspace.js?v=e33dc839199dc5c0';
+import {hintCallout} from './outline-disclosure.js?v=e33dc839199dc5c0';
 
 let compiler;
 function loadCompiler() {
-  return compiler ??= import('./vendor/formula/latex-runtime.mjs?v=a4edc00f2a1f6030').catch(error => {
+  return compiler ??= import('./vendor/formula/latex-runtime.mjs?v=e33dc839199dc5c0').catch(error => {
     compiler = undefined;
     throw error;
   });

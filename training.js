@@ -1,34 +1,34 @@
-import {focusLearningPage} from './focus-mode.js?v=a4edc00f2a1f6030';
-import {t, translateMessage, getLanguage} from './i18n.js?v=a4edc00f2a1f6030';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=a4edc00f2a1f6030';
-import {localHyperskill} from './hyperskill.js?v=a4edc00f2a1f6030';
-import {answerDraft, refreshSubmission, bindSubmissionShortcut, setSubmissionLabel, confirmEmptySubmission, answerEmpty, questionInput} from './question-input.js?v=a4edc00f2a1f6030';
-import {createLearningCache} from './learning-cache.js?v=a4edc00f2a1f6030';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=a4edc00f2a1f6030';
-import {helpableContent} from './content-report.js?v=a4edc00f2a1f6030';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=a4edc00f2a1f6030';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=a4edc00f2a1f6030';
-import {prerequisiteStudy} from './memory-chunk.js?v=a4edc00f2a1f6030';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=a4edc00f2a1f6030';
-import {learningHint} from './beginner-hints.js?v=a4edc00f2a1f6030';
-import {trainingNotebook} from './training-notebook.js?v=a4edc00f2a1f6030';
+import {focusLearningPage} from './focus-mode.js?v=e33dc839199dc5c0';
+import {t, translateMessage, getLanguage} from './i18n.js?v=e33dc839199dc5c0';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=e33dc839199dc5c0';
+import {localHyperskill} from './hyperskill.js?v=e33dc839199dc5c0';
+import {answerDraft, refreshSubmission, bindSubmissionShortcut, setSubmissionLabel, confirmEmptySubmission, answerEmpty, questionInput} from './question-input.js?v=e33dc839199dc5c0';
+import {createLearningCache} from './learning-cache.js?v=e33dc839199dc5c0';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=e33dc839199dc5c0';
+import {helpableContent} from './content-report.js?v=e33dc839199dc5c0';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=e33dc839199dc5c0';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=e33dc839199dc5c0';
+import {prerequisiteStudy} from './memory-chunk.js?v=e33dc839199dc5c0';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=e33dc839199dc5c0';
+import {learningHint} from './beginner-hints.js?v=e33dc839199dc5c0';
+import {trainingNotebook} from './training-notebook.js?v=e33dc839199dc5c0';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=a4edc00f2a1f6030';
-import {mountCodeBlocks} from './code-blocks.js?v=a4edc00f2a1f6030';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=a4edc00f2a1f6030';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=a4edc00f2a1f6030';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=e33dc839199dc5c0';
+import {mountCodeBlocks} from './code-blocks.js?v=e33dc839199dc5c0';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=e33dc839199dc5c0';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=e33dc839199dc5c0';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=a4edc00f2a1f6030';
-import {setQuestionTools} from './question-tools.js?v=a4edc00f2a1f6030';
-import {voiceAnswerPending} from './voice-input.js?v=a4edc00f2a1f6030';
-import {questionWhiteboard} from './whiteboard-answer.js?v=a4edc00f2a1f6030';
-import {checkpointWhiteboard} from './whiteboard.js?v=a4edc00f2a1f6030';
-import {rubberDuck} from './rubber-duck.js?v=a4edc00f2a1f6030';
+import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=e33dc839199dc5c0';
+import {setQuestionTools} from './question-tools.js?v=e33dc839199dc5c0';
+import {voiceAnswerPending} from './voice-input.js?v=e33dc839199dc5c0';
+import {questionWhiteboard} from './whiteboard-answer.js?v=e33dc839199dc5c0';
+import {checkpointWhiteboard} from './whiteboard.js?v=e33dc839199dc5c0';
+import {rubberDuck} from './rubber-duck.js?v=e33dc839199dc5c0';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -524,7 +524,7 @@ export function createTrainingView(bridge) {
     const feedback = result && !outline ? {correct: Boolean(result.stop_requested || result.self_rating > 1 || result.correct),
       title: result.proof_ratings ? t('training.proofRecorded', {count: Object.keys(result.proof_ratings).length})
         : result.stop_requested ? t('training.stopped') : result.self_rating && !state.multi_step ? t('training.selfResult', {rating: t(ratingKeys[result.self_rating])}) : t(result.correct ? 'training.correct' : 'training.incorrect'),
-      reason: result.reason, details: [
+      reason: state.multi_step ? null : result.reason, details: [
         state.stopped && !result.stop_requested ? t('training.stopped') : result.practice_only && !state.stopped ? t('training.practice') : null,
         state.in_queue ? t('review.pending') : null,
         state.due_at ? t('training.nextDue', {time: formatDate(state.due_at)}) : null]} : null;

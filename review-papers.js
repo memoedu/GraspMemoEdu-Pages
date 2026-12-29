@@ -1,26 +1,26 @@
-import {focusLearningPage} from './focus-mode.js?v=a4edc00f2a1f6030';
-import {mountContentOutline} from './outline-disclosure.js?v=a4edc00f2a1f6030';
-import {t, translateMessage} from './i18n.js?v=a4edc00f2a1f6030';
-import {setQuestionTools} from './question-tools.js?v=a4edc00f2a1f6030';
-import {voiceAnswerPending} from './voice-input.js?v=a4edc00f2a1f6030';
-import {pageTurn, answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress, appendCarelessMark} from './learning-ui.js?v=a4edc00f2a1f6030';
-import {answerDraft, refreshSubmission, questionInput, choiceTypeField} from './question-input.js?v=a4edc00f2a1f6030';
-import {createLearningCache} from './learning-cache.js?v=a4edc00f2a1f6030';
-import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=a4edc00f2a1f6030';
-import {prepareMathContent} from './math-presentation.js?v=a4edc00f2a1f6030';
+import {focusLearningPage} from './focus-mode.js?v=e33dc839199dc5c0';
+import {mountContentOutline} from './outline-disclosure.js?v=e33dc839199dc5c0';
+import {t, translateMessage} from './i18n.js?v=e33dc839199dc5c0';
+import {setQuestionTools} from './question-tools.js?v=e33dc839199dc5c0';
+import {voiceAnswerPending} from './voice-input.js?v=e33dc839199dc5c0';
+import {pageTurn, answerEditor, readerContent, readerFrame, renderReviewReader, renderMultiStep, staticStepBlanks, atomicRoundProgress, appendCarelessMark} from './learning-ui.js?v=e33dc839199dc5c0';
+import {answerDraft, refreshSubmission, questionInput, choiceTypeField} from './question-input.js?v=e33dc839199dc5c0';
+import {createLearningCache} from './learning-cache.js?v=e33dc839199dc5c0';
+import {helpableContent, placeContentActions, reportableContent} from './content-report.js?v=e33dc839199dc5c0';
+import {prepareMathContent} from './math-presentation.js?v=e33dc839199dc5c0';
 
 const node = (tag, cls = '', text) => { const x = document.createElement(tag); x.className = cls; if (text !== undefined) x.textContent = text; return x; };
 const button = (label, cls, action) => { const x = node('button', cls, label); x.type = 'button'; x.addEventListener('click', action); return x; };
 const html = content => { const x = node('div', 'courseContent'); x.innerHTML = content || ''; mountContentOutline(x); return prepareMathContent(x); };
-import {createContentTimer} from './content-timer.js?v=a4edc00f2a1f6030';
-import {renderReviewDirectory, paperNumber} from './review-directory.js?v=a4edc00f2a1f6030';
-import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, answerCallouts} from './self-assessment.js?v=a4edc00f2a1f6030';
-import {chunkPeek} from './memory-chunk.js?v=a4edc00f2a1f6030';
-import {pointAssessment} from './point-assessment.js?v=a4edc00f2a1f6030';
-import {trainingAudio} from './training-audio.js?v=a4edc00f2a1f6030';
-import {learningHint} from './beginner-hints.js?v=a4edc00f2a1f6030';
-import {trainingNotebook} from './training-notebook.js?v=a4edc00f2a1f6030';
-import {createClipMaterialRenderer} from './clipper-library.js?v=a4edc00f2a1f6030';
+import {createContentTimer} from './content-timer.js?v=e33dc839199dc5c0';
+import {renderReviewDirectory, paperNumber} from './review-directory.js?v=e33dc839199dc5c0';
+import {canCheckAnswer, appendAnswerSide, selfAssessment, referenceAnswer, answerCallouts} from './self-assessment.js?v=e33dc839199dc5c0';
+import {chunkPeek} from './memory-chunk.js?v=e33dc839199dc5c0';
+import {pointAssessment} from './point-assessment.js?v=e33dc839199dc5c0';
+import {trainingAudio} from './training-audio.js?v=e33dc839199dc5c0';
+import {learningHint} from './beginner-hints.js?v=e33dc839199dc5c0';
+import {trainingNotebook} from './training-notebook.js?v=e33dc839199dc5c0';
+import {createClipMaterialRenderer} from './clipper-library.js?v=e33dc839199dc5c0';
 
 export function createReviewTaskStarter({request, href, isCurrent}) {
   const requests = new Map();
@@ -502,8 +502,10 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
     let checkAnswer;
     if (item.result) {
       const points = pointAssessment(item.result.assessment_result, item.interaction); if (points) main.append(points);
-      main.append(node('p', item.result.correct ? 'correctResult' : 'fieldError', t(item.result.correct ? 'training.correct' : 'training.incorrect')),
-        node('p', '', item.result.reason === '限时已到，本题未完成作答。' ? t('paper.unansweredTimeout') : item.result.reason));
+      main.append(node('p', item.result.correct ? 'correctResult' : 'fieldError', t(item.result.correct ? 'training.correct' : 'training.incorrect')));
+      if (!item.multi_step || !item.multi_step.steps.some(part => part.result?.reason)) {
+        main.append(node('p', '', item.result.reason === '限时已到，本题未完成作答。' ? t('paper.unansweredTimeout') : item.result.reason));
+      }
       if (item.completed && !item.self_rated_only && item.self_rating == null && item.result.reason !== '限时已到，本题未完成作答。') {
         void appendCarelessMark(main, item.content_context, item.result.correct);
       }
@@ -513,7 +515,8 @@ export function createPaperView({root, request, href, getAccess, formatDate, pro
       if (reference) answerSide.append(reference);
       answerSide.append(answerCallouts(item, item.explanation_html || item.clip && !item.clip.structured ? content(item, 'explanation', item.explanation_html) : null, {
         answerOnly: cloze, renderClip: item.clip?.structured ? side => clipMaterial.render(item.clip, side, 'clipperText callout-content') : undefined}));
-      checkAnswer = appendAnswerSide(main, answerSide, {collapsed: !cloze && !item.revealed && item.self_rating == null && canCheckAnswer(item.interaction)});
+      const linkedPanels = item.multi_step?.finished ? [...main.querySelectorAll('.multiStepPart > .multiStepAnswer')] : [];
+      checkAnswer = appendAnswerSide(main, answerSide, {collapsed: !cloze && !item.revealed && item.self_rating == null && canCheckAnswer(item.interaction), linkedPanels});
       const due = item.notebook ? item.notebook.due_at : item.result.due_at;
       if (item.notebook?.stopped) main.append(node('p', 'inputHint', t('training.stopped')));
       else if (due) main.append(node('p', 'inputHint', t('atomic.availableAt', {time: formatDate(due)})));

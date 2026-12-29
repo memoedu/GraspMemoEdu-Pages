@@ -1,11 +1,11 @@
-import {mountContentOutline} from './outline-disclosure.js?v=a4edc00f2a1f6030';
-import {t} from './i18n.js?v=a4edc00f2a1f6030';
-import {answerEmpty, choiceLetter} from './question-input.js?v=a4edc00f2a1f6030';
-import {renderQuestionOption} from './topic-content.js?v=a4edc00f2a1f6030';
-import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=a4edc00f2a1f6030';
-import {answerAssessment} from './point-assessment.js?v=a4edc00f2a1f6030';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=a4edc00f2a1f6030';
-import {hasAnswerMarkdown, renderWrittenAnswer} from './written-answer.js?v=a4edc00f2a1f6030';
+import {mountContentOutline} from './outline-disclosure.js?v=e33dc839199dc5c0';
+import {t} from './i18n.js?v=e33dc839199dc5c0';
+import {answerEmpty, choiceLetter} from './question-input.js?v=e33dc839199dc5c0';
+import {renderQuestionOption} from './topic-content.js?v=e33dc839199dc5c0';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=e33dc839199dc5c0';
+import {answerAssessment} from './point-assessment.js?v=e33dc839199dc5c0';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=e33dc839199dc5c0';
+import {hasAnswerMarkdown, renderWrittenAnswer} from './written-answer.js?v=e33dc839199dc5c0';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;
@@ -75,13 +75,15 @@ export function answerCallouts(question, explanation, {renderClip, answerOnly = 
       body.classList.add('referenceAnswerBody');
       result.append(prepareAnswerContent(body));
     }
-    if (!question.clip?.structured && explanation && !sameContent) {
+    if (explanation && !sameContent) {
       result.append(explanationSection(explanation));
     }
   } else if (explanation) {
     result.append(answerOnly ? prepareAnswerContent(explanation) : explanationSection(explanation));
   }
-  const ownNote = annotationBody(question.note, question.note_html);
+  // Older snapshots sometimes repeated the explanation in the optional note.
+  const ownNote = question.note_html && question.note_html === question.explanation_html
+    ? null : annotationBody(question.note, question.note_html);
   if (ownNote) notes.push(ownNote);
   const clipNote = annotationBody(question.clip?.note, null, renderClip && (() => renderClip('note')));
   if (clipNote) notes.push(clipNote);
@@ -165,9 +167,9 @@ export function submittedAnswer(question, answer, display = answer) {
   return prepareAnswerContent(body);
 }
 
-export function referenceAnswer(question) {
+export function referenceAnswer(question, {allowText = false} = {}) {
   const type = question.interaction?.type || question.question?.interaction?.type;
-  if (type === 'text' || !type && !question.reference_answer_html) return null;
+  if (type === 'text' && !allowText || !type && !question.reference_answer_html) return null;
   if (!question.reference_answer_html && !question.reference_answer) return null;
   const box = element('section', 'referenceAnswer');
   box.append(element('h3', 'exampleExplanationHeader', t('training.referenceAnswer')));
@@ -276,8 +278,8 @@ export function canCheckAnswer(interaction) {
     ['exact', 'semantic'].includes(interaction?.grading ?? 'semantic');
 }
 
-export function appendAnswerSide(target, answer, {collapsed = false, expanded = false, onToggle} = {}) {
-  if (!answer.childElementCount) return null;
+export function appendAnswerSide(target, answer, {collapsed = false, expanded = false, onToggle, linkedPanels = []} = {}) {
+  if (!answer.childElementCount && !linkedPanels.length) return null;
   if (!collapsed) {
     target.append(answer);
     return null;
@@ -287,15 +289,20 @@ export function appendAnswerSide(target, answer, {collapsed = false, expanded = 
   panel.hidden = !expanded;
   panel.append(answer);
   target.append(panel);
+  for (const linked of linkedPanels) {
+    linked.id ||= 'answer-side-' + crypto.randomUUID();
+    linked.hidden = !expanded;
+  }
   const check = showAnswerButton(() => {
     const open = panel.hidden;
     panel.hidden = !open;
+    for (const linked of linkedPanels) linked.hidden = !open;
     check.setAttribute('aria-expanded', String(open));
     check.textContent = t(open ? 'reader.hideAnswer' : 'reader.checkAnswer');
-    if (open) panel.scrollIntoView({block: 'nearest'});
+    if (open) (linkedPanels[0] || panel).scrollIntoView({block: 'nearest'});
     onToggle?.(open);
   }, {label: t(expanded ? 'reader.hideAnswer' : 'reader.checkAnswer')});
-  check.setAttribute('aria-controls', panel.id);
+  check.setAttribute('aria-controls', [panel.id, ...linkedPanels.map(linked => linked.id)].join(' '));
   check.setAttribute('aria-expanded', String(expanded));
   return check;
 }
@@ -313,7 +320,7 @@ export function selfAssessment(question, input, {disabled = false, reveal, rate,
     box.append(showAnswerButton(reveal, {disabled, input: input ?? undefined}));
     return box;
   }
-  const reference = referenceAnswer(question); if (reference) box.append(reference);
+  const reference = referenceAnswer(question, {allowText: Boolean(question.multi_step)}); if (reference) box.append(reference);
   box.append(answerCallouts(question, explanation, {renderClip, answerOnly: question.clip?.type_id === 'excerpt-cloze'}));
   const ratings = selfAssessmentChoices(question, {courseQuestion, disabled, selected: question.self_rating, onRate: rate});
   box.append(ratings); return box;
