@@ -1,17 +1,17 @@
 import {edgeTray, toolStrip, boardCommands, resultEditor, decimalPlaces, toolIcon, submitTools, resultRack, formatChooser,
-  recognizeCapture, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels} from './whiteboard-runtime.js?v=e5d075b7178b8618';
-import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=e5d075b7178b8618';
-import {boardDraft} from './whiteboard-drafts.js?v=e5d075b7178b8618';
-import {questionToolSession} from './tool-controls.js?v=e5d075b7178b8618';
+  recognizeCapture, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels} from './whiteboard-runtime.js?v=949da5bd0667f805';
+import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=949da5bd0667f805';
+import {boardDraft} from './whiteboard-drafts.js?v=949da5bd0667f805';
+import {questionToolSession} from './tool-controls.js?v=949da5bd0667f805';
 export {questionToolSession};
-import {createToolSidebar} from './tool-sidebar.js?v=e5d075b7178b8618';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=e5d075b7178b8618';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=e5d075b7178b8618';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=e5d075b7178b8618';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=e5d075b7178b8618';
-import {whiteboardDocument} from './whiteboard-editor.js?v=e5d075b7178b8618';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=e5d075b7178b8618';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=e5d075b7178b8618';
+import {createToolSidebar} from './tool-sidebar.js?v=949da5bd0667f805';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=949da5bd0667f805';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=949da5bd0667f805';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=949da5bd0667f805';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=949da5bd0667f805';
+import {whiteboardDocument} from './whiteboard-editor.js?v=949da5bd0667f805';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=949da5bd0667f805';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=949da5bd0667f805';
 
 const languageKey = 'graspmemoedu:whiteboard-language';
 const boardLabels = interfaceLabels({'区域识别':'Region recognition','全屏识别':'Full-screen recognition','小数识别':'Decimal recognition',
@@ -392,6 +392,8 @@ function floatingBoardTools({container, frame, header, context, english, status,
   }
   function back() {
     reset();
+    // An aborted attempt no longer owns the toolbar in its finally block.
+    refresh();
     frame.focus({preventScroll: true});
   }
   function settings() {
@@ -443,12 +445,11 @@ function floatingBoardTools({container, frame, header, context, english, status,
     refresh();
     try {
       await port.send('lock', true);
-      const snapshot = await port.send('snapshot');
+      const snapshot = await port.send('snapshot', {transparent:true});
       const valid = async () => active() && snapshot.revision === await port.send('revision') && active();
-      await recognizeCapture({...request, english, container, signal:attempt.signal, snapshot, valid,
+      await recognizeCapture({...request, english, container, frame, signal:attempt.signal, snapshot, valid,
         preferences:currentBoardPreferences(), save:boardPreferences, target:actions.target,
         canCalculate:canCalculate(ctx), canCas:canCas(ctx), report, pin, close:dismiss,
-        screenCapture: signal => captureTab(container, signal, local),
         read: async ({png, format:type, decimalPlaces:places}) => {
           const allowed = () => !type.startsWith('calculator') || canCalculate(ctx) && (type !== 'calculatorCas' || canCas(ctx));
           if (!allowed()) throw Error(local('本题未开放计算。','Calculation is unavailable.'));
@@ -580,54 +581,6 @@ function floatingBoardTools({container, frame, header, context, english, status,
   return {near: tray.near, reset, refresh, escape, choose: () => actions.start('recognize'), submit: () => actions.start('submit'),
     tray, strip, close, controls: options, header, busy: () => !!pending, pick,
     dispose: () => { reset(); languageListeners.delete(switchLocale); }};
-}
-
-// A tab frame is a source for the shared preview. Never open another selector.
-let capturing = false;
-async function captureTab(container, signal, local) {
-  const devices = navigator.mediaDevices;
-  if (!devices?.getDisplayMedia || !devices.setCaptureHandleConfig || window !== top)
-    throw Error(local('请使用支持当前标签页共享的桌面浏览器。','Use a browser with current-tab sharing.'));
-  if (capturing) throw Error(local('请先完成上次截图。','Finish the previous capture first.'));
-  capturing = true;
-  const nonce = crypto.randomUUID();
-  const video = document.createElement('video');
-  const canvas = document.createElement('canvas');
-  const stop = () => {
-    video.srcObject?.getTracks().forEach(track => track.stop());
-    video.srcObject = null;
-  };
-  signal.addEventListener('abort', stop, {once:true});
-  try {
-    devices.setCaptureHandleConfig({handle:nonce, permittedOrigins:[location.origin]});
-    try {
-      container.classList.add('capturingPage');
-      video.muted = true;
-      video.srcObject = await devices.getDisplayMedia({audio:false,video:{displaySurface:'browser'},
-        preferCurrentTab:true, selfBrowserSurface:'include', monitorTypeSurfaces:'exclude', surfaceSwitching:'exclude'});
-      signal.throwIfAborted();
-      const [track] = video.srcObject.getVideoTracks();
-      const valid = () => track?.getSettings().displaySurface === 'browser' && track.getCaptureHandle?.()?.handle === nonce;
-      const wrongTab = local('请只共享当前标签页。','Share this tab only.');
-      if (!valid()) throw Error(wrongTab);
-      await video.play();
-      signal.throwIfAborted();
-      if (!valid()) throw Error(wrongTab);
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      canvas.getContext('2d').drawImage(video, 0, 0);
-    } finally {
-      stop();
-      container.classList.remove('capturingPage');
-      devices.setCaptureHandleConfig({});
-    }
-    signal.throwIfAborted();
-    return await new Promise((resolve,reject) => canvas.toBlob(blob => blob ? resolve(blob) :
-      reject(Error(local('无法读取选区。','Could not capture this region.')))));
-  } finally {
-    signal.removeEventListener('abort', stop);
-    capturing = false;
-  }
 }
 
 export function pageAnnotationActive(anchor) {
@@ -883,7 +836,9 @@ function createPageAnnotation(route, sceneKey, english) {
   }, {signal:signal.signal, passive:true});
   addEventListener('keyup', event => { if (event.code === 'Space' && state.entrance) pass(false); }, {signal:signal.signal});
   addEventListener('keydown', event => {
-    if (choosing || !state.entrance || event.key !== 'Escape' || event.isComposing || event.target.closest?.('.inkCapture') ||
+    // Saving a preference disables its button and may move focus to body.
+    // Let the modal handle Escape even when the key target is outside it.
+    if (choosing || !state.entrance || event.key !== 'Escape' || event.isComposing || layer.querySelector('.inkCapture[open]') ||
         (!layer.hasAttribute('data-passing') && event.target.closest?.('.inkEdgeTray'))) return;
     event.preventDefault();
     event.stopImmediatePropagation();

@@ -1,4 +1,4 @@
-// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/e3af8b880600dff30dd132ee82aa899be1283481
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/336ba5eea44045edc9f43ac4cc57f5f4eda3a287
 // src/browser/anchors.js
 var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
 var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);
@@ -228,7 +228,7 @@ function edgeTray(tray, edge, label) {
   set(false);
   return { near, hide: () => set(false) };
 }
-function watchInkEdges(bottom, top) {
+function watchInkEdges(bottom, top2) {
   let last;
   const move = (e) => {
     if (e.buttons || e.pointerType === "touch") return;
@@ -237,12 +237,12 @@ function watchInkEdges(bottom, top) {
     if (next === last) return;
     last = next;
     bottom.near(next === "bottom");
-    top(next === "top", true);
+    top2(next === "top", true);
   };
   const leave = () => {
     last = void 0;
     bottom.near(false);
-    top(false);
+    top2(false);
   };
   document.addEventListener("pointermove", move, true);
   document.documentElement.addEventListener("pointerenter", () => {
@@ -306,6 +306,128 @@ function selectedRect(a, b, width, height) {
     width: Math.max(0, right - x),
     height: Math.max(0, bottom - y)
   };
+}
+
+// src/browser/capture-page.js
+function pagePreview({ viewport, surface, ink, layer, frame, snapshot }) {
+  const view = { width: innerWidth, height: innerHeight };
+  const box = frame.getBoundingClientRect();
+  const scale = Math.min(box.width / ink.naturalWidth, box.height / ink.naturalHeight);
+  const width = ink.naturalWidth * scale, height = ink.naturalHeight * scale;
+  const area = snapshot.overlay ? {
+    x: box.left + snapshot.geometry.left,
+    y: box.top + snapshot.geometry.top,
+    width: snapshot.geometry.width,
+    height: snapshot.geometry.height
+  } : { x: box.left + (box.width - width) / 2, y: box.top + (box.height - height) / 2, width, height };
+  const pct = (n) => n * 100 + "%";
+  const hidden = layer.animate({ opacity: [0, 0] }, { duration: 1, fill: "both" });
+  let effect;
+  function restore() {
+    effect?.cancel();
+    effect = void 0;
+  }
+  function resize() {
+    restore();
+    if (!surface.hasAttribute("data-page")) return;
+    const ratio = Math.min(viewport.clientWidth / view.width, viewport.clientHeight / view.height);
+    surface.style.width = view.width * ratio + "px";
+    surface.style.height = view.height * ratio + "px";
+    if (surface.dataset.page !== "live") return;
+    const { left, top: top2 } = surface.getBoundingClientRect();
+    const x = left + (1 - ratio) * scrollX, y = top2 + (1 - ratio) * scrollY;
+    const transform = "translate(" + x + "px," + y + "px) scale(" + ratio + ")";
+    const key = { transformOrigin: "0 0", transform };
+    effect = document.documentElement.animate([key, key], { duration: 1, fill: "both" });
+  }
+  const observer = new ResizeObserver(resize);
+  observer.observe(viewport);
+  function show(visible2, background) {
+    restore();
+    surface.querySelector(".inkPage")?.remove();
+    if (!visible2) {
+      delete surface.dataset.page;
+      surface.style.width = surface.style.height = "";
+      ink.style.cssText = "";
+      return;
+    }
+    if (background) {
+      background.className = "inkPage";
+      background.alt = "";
+      background.draggable = false;
+      surface.prepend(background);
+    }
+    surface.dataset.page = background ? "included" : "live";
+    Object.assign(ink.style, {
+      left: pct(area.x / view.width),
+      top: pct(area.y / view.height),
+      width: pct(area.width / view.width),
+      height: pct(area.height / view.height)
+    });
+    resize();
+  }
+  return {
+    show,
+    dispose() {
+      observer.disconnect();
+      restore();
+      hidden.cancel();
+    },
+    draw(ctx, screen, x, y) {
+      const sx = screen.naturalWidth / view.width, sy = screen.naturalHeight / view.height;
+      ctx.drawImage(screen, -x, -y);
+      ctx.drawImage(ink, area.x * sx - x, area.y * sy - y, area.width * sx, area.height * sy);
+    }
+  };
+}
+var capturing = false;
+async function captureTab(signal, local) {
+  const devices = navigator.mediaDevices;
+  if (!devices?.getDisplayMedia || !devices.setCaptureHandleConfig || window !== top)
+    throw Error(local("请使用支持当前标签页共享的桌面浏览器。", "Use a browser with current-tab sharing."));
+  if (capturing) throw Error(local("请先完成上次截图。", "Finish the previous capture first."));
+  capturing = true;
+  const nonce = crypto.randomUUID();
+  const video = document.createElement("video");
+  const canvas = document.createElement("canvas");
+  const stop = () => {
+    video.srcObject?.getTracks().forEach((track) => track.stop());
+    video.srcObject = null;
+  };
+  signal.addEventListener("abort", stop, { once: true });
+  try {
+    devices.setCaptureHandleConfig({ handle: nonce, permittedOrigins: [location.origin] });
+    try {
+      video.muted = true;
+      video.srcObject = await devices.getDisplayMedia({
+        audio: false,
+        video: { displaySurface: "browser" },
+        preferCurrentTab: true,
+        selfBrowserSurface: "include",
+        monitorTypeSurfaces: "exclude",
+        surfaceSwitching: "exclude"
+      });
+      signal.throwIfAborted();
+      const [track] = video.srcObject.getVideoTracks();
+      const valid = () => track?.getSettings().displaySurface === "browser" && track.getCaptureHandle?.()?.handle === nonce;
+      const wrongTab = local("请只共享当前标签页。", "Share this tab only.");
+      if (!valid()) throw Error(wrongTab);
+      await video.play();
+      signal.throwIfAborted();
+      if (!valid()) throw Error(wrongTab);
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+    } finally {
+      stop();
+      devices.setCaptureHandleConfig({});
+    }
+    signal.throwIfAborted();
+    return await new Promise((resolve2, reject) => canvas.toBlob((blob) => blob ? resolve2(blob) : reject(Error(local("无法读取选区。", "Could not capture this region.")))));
+  } finally {
+    signal.removeEventListener("abort", stop);
+    capturing = false;
+  }
 }
 
 // src/renderer/annotation/shapeTools.ts
@@ -1474,26 +1596,36 @@ async function decode(source) {
   await image.decode();
   return image;
 }
-function crop(image, rect, screen, local) {
+async function crop(image, rect, screen, local, page) {
   const { x, y, width, height } = rect;
-  if (width * height > 16777216) throw Error(local("请缩小选区", "Select a smaller area"));
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "white";
-  ctx.fillRect(0, 0, width, height);
-  ctx.drawImage(image, -x, -y);
-  if (!screen) {
-    const rgba = ctx.getImageData(0, 0, width, height).data;
-    let i = 0;
-    while (i < rgba.length && rgba[i] > 248 && rgba[i + 1] > 248 && rgba[i + 2] > 248) i += 4;
-    if (i === rgba.length) throw Error(local("选区没有批注笔迹，请重新框选", "No ink here. Select your writing."));
+  let ratio = Math.min(1, Math.sqrt(4e6 / (width * height)));
+  for (let attempt = 0; attempt < 6; attempt++) {
+    canvas.width = Math.max(1, Math.floor(width * ratio));
+    canvas.height = Math.max(1, Math.floor(height * ratio));
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "white";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.scale(canvas.width / width, canvas.height / height);
+    if (screen) page.draw(ctx, screen, x, y);
+    else {
+      ctx.drawImage(image, -x, -y);
+      const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let i = 0;
+      while (i < rgba.length && rgba[i] > 248 && rgba[i + 1] > 248 && rgba[i + 2] > 248) i += 4;
+      if (i === rgba.length) throw Error(local("选区没有批注笔迹，请重新框选", "No ink here. Select your writing."));
+    }
+    const png = await new Promise((resolve2) => canvas.toBlob(resolve2));
+    if (!png) throw Error(local("无法读取选区", "Could not capture this area"));
+    if (png.size <= 3e6) return png;
+    ratio *= Math.min(0.85, Math.sqrt(29e5 / png.size));
   }
-  return new Promise((resolve2, reject) => canvas.toBlob((blob) => blob ? resolve2(blob) : reject(Error(local("无法读取选区", "Could not capture this area")))));
+  throw Error(local("请缩小选区", "Select a smaller area"));
 }
 async function captureRecognition({
   container,
+  layer = container,
+  frame,
   signal,
   snapshot,
   scope,
@@ -1523,11 +1655,11 @@ async function captureRecognition({
     parent.append(el);
     return el;
   }
-  const top = add(dialog, "div");
-  top.className = "inkCaptureBar";
-  add(top, "strong", title);
-  const select = recognitionFormats(top, { preferences, save, english, canCalculate, canCas, initial: format });
-  const precision = add(top, "label", local("小数位数", "Decimal places"));
+  const top2 = add(dialog, "div");
+  top2.className = "inkCaptureBar";
+  add(top2, "strong", title);
+  const select = recognitionFormats(top2, { preferences, save, english, canCalculate, canCas, initial: format });
+  const precision = add(top2, "label", local("小数位数", "Decimal places"));
   const places = add(precision, "input");
   places.type = "number";
   places.min = "0";
@@ -1540,8 +1672,8 @@ async function captureRecognition({
   };
   select.addEventListener("change", update);
   update();
-  if (target?.length > 2) top.append(target);
-  const back = add(top, "button", local("返回批注", "Back to annotation"));
+  if (target?.length > 2) top2.append(target);
+  const back = add(top2, "button", local("返回批注", "Back to annotation"));
   back.type = "button";
   const viewport = add(dialog, "div");
   viewport.className = "inkCaptureViewport";
@@ -1559,35 +1691,47 @@ async function captureRecognition({
     hint.classList.toggle("ac-error", text !== instruction);
   };
   report();
-  const exit = add(add(bottom, "label"), "input");
+  const exit = add(add(top2, "label"), "input");
   exit.type = "checkbox";
   exit.checked = !!preferences.exitAfterRecognition;
   exit.after(local("识别后自动退出", "Exit after recognition"));
+  const visibility = add(bottom, "button");
+  const inclusion = add(bottom, "button");
+  visibility.type = inclusion.type = "button";
+  visibility.dataset.captureToggle = "show";
+  inclusion.dataset.captureToggle = "include";
   const start = full ? add(bottom, "button", intent === "submit" ? local("提交", "Submit") : local("识别", "Recognize")) : null;
   if (start) {
     start.type = "button";
     start.className = "primary";
   }
-  let source, origin, screen = false, working = false;
+  const capture = new AbortController();
+  let page, origin, screen, working = false, visible2 = true;
   function reset() {
     origin = void 0;
     rect.hidden = true;
   }
-  function preview(image) {
-    source = image;
-    screen = image !== ink;
-    image.alt = screen ? local("当前页面", "Current tab") : local("当前白板", "Current board");
-    image.draggable = false;
-    surface.replaceChildren(image, rect);
+  ink.alt = local("当前白板", "Current board");
+  ink.draggable = false;
+  surface.prepend(ink);
+  function preview(show, background) {
+    visible2 = show;
+    screen = show ? background : void 0;
+    visibility.textContent = visible2 ? local("忽略网页", "Hide page") : local("显示网页", "Show page");
+    inclusion.hidden = !visible2;
+    inclusion.textContent = screen ? local("只识别笔迹", "Ink only") : local("网页纳入识别", "Include page in recognition");
+    dialog.toggleAttribute("data-live", visible2 && !screen);
+    page.show(visible2, screen);
     reset();
     report();
   }
-  preview(ink);
   const previous = container.getRootNode().activeElement;
   let cancel;
   try {
     container.append(dialog);
     dialog.showModal();
+    page = pagePreview({ viewport, surface, ink, layer, frame, snapshot });
+    preview(true);
     select.focus({ preventScroll: true });
     return await new Promise((resolve2) => {
       cancel = () => resolve2(null);
@@ -1625,30 +1769,35 @@ async function captureRecognition({
           places.value = String(before);
         });
       };
-      if (!full && screenCapture) {
-        const toggle = add(bottom, "button", local("选择网页内容", "Use tab content"));
-        toggle.type = "button";
-        toggle.setAttribute("aria-pressed", "false");
-        toggle.onclick = async () => {
-          if (working) return;
-          working = true;
-          toggle.disabled = true;
-          dialog.classList.add("inkCapturing");
-          try {
-            const next = screen ? ink : await decode(await screenCapture(signal));
-            if (signal.aborted || !dialog.open) return;
-            preview(next);
-            toggle.setAttribute("aria-pressed", String(screen));
-            toggle.textContent = screen ? local("返回白板", "Use board") : local("选择网页内容", "Use tab content");
-          } catch (error) {
+      visibility.onclick = () => {
+        if (!working) preview(!visible2);
+      };
+      inclusion.onclick = async () => {
+        if (working || !visible2) return;
+        if (screen) return preview(true);
+        working = true;
+        visibility.disabled = inclusion.disabled = true;
+        if (start) start.disabled = true;
+        dialog.classList.add("inkCapturing");
+        page.show(false);
+        try {
+          await new Promise((resolve3) => requestAnimationFrame(() => requestAnimationFrame(resolve3)));
+          capture.signal.throwIfAborted();
+          const png = screenCapture ? await screenCapture(capture.signal, local) : await captureTab(capture.signal, local);
+          const background = await decode(png);
+          if (!capture.signal.aborted && dialog.open) preview(true, background);
+        } catch (error) {
+          if (dialog.open) {
+            preview(true);
             report(error.message);
-          } finally {
-            dialog.classList.remove("inkCapturing");
-            working = false;
-            toggle.disabled = false;
           }
-        };
-      }
+        } finally {
+          dialog.classList.remove("inkCapturing");
+          working = false;
+          visibility.disabled = inclusion.disabled = false;
+          if (start) start.disabled = false;
+        }
+      };
       async function finish(bounds2) {
         if (working || !dialog.open) return;
         places.blur();
@@ -1657,8 +1806,8 @@ async function captureRecognition({
         const request = { format: select.value, decimalPlaces: digits, exit: exit.checked };
         try {
           if ((await Promise.all(saves)).includes(false)) return;
-          const png = await crop(source, bounds2, screen, local);
-          if (!signal.aborted && dialog.open) resolve2({ ...request, png, rect: bounds2, screen, bitmapWidth: source.naturalWidth });
+          const png = await crop(ink, bounds2, screen, local, page);
+          if (!signal.aborted && dialog.open) resolve2({ ...request, png, rect: bounds2, screen: !!screen, bitmapWidth: (screen || ink).naturalWidth });
         } catch (error) {
           report(error.message);
         } finally {
@@ -1667,7 +1816,7 @@ async function captureRecognition({
           reset();
         }
       }
-      const whole = () => finish({ x: 0, y: 0, width: source.naturalWidth, height: source.naturalHeight });
+      const whole = () => finish({ x: 0, y: 0, width: (screen || ink).naturalWidth, height: (screen || ink).naturalHeight });
       if (start) start.onclick = whole;
       dialog.onkeydown = (e) => {
         if (e.isComposing) return;
@@ -1682,28 +1831,29 @@ async function captureRecognition({
       };
       if (full) return;
       function point(e) {
+        const source = screen || ink;
         const box = source.getBoundingClientRect();
         return {
           x: (e.clientX - box.left) * source.naturalWidth / box.width,
           y: (e.clientY - box.top) * source.naturalHeight / box.height
         };
       }
-      const bounds = (e) => selectedRect(origin, point(e), source.naturalWidth, source.naturalHeight);
+      const bounds = (e) => selectedRect(origin, point(e), (screen || ink).naturalWidth, (screen || ink).naturalHeight);
       surface.onpointerdown = (e) => {
         if (working || origin || e.button !== 0 || !e.isPrimary) return;
-        origin = { ...point(e), id: e.pointerId };
+        origin = { ...point(e), id: e.pointerId, left: e.clientX, top: e.clientY };
         surface.setPointerCapture(e.pointerId);
         report();
       };
       surface.onpointermove = (e) => {
         if (e.pointerId !== origin?.id) return;
-        const b = bounds(e);
+        const box = surface.getBoundingClientRect();
         rect.hidden = false;
         Object.assign(rect.style, {
-          left: 100 * b.x / source.naturalWidth + "%",
-          top: 100 * b.y / source.naturalHeight + "%",
-          width: 100 * b.width / source.naturalWidth + "%",
-          height: 100 * b.height / source.naturalHeight + "%"
+          left: Math.min(origin.left, e.clientX) - box.left + "px",
+          top: Math.min(origin.top, e.clientY) - box.top + "px",
+          width: Math.abs(e.clientX - origin.left) + "px",
+          height: Math.abs(e.clientY - origin.top) + "px"
         });
       };
       surface.onpointerup = (e) => {
@@ -1711,6 +1861,7 @@ async function captureRecognition({
         const b = bounds(e);
         reset();
         if (b.width >= 2 && b.height >= 2) void finish(b);
+        else if (!screen) report(local("选区没有批注笔迹，请重新框选", "No ink here. Select your writing."));
       };
       surface.onpointercancel = surface.onlostpointercapture = (e) => {
         if (e.pointerId === origin?.id) reset();
@@ -1718,6 +1869,8 @@ async function captureRecognition({
     });
   } finally {
     signal.removeEventListener("abort", cancel);
+    capture.abort();
+    page?.dispose();
     dialog.close();
     dialog.remove();
     if (previous?.isConnected) previous.focus({ preventScroll: true });
