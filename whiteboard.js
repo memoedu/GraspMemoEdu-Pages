@@ -1,17 +1,17 @@
-import {edgeTray, toolStrip, actionFlyout, decimalPlaces, toolIcon, submitTools, resultRack, formatChooser,
-  chooseArea, cropImage, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels} from './whiteboard-runtime.js?v=048d069d3786e11a';
-import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=048d069d3786e11a';
-import {boardDraft} from './whiteboard-drafts.js?v=048d069d3786e11a';
-import {questionToolSession} from './tool-controls.js?v=048d069d3786e11a';
+import {edgeTray, toolStrip, boardCommands, resultEditor, decimalPlaces, toolIcon, submitTools, resultRack, formatChooser,
+  chooseArea, cropImage, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels} from './whiteboard-runtime.js?v=30768f86e7f65f1d';
+import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences} from './whiteboard-account.js?v=30768f86e7f65f1d';
+import {boardDraft} from './whiteboard-drafts.js?v=30768f86e7f65f1d';
+import {questionToolSession} from './tool-controls.js?v=30768f86e7f65f1d';
 export {questionToolSession};
-import {createToolSidebar} from './tool-sidebar.js?v=048d069d3786e11a';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=048d069d3786e11a';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=048d069d3786e11a';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=048d069d3786e11a';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=048d069d3786e11a';
-import {whiteboardDocument} from './whiteboard-editor.js?v=048d069d3786e11a';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=048d069d3786e11a';
-import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=048d069d3786e11a';
+import {createToolSidebar} from './tool-sidebar.js?v=30768f86e7f65f1d';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=30768f86e7f65f1d';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=30768f86e7f65f1d';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=30768f86e7f65f1d';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=30768f86e7f65f1d';
+import {whiteboardDocument} from './whiteboard-editor.js?v=30768f86e7f65f1d';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=30768f86e7f65f1d';
+import {boardFormula, formulaLatex, whiteboardDiagnostic} from './whiteboard-formula.js?v=30768f86e7f65f1d';
 
 const languageKey = 'graspmemoedu:whiteboard-language';
 const boardLabels = interfaceLabels({'白板语言':'Whiteboard language', '展开白板操作':'Board actions',
@@ -149,7 +149,7 @@ function node(tag, className, text) {
   return element;
 }
 
-function bridge(frame, {onTop, onRecognize, onClose, onSelection, onSelectionAction, onGeometry, onEscape, onReferenceWidth, referenceViewportWidth, draft} = {}) {
+function bridge(frame, {onTop, onPass, onRecognize, onClose, onSelection, onSelectionAction, onGeometry, onEscape, onReferenceWidth, referenceViewportWidth, draft} = {}) {
   const channel = new MessageChannel();
   const pending = new Map();
   let sequence = 0;
@@ -177,6 +177,7 @@ function bridge(frame, {onTop, onRecognize, onClose, onSelection, onSelectionAct
     if (data?.referenceViewportWidth > 0) onReferenceWidth?.(data.referenceViewportWidth);
     if (data?.escape === true) (onEscape || onClose)?.();
     if (typeof data?.topEdge === 'boolean') onTop?.(data.topEdge, data.inCanvas === true);
+    if (typeof data?.pass === 'boolean') onPass?.(data.pass);
     if (data?.recognize && document.activeElement === frame) onRecognize?.();
     if (data?.annotatePage === true && document.activeElement === frame) {
       window.dispatchEvent(new Event('graspmemoedu:annotate-page', {cancelable: true}));
@@ -264,19 +265,83 @@ function floatingBoardTools({container, frame, header, context, english, status,
     return pane;
   }
   const read = control(header, '识别', 'Recognize', () => choose(false), 'ocr');
-  const actions = {local, preferences: currentBoardPreferences, save: boardPreferences, report};
-  const reading = actionFlyout(strip, read, {...actions, region: () => choose(true),
-    decimal: () => recognize('calculatorDecimal', false)});
-  reading.add(['ocr', '按偏好识别'], 'Use default format', () => recognize(currentBoardPreferences().outputFormat || 'latex', false));
   const format = node('div', 'inkDetail inkShelf');
   format.hidden = true;
   commands.append(format);
-  const more = control(header, '更多', 'More', () => {});
-  toolIcon(more, 'setting');
+  const more = control(header, '更多', 'More', () => {}, 'setting');
   const options = shelf(more, true);
+  const common = {local, preferences: currentBoardPreferences, save: boardPreferences, report};
+  const typeset = async latex => (await boardFormula(latex, latex)).formula.svg;
+  const calculatorFormat = () => whiteboardCasEnabled() && permitsModule(context()?.question?.calculate, 'symbolic')
+    ? 'calculatorCas' : 'calculator';
+  const canCalculate = ctx => permitsKey(ctx?.question?.calculate, 'evaluate');
+  const compute = (ctx, expression, cas, places) => calculateSelectedFormula({
+    expression, config: ctx.question.calculate, cas: cas && whiteboardCasEnabled() && permitsModule(ctx.question.calculate, 'symbolic'),
+    exact: true, decimalPlaces: places, latex: true,
+    memory: Object.fromEntries([...ctx.session.memory].map(([key, entry]) => [key, entry.value]))});
+  const current = ctx => !!ctx?.whiteboard?.editable && ctx.whiteboard.isCurrent() && context()?.whiteboard === ctx.whiteboard;
+  const editing = node('div', 'inkShelf');
+  editing.hidden = true;
+  commands.append(editing);
+  let editingContext, editingFields;
+  const review = resultEditor(editing, {...common, typeset, back,
+    calculate: async (source, places) => {
+      const ctx = editingContext;
+      if (!current(ctx) || !canCalculate(ctx)) throw Error(local('本题未开放计算。','Calculation is unavailable.'));
+      const value = await compute(ctx, source, true, places);
+      if (!current(ctx) || value.nonZero?.length) throw Error(local('请检查原式。','Check the expression.'));
+      return value.text;
+    },
+    fill: async (op, text) => {
+      if (!current(op.ctx) || (op.revision !== undefined && op.revision !== await port.send('revision'))) {
+        report(local('笔迹或页面已变化，请重新识别。','The ink or page changed. Recognize again.'));
+        return false;
+      }
+      return fill(op, undefined, text);
+    },
+    pin: card => pin({...card, ctx:editingContext, fields:editingFields}),
+    insert: text => insert(editingContext, [{text,latex:/\\[a-zA-Z]+/.test(text) ? text : undefined}])});
+  const actions = boardCommands(strip, {...common, submit, recognize:read, more:options, run:{
+    submitRegion: () => context()?.whiteboard?.submitCalculation ? choose(true, true) : send('region'),
+    submitDecimal: () => send(selection() === undefined ? undefined : 'submit', 'calculatorDecimal'),
+    selection: () => send('submit'),
+    review: () => recognize('latex', false, 'review'),
+    computeFill: () => recognize(calculatorFormat(), false, 'review'),
+    region: () => choose(true), screen: () => choose('screen'),
+    decimal: () => recognize('calculatorDecimal', false),
+    calculate: () => recognize(calculatorFormat(), false, 'calculate'),
+    preferred: () => recognize(currentBoardPreferences().outputFormat || 'latex', false),
+    expression: () => edit({ctx:context(), fields:answerFields(context()), text:''}),
+    language: () => pick(true), settings: () => choose(false, false, true),
+    export: async () => {
+      if (isBusy()) return;
+      const scene = await port.send('scene');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(scene)], {type:'application/json'}));
+      link.download = 'whiteboard.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    },
+  }});
+  actions.screen.title = local('仅共享当前标签页，框选后只上传选区', 'Share this tab only. Only the selected area is sent.');
   if (extra) options.append(...extra);
-  const languageButton = control(options, '白板语言', 'Whiteboard language', () => pick(true), 'translate');
-  options.prepend(languageButton);
+  let knownFields = [], knownContext;
+  function closeReview() {
+    review.close();
+    editing.hidden = true;
+    editingContext = editingFields = undefined;
+  }
+  function edit(card, canFill = false) {
+    if (pending || isBusy() || !current(card.ctx)) return;
+    strip.hide();
+    format.hidden = true;
+    editing.hidden = false;
+    editingContext = card.ctx;
+    editingFields = card.fields;
+    review.open(card.text, card, {canFill, canCalculate:canCalculate(card.ctx)});
+    tray.near(true);
+    review.editor.focus({preventScroll:true});
+  }
   const switchLocale = value => {
     english = value === 'en';
     setEnglish(english);
@@ -300,37 +365,52 @@ function floatingBoardTools({container, frame, header, context, english, status,
   }
   const close = control(header, '收起', 'Close', dismiss);
   toolIcon(close, 'close');
-  const sending = actionFlyout(strip, submit, {...actions,
-    region: () => context()?.whiteboard?.submitCalculation ? choose(true, true) : send('region'),
-    decimal: () => send(selection() === undefined ? undefined : 'submit', 'calculatorDecimal')});
-  const selected = sending.add(['free_select', '提交选区'], 'Submit selection', () => send('submit'));
+  for (const event of ['pointerover','focusin','pointerdown']) {
+    submit.addEventListener(event, refresh, {capture:true});
+  }
+  submit.addEventListener('click', event => {
+    if (fieldIndex() < 0 || !context()?.whiteboard?.submit) return;
+    event.stopImmediatePropagation();
+    void recognize('latex', false, 'review');
+  }, true);
   function send(source, type) {
     const current = context()?.whiteboard;
     if (!current?.submit || !current.isCurrent() || pending || isBusy() || submit.disabled) return;
     strip.hide();
+    closeReview();
     format.hidden = true;
+    if (fieldIndex() >= 0 || (type && !current.submitCalculation)) return recognize(type || 'latex', source === 'region', 'review');
     return selectionAction(source, type && {type, cas: whiteboardCasEnabled(),
       decimalPlaces: type === 'calculatorDecimal' ? decimalPlaces(currentBoardPreferences()) : undefined});
   }
   function refresh() {
     const ctx = context();
-    const available = ctx?.whiteboard?.editable && ctx.whiteboard.isCurrent?.();
+    const available = current(ctx);
     setToolState(read, 'hidden', !ctx?.whiteboard?.recognizeSelection);
     setToolState(read, 'disabled', !available || !!pending || isBusy());
     setToolState(close, 'disabled', isBusy());
-    const canCalculate = permitsKey(ctx?.question?.calculate, 'evaluate');
-    for (const button of [reading.round, reading.settings]) setToolState(button, 'hidden', !canCalculate);
-    setToolState(sending.area, 'hidden', !ctx?.whiteboard?.submit);
-    for (const button of [sending.round, sending.settings]) {
-      setToolState(button, 'hidden', sending.area.hidden || !canCalculate || !ctx.whiteboard.submitCalculation);
+    const fields = answerFields(ctx);
+    const changed = knownContext !== ctx?.whiteboard || fields.length !== knownFields.length ||
+      fields.some((field, i) => field !== knownFields[i]);
+    if (changed) {
+      if (knownContext !== ctx?.whiteboard) closeReview();
+      if (ctx?.whiteboard && knownContext !== ctx.whiteboard) pins.clear();
+      knownContext = ctx?.whiteboard || knownContext;
+      knownFields = fields;
     }
-    setToolState(selected, 'hidden', sending.area.hidden || selection() === undefined);
-    if ((!sending.pane.hidden || !reading.pane.hidden) && (isBusy() || pending || !available)) strip.hide();
+    actions.fields(fields.length, changed);
+    actions.update({canSubmit:!!ctx?.whiteboard?.submit, canCalculate:canCalculate(ctx),
+      canSubmitCalculation:ctx?.whiteboard?.submitCalculation || !!fields.length, canFill:available && !!fields.length,
+      hasSelection:selection() !== undefined});
+    if ((!actions.sending.pane.hidden || !actions.reading.pane.hidden) && (isBusy() || pending || !available)) strip.hide();
+    for (const button of options.querySelectorAll('[data-ink-action="expression"],[data-ink-action="settings"]'))
+      setToolState(button, 'disabled', !available || !!pending || isBusy());
     setToolState(more, 'hidden', false);
   }
   function reset() {
     pending?.abort();
     pending = undefined;
+    closeReview();
     format.hidden = true;
     strip.hide();
     tray.hide();
@@ -339,8 +419,9 @@ function floatingBoardTools({container, frame, header, context, english, status,
     reset();
     frame.focus({preventScroll: true});
   }
-  function choose(area, forSubmit = false) {
+  function choose(area, forSubmit = false, preferencesOnly = false) {
     if (pending || (forSubmit ? submit.disabled || submit.hidden : read.disabled || read.hidden)) return;
+    closeReview();
     strip.hide();
     const ctx = context();
     const formats = permitsKey(ctx.question.calculate, 'evaluate') ? undefined :
@@ -349,13 +430,25 @@ function floatingBoardTools({container, frame, header, context, english, status,
       submit: forSubmit, formats: forSubmit ? undefined : formats, save: boardPreferences,
       confirm: area ? local('开始框选', 'Select region') : selection() !== undefined ? local('识别选区', 'Read selection') : local('开始识别', 'Recognize'),
       run: type => forSubmit ? send('region', type) : recognize(type, area), cancel: back, report});
+    if (preferencesOnly) {
+      format.querySelector('.primary').remove();
+      if (permitsModule(ctx.question.calculate, 'symbolic')) {
+        const cas = node('input');
+        cas.type = 'checkbox';
+        cas.checked = whiteboardCasEnabled();
+        cas.addEventListener('change', () => setWhiteboardCasEnabled(cas.checked));
+        const label = node('label');
+        label.append(cas,local('符号化简','Symbolic simplification'));
+        format.lastElementChild.before(label);
+      }
+    }
     format.hidden = false;
     tray.near(true);
     select.focus({preventScroll: true});
   }
   function escape() {
     if (strip.hide()) return;
-    if (!format.hidden || pending) back();
+    if (!format.hidden || !editing.hidden || pending) back();
     else dismiss();
   }
   commands.addEventListener('keydown', e => {
@@ -364,11 +457,15 @@ function floatingBoardTools({container, frame, header, context, english, status,
       escape();
     }
   });
-  async function recognize(type, area) {
+  async function recognize(type, area, intent = 'recognize') {
     if (pending || isBusy()) return;
     const ctx = context();
     const current = ctx?.whiteboard;
     if (!current?.editable || !current.recognizeSelection || !current.isCurrent()) return;
+    const calculator = type.startsWith('calculator');
+    if (calculator && !canCalculate(ctx)) return report(local('本题未开放计算。','Calculation is unavailable.'));
+    const fields = answerFields(ctx);
+    closeReview();
     const attempt = new AbortController();
     pending = attempt;
     refresh();
@@ -376,81 +473,176 @@ function floatingBoardTools({container, frame, header, context, english, status,
     const valid = () => pending === attempt && current.isCurrent() && context()?.whiteboard === current;
     try {
       const id = selection();
-      const snap = area ? await boardRegion(container, frame, port, attempt.signal, tray) :
+      const snap = area === 'screen' ? await pageRegion(container, port, attempt.signal, tray, local) :
+        area ? await boardRegion(container, frame, port, attempt.signal, tray) :
         await port.send(id === undefined ? 'snapshot' : 'snapshotSelection');
       if (!valid()) return;
       if (!snap?.png || snap.empty) throw Error(local('请先书写或圈选。', 'Write or select ink first.'));
-      const calculator = type.startsWith('calculator');
-      if (calculator && !permitsKey(ctx.question.calculate, 'evaluate')) throw Error(local('本题未开放计算。', 'Calculation is unavailable.'));
       const {outputFormat, multipleFormulas} = recognitionRequest(type);
       report(local('正在识别…', 'Recognizing…'));
-      const response = await current.recognizeSelection(snap.png, attempt.signal, outputFormat, multipleFormulas);
+      const response = calculator && snap.expression ? {status:'ready', answer:snap.expression} :
+        await current.recognizeSelection(snap.png, attempt.signal, outputFormat, multipleFormulas);
       if (!valid()) return;
       if (response.status !== 'ready') throw Error(response.feedback || local('请重新框选。', 'Select the ink again.'));
-      const compute = (expression, cas, decimalPlaces) => calculateSelectedFormula({
-        expression, config: ctx.question.calculate, cas: cas && whiteboardCasEnabled() && permitsModule(ctx.question.calculate, 'symbolic'), exact: true,
-        decimalPlaces, latex: true, memory: Object.fromEntries([...ctx.session.memory].map(([key, entry]) => [key, entry.value]))});
-      const card = await recognitionCard(response, type, compute, decimalPlaces(currentBoardPreferences()));
-      const {text, displayParts} = card;
+      const card = await recognitionCard(response, type, (...args) => compute(ctx, ...args), decimalPlaces(currentBoardPreferences()));
+      const {text} = card;
       if (!valid() || snap.revision !== await port.send('revision') || !valid()) throw Error(local('原稿已变化，请重新识别。', 'The source changed. Try again.'));
       report(card.warning || '');
-      if (!card.review && currentBoardPreferences().exitAfterRecognition) {
+      if (intent === 'recognize' && !card.review && currentBoardPreferences().exitAfterRecognition) {
         try {
           await navigator.clipboard.writeText(text);
           if (valid()) dismiss();
           return;
         } catch { report(local('自动复制未成功，点击结果可复制。', 'Click the result to copy.')); }
       }
-      const fields = answerFields(ctx);
-      const matched = fields.length === displayParts.length;
-      const available = !card.review && (matched || fields.length === 1);
-      function fill(index) {
-        const now = answerFields(ctx);
-        if (!current.isCurrent() || context()?.whiteboard !== current || isBusy() ||
-            fields.length !== now.length || fields.some((field, i) => field !== now[i])) {
-          report(local('答题框已变更，请重新识别。', 'The fields changed. Try again.'));
-          return;
-        }
-        const pairs = index === undefined ? fields.map((field, i) => [field, matched ? displayParts[i].text : text])
-          : [[fields[matched ? index : 0], displayParts[index].text]];
-        if (pairs.some(([field, value]) => field.value && field.value !== value) &&
-            !confirm(local('替换答题框中的已有内容？', 'Replace the existing answer?'))) return;
-        for (const [field, value] of pairs) {
-          if (!current.isCurrent() || !field.isConnected) break;
-          field.value = value;
-          field.dispatchEvent(new Event('input', {bubbles:true}));
-          field.dispatchEvent(new Event('change', {bubbles:true}));
-        }
-        if (pairs.some(([field, value]) => !field.isConnected || field.value !== value))
-          report(local('请核对页面中的答案。', 'Please check the answers on the page.'));
+      const op = {...card, ctx, fields, revision:snap.revision};
+      if (intent === 'review') {
+        pending = undefined;
+        edit(op, canFill(op));
+        if (!canFill(op) && !card.warning) report(local('请指定答题框或核对结果数量。','Choose a field or check the number of results.'));
+      } else {
+        pin(op);
+        back();
       }
-      const typeset = async latex => (await boardFormula(latex, latex)).formula.svg;
-      pins.pin({...card, typeset, fill: available ? () => fill() : undefined, fillPart: available ? fill : undefined,
-        insert: async () => {
-          if (!current.isCurrent() || context()?.whiteboard !== current || isBusy()) return;
-          try {
-            for (const part of displayParts) {
-              const formula = part.latex && await boardFormula(part.text, part.latex).catch(() => null);
-              if (!current.isCurrent() || context()?.whiteboard !== current) return;
-              await port.send(formula ? 'insertFormula' : 'insert', formula || part.text);
-            }
-          } catch { report(local('无法写回。', 'Could not insert.')); }
-        }});
-      back();
     } catch (error) { if (valid()) report(error.message); }
     finally {
       if (pending === attempt) pending = undefined;
       refresh();
     }
   }
+  const fieldIndex = () => actions.target.selectedIndex - 1;
+  function canFill({fields,displayParts,review}) {
+    return !review && fields.length > 0 && (fieldIndex() >= 0 || fields.length === 1 || fields.length === displayParts.length);
+  }
+  function fill(op, index, text = op.text) {
+    const {ctx, fields, displayParts} = op;
+    const now = answerFields(ctx);
+    if (!current(ctx) || isBusy() || pending || !fields.length ||
+        fields.length !== now.length || fields.some((field, i) => field !== now[i])) {
+      report(local('答题框已变更，请重新识别。', 'The fields changed. Try again.'));
+      return false;
+    }
+    const target = fieldIndex();
+    const matched = fields.length === displayParts.length;
+    const value = index === undefined ? text : displayParts[index].text;
+    let pairs;
+    if (target >= 0 || fields.length === 1) pairs = [[fields[Math.max(0,target)], value]];
+    else if (matched && index !== undefined) pairs = [[fields[index], value]];
+    else if (matched && text === op.text) pairs = fields.map((field,i) => [field, displayParts[i].text]);
+    else {
+      report(local('请先在提交栏指定答题框。','Choose an answer field under Submit first.'));
+      return false;
+    }
+    if (pairs.some(([field,entry]) => !entry.trim() || (field.maxLength >= 0 && entry.length > field.maxLength) ||
+        (field.tagName === 'INPUT' && /[\r\n]/.test(entry)))) {
+      report(local('结果不适合此答题框，请编辑后再填入。','Edit the result to fit the selected field.'));
+      return false;
+    }
+    if (pairs.some(([field, entry]) => field.value && field.value !== entry) &&
+        !confirm(local('替换答题框中的已有内容？', 'Replace the existing answer?'))) return false;
+    for (const [field, entry] of pairs) {
+      if (!current(ctx) || !field.isConnected || field.disabled || field.readOnly) break;
+      field.value = entry;
+      field.dispatchEvent(new Event('input', {bubbles:true}));
+      field.dispatchEvent(new Event('change', {bubbles:true}));
+    }
+    const ok = pairs.every(([field, entry]) => field.isConnected && field.value === entry);
+    report(ok ? local('已填入，请核对后提交。','Filled. Review before submitting.') :
+      local('请核对页面中的答案。', 'Please check the answers on the page.'));
+    return ok;
+  }
+  async function insert(ctx, parts) {
+    if (!current(ctx) || isBusy()) return;
+    try {
+      for (const part of parts) {
+        const formula = part.latex && await boardFormula(part.text, part.latex).catch(() => null);
+        if (!current(ctx) || isBusy()) return;
+        await port.send(formula ? 'insertFormula' : 'insert', formula || part.text);
+      }
+    } catch { report(local('无法写回。', 'Could not insert.')); }
+  }
+  function pin(card) {
+    const available = !card.review && card.fields.length > 0;
+    pins.pin({...card, typeset, edit: () => edit(card, available),
+      fill:available ? () => fill(card) : undefined, fillPart:available ? index => fill(card,index) : undefined,
+      insert: () => insert(card.ctx, card.displayParts)});
+  }
   function answerFields(ctx) {
     if (!ctx?.whiteboard?.submit || !ctx.workspace) return [];
-    const fields = [...ctx.workspace.querySelectorAll('input#answerInput,textarea#answerInput,input#trainingAnswer,textarea#trainingAnswer,.questionInteraction textarea,[data-blank-id] input[type=text]')]
-      .filter(field => field.getClientRects().length && !field.disabled && !field.readOnly && field.type !== 'hidden');
-    return fields;
+    // Structured answers have a hidden JSON control. Only write to the
+    // mounted fields so the question component performs its normal updates.
+    const fields = ctx.workspace.querySelectorAll([
+      'textarea#answerInput', 'input#answerInput', 'textarea#trainingAnswer', 'input#trainingAnswer',
+      'textarea#reviewAnswerInput', 'textarea#atomicAnswer', 'textarea.passageBlankText[data-blank-id]',
+      'textarea.answerInput[data-blank-id]', 'input[type=text][data-blank-id]', '[data-blank-id] input[type=text]',
+    ].join(','));
+    return [...fields].filter(field => field.getClientRects().length && !field.matches(':disabled,[readonly],[hidden]') &&
+      !field.closest('[inert],[hidden]') && !field.questionControl && ['text','textarea'].includes(field.type));
   }
   return {near: tray.near, reset, refresh, escape, choose: () => choose(false), tray, strip, close,
     controls: options, header, busy: () => !!pending, pick, dispose: () => languageListeners.delete(switchLocale)};
+}
+
+// Capture only this tab after an explicit share. Freeze one frame and stop
+// sharing before selection. Only cropImage's output can reach recognition.
+let capturing = false;
+async function pageRegion(container, port, signal, tray, local) {
+  const devices = navigator.mediaDevices;
+  if (!devices?.getDisplayMedia || !devices.setCaptureHandleConfig || window !== top)
+    throw Error(local('请使用支持当前标签页共享的桌面浏览器。','Use a browser with current-tab sharing.'));
+  if (capturing) throw Error(local('请先完成上次截图。','Finish the previous capture first.'));
+  capturing = true;
+  const nonce = crypto.randomUUID();
+  const video = document.createElement('video');
+  const canvas = document.createElement('canvas');
+  const dialog = node('dialog', 'whiteboardScreen');
+  const revision = port.send('revision').catch(() => null);
+  const stop = () => {
+    video.srcObject?.getTracks().forEach(track => track.stop());
+    video.srcObject = null;
+  };
+  signal.addEventListener('abort', stop, {once:true});
+  try {
+    tray.hide();
+    devices.setCaptureHandleConfig({handle:nonce, permittedOrigins:[location.origin]});
+    try {
+      container.classList.add('capturingPage');
+      video.muted = true;
+      video.srcObject = await devices.getDisplayMedia({audio:false,video:{displaySurface:'browser'},
+        preferCurrentTab:true, selfBrowserSurface:'include', monitorTypeSurfaces:'exclude', surfaceSwitching:'exclude'});
+      signal.throwIfAborted();
+      const [track] = video.srcObject.getVideoTracks();
+      const valid = () => track?.getSettings().displaySurface === 'browser' && track.getCaptureHandle?.()?.handle === nonce;
+      const wrongTab = local('请只共享当前标签页。','Share this tab only.');
+      if (!valid()) throw Error(wrongTab);
+      await video.play();
+      signal.throwIfAborted();
+      if (!valid()) throw Error(wrongTab);
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+    } finally {
+      stop();
+      container.classList.remove('capturingPage');
+      devices.setCaptureHandleConfig({});
+    }
+    const before = await revision;
+    if (before === null) throw Error(local('画布不可用。','Board unavailable.'));
+    signal.throwIfAborted();
+    dialog.append(canvas);
+    dialog.setAttribute('aria-label',local('框选网页识别','Read screen region'));
+    document.body.append(dialog);
+    dialog.showModal();
+    const area = await chooseArea(dialog, signal);
+    const bounds = canvas.getBoundingClientRect();
+    const image = await new Promise(resolve => canvas.toBlob(resolve));
+    if (!image) throw Error(local('无法读取选区。','Could not capture this region.'));
+    return {...await cropImage(image,area,bounds),revision:before};
+  } finally {
+    signal.removeEventListener('abort', stop);
+    dialog.remove();
+    capturing = false;
+  }
 }
 
 async function boardRegion(container, frame, port, signal, tray) {
@@ -515,14 +707,34 @@ function createPageAnnotation(route, sceneKey, english) {
       ? local('有笔迹无法定位，已保留原稿。','Some strokes could not be matched. The original is saved.')
       : local('页面笔迹无法保存或恢复，请保留当前页面。','Cannot save or recover annotations. Keep this page open.');
   });
-  const port = bridge(frame, {onEscape: () => floating.escape(), referenceViewportWidth,draft,
+  const port = bridge(frame, {onPass: value => pass(value), onEscape: () => floating.escape(), referenceViewportWidth,draft,
     onTop: (...args) => floating.near(...args), onRecognize: () => floating.choose(),
     onSelection: selectionChanged, onSelectionAction: selectionAction});
   let ready = false, selected, pending, message = '';
   const header = node('header');
   const submit = node('button', 'primary whiteboardSubmit', local('提交', 'Submit'));
   submit.type = 'button';
-  header.append(submit);
+  const split = node('button', '', local('分栏','Split view'));
+  const pointer = node('button', '', local('指针','Pointer'));
+  split.type = pointer.type = 'button';
+  toolIcon(split, 'browser');
+  toolIcon(pointer, 'position');
+  let permanent = false;
+  function pass(temporary) {
+    const passing = !!state.entrance && (permanent || temporary);
+    layer.toggleAttribute('data-passing', passing);
+    pointer.setAttribute('aria-pressed',String(passing));
+  }
+  pointer.addEventListener('click', () => { permanent = !permanent; pass(false); });
+  split.addEventListener('click', () => {
+    const ctx = state.entrance?.context?.();
+    const launcher = ctx?.workspace?.querySelector('[data-question-tool=whiteboard]');
+    if (!launcher || !ctx.whiteboard?.isCurrent() || pending || floating.busy()) return;
+    hide(false);
+    if (!ctx.workspace.classList.contains('whiteboardOpen'))
+      openWhiteboard(ctx.workspace, launcher, ctx.question, ctx.whiteboard, ctx.session, english);
+  });
+  header.append(split, pointer, submit);
   toolIcon(submit, submitTools.submit[0]);
   const status = node('output', 'whiteboardStatus');
   status.setAttribute('role','status');
@@ -548,6 +760,8 @@ function createPageAnnotation(route, sceneKey, english) {
     const context = state.entrance?.context?.();
     const options = context?.whiteboard;
     const current = Boolean(options?.editable && options.isCurrent?.());
+    setToolState(split, 'hidden', !context?.workspace?.querySelector('[data-question-tool=whiteboard]'));
+    setToolState(split, 'disabled', !current || !!pending);
     floating.refresh();
     setToolState(submit, 'hidden', !options?.submit);
     setToolState(submit, 'disabled', !current || !!pending);
@@ -679,6 +893,8 @@ function createPageAnnotation(route, sceneKey, english) {
     const entrance = state.entrance;
     if (!entrance) return;
     state.entrance = undefined;
+    permanent = false;
+    pass(false);
     floating.reset();
     pending?.abort();
     pending = undefined;
@@ -705,11 +921,17 @@ function createPageAnnotation(route, sceneKey, english) {
     if (pageAnnotation === state) pageAnnotation = undefined;
   }
 
+  addEventListener('pointermove', event => {
+    if (layer.hasAttribute('data-passing') && !event.buttons) floating.near(event.clientY <= 32);
+  }, {signal:signal.signal, passive:true});
+  addEventListener('keyup', event => { if (event.code === 'Space' && state.entrance) pass(false); }, {signal:signal.signal});
   addEventListener('keydown', event => {
-    if (choosing || !state.entrance || event.key !== 'Escape' || event.isComposing || event.target.closest?.('.inkCrop,.inkEdgeTray')) return;
+    if (choosing || !state.entrance || event.key !== 'Escape' || event.isComposing || event.target.closest?.('.inkCrop') ||
+        (!layer.hasAttribute('data-passing') && event.target.closest?.('.inkEdgeTray'))) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    floating.escape();
+    if (layer.hasAttribute('data-passing')) { permanent = false; pass(false); }
+    else floating.escape();
   }, {capture: true, signal: signal.signal});
   addEventListener('click', event => {
     if (state.entrance && document.fullscreenElement && event.target.closest?.(fullscreenToolSelector))
@@ -852,6 +1074,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
   annotate.setAttribute('aria-pressed', 'false');
   annotate.classList.add('whiteboardPageAnnotation');
   annotate.setAttribute('aria-keyshortcuts', 'Alt+W');
+  header.prepend(annotate);
   annotate.title = 'Alt + W';
   const surface = node('div', 'whiteboardSurface'), overlay = node('div', 'tutorBoardOverlay');
   overlay.hidden = true;

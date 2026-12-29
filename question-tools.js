@@ -1,14 +1,14 @@
-import {currentModal, icon, toolbarAction} from './tool-controls.js?v=048d069d3786e11a';
+import {currentModal, icon, toolbarAction} from './tool-controls.js?v=30768f86e7f65f1d';
 export {currentModal, toolbarAction};
-import {setVoiceContext} from './voice-context.js?v=048d069d3786e11a';
-import {getLanguage} from './i18n.js?v=048d069d3786e11a';
-import {holdCalculator} from './calculator-panel.js?v=048d069d3786e11a';
-import {focusNextLink} from './focus-mode.js?v=048d069d3786e11a';
-import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=048d069d3786e11a';
-import {unrestrictedCalculator} from './calculator-policy.js?v=048d069d3786e11a';
+import {setVoiceContext} from './voice-context.js?v=30768f86e7f65f1d';
+import {getLanguage} from './i18n.js?v=30768f86e7f65f1d';
+import {holdCalculator} from './calculator-panel.js?v=30768f86e7f65f1d';
+import {focusNextLink} from './focus-mode.js?v=30768f86e7f65f1d';
+import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=30768f86e7f65f1d';
+import {unrestrictedCalculator} from './calculator-policy.js?v=30768f86e7f65f1d';
 import {configureWhiteboard, holdWhiteboard, openWhiteboard, pageAnnotationActive, prepareWhiteboard, questionToolSession,
-  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=048d069d3786e11a';
-import {questionWhiteboard} from './whiteboard-answer.js?v=048d069d3786e11a';
+  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=30768f86e7f65f1d';
+import {questionWhiteboard} from './whiteboard-answer.js?v=30768f86e7f65f1d';
 
 const toolbars = new WeakMap();
 const toolActions = new WeakMap();
@@ -435,7 +435,7 @@ function calculatorControls(groups, message, english) {
   return controls;
 }
 
-export function installToolbars(host, voice, clipper, topicTools, marking, notes, selection, processing, annotationIdentity, codeWorkbench, studyTools) {
+export function installToolbars(host, voice, clipper, topicTools, marking, notes, selection, processing, annotationIdentity, codeWorkbench, studyTools, boardRequest) {
   const label = () => getLanguage() === 'en' ? 'Input tools' : '输入工具';
   // The desktop extension uses cancellation as the acknowledgement to skip capture.
   window.addEventListener('graspmemoedu:annotate-page', event => {
@@ -452,7 +452,22 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
   const calculatorStatus = document.createElement('div');
   calculatorStatus.className = 'questionToolStatus';
   calculatorStatus.setAttribute('role', 'status');
-  const pageWhiteboard = whiteboardExtension({key: annotationIdentity, language: getLanguage, status: calculatorStatus});
+  // A plain page has no submission adapter. Never inherit a previous question
+  // or use the global launcher to unlock a restricted learning activity.
+  const pageWhiteboard = whiteboardExtension({key: annotationIdentity, language: getLanguage, status: calculatorStatus,
+    context: (() => {
+      let cached;
+      return () => {
+        if (!boardRequest) return;
+        const key = JSON.stringify([annotationIdentity(), location.hash, getLanguage()]);
+        if (cached?.whiteboard.key === key) return cached;
+        const question = {calculate:document.querySelector('[data-learning-page]:not([hidden])') ? undefined : unrestrictedCalculator};
+        const whiteboard = questionWhiteboard({key, editable:true, canSubmit:false, question,
+          current: () => key === JSON.stringify([annotationIdentity(), location.hash, getLanguage()]),
+          language:getLanguage(), request:boardRequest});
+        return cached = {whiteboard, question, session:questionToolSession(key)};
+      };
+    })()});
   pageToolbar.append(pageWhiteboard.item, calculatorStatus);
   host.append(pageToolbar);
   const globalTools = document.createElement('div');

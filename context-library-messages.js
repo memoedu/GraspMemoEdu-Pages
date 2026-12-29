@@ -1,4 +1,4 @@
-import {getLanguage, translateMessage} from './i18n.js?v=048d069d3786e11a';
+import {getLanguage, translateMessage} from './i18n.js?v=30768f86e7f65f1d';
 
 const pairs = [
   ['旧版语境：保留原文与笔记，不定位到当前正文。', 'Earlier version: original text and notes are preserved without locating them in the current text.'],
