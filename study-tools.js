@@ -1,11 +1,12 @@
-import {hasCodeHistory, openCodeHistory} from './code-assistant.js?v=30768f86e7f65f1d';
-import {toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=30768f86e7f65f1d';
-import {getLanguage} from './i18n.js?v=30768f86e7f65f1d';
+import {hasCodeHistory, openCodeHistory} from './code-assistant.js?v=78ce28e9422e78ca';
+import {toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=78ce28e9422e78ca';
+import {getLanguage} from './i18n.js?v=78ce28e9422e78ca';
 
 const text = (zh, en) => getLanguage() === 'en' ? en : zh;
 const show = (item, visible) => { if (item.hidden === visible) item.hidden = !visible; };
 const visible = element => element.isConnected && !element.closest('[hidden],[inert]');
 const pairs = new WeakMap();
+const trainingEditions = new WeakMap();
 const translations = new WeakMap();
 
 // The server supplies a ticket for the exact authorized source. The original
@@ -125,7 +126,7 @@ export function installStudyTools({request, identity, account}) {
     }
     const loading = workspace;
     try {
-      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=30768f86e7f65f1d'), loading.task]);
+      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=78ce28e9422e78ca'), loading.task]);
       if (!live()) { mounted.delete(root); return; }
       if (!runtimes.has(data.id)) runtimes.set(data.id, {
         session:crypto.randomUUID().replaceAll('-', ''), drafts:new Map(), outputs:new Map(),
@@ -149,6 +150,8 @@ export function installStudyTools({request, identity, account}) {
     return primary ?? [...document.querySelectorAll('[data-learning-page]')].find(item => visible(item) &&
       (history || item.querySelector('.courseContent, .codeAsk, [data-notebook-topic]')));
   }
+  const trainingProse = root => [...(root.closest('[data-learning-page]') || root)
+    .querySelectorAll('[data-training-edition]')].filter(visible);
   function editors(root) {
     return [...root.querySelectorAll('.codeAsk:not(.codeAskError)')].filter(visible);
   }
@@ -176,7 +179,7 @@ export function installStudyTools({request, identity, account}) {
       const entry = {owner};
       const live = () => labs.get(marker) === entry && scope() === entry.owner && marker.isConnected;
       labs.set(marker, entry);
-      import('./course-labs.js?v=30768f86e7f65f1d').then(({mountLab}) => {
+      import('./course-labs.js?v=78ce28e9422e78ca').then(({mountLab}) => {
         if (live()) return mountLab(marker, request, live);
       }).then(destroy => { entry.destroy = destroy; }).catch(error => {
         if (live()) marker.textContent = error.message;
@@ -199,7 +202,13 @@ export function installStudyTools({request, identity, account}) {
     if (!markers.length) workspace = null;
     const editions = [...root.querySelectorAll('[data-edition-pair]')].filter(item => pairs.has(item));
     for (const pair of editions) pairs.get(pair)(useReading);
-    const paired = Boolean(editions.length || markers.some(item => mounted.get(item)));
+    const training = trainingProse(root);
+    for (const item of training) {
+      if (!trainingEditions.has(item)) trainingEditions.set(item, item.textContent);
+      const prose = useReading ? trainingEditions.get(item) : item.dataset.trainingEdition;
+      if (item.textContent !== prose) item.textContent = prose;
+    }
+    const paired = Boolean(editions.length || training.length || markers.some(item => mounted.get(item)));
     const translation = paired ? null : currentTranslation(root);
     const active = mounted.get(current(root));
     const ordinary = editors(root);
@@ -230,7 +239,8 @@ export function installStudyTools({request, identity, account}) {
   edition.onclick = () => {
     const root = content();
     if (!root) return;
-    const hasPair = [...root.querySelectorAll('[data-edition-pair]')].some(item => pairs.has(item)) ||
+    const hasPair = Boolean(trainingProse(root).length) ||
+      [...root.querySelectorAll('[data-edition-pair]')].some(item => pairs.has(item)) ||
       [...root.querySelectorAll('[data-notebook-topic]')].some(item => mounted.get(item));
     const translation = hasPair ? null : currentTranslation(root);
     if (translation) void switchTranslation(translation, root);
