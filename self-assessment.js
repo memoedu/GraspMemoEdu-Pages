@@ -1,11 +1,11 @@
-import {mountContentOutline} from './outline-disclosure.js?v=949da5bd0667f805';
-import {t} from './i18n.js?v=949da5bd0667f805';
-import {answerEmpty, choiceLetter} from './question-input.js?v=949da5bd0667f805';
-import {renderQuestionOption} from './topic-content.js?v=949da5bd0667f805';
-import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=949da5bd0667f805';
-import {answerAssessment} from './point-assessment.js?v=949da5bd0667f805';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=949da5bd0667f805';
-import {hasAnswerMarkdown, renderWrittenAnswer} from './written-answer.js?v=949da5bd0667f805';
+import {mountContentOutline} from './outline-disclosure.js?v=45a78857c840f639';
+import {t} from './i18n.js?v=45a78857c840f639';
+import {answerEmpty, choiceLetter} from './question-input.js?v=45a78857c840f639';
+import {renderQuestionOption} from './topic-content.js?v=45a78857c840f639';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=45a78857c840f639';
+import {answerAssessment} from './point-assessment.js?v=45a78857c840f639';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=45a78857c840f639';
+import {hasAnswerMarkdown, renderWrittenAnswer} from './written-answer.js?v=45a78857c840f639';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;
@@ -32,13 +32,24 @@ function annotationBody(text, html, render) {
   if (html?.trim()) {
     const body = element('div', 'courseContent callout-content');
     body.innerHTML = html;
-    return prepareAnswerContent(body);
+    if (hasAnswerContent(body)) return prepareAnswerContent(body);
   }
   if (!text?.trim()) return null;
   if (render) return render();
   const body = element('div', 'writtenAnswerPreview callout-content');
   void renderWrittenAnswer(body, text);
   return body;
+}
+
+function hasAnswerContent(body) {
+  return body.textContent.trim() || body.querySelector('img, svg, math, audio, video, canvas, iframe, table');
+}
+
+function explanationSection(body) {
+  const section = element('section', 'answerExplanation');
+  section.append(element('h3', 'exampleExplanationHeader', t('training.answerExplanation')),
+    prepareAnswerContent(body, {explanation: true}));
+  return section;
 }
 
 export function answerCallouts(question, explanation, {renderClip, answerOnly = false} = {}) {
@@ -54,7 +65,7 @@ export function answerCallouts(question, explanation, {renderClip, answerOnly = 
   const clipMnemonic = annotationBody(question.clip?.mnemonic, null, renderClip && (() => renderClip('mnemonic')));
   if (clipMnemonic) mnemonic.push(clipMnemonic);
   const notes = [];
-  if (explanation && !explanation.textContent.trim() && !explanation.querySelector('img, svg, math, audio, video, canvas, iframe, table')) explanation = null;
+  if (explanation && !hasAnswerContent(explanation)) explanation = null;
   if (question.card_answer_html) {
     // Reuse the existing rendered answer when it is also the full explanation.
     const sameContent = question.explanation_html === question.card_answer_html;
@@ -65,12 +76,10 @@ export function answerCallouts(question, explanation, {renderClip, answerOnly = 
       result.append(prepareAnswerContent(body));
     }
     if (!question.clip?.structured && explanation && !sameContent) {
-      notes.push(prepareAnswerContent(explanation, {explanation: true}));
+      result.append(explanationSection(explanation));
     }
   } else if (explanation) {
-    const body = prepareAnswerContent(explanation, {explanation: !answerOnly});
-    if (answerOnly) result.append(body);
-    else notes.push(body);
+    result.append(answerOnly ? prepareAnswerContent(explanation) : explanationSection(explanation));
   }
   const ownNote = annotationBody(question.note, question.note_html);
   if (ownNote) notes.push(ownNote);

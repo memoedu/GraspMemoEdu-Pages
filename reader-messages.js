@@ -119,6 +119,7 @@ export const readerMessages = {
   'latex.current': ['当前编译结果', 'Current output'],
   'latex.target': ['目标公式', 'Target output'],
   'latex.practice': ['练习', 'Practice'],
+  'latex.submit': ['提交答案', 'Submit answer'],
   'latex.hint': ['提示', 'Hint'],
   'latex.unknown': ['不知道', 'I don’t know'],
   'latex.correct': ['正确，已记录练习。', 'Correct. Practice recorded.'],
