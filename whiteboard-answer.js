@@ -1,3 +1,5 @@
+import {personalBoardRecognition} from './whiteboard-account.js?v=13d2d5b0c9638669';
+
 const prefix = '\u241eGME-WHITEBOARD-1\n';
 
 export function fromWhiteboard(value) {
@@ -16,6 +18,9 @@ async function recognize(png, request, language, fields, signal) {
     reader.readAsDataURL(png);
   });
   signal?.throwIfAborted();
+  const personal=await personalBoardRecognition({png:'data:image/png;base64,'+image,
+    outputFormat:fields.outputFormat||'latex',multipleFormulas:!!fields.multipleFormulas},signal);
+  if(personal) return personal;
   return request('whiteboard/recognize', {method: 'POST', timeout: 38000, signal, body: {image, language, ...fields}});
 }
 
