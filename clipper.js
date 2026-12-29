@@ -1,14 +1,14 @@
-import {pendingFocusNext} from './focus-mode.js?v=a95dc3ae9c3607f6';
-import {getLanguage} from './i18n.js?v=a95dc3ae9c3607f6';
-import {learningSelectionBlock} from './content-report.js?v=a95dc3ae9c3607f6';
-import {captureClipboard, copySelection, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange, selectionTemplate} from './clipper-selection.js?v=a95dc3ae9c3607f6';
-import {currentModal, toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=a95dc3ae9c3607f6';
-import {createVocabulary} from './vocabulary.js?v=a95dc3ae9c3607f6';
-import {installVocabularySurface} from './vocabulary-surface.js?v=a95dc3ae9c3607f6';
-import {isTerm, languageTag} from './vocabulary-text.js?v=a95dc3ae9c3607f6';
-import {clipperAcquisition, textClipperActions} from './clipper-acquisition.js?v=a95dc3ae9c3607f6';
-import {createClipperFeedback} from './clipper-quick.js?v=a95dc3ae9c3607f6';
-import {selectionActions} from './selection-actions.js?v=a95dc3ae9c3607f6';
+import {pendingFocusNext} from './focus-mode.js?v=11458eed337fdbcb';
+import {getLanguage} from './i18n.js?v=11458eed337fdbcb';
+import {learningSelectionBlock} from './content-report.js?v=11458eed337fdbcb';
+import {captureClipboard, copySelection, captureSelection, clipboardSurfaceSelector, formulaAt, formulaSelector, imageSelectionRange, selectionTemplate} from './clipper-selection.js?v=11458eed337fdbcb';
+import {currentModal, toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=11458eed337fdbcb';
+import {createVocabulary} from './vocabulary.js?v=11458eed337fdbcb';
+import {installVocabularySurface} from './vocabulary-surface.js?v=11458eed337fdbcb';
+import {isTerm, languageTag} from './vocabulary-text.js?v=11458eed337fdbcb';
+import {clipperAcquisition, textClipperActions} from './clipper-acquisition.js?v=11458eed337fdbcb';
+import {createClipperFeedback} from './clipper-quick.js?v=11458eed337fdbcb';
+import {selectionActions} from './selection-actions.js?v=11458eed337fdbcb';
 
 const FORMULA = formulaSelector;
 const EDITING = 'input,textarea,select,dialog,[contenteditable="true"]';
@@ -225,7 +225,7 @@ export function installClipper({request, identity, markedRange, readingSelection
   }
 
   function preload() {
-    workspaceModule ??= import('./clipper-workspace.js?v=a95dc3ae9c3607f6').catch(error => { workspaceModule = null; throw error; });
+    workspaceModule ??= import('./clipper-workspace.js?v=11458eed337fdbcb').catch(error => { workspaceModule = null; throw error; });
     return workspaceModule.then(module => {
       if (!app) app = module.createClipperWorkspace({request: guardedRequest, identity:()=>owner, preferences, language:getLanguage});
       return app;
