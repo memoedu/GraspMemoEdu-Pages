@@ -1,4 +1,4 @@
-import {clipText as tx,clipperEnabled,setClipperEnabled} from './clipper.js?v=048d069d3786e11a';
+import {clipText as tx,clipperEnabled,setClipperEnabled} from './clipper.js?v=30768f86e7f65f1d';
 
 const groups={
   floating:['浮点操作','Selection menu'],capture:['语言与上下文','Language and context'],images:['图片与识别','Images and OCR'],

@@ -1,5 +1,5 @@
-import {inkJournal, wheel} from './whiteboard-runtime.js?v=048d069d3786e11a';
-import {boardOwner} from './whiteboard-account.js?v=048d069d3786e11a';
+import {inkJournal, wheel} from './whiteboard-runtime.js?v=30768f86e7f65f1d';
+import {boardOwner} from './whiteboard-account.js?v=30768f86e7f65f1d';
 
 let db;
 async function draft(key, changes) {
