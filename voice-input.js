@@ -1,10 +1,10 @@
-import {getLanguage} from './i18n.js?v=45a78857c840f639';
-import {activeFormulaField, prepareVoiceFormula} from './formula-input.js?v=45a78857c840f639';
-import {microphoneIcon, recordingPayload} from './microphone-recorder.js?v=45a78857c840f639';
-import {retainMicrophone, segmentMicrophone} from './voice-stream.js?v=45a78857c840f639';
-import {dictationContext, voiceContext} from './voice-context.js?v=45a78857c840f639';
-import {answerTarget, answerConversionChange} from './answer-conversion.js?v=45a78857c840f639';
-import {currentModal, toolbarAction} from './tool-controls.js?v=45a78857c840f639';
+import {getLanguage} from './i18n.js?v=c6860d893b868aac';
+import {activeFormulaField, prepareVoiceFormula} from './formula-input.js?v=c6860d893b868aac';
+import {microphoneIcon, recordingPayload} from './microphone-recorder.js?v=c6860d893b868aac';
+import {retainMicrophone, segmentMicrophone} from './voice-stream.js?v=c6860d893b868aac';
+import {dictationContext, voiceContext} from './voice-context.js?v=c6860d893b868aac';
+import {answerTarget, answerConversionChange} from './answer-conversion.js?v=c6860d893b868aac';
+import {currentModal, toolbarAction} from './tool-controls.js?v=c6860d893b868aac';
 
 const answerForms = new WeakSet();
 const textTypes = ['text', 'search', 'tel', 'url', 'email', 'number'];

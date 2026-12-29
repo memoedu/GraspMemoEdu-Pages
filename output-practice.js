@@ -1,5 +1,5 @@
-import {t} from './i18n.js?v=45a78857c840f639';
-import {codeEditor} from './code-workspace.js?v=45a78857c840f639';
+import {t} from './i18n.js?v=c6860d893b868aac';
+import {codeEditor} from './code-workspace.js?v=c6860d893b868aac';
 
 export const outputLanguages = new Set(['python', 'javascript', 'typescript', 'c', 'cpp', 'bash', 'java']);
 let javaExecutor;
@@ -36,7 +36,7 @@ function liveOutput(runtime, getSource, stdin) {
     host.replaceChildren();
     if (!source.trim()) return;
     try {
-      const [{planCodeRun}, runner] = await Promise.all([import('./code-blocks.js?v=45a78857c840f639'), import('./code-runner.js?v=45a78857c840f639')]);
+      const [{planCodeRun}, runner] = await Promise.all([import('./code-blocks.js?v=c6860d893b868aac'), import('./code-runner.js?v=c6860d893b868aac')]);
       const plan = await planCodeRun(runtime, source);
       await runner.prepareRunner(runtime);
       if (!host.isConnected || active !== revision || !plan) return;

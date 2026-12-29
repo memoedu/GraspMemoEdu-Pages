@@ -391,6 +391,13 @@ mjx-container[jax="SVG"] text { font-family: "Microsoft YaHei", sans-serif; }
 .primaryButton.answerSubmit { min-inline-size: 9em; }
 .primaryButton.unknownAnswer:hover:not(:disabled) { background: #a51d1d; border-color: #a51d1d; color: #fff; }
 .questionInteraction .answerReset { justify-self: end; align-self: flex-end; font-size: 0.8125rem; }
+.inlineAnswerActions { display: flex; justify-content: flex-end; margin-block-start: 4px; }
+.inlineAnswerActions .answerReset { min-height: 32px; padding-inline: 8px; font-size: 0.8125rem; }
+.inlineAnswerActions .answerReset:focus-visible { outline: 2px solid var(--link-color); outline-offset: 2px; }
+.answerForm:has(> .inlineAnswerInteraction) { margin-top: 8px; padding-top: 8px; }
+@media (pointer: coarse) {
+  .inlineAnswerActions .answerReset { min-width: 44px; min-height: 44px; }
+}
 @media (max-width: 600px) {
   .primaryButton.answerSubmit { padding-inline: 12px; }
 }
@@ -777,6 +784,7 @@ body[data-subject="english"] .passageBlankField:disabled { opacity: 1; }
 }
 /* Shared question interactions inherit each subject's existing theme. */
 .questionInteraction { margin: 16px 0; }
+.questionInteraction.inlineAnswerInteraction { margin: 0; }
 .judgmentItem { border: 1px solid #d6dce1; border-radius: 6px; padding: 12px 16px; margin: 14px 0; }
 .judgmentItem legend { padding: 0 6px; font-weight: 600; white-space: pre-wrap; }
 .judgmentChoice { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px 8px 0; cursor: pointer; }

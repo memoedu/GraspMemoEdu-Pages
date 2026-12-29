@@ -1,15 +1,15 @@
-import {outputQuestionInput} from './output-practice.js?v=45a78857c840f639';
-import {latexQuestionInput} from './latex-practice.js?v=45a78857c840f639';
-import {assessmentInput} from './assessment-input.js?v=45a78857c840f639';
-import {t} from './i18n.js?v=45a78857c840f639';
-import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=45a78857c840f639';
-import {kanaInputOptions} from './kana-input.js?v=45a78857c840f639';
-import {optionLabel, setOptionContent} from './math-presentation.js?v=45a78857c840f639';
-import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=45a78857c840f639';
-import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=45a78857c840f639';
-import {orderingInput} from './ordering-input.js?v=45a78857c840f639';
-import {gitGraphInput} from './git-graph-input.js?v=45a78857c840f639';
-import {codeEditor} from './code-workspace.js?v=45a78857c840f639';
+import {outputQuestionInput} from './output-practice.js?v=c6860d893b868aac';
+import {latexQuestionInput} from './latex-practice.js?v=c6860d893b868aac';
+import {assessmentInput} from './assessment-input.js?v=c6860d893b868aac';
+import {t} from './i18n.js?v=c6860d893b868aac';
+import {completionModes, attachFormulaEditing, attachLiteralAnswer} from './formula-input.js?v=c6860d893b868aac';
+import {kanaInputOptions} from './kana-input.js?v=c6860d893b868aac';
+import {optionLabel, setOptionContent} from './math-presentation.js?v=c6860d893b868aac';
+import {bindChoice, compositeInput, mountPassageBlanks, passageSelect, answerShortcut, passagePresentation, centerPassageControl, preparePassageWorkspace, syncPassageField, passageTextField, focusPassageField, focusAdjacentBlank, bindPassageShortcut, bindAnswerKeyboard} from './composite-input.js?v=c6860d893b868aac';
+import {enhanceSourceContent, renderQuestionOption} from './topic-content.js?v=c6860d893b868aac';
+import {orderingInput} from './ordering-input.js?v=c6860d893b868aac';
+import {gitGraphInput} from './git-graph-input.js?v=c6860d893b868aac';
+import {codeEditor} from './code-workspace.js?v=c6860d893b868aac';
 
 const node = (tag, cls, text) => {
   const element = document.createElement(tag); element.className = cls;
@@ -152,7 +152,13 @@ export function questionInput(spec, options = {}) {
       reset.disabled = value;
       setDisabled(value);
     };
-    if (spec.type === 'matching') element.append(reset);
+    if (widget.inlineAnswer && options.stem.parentNode) {
+      const actions = node('div', 'inlineAnswerActions');
+      actions.dataset.selectionTemplate = '';
+      if (options.formId) reset.setAttribute('form', options.formId);
+      actions.append(reset);
+      options.stem.after(actions);
+    } else if (spec.type === 'matching') element.append(reset);
     else element.prepend(reset);
   }
   return widget;
@@ -175,7 +181,7 @@ function pythonCheckpointInput(spec, {id, value, disabled, formId}) {
     run.disabled = true;
     status.textContent = t('code.running');
     try {
-      const {openRunner, prepareRunner} = await import('./code-runner.js?v=45a78857c840f639');
+      const {openRunner, prepareRunner} = await import('./code-runner.js?v=c6860d893b868aac');
       await prepareRunner('python');
       if (element.isConnected && !input.disabled) {
         openRunner(actions, 'python', callback => callback(input.value), null, input.value);
@@ -577,5 +583,7 @@ function createInput(spec, {id, value = '', stem, disabled = false, formId, feed
     choice: spec.type === 'choice',
     enterSelectsOption: spec.type === 'choice' && !spec.multiple && spec.enter_selects_option === true,
   });
-  return {element:root, input, written};
+  const inlineAnswer = spec.type === 'fill_blank' && passageFields.length > 0;
+  root.classList.toggle('inlineAnswerInteraction', inlineAnswer);
+  return {element:root, input, written, inlineAnswer};
 }
