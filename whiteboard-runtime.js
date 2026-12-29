@@ -1,4 +1,4 @@
-// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/336ba5eea44045edc9f43ac4cc57f5f4eda3a287
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/781c1c5a58d28ad34b3452de0673dd598c052e6e
 // src/browser/anchors.js
 var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
 var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);

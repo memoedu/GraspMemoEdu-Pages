@@ -13,6 +13,16 @@ const send = async message => {
   if (location.origin !== 'https://memoedu.github.io' || !location.pathname.startsWith('/GraspMemoEdu-Pages/')) return;
   try { return await globalThis.chrome?.runtime?.sendMessage(extension, {board: 1, ...message}); } catch {}
 };
+// The extension keeps the personal API key and returns only transcription.
+export async function personalBoardRecognition(body,signal) {
+  signal?.throwIfAborted();
+  const response=await send({personalRecognition:body});
+  signal?.throwIfAborted();
+  if(!response?.personal) return null;
+  if(response.error) throw Error(response.error);
+  if(typeof response.data?.latex!=="string") throw Error("Invalid personal recognition response.");
+  return {status:"ready",answer:response.data.latex,...response.data};
+}
 function apply() {
   for (const editor of editors) editor(preferences);
 }
