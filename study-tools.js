@@ -1,6 +1,6 @@
-import {hasCodeHistory, openCodeHistory} from './code-assistant.js?v=74f42df0b4a3e04b';
-import {toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=74f42df0b4a3e04b';
-import {getLanguage} from './i18n.js?v=74f42df0b4a3e04b';
+import {hasCodeHistory, openCodeHistory} from './code-assistant.js?v=3e36e1147c1db637';
+import {toolbarAction, toolbarExtension, toolbarExtensionItem} from './question-tools.js?v=3e36e1147c1db637';
+import {getLanguage} from './i18n.js?v=3e36e1147c1db637';
 
 const text = (zh, en) => getLanguage() === 'en' ? en : zh;
 const show = (item, visible) => { if (item.hidden === visible) item.hidden = !visible; };
@@ -62,7 +62,7 @@ export function installStudyTools({request, identity, account}) {
   }, {available:() => hasCodeHistory(), openOnFocus:false, clickToOpen:false});
   group.append(edition, outline, historyMenu.item);
   const mounted = new WeakMap();
-  const runtimes = new Map(), labs = new Map();
+  const runtimes = new Map(), labs = new Map(), trainingChoices = new Map();
   let owner, workspace, frame, useReading = true, selected, directory;
   const scope = () => account() ? identity() : null;
   const currentTranslation = root => [...root.querySelectorAll('[data-content-translation]')]
@@ -126,7 +126,7 @@ export function installStudyTools({request, identity, account}) {
     }
     const loading = workspace;
     try {
-      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=74f42df0b4a3e04b'), loading.task]);
+      const [{mountNotebookBlock}, data] = await Promise.all([import('./notebooks.js?v=3e36e1147c1db637'), loading.task]);
       if (!live()) { mounted.delete(root); return; }
       if (!runtimes.has(data.id)) runtimes.set(data.id, {
         session:crypto.randomUUID().replaceAll('-', ''), drafts:new Map(), outputs:new Map(),
@@ -152,6 +152,7 @@ export function installStudyTools({request, identity, account}) {
   }
   const trainingProse = root => [...(root.closest('[data-learning-page]') || root)
     .querySelectorAll('[data-training-edition]')].filter(visible);
+  const englishBank = items => items.find(item => item.dataset.trainingDefault === 'en')?.dataset.trainingBank;
   function editors(root) {
     return [...root.querySelectorAll('.codeAsk:not(.codeAskError)')].filter(visible);
   }
@@ -165,6 +166,7 @@ export function installStudyTools({request, identity, account}) {
       owner = scope();
       workspace = selected = null;
       runtimes.clear();
+      trainingChoices.clear();
       useReading = true;
     }
     for (const [marker, entry] of labs) {
@@ -179,7 +181,7 @@ export function installStudyTools({request, identity, account}) {
       const entry = {owner};
       const live = () => labs.get(marker) === entry && scope() === entry.owner && marker.isConnected;
       labs.set(marker, entry);
-      import('./course-labs.js?v=74f42df0b4a3e04b').then(({mountLab}) => {
+      import('./course-labs.js?v=3e36e1147c1db637').then(({mountLab}) => {
         if (live()) return mountLab(marker, request, live);
       }).then(destroy => { entry.destroy = destroy; }).catch(error => {
         if (live()) marker.textContent = error.message;
@@ -203,9 +205,11 @@ export function installStudyTools({request, identity, account}) {
     const editions = [...root.querySelectorAll('[data-edition-pair]')].filter(item => pairs.has(item));
     for (const pair of editions) pairs.get(pair)(useReading);
     const training = trainingProse(root);
+    const englishDefault = englishBank(training);
+    const selectedEdition = englishDefault ? trainingChoices.get(englishDefault) ?? true : useReading;
     for (const item of training) {
       if (!trainingEditions.has(item)) trainingEditions.set(item, item.textContent);
-      const prose = useReading ? trainingEditions.get(item) : item.dataset.trainingEdition;
+      const prose = selectedEdition ? trainingEditions.get(item) : item.dataset.trainingEdition;
       if (item.textContent !== prose) item.textContent = prose;
     }
     const paired = Boolean(editions.length || training.length || markers.some(item => mounted.get(item)));
@@ -217,18 +221,20 @@ export function installStudyTools({request, identity, account}) {
     if (!history) historyMenu.hide();
     const disabled = !(paired || translation) || Boolean(translation?.pending);
     if (edition.disabled !== disabled) edition.disabled = disabled;
-    edition.setAttribute('aria-pressed', String(translation ? translation.showing : paired && useReading));
+    edition.setAttribute('aria-pressed', String(translation ? translation.showing : paired && selectedEdition));
     edition.setAttribute('aria-busy', String(Boolean(translation?.pending)));
     const tag = translation ? translation.pending ? '…' : translation.showing ?
       (translation.data.target === 'zh' ? text('中', 'ZH') : text('英', 'EN')) :
       translation.data.cached ? text('原', 'A') : text('译', 'T') :
-      !paired ? text('单', '1') : useReading ? text('中', 'ZH') : text('原', 'A');
+      !paired ? text('单', '1') : englishDefault ? (selectedEdition ? text('英', 'EN') : text('中', 'ZH')) : useReading ? text('中', 'ZH') : text('原', 'A');
     if (caption.textContent !== tag) caption.textContent = tag;
     if (translation) {
       const language = translationLabel(translation.data.target);
       label(edition, translation.pending ? text('正在翻译…', 'Translating…') : translation.showing ?
         text('切换到原文', 'Show original') : translation.data.cached ?
         text(`切换到${language}`, `Show ${language}`) : text(`翻译成${language}`, `Translate to ${language}`));
+    } else if (englishDefault) {
+      label(edition, selectedEdition ? text('英文 · 切换到中文', 'English · Show Chinese') : text('中文 · 切换到英文', 'Chinese · Show English'));
     } else {
       label(edition, !paired ? text('仅有当前版本', 'Only one edition is available') : useReading ?
         text('中文整理版 · 切换到原文', 'Chinese edition · Show original') : text('原文 · 切换到中文整理版', 'Original · Show Chinese edition'));
@@ -239,7 +245,14 @@ export function installStudyTools({request, identity, account}) {
   edition.onclick = () => {
     const root = content();
     if (!root) return;
-    const hasPair = Boolean(trainingProse(root).length) ||
+    const training = trainingProse(root);
+    const englishDefault = englishBank(training);
+    if (englishDefault) {
+      trainingChoices.set(englishDefault, !(trainingChoices.get(englishDefault) ?? true));
+      schedule();
+      return;
+    }
+    const hasPair = Boolean(training.length) ||
       [...root.querySelectorAll('[data-edition-pair]')].some(item => pairs.has(item)) ||
       [...root.querySelectorAll('[data-notebook-topic]')].some(item => mounted.get(item));
     const translation = hasPair ? null : currentTranslation(root);
