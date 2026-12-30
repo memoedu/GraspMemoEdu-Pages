@@ -1,20 +1,20 @@
 import {edgeTray, toolStrip, boardCommands, resultEditor, decimalPlaces, toolIcon, submitTools, resultRack, formatChooser,
   recognizeCapture, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels, numericDisplay, prepareCalculationInk, pageInteractionClip,
-  recognitionFeedback, diagnosticOutbox} from './whiteboard-runtime.js?v=6f2654ec3a4ee9ff';
+  recognitionFeedback, diagnosticOutbox} from './whiteboard-runtime.js?v=f93d889cc78ac3e6';
 import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences, canRecallWhiteboards,
-  recognitionUploadIdentity, setRecognitionUpload, uploadRecognitionDiagnostic} from './whiteboard-account.js?v=6f2654ec3a4ee9ff';
-import {boardDraft, whiteboardHistory} from './whiteboard-drafts.js?v=6f2654ec3a4ee9ff';
-import {questionToolSession} from './tool-controls.js?v=6f2654ec3a4ee9ff';
+  recognitionUploadIdentity, setRecognitionUpload, uploadRecognitionDiagnostic} from './whiteboard-account.js?v=f93d889cc78ac3e6';
+import {boardDraft, whiteboardHistory} from './whiteboard-drafts.js?v=f93d889cc78ac3e6';
+import {questionToolSession} from './tool-controls.js?v=f93d889cc78ac3e6';
 export {questionToolSession};
-import {createToolSidebar} from './tool-sidebar.js?v=6f2654ec3a4ee9ff';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=6f2654ec3a4ee9ff';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=6f2654ec3a4ee9ff';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=6f2654ec3a4ee9ff';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=6f2654ec3a4ee9ff';
+import {createToolSidebar} from './tool-sidebar.js?v=f93d889cc78ac3e6';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=f93d889cc78ac3e6';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=f93d889cc78ac3e6';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=f93d889cc78ac3e6';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=f93d889cc78ac3e6';
 
-import {whiteboardDocument} from './whiteboard-editor.js?v=6f2654ec3a4ee9ff';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=6f2654ec3a4ee9ff';
-import {boardFormula, formulaLatex, prepareBoardFormula, whiteboardDiagnostic} from './whiteboard-formula.js?v=6f2654ec3a4ee9ff';
+import {whiteboardDocument} from './whiteboard-editor.js?v=f93d889cc78ac3e6';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=f93d889cc78ac3e6';
+import {boardFormula, formulaLatex, prepareBoardFormula, whiteboardDiagnostic} from './whiteboard-formula.js?v=f93d889cc78ac3e6';
 
 const recognitionOutbox = diagnosticOutbox({identity:recognitionUploadIdentity, upload:uploadRecognitionDiagnostic});
 if (globalThis.window) {

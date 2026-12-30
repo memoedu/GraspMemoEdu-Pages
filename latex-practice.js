@@ -1,10 +1,22 @@
-import {t} from './i18n.js?v=6f2654ec3a4ee9ff';
-import {codeEditor} from './code-workspace.js?v=6f2654ec3a4ee9ff';
-import {hintCallout} from './outline-disclosure.js?v=6f2654ec3a4ee9ff';
+import {t} from './i18n.js?v=f93d889cc78ac3e6';
+import {codeEditor} from './code-workspace.js?v=f93d889cc78ac3e6';
+import {hintCallout} from './outline-disclosure.js?v=f93d889cc78ac3e6';
 
 let compiler;
+let executeTikz;
+const tikzRequests = new Map();
+
+export function configureTikzPreview(execute) { executeTikz = execute; }
+
+function renderTikz(source) {
+  if (!executeTikz) return Promise.reject(new Error(t('code.runnerUnavailable')));
+  if (tikzRequests.has(source)) return tikzRequests.get(source);
+  const request = executeTikz({source}).finally(() => tikzRequests.delete(source));
+  tikzRequests.set(source, request);
+  return request;
+}
 function loadCompiler() {
-  return compiler ??= import('./vendor/formula/latex-runtime.mjs?v=6f2654ec3a4ee9ff').catch(error => {
+  return compiler ??= import('./vendor/formula/latex-runtime.mjs?v=f93d889cc78ac3e6').catch(error => {
     compiler = undefined;
     throw error;
   });
@@ -50,10 +62,75 @@ export function latexPreview(label = 'latex.current') {
   return {element, render};
 }
 
+export function tikzPreview(label = 'latex.current') {
+  const element = node('section', 'latexPreview tikzPreview');
+  element.dataset.contentActions = '';
+  const title = node('div', 'sourceCodeOutputLabel', label);
+  const result = node('div', 'latexPreviewResult');
+  const status = node('div', 'sourceCodeStatus');
+  status.setAttribute('role', 'status');
+  element.append(title, result, status);
+  let revision = 0, timer, running = false, latest = '';
+  function insertImage(value) {
+    if (typeof value !== 'string' || !value.startsWith('iVBORw0KGgo') || !/^[A-Za-z0-9+/]+=*$/.test(value)) return false;
+    const image = document.createElement('img');
+    image.src = 'data:image/png;base64,' + value;
+    image.alt = t('tikz.picture');
+    result.replaceChildren(image);
+    return true;
+  }
+  async function update() {
+    if (running || !element.isConnected || !latest.trim()) return;
+    const active = revision;
+    running = true;
+    try {
+      const compiled = await renderTikz(latest);
+      if (active !== revision || !element.isConnected) return;
+      result.replaceChildren();
+      status.textContent = compiled.error || '';
+      if (compiled.image) insertImage(compiled.image);
+    } catch (error) {
+      if (active === revision) {
+        result.replaceChildren();
+        status.textContent = error.message || t('code.runnerUnavailable');
+      }
+    } finally {
+      running = false;
+      if (active !== revision && element.isConnected && latest.trim()) {
+        clearTimeout(timer);
+        timer = setTimeout(update, 350);
+      }
+    }
+  }
+  function render(source, immediate = false) {
+    latest = source;
+    revision++;
+    clearTimeout(timer);
+    if (!source.trim()) {
+      result.replaceChildren();
+      status.textContent = '';
+      return;
+    }
+    status.textContent = t('code.running');
+    timer = setTimeout(update, immediate ? 0 : 650);
+  }
+  function showImage(image) {
+    if (!insertImage(image)) return false;
+    revision++;
+    latest = '';
+    clearTimeout(timer);
+    status.textContent = '';
+    return true;
+  }
+  return {element, render, showImage};
+}
+
 export function latexQuestionInput(spec, {id, value, disabled, formId}) {
-  const editor = codeEditor(value, {language: 'latex', maxLength: spec.answer_limit, rows: 4, disabled, assistant: false});
+  const tikz = spec.type === 'tikz_checkpoint';
+  const starter = tikz ? spec.starter || '' : '';
+  const editor = codeEditor(value || starter, {language: tikz ? 'tikz' : 'latex', maxLength: spec.answer_limit, rows: tikz ? 6 : 4, disabled, assistant: false});
   const {element, input} = editor;
-  const preview = latexPreview();
+  const preview = tikz ? tikzPreview() : latexPreview();
   input.name = 'answer';
   if (id) input.id = id;
   if (formId) input.setAttribute('form', formId);
@@ -69,9 +146,9 @@ export function latexQuestionInput(spec, {id, value, disabled, formId}) {
   input.addEventListener('input', render);
   render();
   input.questionControl = {
-    reset() { editor.value = ''; render(); },
-    empty: () => !input.value.trim(),
-    complete: () => Boolean(input.value.trim()),
+    reset() { editor.value = starter; render(); },
+    empty: () => !input.value.trim() || input.value === starter,
+    complete: () => Boolean(input.value.trim()) && input.value !== starter,
     focus: () => editor.focus(),
     setDisabled(value) { editor.setDisabled(value); },
   };
@@ -79,11 +156,14 @@ export function latexQuestionInput(spec, {id, value, disabled, formId}) {
 }
 
 // Author-authored examples retain the original rendered target when practice starts.
-export function mountLatexExample(block, pre, source, actions, services) {
-  const original = latexPreview('latex.target');
+export function mountLatexExample(block, pre, source, actions, services, language = 'latex') {
+  const tikz = language === 'tikz';
+  const preview = tikz ? tikzPreview : latexPreview;
+  const targetLabel = tikz ? 'tikz.target' : 'latex.target';
+  const original = preview(targetLabel);
   original.element.classList.add('latexTarget');
-  const current = latexPreview();
-  const editor = codeEditor(source, {language: 'latex', maxLength: 4000, rows: 3, assistant: false});
+  const current = preview();
+  const editor = codeEditor(source, {language, maxLength: tikz ? 8000 : 4000, rows: tikz ? 6 : 3, assistant: false});
   const practice = node('button', 'sourceCodeAction', 'latex.practice');
   const submitAnswer = node('button', 'sourceCodeAction', 'latex.submit');
   const reset = node('button', 'sourceCodeAction', 'code.original');
@@ -92,7 +172,7 @@ export function mountLatexExample(block, pre, source, actions, services) {
   feedback.setAttribute('role', 'status');
   const answer = node('pre', 'latexPracticeAnswer');
   answer.dataset.contentActions = '';
-  const code = node('code', 'language-latex');
+  const code = node('code', 'language-' + language);
   code.textContent = source;
   answer.append(code);
   answer.hidden = unknown.hidden = submitAnswer.hidden = true;
@@ -100,9 +180,13 @@ export function mountLatexExample(block, pre, source, actions, services) {
   pre.hidden = true;
   block.append(original.element, editor.element, current.element, feedback, answer);
   actions.append(practice, submitAnswer, reset, unknown);
-  void original.render(source);
+  const staticImage = tikz && pre.dataset.tikzTarget;
+  if (!staticImage || !original.showImage(staticImage)) void original.render(source, true);
   let practicing = false, busy = false, pending;
-  function render() { void current.render(editor.value); }
+  function render() {
+    if (staticImage && editor.value === source && current.showImage(staticImage)) return;
+    void current.render(editor.value);
+  }
   function update() {
     practice.disabled = busy;
     submitAnswer.hidden = !practicing;
@@ -135,11 +219,12 @@ export function mountLatexExample(block, pre, source, actions, services) {
     feedback.textContent = t('code.running');
     try {
       const result = services ? await services.request('clipper/code-practice', {method: 'POST', body: {
-        attempt: pending.id, language: 'latex', target: source, answer: value,
-        source: {title: t('latex.target'), route: services.sourceRoute()},
-      }}) : unsure ? {correct: false} : (await loadCompiler()).compareLatex(value, source);
+        attempt: pending.id, language, target: source, answer: value,
+        source: {title: t(targetLabel), route: services.sourceRoute()},
+      }, timeout: tikz ? 100_000 : undefined}) : unsure ? {correct: false} : tikz ? null : (await loadCompiler()).compareLatex(value, source);
+      if (!result) throw new Error(t('code.runnerUnavailable'));
       if (!block.isConnected || services && owner !== services.identity()) return;
-      feedback.textContent = t(result.correct ? 'latex.correct' : 'latex.incorrect');
+      feedback.textContent = t(result.correct ? 'latex.correct' : tikz ? 'tikz.incorrect' : 'latex.incorrect');
       answer.hidden = false;
       pending = undefined;
     } catch (error) {

@@ -1,5 +1,5 @@
-@import url('./outline-disclosure.css?v=6f2654ec3a4ee9ff');
-@import url('./vendor/book-font/font.css?v=6f2654ec3a4ee9ff');
+@import url('./outline-disclosure.css?v=f93d889cc78ac3e6');
+@import url('./vendor/book-font/font.css?v=f93d889cc78ac3e6');
 /* Hallmark · component: answers · existing book typography and semantic colours
  * pre-emit critique: P4 H5 E4 S5 R5 V4 */
 :root {
@@ -543,6 +543,7 @@ body > div > .cm-tooltip-autocomplete li[aria-selected="true"] {
 .latexTarget { background: color-mix(in srgb, #476fa9 12%, var(--answer-background)); }
 .latexPreviewResult { overflow-x: auto; min-height: 2.2rem; }
 .latexPreviewResult .katex-display { margin: .3em 0; }
+.tikzPreview img, .tikzTarget img { display: block; max-width: 100%; height: auto; margin: .25rem auto; background: white; }
 .latexHint { padding: .3rem .5rem; }
 
 .pairedCodePractice { padding: .75rem .85rem; }

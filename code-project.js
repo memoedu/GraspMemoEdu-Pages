@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=6f2654ec3a4ee9ff';
-import {codeEditor, javaPublicType} from './code-workspace.js?v=6f2654ec3a4ee9ff';
-import {bindSplitDivider} from './tool-sidebar.js?v=6f2654ec3a4ee9ff';
+import {t} from './i18n.js?v=f93d889cc78ac3e6';
+import {codeEditor, javaPublicType} from './code-workspace.js?v=f93d889cc78ac3e6';
+import {bindSplitDivider} from './tool-sidebar.js?v=f93d889cc78ac3e6';
 
 const pathPattern = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(?:\/[A-Za-z0-9_][A-Za-z0-9_.-]*){0,7}$/;
 export const maxProjectFiles = 24;
@@ -26,7 +26,7 @@ export function codeButton(label, onclick, className = 'sourceCodeAction') {
 const runtimeExtensions = {
   java: 'java', py: 'python', js: 'javascript', mjs: 'javascript', ts: 'typescript',
   c: 'c', h: 'c', cpp: 'cpp', cc: 'cpp', cxx: 'cpp', hpp: 'cpp',
-  sh: 'bash', bash: 'bash', tex: 'latex', latex: 'latex', html: 'html', css: 'css', txt: 'text',
+  sh: 'bash', bash: 'bash', tex: 'latex', latex: 'latex', tikz: 'tikz', html: 'html', css: 'css', txt: 'text',
 };
 const extensions = {
   ...runtimeExtensions, pyw: 'python', pyi: 'python', cjs: 'javascript', jsx: 'jsx',

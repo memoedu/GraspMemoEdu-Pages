@@ -1,8 +1,8 @@
-import {getLanguage, t} from './i18n.js?v=6f2654ec3a4ee9ff';
-import {errorHelp} from './code-assistant.js?v=6f2654ec3a4ee9ff';
-import {createToolSidebar} from './tool-sidebar.js?v=6f2654ec3a4ee9ff';
+import {getLanguage, t} from './i18n.js?v=f93d889cc78ac3e6';
+import {errorHelp} from './code-assistant.js?v=f93d889cc78ac3e6';
+import {createToolSidebar} from './tool-sidebar.js?v=f93d889cc78ac3e6';
 import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabStrip, codeTabs, fileRuntime, programFiles, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=6f2654ec3a4ee9ff';
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=f93d889cc78ac3e6';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -10,9 +10,9 @@ const defaultFile = 'Main.java';
 const snippetWorkspace = '~snippets';
 const languageAliases = {js: 'javascript', mjs: 'javascript', ts: 'typescript', py: 'python',
   'c++': 'cpp', cc: 'cpp', cxx: 'cpp', sh: 'bash', shell: 'bash', shellscript: 'bash'};
-const runLanguages = new Set(['java', 'python', 'javascript', 'typescript', 'c', 'cpp', 'html', 'css', 'bash', 'latex']);
+const runLanguages = new Set(['java', 'python', 'javascript', 'typescript', 'c', 'cpp', 'html', 'css', 'bash', 'latex', 'tikz']);
 const extensions = {java: 'java', python: 'py', javascript: 'js', typescript: 'ts',
-  c: 'c', cpp: 'cpp', html: 'html', css: 'css', bash: 'sh', latex: 'tex'};
+  c: 'c', cpp: 'cpp', html: 'html', css: 'css', bash: 'sh', latex: 'tex', tikz: 'tikz'};
 const workspaceBytes = document => Object.values(document.projects).reduce(
   (total, project) => total + sourceBytes(project.files), 0);
 
@@ -417,17 +417,17 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=6f2654ec3a4ee9ff'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=f93d889cc78ac3e6'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');
         result.replaceChildren(block);
         cancelActiveRun = () => runner.cancelRunner(block);
-        if (runtime === 'latex') {
-          const {latexPreview} = await import('./latex-practice.js?v=6f2654ec3a4ee9ff');
-          const preview = latexPreview();
+        if (runtime === 'latex' || runtime === 'tikz') {
+          const {latexPreview, tikzPreview} = await import('./latex-practice.js?v=f93d889cc78ac3e6');
+          const preview = runtime === 'tikz' ? tikzPreview() : latexPreview();
           block.append(preview.element);
-          await preview.render(project.files[project.entry]);
+          await preview.render(project.files[project.entry], true);
           return;
         }
         runner.openRunner(block, runtime, next => {
@@ -518,7 +518,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       let completion;
       try {
         [completion] = await Promise.all([runtime === 'java'
-          ? import('./code-completion.js?v=6f2654ec3a4ee9ff') : undefined, pending.ready || load(pending)]);
+          ? import('./code-completion.js?v=f93d889cc78ac3e6') : undefined, pending.ready || load(pending)]);
       } catch {
         announce(pending, 'code.workspaceLoadFailed');
         return;

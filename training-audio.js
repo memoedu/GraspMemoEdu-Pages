@@ -1,5 +1,5 @@
-import {encodePcmWave, prepareAudioPlayback} from './audio-playback.js?v=6f2654ec3a4ee9ff';
-import {ct, contextError} from './context-library-messages.js?v=6f2654ec3a4ee9ff';
+import {encodePcmWave, prepareAudioPlayback} from './audio-playback.js?v=f93d889cc78ac3e6';
+import {ct, contextError} from './context-library-messages.js?v=f93d889cc78ac3e6';
 /* Audio is an input/content capability; text still uses the shared answer path. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;
