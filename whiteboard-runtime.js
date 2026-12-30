@@ -1,4 +1,4 @@
-// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/78e2cbe605a53732242f6261c7dca22f269fc62a
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/b7174c9b4b6e0a6c3fc37c375dbfc9ba94df2994
 // src/browser/anchors.js
 var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
 var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);
@@ -136,14 +136,20 @@ function inkJournal({ layer, host, persist, message: message2, missing, transfor
 }
 
 // src/browser/edge-tools.js
-function edgeTray(tray, edge, label) {
+function edgeTab(edge, label) {
   const tab = document.createElement("button");
   tab.type = "button";
   tab.className = "inkEdgeTab";
   tab.title = label;
   tab.setAttribute("aria-label", label);
+  tab.setAttribute("aria-expanded", "false");
+  tab.dataset.edge = edge;
+  return tab;
+}
+function edgeTray(tray, edge, label) {
+  const tab = edgeTab(edge, label);
   tray.classList.add("inkEdgeTray");
-  tab.dataset.edge = tray.dataset.edge = edge;
+  tray.dataset.edge = edge;
   tray.before(tab);
   const hint = document.createElement("div");
   hint.className = "inkHoverLabel";
@@ -182,9 +188,11 @@ function edgeTray(tray, edge, label) {
   });
   tray.addEventListener("focusout", clearHint);
   tray.addEventListener("pointerdown", clearHint);
-  let timer, keyboard = false;
+  let timer, canvasAway = false, keyboard = false;
   function set(open) {
     clearTimeout(timer);
+    timer = void 0;
+    canvasAway = false;
     if (!open) {
       clearHint();
       if (tray.hasAttribute("data-revealed")) tray.dispatchEvent(new Event("inktrayhide"));
@@ -193,13 +201,18 @@ function edgeTray(tray, edge, label) {
     tab.setAttribute("aria-expanded", String(open));
   }
   function near(value, inCanvas = false) {
-    clearTimeout(timer);
     if (value) set(true);
-    else timer = setTimeout(() => {
-      const editing = tray.querySelector("textarea:focus, input:focus:not([type=color],[type=range]), select:focus");
-      const overTools = !inCanvas && (tab.matches(":hover") || tray.matches(":hover"));
-      if (!overTools && !editing && !(keyboard && tray.matches(":focus-within"))) set(false);
-    }, 180);
+    else {
+      canvasAway ||= inCanvas;
+      if (timer || !tray.hasAttribute("data-revealed")) return;
+      timer = setTimeout(() => {
+        timer = void 0;
+        const editing = tray.querySelector("textarea:focus, input:focus:not([type=color],[type=range]), select:focus");
+        const overTools = !canvasAway && (tab.matches(":hover") || tray.matches(":hover"));
+        if (!overTools && !editing && !(keyboard && !canvasAway && tray.matches(":focus-within"))) set(false);
+        canvasAway = false;
+      }, 180);
+    }
   }
   tab.addEventListener("pointerenter", (e) => {
     if (!e.buttons && e.pointerType !== "touch") near(true);
@@ -210,7 +223,11 @@ function edgeTray(tray, edge, label) {
     tray.querySelector("button:enabled")?.focus({ preventScroll: true });
   });
   tray.addEventListener("pointerenter", () => near(true));
-  tray.addEventListener("pointermove", () => clearTimeout(timer));
+  tray.addEventListener("pointermove", () => {
+    clearTimeout(timer);
+    timer = void 0;
+    canvasAway = false;
+  });
   tray.addEventListener("pointerleave", (e) => {
     if (e.pointerType !== "touch") near(false);
   });
@@ -229,25 +246,19 @@ function edgeTray(tray, edge, label) {
   return { near, hide: () => set(false) };
 }
 function watchInkEdges(bottom, top2) {
-  let last;
   const move = (e) => {
     if (e.buttons || e.pointerType === "touch") return;
+    const edge = e.target.closest?.(".inkEdgeTray,.inkEdgeTab")?.dataset.edge;
     const y = e.clientY;
-    const next = y <= 32 ? "top" : y >= innerHeight - 32 ? "bottom" : "";
-    if (next === last) return;
-    last = next;
-    bottom.near(next === "bottom");
+    const next = edge || (y <= 32 ? "top" : y >= innerHeight - 32 ? "bottom" : "");
+    bottom.near(next === "bottom", true);
     top2(next === "top", true);
   };
   const leave = () => {
-    last = void 0;
     bottom.near(false);
     top2(false);
   };
   document.addEventListener("pointermove", move, true);
-  document.documentElement.addEventListener("pointerenter", () => {
-    last = void 0;
-  });
   document.documentElement.addEventListener("pointerleave", leave);
   window.addEventListener("blur", leave);
 }
@@ -3698,10 +3709,10 @@ function bounds(element, view) {
     bottom: Math.min(view.height, rect.bottom - view.top)
   })).filter((rect) => rect.right > rect.left && rect.bottom > rect.top);
 }
-function interactionClip(width, height, openings, protectedFields) {
-  if (!openings.length) return "";
+function interactionClip(width, height, openings, protectedFields, onlyOpenings = false) {
+  if (!openings.length) return onlyOpenings ? 'path(evenodd, "M0 0 Z")' : "";
   const cuts = [...new Set([...openings, ...protectedFields].flatMap((rect) => [rect.left, rect.right]))].sort((a, b) => a - b);
-  let path = `M0 0 H${width} V${height} H0 Z`;
+  let path = onlyOpenings ? "" : `M0 0 H${width} V${height} H0 Z`;
   for (let i = 1; i < cuts.length; i++) {
     const left = cuts[i - 1], right = cuts[i];
     const allowed = openings.filter((rect) => rect.left < right && rect.right > left);
@@ -3721,7 +3732,7 @@ function interactionClip(width, height, openings, protectedFields) {
     }
     if (start !== void 0) path += ` M${left} ${start} H${right} V${vertical.at(-1)} H${left} Z`;
   }
-  return `path(evenodd, "${path}")`;
+  return `path(evenodd, "${path || "M0 0 Z"}")`;
 }
 function pageInteractionTargets(host, extra = []) {
   const targets = new Set(document.querySelectorAll(controls));
@@ -3748,7 +3759,7 @@ function pageInteractionClip(host, view, extra = [], direct = true, interactive)
   );
 }
 function academyInteraction(host, signal, onControl) {
-  let frame, active = false, raf = 0, targets = /* @__PURE__ */ new Set();
+  let board, frame, active = false, passing = false, raf = 0, targets = /* @__PURE__ */ new Set(), reserved2 = [], pen;
   const observed = /* @__PURE__ */ new Set();
   const resize = new ResizeObserver(() => schedule());
   function schedule() {
@@ -3756,6 +3767,10 @@ function academyInteraction(host, signal, onControl) {
       raf = 0;
       refresh();
     });
+  }
+  function refreshTools(view = frame.getBoundingClientRect()) {
+    const tab = { left: Math.max(0, view.width / 2 - 34), right: Math.min(view.width, view.width / 2 + 34), top: Math.max(0, view.height - 18), bottom: view.height };
+    frame.style.clipPath = interactionClip(view.width, view.height, [tab, ...reserved2], [], true);
   }
   function refresh() {
     if (!active || !frame || !frame.isConnected) return;
@@ -3773,14 +3788,36 @@ function academyInteraction(host, signal, onControl) {
       resize.observe(element);
       observed.add(element);
     }
-    frame.style.clipPath = pageInteractionClip(host, view, [], true, interactive);
+    board.surface.style.clipPath = interactionClip(
+      view.width,
+      view.height,
+      [...targets].flatMap((element) => bounds(element, view)),
+      fields.flatMap((element) => bounds(element, view))
+    );
+    refreshTools(view);
   }
-  function set(next, enabled) {
-    if (frame && (!enabled || frame !== next)) frame.style.removeProperty("clip-path");
-    frame = next;
-    active = enabled && !!next;
-    if (active) refresh();
-    else {
+  function set(next, enabled, pass = false) {
+    if (frame && (!enabled || board !== next)) {
+      frame.style.removeProperty("clip-path");
+      if (board === next) frame.style.pointerEvents = pass ? "none" : "auto";
+      board.surface.hidden = true;
+      if (pen !== void 0) board.remotePointer({ type: "pointercancel", pointerId: pen });
+      pen = void 0;
+    }
+    if (board !== next) reserved2 = next?.toolBounds || [];
+    board = next;
+    frame = next?.iframe;
+    active = enabled && !!frame;
+    passing = pass;
+    if (active) {
+      if (passing && pen !== void 0) {
+        board.remotePointer({ type: "pointercancel", pointerId: pen });
+        pen = void 0;
+      }
+      board.surface.hidden = passing;
+      frame.style.pointerEvents = "auto";
+      refresh();
+    } else {
       cancelAnimationFrame(raf);
       raf = 0;
       resize.disconnect();
@@ -3788,21 +3825,42 @@ function academyInteraction(host, signal, onControl) {
       targets.clear();
     }
   }
+  function tools2(next, rects) {
+    if (board !== next) return;
+    reserved2 = rects;
+    if (active) refreshTools();
+  }
+  function forward(event) {
+    board.forwardPointer(event);
+  }
   function guard(event) {
-    if (!active || !event.isTrusted || event.composedPath().includes(host)) return;
+    if (!active || passing || !event.isTrusted || event.composedPath().includes(host)) return;
     if (event.composedPath().some((el) => el.id === "annotationcapture-daily-xp")) return;
     const target = event.target;
-    if (event.type === "selectstart" || target.closest?.(writing) || ![...targets].some((element) => element.contains(target))) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    } else if (event.type === "pointerdown" || event.type === "click") onControl();
+    if (event.type === "pointerdown" && event.pointerType === "pen" && event.button === 0) {
+      pen = event.pointerId;
+      target.setPointerCapture(pen);
+      forward(event);
+    } else if (event.pointerId === pen && ["pointermove", "pointerup", "pointercancel", "lostpointercapture"].includes(event.type)) {
+      if (event.type === "lostpointercapture") board.remotePointer({ type: "pointercancel", pointerId: pen });
+      else forward(event);
+      if (event.type !== "pointermove") pen = void 0;
+    } else if (event.type !== "click" || event.pointerType !== "pen") {
+      if (!["pointerdown", "mousedown", "click", "selectstart"].includes(event.type)) return;
+      if (event.type !== "selectstart" && !target.closest?.(writing) && [...targets].some((element) => element.contains(target))) {
+        if (event.type === "pointerdown" || event.type === "click") onControl();
+        return;
+      }
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
   }
-  for (const type of ["pointerdown", "mousedown", "click", "selectstart"])
+  for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "lostpointercapture", "mousedown", "click", "selectstart"])
     document.addEventListener(type, guard, { capture: true, signal });
   for (const type of ["scroll", "resize", "transitionend", "animationend", "pointerup"])
     window.addEventListener(type, schedule, { capture: true, passive: true, signal });
   signal.addEventListener("abort", () => set(void 0, false), { once: true });
-  return { set, schedule };
+  return { set, schedule, tools: tools2 };
 }
 
 // browser/board-language.mjs
@@ -3872,6 +3930,7 @@ export {
   chooseBoardLanguage,
   decimalPlaces,
   diagnosticOutbox,
+  edgeTab,
   edgeTray,
   formatChooser,
   inkJournal,

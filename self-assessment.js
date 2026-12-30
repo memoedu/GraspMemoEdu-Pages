@@ -1,11 +1,11 @@
-import {mountContentOutline} from './outline-disclosure.js?v=dc8e313b26dd78c1';
-import {t} from './i18n.js?v=dc8e313b26dd78c1';
-import {answerEmpty, choiceLetter} from './question-input.js?v=dc8e313b26dd78c1';
-import {renderQuestionOption} from './topic-content.js?v=dc8e313b26dd78c1';
-import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=dc8e313b26dd78c1';
-import {answerAssessment} from './point-assessment.js?v=dc8e313b26dd78c1';
-import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=dc8e313b26dd78c1';
-import {hasAnswerMarkdown, renderWrittenAnswer} from './written-answer.js?v=dc8e313b26dd78c1';
+import {mountContentOutline} from './outline-disclosure.js?v=37c0a959a3d9496c';
+import {t} from './i18n.js?v=37c0a959a3d9496c';
+import {answerEmpty, choiceLetter} from './question-input.js?v=37c0a959a3d9496c';
+import {renderQuestionOption} from './topic-content.js?v=37c0a959a3d9496c';
+import {prepareMathContent, renderPlainMath} from './math-presentation.js?v=37c0a959a3d9496c';
+import {answerAssessment} from './point-assessment.js?v=37c0a959a3d9496c';
+import {fromWhiteboard, whiteboardText} from './whiteboard-answer.js?v=37c0a959a3d9496c';
+import {hasAnswerMarkdown, renderWrittenAnswer} from './written-answer.js?v=37c0a959a3d9496c';
 
 const element = (tag, cls, text) => {
   const node = document.createElement(tag); node.className = cls;
