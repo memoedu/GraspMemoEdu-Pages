@@ -1,6 +1,6 @@
-import {inkJournal, wheel} from './whiteboard-runtime.js?v=37c0a959a3d9496c';
-import {boardOwner, canRecallWhiteboards} from './whiteboard-account.js?v=37c0a959a3d9496c';
-import {whiteboardFolder, restoreWhiteboard} from './whiteboard-archive.js?v=37c0a959a3d9496c';
+import {inkJournal, wheel} from './whiteboard-runtime.js?v=060c7db7a57106e0';
+import {boardOwner, canRecallWhiteboards} from './whiteboard-account.js?v=060c7db7a57106e0';
+import {whiteboardFolder, restoreWhiteboard} from './whiteboard-archive.js?v=060c7db7a57106e0';
 
 let db;
 async function database() {

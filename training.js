@@ -1,34 +1,34 @@
-import {focusLearningPage} from './focus-mode.js?v=37c0a959a3d9496c';
-import {t, translateMessage, getLanguage} from './i18n.js?v=37c0a959a3d9496c';
-import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=37c0a959a3d9496c';
-import {localHyperskill} from './hyperskill.js?v=37c0a959a3d9496c';
-import {answerDraft, refreshSubmission, bindSubmissionShortcut, setSubmissionLabel, confirmEmptySubmission, answerEmpty, questionInput} from './question-input.js?v=37c0a959a3d9496c';
-import {createLearningCache} from './learning-cache.js?v=37c0a959a3d9496c';
-import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=37c0a959a3d9496c';
-import {helpableContent} from './content-report.js?v=37c0a959a3d9496c';
-import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=37c0a959a3d9496c';
-import {evidenceAccess, pointAssessment} from './point-assessment.js?v=37c0a959a3d9496c';
-import {prerequisiteStudy} from './memory-chunk.js?v=37c0a959a3d9496c';
-import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=37c0a959a3d9496c';
-import {learningHint} from './beginner-hints.js?v=37c0a959a3d9496c';
-import {trainingNotebook} from './training-notebook.js?v=37c0a959a3d9496c';
+import {focusLearningPage} from './focus-mode.js?v=060c7db7a57106e0';
+import {t, translateMessage, getLanguage} from './i18n.js?v=060c7db7a57106e0';
+import {ideaSetupHash, ideaSetupLink} from './idea-setup.js?v=060c7db7a57106e0';
+import {localHyperskill} from './hyperskill.js?v=060c7db7a57106e0';
+import {answerDraft, refreshSubmission, bindSubmissionShortcut, setSubmissionLabel, confirmEmptySubmission, answerEmpty, questionInput} from './question-input.js?v=060c7db7a57106e0';
+import {createLearningCache} from './learning-cache.js?v=060c7db7a57106e0';
+import {catalogCard, catalogView, catalogPath, workspaceLayout} from './catalog-workspace.js?v=060c7db7a57106e0';
+import {helpableContent} from './content-report.js?v=060c7db7a57106e0';
+import {canCheckAnswer, ratingChoices, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=060c7db7a57106e0';
+import {evidenceAccess, pointAssessment} from './point-assessment.js?v=060c7db7a57106e0';
+import {prerequisiteStudy} from './memory-chunk.js?v=060c7db7a57106e0';
+import {focusContentTarget, mountFieldReferences} from './topic-content.js?v=060c7db7a57106e0';
+import {learningHint} from './beginner-hints.js?v=060c7db7a57106e0';
+import {trainingNotebook} from './training-notebook.js?v=060c7db7a57106e0';
 
-import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=37c0a959a3d9496c';
-import {mountCodeBlocks} from './code-blocks.js?v=37c0a959a3d9496c';
-import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=37c0a959a3d9496c';
-import {bindCodeProblem, errorHelp} from './code-assistant.js?v=37c0a959a3d9496c';
+import {attachCodeExercise, attachCodeExerciseGroup} from './code-workbench.js?v=060c7db7a57106e0';
+import {mountCodeBlocks} from './code-blocks.js?v=060c7db7a57106e0';
+import {codeDiagnostics, codeProgramLayout, mountCodeProject, newCodeProject} from './code-project.js?v=060c7db7a57106e0';
+import {bindCodeProblem, errorHelp} from './code-assistant.js?v=060c7db7a57106e0';
 
 const node = (tag, cls = '', text) => { const n = document.createElement(tag); n.className = cls; if (text !== undefined) n.textContent = text; return n; };
 const button = (text, cls, action) => { const n = node('button', cls, text); n.type = 'button'; n.addEventListener('click', action); return n; };
 const encode = encodeURIComponent;
 const query = fields => new URLSearchParams(fields).toString();
 const ratingKeys = ['', 'training.again', 'training.hard', 'training.good', 'training.easy', 'training.retire'];
-import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=37c0a959a3d9496c';
-import {setQuestionTools} from './question-tools.js?v=37c0a959a3d9496c';
-import {voiceAnswerPending} from './voice-input.js?v=37c0a959a3d9496c';
-import {questionWhiteboard} from './whiteboard-answer.js?v=37c0a959a3d9496c';
-import {checkpointWhiteboard} from './whiteboard.js?v=37c0a959a3d9496c';
-import {rubberDuck} from './rubber-duck.js?v=37c0a959a3d9496c';
+import {answerEditor, practiceTask, readerContent, readerFrame, readerStepTitle, readingBlockTitle, renderReaderStep, readerHistoryGroup, readerProgress, readerNavigation, renderReviewReader} from './learning-ui.js?v=060c7db7a57106e0';
+import {setQuestionTools} from './question-tools.js?v=060c7db7a57106e0';
+import {voiceAnswerPending} from './voice-input.js?v=060c7db7a57106e0';
+import {questionWhiteboard} from './whiteboard-answer.js?v=060c7db7a57106e0';
+import {checkpointWhiteboard} from './whiteboard.js?v=060c7db7a57106e0';
+import {rubberDuck} from './rubber-duck.js?v=060c7db7a57106e0';
 
 export function createTrainingView(bridge) {
   const {root, request, href, formatDate, getAccess, topicBody} = bridge;
@@ -108,10 +108,22 @@ export function createTrainingView(bridge) {
       target: task => groupPath(bank.id, task.id, null, rootId)};
     return {data, view, count};
   }
-  async function renderPending(pending, id, rootId, renderTask) {
+  function bankReviewPath(item, rootId) {
+    const params = new URLSearchParams({review: '1', bank_review: '1'});
+    if (item.attempt_id) params.set('attempt', item.attempt_id);
+    return groupPath(item.bank_id, item.group_id, item.question_id, rootId) + '&' + params;
+  }
+  async function renderPending(pending, id, rootId, renderTask, {includeReviews = false} = {}) {
     const bank = await readBank(id, rootId, {fresh: true});
     const {data, view} = bankWorkspace(bank, rootId);
     bridge.taskTree(pending, data, {...view, renderTask: task => renderTask(task, view)});
+    const reviews = document.createDocumentFragment();
+    if (includeReviews) for (const item of bank.reviews?.items || []) {
+      const task = {...item, type: 'Review', id: item.question_id,
+        start_href: '#' + bankReviewPath(item, rootId)};
+      reviews.append(renderTask(task, {review: true}));
+    }
+    pending.prepend(reviews);
   }
   function remember(value) {
     const previous = value?.attempt_id && attempts.get(value.attempt_id);
@@ -434,6 +446,7 @@ export function createTrainingView(bridge) {
     }
     readerNavigation(main, {previous: index > 0 ? page(order[index - 1]) : null, next: index >= 0 ? page(order[index + 1]) : null,
       idPrefix: 'training', primary, nextAsPrimary: order[index]?.type === 'introduction', extra,
+      allowNextWithPrimary: !reviewCard,
       titleOf: page => page.kind === 'introduction' ? introductionTitle(page) : readerStepTitle(page),
       ...(embedded ? {previousLabel: 'training.previousPractice', nextLabel: 'training.nextPractice'} : {}),
       onSelect: page => page.kind === 'introduction' ? selectIntroduction(page.id) : select(page.id)});
@@ -550,7 +563,7 @@ export function createTrainingView(bridge) {
       counter: embedded && reviewCard ? '' : t('reader.modulePosition', {current: index + 1, total: group.questions.length}), toolAnchor: embedded?.toolAnchor ?? main,
       showSubmittedInteraction: !outline && !state.assessment?.code && state.phase !== 'answer', submittedId: 'trainingSubmittedInteraction',
       showExplanation: !outline,
-      collapseAnswer: !(reviewCourse && bridge.extremeFocus?.()) && Boolean(result && !result.self_rating && !result.stop_requested) &&
+      collapseAnswer: !((reviewCourse || reviewFromBank) && bridge.extremeFocus?.()) && Boolean(result && !result.self_rating && !result.stop_requested) &&
         canCheckAnswer(state.question.interaction),
       answerDisclosure: {
         expanded: revealAnswer || cache.read(sessionStorage, disclosureKey) === 'true',
@@ -1394,9 +1407,7 @@ export function createTrainingView(bridge) {
     const section = node('section', 'trainingReviewSection'); section.append(node('h2', 'trainingSectionTitle', t('training.reviewCards')));
     const grid = node('div', 'atomicReviewList'); section.append(grid);
     for (const item of data.items) {
-      const params = new URLSearchParams({review: '1', bank_review: '1'});
-      if (item.attempt_id) params.set('attempt', item.attempt_id);
-      const target = groupPath(item.bank_id, item.group_id, item.question_id, rootId) + '&' + params;
+      const target = bankReviewPath(item, rootId);
       const card = node('article', 'courseChoice'); card.append(node('h3', '', item.title), node('p', '', `${item.bank_title} · ${item.group_title}`),
         link(t(item.attempt_id ? 'paper.active' : 'training.review'), target, 'primaryButton')); grid.append(card);
     }
