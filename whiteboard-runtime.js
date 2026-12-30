@@ -1,4 +1,4 @@
-// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/63653a15cabaecc5c5a25aae2660be930dd3741c
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/98f8ad3e71e117db4a5c7b73756af288b55e39fb
 // src/browser/anchors.js
 var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
 var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);
@@ -3699,7 +3699,8 @@ function pageInteractionTargets(host, extra = []) {
   const targets = new Set(document.querySelectorAll(controls));
   for (const label of document.querySelectorAll("label[for]"))
     if (label.control?.matches("input:is([type=radio],[type=checkbox])")) targets.add(label);
-  for (const element of document.querySelectorAll("div[class],span[class],td[class],tr[class],[onclick],[onmousedown]")) {
+  for (const element of document.querySelectorAll("div,span,td,tr,[onclick],[onmousedown]")) {
+    if (host.contains(element)) continue;
     if (getComputedStyle(element).cursor === "pointer" && getComputedStyle(element.parentElement).cursor !== "pointer") targets.add(element);
   }
   const fields = [...document.querySelectorAll(writing)];

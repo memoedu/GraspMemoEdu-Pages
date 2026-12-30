@@ -1,5 +1,5 @@
-import {getLanguage} from './i18n.js?v=bf1f759d5947c657';
-import {contextFor, isTerm, languageTag, wordIndex} from './vocabulary-text.js?v=bf1f759d5947c657';
+import {getLanguage} from './i18n.js?v=109f2907b4b3ab5b';
+import {contextFor, isTerm, languageTag, wordIndex} from './vocabulary-text.js?v=109f2907b4b3ab5b';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const levels = [
@@ -188,7 +188,7 @@ export function createVocabulary({request, preferences = () => request('clipper/
     });
     checkOwner(generation);
     if (revision !== wordSpeechRevision) return;
-    const {playVocabularyRecording} = await import('./clipper-host.js?v=bf1f759d5947c657');
+    const {playVocabularyRecording} = await import('./clipper-host.js?v=109f2907b4b3ab5b');
     const live = () => generation === ownerRevision && revision === wordSpeechRevision;
     if (live()) stopWordSpeech = await playVocabularyRecording(result, live);
   }

@@ -19,7 +19,7 @@ export function hasAnswerMarkdown(text) {
 export async function renderWrittenAnswer(element, text) {
   element.textContent = text;
   try {
-    const {renderChatMarkdown} = await import('./vendor/chat/chat.js?v=bf1f759d5947c657');
+    const {renderChatMarkdown} = await import('./vendor/chat/chat.js?v=109f2907b4b3ab5b');
     if (element.textContent === text) renderChatMarkdown(element, text.replace(/!\[([^\]]*)\]\(help-image:[^)]+\)/gi, '$1'));
   } catch { /* Keep the source readable if the optional renderer is unavailable. */ }
 }

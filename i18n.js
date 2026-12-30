@@ -1,11 +1,11 @@
 // UI strings only. Course HTML, names, answers and explanations never enter this module.
-import {trainingMessages} from './training-messages.js?v=bf1f759d5947c657';
-import {readerMessages} from './reader-messages.js?v=bf1f759d5947c657';
-import {portalMessages} from './portal-messages.js?v=bf1f759d5947c657';
-import {staticMessages} from './static-messages.js?v=bf1f759d5947c657';
+import {trainingMessages} from './training-messages.js?v=109f2907b4b3ab5b';
+import {readerMessages} from './reader-messages.js?v=109f2907b4b3ab5b';
+import {portalMessages} from './portal-messages.js?v=109f2907b4b3ab5b';
+import {staticMessages} from './static-messages.js?v=109f2907b4b3ab5b';
 
-import {paperMessages} from './review-paper-messages.js?v=bf1f759d5947c657';
-import {academyMessages} from './academy-messages.js?v=bf1f759d5947c657';
+import {paperMessages} from './review-paper-messages.js?v=109f2907b4b3ab5b';
+import {academyMessages} from './academy-messages.js?v=109f2907b4b3ab5b';
 
 export const LANGUAGE_KEY = 'graspmemoedu:ui-language';
 // Read the previous namespace once on the same origin. Renaming the public
