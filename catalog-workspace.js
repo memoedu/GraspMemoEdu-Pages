@@ -1,6 +1,6 @@
-import {appendCatalogOutline, categorizeCatalog} from './catalog-outline.js?v=f8c88db02c8b7143';
-import {createOutlineExpansion} from './task-tree.js?v=f8c88db02c8b7143';
-import {t} from './i18n.js?v=f8c88db02c8b7143';
+import {appendCatalogOutline, categorizeCatalog} from './catalog-outline.js?v=047b406b483c958d';
+import {createOutlineExpansion} from './task-tree.js?v=047b406b483c958d';
+import {t} from './i18n.js?v=047b406b483c958d';
 
 const node = (tag, className) => {
   const element = document.createElement(tag); element.className = className; return element;
