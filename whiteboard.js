@@ -1,17 +1,27 @@
 import {edgeTray, toolStrip, boardCommands, resultEditor, decimalPlaces, toolIcon, submitTools, resultRack, formatChooser,
-  recognizeCapture, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels, numericDisplay, prepareCalculationInk, pageInteractionClip} from './whiteboard-runtime.js?v=047b406b483c958d';
-import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences, canRecallWhiteboards} from './whiteboard-account.js?v=047b406b483c958d';
-import {boardDraft, whiteboardHistory} from './whiteboard-drafts.js?v=047b406b483c958d';
-import {questionToolSession} from './tool-controls.js?v=047b406b483c958d';
+  recognizeCapture, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels, numericDisplay, prepareCalculationInk, pageInteractionClip,
+  recognitionFeedback, diagnosticOutbox} from './whiteboard-runtime.js?v=bf1f759d5947c657';
+import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences, canRecallWhiteboards,
+  recognitionUploadIdentity, setRecognitionUpload, uploadRecognitionDiagnostic} from './whiteboard-account.js?v=bf1f759d5947c657';
+import {boardDraft, whiteboardHistory} from './whiteboard-drafts.js?v=bf1f759d5947c657';
+import {questionToolSession} from './tool-controls.js?v=bf1f759d5947c657';
 export {questionToolSession};
-import {createToolSidebar} from './tool-sidebar.js?v=047b406b483c958d';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=047b406b483c958d';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=047b406b483c958d';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=047b406b483c958d';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=047b406b483c958d';
-import {whiteboardDocument} from './whiteboard-editor.js?v=047b406b483c958d';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=047b406b483c958d';
-import {boardFormula, formulaLatex, prepareBoardFormula, whiteboardDiagnostic} from './whiteboard-formula.js?v=047b406b483c958d';
+import {createToolSidebar} from './tool-sidebar.js?v=bf1f759d5947c657';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=bf1f759d5947c657';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=bf1f759d5947c657';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=bf1f759d5947c657';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=bf1f759d5947c657';
+
+import {whiteboardDocument} from './whiteboard-editor.js?v=bf1f759d5947c657';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=bf1f759d5947c657';
+import {boardFormula, formulaLatex, prepareBoardFormula, whiteboardDiagnostic} from './whiteboard-formula.js?v=bf1f759d5947c657';
+
+const recognitionOutbox = diagnosticOutbox({identity:recognitionUploadIdentity, upload:uploadRecognitionDiagnostic});
+if (globalThis.window) {
+  window.addEventListener('online', () => void recognitionOutbox.drain());
+  window.addEventListener('focus', () => void recognitionOutbox.drain());
+  setInterval(() => void recognitionOutbox.drain(), 30000);
+}
 
 const languageKey = 'graspmemoedu:whiteboard-language';
 const boardLabels = interfaceLabels({'区域识别':'Region recognition','全屏识别':'Full-screen recognition','小数识别':'Decimal recognition',
@@ -99,10 +109,17 @@ export function setWhiteboardCasEnabled(enabled) {
   try { localStorage.setItem(casPreference, enabled ? 'on' : 'off'); } catch { /* Keep storage failures local to this preference. */ }
 }
 
-function recognizeBoardSelection(snapshot, options, signal) {
-  return typeof snapshot.expression === 'string' && snapshot.expression.length <= 64
-    ? {status: 'ready', answer: snapshot.expression}
-    : options.recognizeSelection(snapshot.png, signal);
+async function recognizeBoardSelection(snapshot, options, signal, feedback) {
+  if (typeof snapshot.expression === 'string' && snapshot.expression.length <= 64)
+    return {status: 'ready', answer: snapshot.expression};
+  const trace = feedback.begin({png:snapshot.png, scope:'region', format:'calculator', screen:false}, 'recognize');
+  let response;
+  try {
+    response = await trace.read(snapshot.png, () => options.recognizeSelection(snapshot.png, signal));
+    return response;
+  } finally {
+    trace.finish(response, signal.aborted ? 'aborted' : response?.status || 'error');
+  }
 }
 
 function calculateBoardSelection(expression, question, session) {
@@ -351,6 +368,9 @@ function floatingBoardTools({container, frame, header, context, english, status,
     return pane;
   }
   const read = control(header, '识别', 'Recognize', () => actions.start('recognize'), 'ocr');
+  const feedback = recognitionFeedback({header, container, local, identity:recognitionUploadIdentity,
+    upload:uploadRecognitionDiagnostic, enqueue:record => recognitionOutbox.enqueue(record), report,
+    source:'GraspMemoEdu', version:new URL(import.meta.url).searchParams.get('v') || 'development', reveal:() => tray.near(true)});
   const format = node('div', 'inkDetail inkShelf');
   format.hidden = true;
   commands.append(format);
@@ -446,6 +466,7 @@ function floatingBoardTools({container, frame, header, context, english, status,
     submit.addEventListener(event, refresh, {capture:true});
   }
   function refresh() {
+    void feedback.refresh().catch(()=>{});
     const ctx = context();
     const available = current(ctx);
     // Start loading the existing SVG renderer while the visible board is being used.
@@ -491,6 +512,19 @@ function floatingBoardTools({container, frame, header, context, english, status,
     const ctx = context();
     const select = formatChooser(format, {preferences:currentBoardPreferences(), english, save:boardPreferences,
       canCalculate:canCalculate(ctx), canCas:permitsModule(ctx.question.calculate, 'symbolic'), cancel:back, report});
+    const autoUpload = node('input');
+    autoUpload.type = 'checkbox';
+    autoUpload.checked = recognitionUploadIdentity().auto;
+    autoUpload.disabled = !recognitionUploadIdentity().owner;
+    const uploadLabel = node('label');
+    uploadLabel.append(autoUpload, local('自动上传识别日志（加密）', 'Automatically upload recognition logs (encrypted)'));
+    uploadLabel.title = local('仅上传本次实际识别的图片、结果和操作状态。仅对本浏览器及当前身份生效。',
+      'Only actual recognition images, results and operation status are uploaded for this browser and identity.');
+    autoUpload.addEventListener('change', () => {
+      autoUpload.checked = setRecognitionUpload(autoUpload.checked);
+      void recognitionOutbox.drain();
+    });
+    format.lastElementChild.before(uploadLabel);
     if (permitsModule(ctx.question.calculate, 'symbolic')) {
       const cas = node('input');
       cas.type = 'checkbox';
@@ -537,16 +571,17 @@ function floatingBoardTools({container, frame, header, context, english, status,
       // Retry a failed warmup while the learner chooses the region.
       warmFormula();
       const valid = async () => active() && snapshot.revision === await port.send('revision') && active();
-      await recognizeCapture({...request, english, container, frame, signal:attempt.signal, snapshot, valid,
+      await recognizeCapture({...request, english, container, frame, signal:attempt.signal, snapshot, valid, feedback,
         preferences:currentBoardPreferences(), save:boardPreferences, target:actions.target,
         canCalculate:canCalculate(ctx), canCas:canCas(ctx), report, pin, close:dismiss,
-        read: async ({png, format:type, decimalPlaces:places, screen}) => {
+        read: async ({png, format:type, decimalPlaces:places, screen}, trace) => {
           const allowed = () => !type.startsWith('calculator') || canCalculate(ctx) && (type !== 'calculatorCas' || canCas(ctx));
           if (!allowed()) throw Error(local('本题未开放计算。','Calculation is unavailable.'));
           const {outputFormat, multipleFormulas} = recognitionRequest(type);
           const calculationPng = await prepareCalculationInk(png, type, screen);
           if (!active() || !allowed()) throw Error(local('题目已变化，请重新识别。','The question changed. Recognize again.'));
-          const response = await options.recognizeSelection(calculationPng, attempt.signal, outputFormat, multipleFormulas);
+          const execute = () => options.recognizeSelection(calculationPng, attempt.signal, outputFormat, multipleFormulas);
+          const response = await (trace ? trace.read(calculationPng, execute) : execute());
           if (!active() || !allowed()) throw Error(local('题目已变化，请重新识别。','The question changed. Recognize again.'));
           if (response.status !== 'ready') throw Error(response.feedback || local('请重新框选。', 'Select the ink again.'));
           const card = await recognitionCard(response, type, (...args) => compute(ctx, ...args), places);
@@ -671,8 +706,8 @@ function floatingBoardTools({container, frame, header, context, english, status,
     return choices.length === 1 ? choices : [];
   }
   return {near: tray.near, reset, refresh, escape, choose: () => actions.start('recognize'), submit: () => actions.start('submit'),
-    tray, strip, close, controls: options, header, busy: () => !!pending, pick,
-    dispose: () => { reset(); languageListeners.delete(switchLocale); }};
+    tray, strip, close, controls: options, header, busy: () => !!pending, pick, feedback,
+    dispose: () => { reset(); feedback.dispose(); languageListeners.delete(switchLocale); }};
 }
 
 export function pageAnnotationActive(anchor) {
@@ -833,7 +868,7 @@ function createPageAnnotation(route, sceneKey, english) {
       const snapshot = await port.send('snapshotSelection');
       if (!active()) return;
       if (!snapshot?.png || snapshot.empty || snapshot.id !== id) throw Error(local('请重新圈选可见内容。', 'Select visible content again.'));
-      const response = await recognizeBoardSelection(snapshot, options, attempt.signal);
+      const response = await recognizeBoardSelection(snapshot, options, attempt.signal, floating.feedback);
       if (!active()) return;
       if (response.status !== 'ready') throw Error(response.feedback || local('未识别到清晰公式。', 'No clear formula was recognized.'));
       if (response.calculatorSupported === false) throw Error(local('已识别原式：', 'Formula recognized: ') + response.answer);
@@ -1334,7 +1369,7 @@ export function openWhiteboard(workspace, launcher, question, options, session, 
       const snapshot = await port.send('snapshotSelection');
       if (!current()) return;
       if (!snapshot?.png || snapshot.id !== id) throw Error(local('请重新圈选一段可见公式。', 'Select a visible formula again.'));
-      const response = await recognizeBoardSelection(snapshot, state.options, attempt.signal);
+      const response = await recognizeBoardSelection(snapshot, state.options, attempt.signal, floating.feedback);
       if (!current()) return;
       if (response.status === 'insufficient') {
         diagnostic('insufficient');

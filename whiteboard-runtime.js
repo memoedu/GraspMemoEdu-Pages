@@ -1,4 +1,4 @@
-// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/c814548ea1f15682542c38a00d4ec564e6a0ac0a
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/63653a15cabaecc5c5a25aae2660be930dd3741c
 // src/browser/anchors.js
 var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
 var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);
@@ -44,43 +44,43 @@ function resolve(anchor) {
   const matches = Array.from(document.getElementsByTagName(anchor.tag)).filter((node) => normalized(node) === anchor.quote && node.getClientRects().length);
   if (matches.length === 1) return matches[0];
 }
-function project(objects, scale, cache) {
+function project(objects, scale, cache2) {
   const duplicate = /* @__PURE__ */ new Map();
-  return objects.map(({ key, anchor }) => {
-    if (!anchor) return [key, { x: 0, y: 0, scale: 1 }];
+  return objects.map(({ key: key2, anchor }) => {
+    if (!anchor) return [key2, { x: 0, y: 0, scale: 1 }];
     let dx = anchor.x - scrollX, dy = anchor.y - scrollY, zoom = 1;
     const wanted = anchor.block || anchor.parent;
     if (wanted) {
-      let node = cache.get(key);
+      let node = cache2.get(key2);
       if (!node?.isConnected || !sameBlock(node, wanted)) {
         const name = JSON.stringify(wanted);
         if (!duplicate.has(name)) duplicate.set(name, resolve(wanted));
         node = duplicate.get(name);
       }
-      if (!node || !node.getClientRects().length) return [key, { hidden: true }];
-      cache.set(key, node);
+      if (!node || !node.getClientRects().length) return [key2, { hidden: true }];
+      cache2.set(key2, node);
       const pos = anchorOf(node);
       zoom = pos.zoom / wanted.zoom;
       dx = pos.x - wanted.x * zoom + (anchor.parent ? anchor.sx * zoom - node.scrollLeft : 0);
       dy = pos.y - wanted.y * zoom + (anchor.parent ? anchor.sy * zoom - node.scrollTop : 0);
     }
-    return [key, { x: dx * scale, y: dy * scale, scale: scale / anchor.scale * zoom }];
+    return [key2, { x: dx * scale, y: dy * scale, scale: scale / anchor.scale * zoom }];
   });
 }
 
 // src/browser/journal.js
-function inkJournal({ layer, host, persist, message, missing, transform }) {
+function inkJournal({ layer, host, persist, message: message2, missing, transform: transform2 }) {
   let records = [], revision = 0, scale = 2, history = /* @__PURE__ */ new Map(), last = "", error;
   const nodes = /* @__PURE__ */ new Map();
   let queue = Promise.resolve();
   function view() {
     if (!layer || !records.length) return;
     const positions = project(records, scale, nodes);
-    const key = JSON.stringify(positions);
-    if (key === last) return;
-    last = key;
+    const key2 = JSON.stringify(positions);
+    if (key2 === last) return;
+    last = key2;
     missing(positions.filter(([, pos]) => pos.hidden).length);
-    transform(positions);
+    transform2(positions);
   }
   function change({ keys, added, scale: unit }) {
     for (const row of added) {
@@ -90,14 +90,14 @@ function inkJournal({ layer, host, persist, message, missing, transform }) {
       }
       history.set(row.key, row);
     }
-    records = keys.map((key) => history.get(key));
+    records = keys.map((key2) => history.get(key2));
     const snapshot = records;
     queue = queue.then(async () => {
       if (error) return;
       revision = await persist({ keys, added, expected: revision }, snapshot);
     }).catch((reason) => {
       error = reason;
-      message(reason.message);
+      message2(reason.message);
     });
   }
   return {
@@ -362,9 +362,9 @@ function pagePreview({ viewport, surface, ink, layer, frame, snapshot }) {
     if (surface.dataset.page !== "live") return;
     const { left, top: top2 } = surface.getBoundingClientRect();
     const x = left + (1 - ratio) * scrollX, y = top2 + (1 - ratio) * scrollY;
-    const transform = "translate(" + x + "px," + y + "px) scale(" + ratio + ")";
-    const key = { transformOrigin: "0 0", transform };
-    effect = document.documentElement.animate([key, key], { duration: 1, fill: "both" });
+    const transform2 = "translate(" + x + "px," + y + "px) scale(" + ratio + ")";
+    const key2 = { transformOrigin: "0 0", transform: transform2 };
+    effect = document.documentElement.animate([key2, key2], { duration: 1, fill: "both" });
   }
   const observer = new ResizeObserver(resize);
   observer.observe(viewport);
@@ -1116,6 +1116,1238 @@ function resultPreview(part, typeset, translate) {
   return preview;
 }
 
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/lib/buffer_utils.js
+var encoder = new TextEncoder();
+var decoder = new TextDecoder();
+var strictDecoder = new TextDecoder("utf-8", { fatal: true });
+var UINT32_RANGE = 2 ** 32;
+function concat(...buffers) {
+  const size = buffers.reduce((acc, { length }) => acc + length, 0), buf = new Uint8Array(size);
+  let i = 0;
+  for (const buffer of buffers)
+    buf.set(buffer, i), i += buffer.length;
+  return buf;
+}
+function writeUInt32BE(buf, value, offset) {
+  if (value < 0 || value >= UINT32_RANGE)
+    throw new RangeError(`value must be >= 0 and <= ${UINT32_RANGE - 1}. Received ${value}`);
+  buf.set([value >>> 24, value >>> 16, value >>> 8, value & 255], offset);
+}
+function uint64be(value) {
+  const high = Math.floor(value / UINT32_RANGE), low = value % UINT32_RANGE, buf = new Uint8Array(8);
+  return writeUInt32BE(buf, high, 0), writeUInt32BE(buf, low, 4), buf;
+}
+function uint32be(value) {
+  const buf = new Uint8Array(4);
+  return writeUInt32BE(buf, value), buf;
+}
+var NON_ASCII = /[^\x00-\x7f]/;
+function encode(string) {
+  if (typeof string == "string" && string.length >= 128) {
+    if (NON_ASCII.test(string))
+      throw new TypeError("non-ASCII string encountered in encode()");
+    return encoder.encode(string);
+  }
+  const bytes = new Uint8Array(string.length);
+  for (let i = 0; i < string.length; i++) {
+    const code = string.charCodeAt(i);
+    if (code > 127)
+      throw new TypeError("non-ASCII string encountered in encode()");
+    bytes[i] = code;
+  }
+  return bytes;
+}
+function encodeBase64(input, url = false) {
+  if (Uint8Array.prototype.toBase64)
+    return input.toBase64({ alphabet: url ? "base64url" : "base64", omitPadding: url });
+  const CHUNK_SIZE = 32768, arr = [];
+  for (let i = 0; i < input.length; i += CHUNK_SIZE)
+    arr.push(String.fromCharCode.apply(null, input.subarray(i, i + CHUNK_SIZE)));
+  const encoded = btoa(arr.join(""));
+  return url ? encoded.replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_") : encoded;
+}
+function decodeBase64(encoded, url = false) {
+  if (Uint8Array.fromBase64)
+    return Uint8Array.fromBase64(encoded, { alphabet: url ? "base64url" : "base64" });
+  if (url) {
+    if (encoded.includes("+") || encoded.includes("/"))
+      throw new TypeError("Invalid base64url");
+    encoded = encoded.replace(/-/g, "+").replace(/_/g, "/");
+  }
+  const binary = atob(encoded), bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++)
+    bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+async function digest(algorithm, data) {
+  return new Uint8Array(await crypto.subtle.digest(algorithm, data));
+}
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/util/errors.js
+var JOSEError = class extends Error {
+  static code = "ERR_JOSE_GENERIC";
+  code = "ERR_JOSE_GENERIC";
+  constructor(message2, options) {
+    super(message2, options), this.name = this.constructor.name, Error.captureStackTrace?.(this, this.constructor);
+  }
+};
+var JOSENotSupported = class extends JOSEError {
+  static code = "ERR_JOSE_NOT_SUPPORTED";
+  code = "ERR_JOSE_NOT_SUPPORTED";
+};
+var JWEInvalid = class extends JOSEError {
+  static code = "ERR_JWE_INVALID";
+  code = "ERR_JWE_INVALID";
+};
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/util/base64url.js
+var invalid = "The input to be decoded is not correctly encoded.";
+function decode(input) {
+  try {
+    return decodeBase64(typeof input == "string" ? input : decoder.decode(input), true);
+  } catch (cause) {
+    throw new TypeError(invalid, { cause });
+  }
+}
+function encode2(input) {
+  return encodeBase64(typeof input == "string" ? encoder.encode(input) : input, true);
+}
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/lib/validate.js
+function assertUint8Array(input, label) {
+  if (!(input instanceof Uint8Array))
+    throw new TypeError(`${label} must be an instance of Uint8Array`);
+}
+function isObject(input) {
+  if (typeof input != "object" || input === null || Object.prototype.toString.call(input) !== "[object Object]")
+    return false;
+  const prototype = Object.getPrototypeOf(input);
+  return prototype === null || Object.getPrototypeOf(prototype) === null;
+}
+function isDisjoint(...headers) {
+  const parameters = /* @__PURE__ */ new Set();
+  for (const header of headers)
+    if (header)
+      for (const parameter of Object.keys(header)) {
+        if (parameters.has(parameter))
+          return false;
+        parameters.add(parameter);
+      }
+  return true;
+}
+function assertNotSet(value, name) {
+  if (value !== void 0)
+    throw new TypeError(`${name} can only be called once`);
+}
+function decodeBase64url(value, label, ErrorClass) {
+  try {
+    return decode(value);
+  } catch (cause) {
+    throw new ErrorClass(`Failed to base64url decode the ${label}`, { cause });
+  }
+}
+var JWE_RECOGNIZED = { __proto__: null };
+function validateCritDuplicates(Err, protectedHeader) {
+  const { crit } = protectedHeader ?? {};
+  if (Array.isArray(crit) && new Set(crit).size !== crit.length)
+    throw new Err('"crit" (Critical) Header Parameter MUST NOT contain duplicate values');
+}
+function validateCrit(Err, recognizedDefault, recognizedOption, protectedHeader, joseHeader) {
+  if (joseHeader.crit !== void 0 && protectedHeader?.crit === void 0)
+    throw new Err('"crit" (Critical) Header Parameter MUST be integrity protected');
+  if (!protectedHeader || protectedHeader.crit === void 0)
+    return [];
+  if (!Array.isArray(protectedHeader.crit) || protectedHeader.crit.length === 0 || protectedHeader.crit.some((input) => typeof input != "string" || input.length === 0))
+    throw new Err('"crit" (Critical) Header Parameter MUST be an array of non-empty strings when present');
+  const recognized = recognizedOption === void 0 ? recognizedDefault : { __proto__: null, ...recognizedOption, ...recognizedDefault };
+  for (const parameter of protectedHeader.crit) {
+    if (!(parameter in recognized))
+      throw new JOSENotSupported(`Extension Header Parameter "${parameter}" is not recognized`);
+    if (!Object.hasOwn(joseHeader, parameter) || joseHeader[parameter] === void 0)
+      throw new Err(`Extension Header Parameter "${parameter}" is missing`);
+    if (recognized[parameter] && (!Object.hasOwn(protectedHeader, parameter) || protectedHeader[parameter] === void 0))
+      throw new Err(`Extension Header Parameter "${parameter}" MUST be integrity protected`);
+  }
+  return protectedHeader.crit;
+}
+function serializeJoseHeader(Err, header) {
+  let serialized, parsed;
+  try {
+    serialized = JSON.stringify(header), parsed = JSON.parse(serialized);
+  } catch (cause) {
+    throw new Err("JOSE Header is not valid JSON", { cause });
+  }
+  if (!isObject(parsed))
+    throw new Err("JOSE Header is not a JSON object");
+  return [parsed, serialized];
+}
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/lib/key.js
+var tag = (key2) => key2[Symbol.toStringTag];
+var jwkMatchesOp = (entry, key2, usage) => {
+  const { alg } = entry;
+  if (key2.use !== void 0) {
+    const expected = usage === "sign" || usage === "verify" ? "sig" : "enc";
+    if (key2.use !== expected)
+      throw new TypeError(`Invalid key for this operation, its "use" must be "${expected}" when present`);
+  }
+  if (key2.kty === "AKP" && key2.alg === void 0)
+    throw new TypeError('missing "alg" (Algorithm) Parameter value');
+  if (key2.alg !== void 0 && key2.alg !== alg)
+    throw new TypeError(`Invalid key for this operation, its "alg" must be "${alg}" when present`);
+  if (Array.isArray(key2.key_ops)) {
+    const expectedKeyOp = usage === "encrypt" || usage === "decrypt" ? entry.ops?.[usage === "encrypt" ? 0 : 1] : usage;
+    if (expectedKeyOp && !key2.key_ops.includes(expectedKeyOp))
+      throw new TypeError(`Invalid key for this operation, its "key_ops" must include "${expectedKeyOp}" when present`);
+  }
+};
+async function prepareKey(entry, key2, usage) {
+  const { alg, secret } = entry, requiresPrivateKey = usage === "decrypt" || usage === "sign";
+  if (secret && key2 instanceof Uint8Array)
+    return key2;
+  let normalized2, keyObject;
+  if (isObject(key2)) {
+    if (normalized2 = normalizeJwk(key2), typeof normalized2.kty != "string")
+      throw invalidKeyType(alg, key2, secret);
+    if (!(secret ? normalized2.kty === "oct" && typeof normalized2.k == "string" : normalized2.kty !== "oct" && (requiresPrivateKey ? normalized2.kty === "AKP" && typeof normalized2.priv == "string" || typeof normalized2.d == "string" : normalized2.d === void 0 && normalized2.priv === void 0)))
+      throw new TypeError(secret ? 'JSON Web Key for symmetric algorithms must have JWK "kty" (Key Type) equal to "oct" and the JWK "k" (Key Value) present' : `JSON Web Key for this operation must be a ${requiresPrivateKey ? "private" : "public"} JWK`);
+    if (jwkMatchesOp(entry, normalized2, usage), normalized2.kty === "oct")
+      return decode(normalized2.k);
+    if (!Object.isFrozen(key2)) {
+      const { key_ops } = key2;
+      Array.isArray(key_ops) && Object.freeze(key_ops), Object.freeze(key2);
+    }
+  } else {
+    if (!isKeyLike(key2))
+      throw invalidKeyType(alg, key2, secret);
+    const expectedType = secret ? "secret" : requiresPrivateKey ? "private" : "public";
+    if (key2.type !== expectedType && (secret || ["secret", "public", "private"].includes(key2.type)))
+      throw new TypeError(`${tag(key2)} instances must be of type "${expectedType}" for the ${alg} algorithm`);
+    if (isCryptoKey(key2))
+      return key2;
+    if (keyObject = key2, keyObject.type === "secret")
+      return keyObject.export();
+  }
+  cache ||= /* @__PURE__ */ new WeakMap();
+  const cacheKey = key2;
+  let cached = cache.get(cacheKey);
+  if (cached?.[alg])
+    return cached[alg];
+  if (cached || cache.set(cacheKey, cached = {}), keyObject && typeof keyObject.toCryptoKey == "function") {
+    const isPublic = keyObject.type === "public", crv = nist[keyObject.asymmetricKeyDetails?.namedCurve], params = entry.resolve?.({ crv, asymmetricKeyType: keyObject.asymmetricKeyType }) ?? entry.subtle;
+    return cached[alg] = keyObject.toCryptoKey(params, isPublic, entry.usages[isPublic ? 0 : 1]);
+  }
+  return normalized2 ??= keyObject.export({ format: "jwk" }), normalized2.alg = alg, cached[alg] = await jwkToKey(entry, normalized2);
+}
+var cache;
+var nist = {
+  __proto__: null,
+  prime256v1: "P-256",
+  secp384r1: "P-384",
+  secp521r1: "P-521"
+};
+function assertCryptoKey(key2) {
+  if (!isCryptoKey(key2))
+    throw new Error("CryptoKey instance expected");
+}
+var isCryptoKey = (key2) => {
+  if (key2?.[Symbol.toStringTag] === "CryptoKey")
+    return true;
+  try {
+    return key2 instanceof CryptoKey;
+  } catch {
+    return false;
+  }
+};
+var isKeyObject = (key2) => key2?.[Symbol.toStringTag] === "KeyObject";
+var isKeyLike = (key2) => isCryptoKey(key2) || isKeyObject(key2);
+function message(msg, actual, ...types) {
+  if (types.length > 2) {
+    const last = types.pop();
+    msg += `one of type ${types.join(", ")}, or ${last}.`;
+  } else types.length === 2 ? msg += `one of type ${types[0]} or ${types[1]}.` : msg += `of type ${types[0]}.`;
+  return actual == null ? msg += ` Received ${actual}` : typeof actual == "function" && actual.name ? msg += ` Received function ${actual.name}` : typeof actual == "object" && actual != null && actual.constructor?.name && (msg += ` Received an instance of ${actual.constructor.name}`), msg;
+}
+var invalidKeyInput = (actual, ...types) => message("Key must be ", actual, ...types);
+function invalidKeyType(alg, actual, secret) {
+  const types = ["CryptoKey", "KeyObject", "JSON Web Key"];
+  return secret && types.push("Uint8Array"), new TypeError(message(`Key for the ${alg} algorithm must be `, actual, ...types));
+}
+var unusable = (name, prop = "algorithm.name") => new TypeError(`CryptoKey does not support this operation, its ${prop} must be ${name}`);
+function checkUsage(key2, usage) {
+  if (usage && !key2.usages.includes(usage))
+    throw new TypeError(`CryptoKey does not support this operation, its usages must include ${usage}.`);
+}
+function checkModulusLength(alg, key2) {
+  const { modulusLength } = key2.algorithm;
+  if (typeof modulusLength != "number" || modulusLength < 2048)
+    throw new TypeError(`${alg} requires key modulusLength to be 2048 bits or larger`);
+}
+function checkCryptoKey(key2, expected, usage) {
+  const algorithm = key2.algorithm;
+  if (algorithm.name !== expected.name)
+    throw unusable(expected.name);
+  if (expected.hash && algorithm.hash?.name !== expected.hash)
+    throw unusable(expected.hash, "algorithm.hash");
+  if (expected.namedCurve && algorithm.namedCurve !== expected.namedCurve)
+    throw unusable(expected.namedCurve, "algorithm.namedCurve");
+  if (expected.length !== void 0 && algorithm.length !== expected.length)
+    throw unusable(expected.length, "algorithm.length");
+  checkUsage(key2, usage);
+}
+function snapshotJwk(jwk) {
+  return { __proto__: null, ...jwk };
+}
+function normalizeJwk(jwk) {
+  const normalized2 = snapshotJwk(jwk);
+  if (normalized2.ext !== void 0 && typeof normalized2.ext != "boolean")
+    throw new TypeError('"ext" (Extractable) Parameter must be a boolean');
+  if (normalized2.key_ops !== void 0) {
+    const value = normalized2.key_ops, keyOps = Array.isArray(value) ? [...value] : void 0;
+    if (!keyOps || keyOps.some((operation2) => typeof operation2 != "string") || new Set(keyOps).size !== keyOps.length)
+      throw new TypeError('"key_ops" (Key Operations) Parameter must be an array of unique strings');
+    normalized2.key_ops = keyOps;
+  }
+  return normalized2;
+}
+function validateExtractableOption(extractable) {
+  if (extractable !== void 0 && typeof extractable != "boolean")
+    throw new TypeError('"extractable" option must be a boolean');
+  return extractable;
+}
+async function jwkToKey(entry, jwk, extractable) {
+  if (!entry.kty.includes(jwk.kty))
+    throw new JOSENotSupported('Invalid or unsupported JWK "alg" (Algorithm) Parameter value');
+  const algorithm = entry.resolve?.({ kty: jwk.kty, crv: jwk.crv }) ?? entry.subtle, isPrivate = !!(jwk.d || jwk.priv), keyData = { ...jwk, ext: extractable ?? jwk.ext };
+  return keyData.kty !== "AKP" && delete keyData.alg, delete keyData.use, crypto.subtle.importKey("jwk", keyData, algorithm, keyData.ext ?? !isPrivate, jwk.key_ops ?? entry.usages[isPrivate ? 1 : 0]);
+}
+async function rawKey(key2, expected, usage, extractable = false) {
+  return key2 instanceof Uint8Array && (key2 = await crypto.subtle.importKey("raw", key2, expected, extractable, [usage])), checkCryptoKey(key2, expected, usage), key2;
+}
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/lib/content_encryption.js
+var generateCek = (enc) => crypto.getRandomValues(new Uint8Array(enc.cekBits >> 3));
+function checkCekLength(cek, expected) {
+  const actual = cek.byteLength << 3;
+  if (actual !== expected)
+    throw new JWEInvalid(`Invalid Content Encryption Key length. Expected ${expected} bits, got ${actual} bits`);
+}
+var generateIv = (enc) => crypto.getRandomValues(new Uint8Array(enc.ivBits >> 3));
+function checkIvLength(enc, iv) {
+  if (iv.length << 3 !== enc.ivBits)
+    throw new JWEInvalid("Invalid Initialization Vector length");
+}
+async function cbcKeySetup(enc, cek, usage) {
+  if (!(cek instanceof Uint8Array))
+    throw new TypeError(invalidKeyInput(cek, "Uint8Array"));
+  const keyLengthBits = enc.cekBits >> 1, encKey = await crypto.subtle.importKey("raw", cek.subarray(keyLengthBits >> 3), "AES-CBC", false, [usage]), macKey = await crypto.subtle.importKey("raw", cek.subarray(0, keyLengthBits >> 3), {
+    hash: `SHA-${keyLengthBits << 1}`,
+    name: "HMAC"
+  }, false, ["sign"]);
+  return [encKey, macKey, keyLengthBits];
+}
+async function cbcHmacTag(macKey, macData, keyLengthBits) {
+  return new Uint8Array((await crypto.subtle.sign("HMAC", macKey, macData)).slice(0, keyLengthBits >> 3));
+}
+async function cbcEncrypt(enc, plaintext, cek, iv, aad) {
+  const [encKey, macKey, keyLengthBits] = await cbcKeySetup(enc, cek, "encrypt"), ciphertext = new Uint8Array(await crypto.subtle.encrypt({
+    iv,
+    name: "AES-CBC"
+  }, encKey, plaintext)), al = uint64be(aad.length * 8), macData = concat(aad, iv, ciphertext, al), tag2 = await cbcHmacTag(macKey, macData, keyLengthBits);
+  return { ciphertext, tag: tag2, iv };
+}
+async function encrypt(enc, plaintext, cek, iv, aad) {
+  if (!isCryptoKey(cek) && !(cek instanceof Uint8Array))
+    throw new TypeError(invalidKeyInput(cek, "CryptoKey", "KeyObject", "Uint8Array", "JSON Web Key"));
+  if (iv ? checkIvLength(enc, iv) : iv = generateIv(enc), cek instanceof Uint8Array && checkCekLength(cek, enc.cekBits), enc.cbc)
+    return cbcEncrypt(enc, plaintext, cek, iv, aad);
+  const encKey = await rawKey(cek, enc.subtle, "encrypt"), encrypted = new Uint8Array(await crypto.subtle.encrypt({
+    additionalData: aad,
+    iv,
+    name: "AES-GCM",
+    tagLength: 128
+  }, encKey, plaintext));
+  return { ciphertext: encrypted.subarray(0, -16), tag: encrypted.subarray(-16), iv };
+}
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/lib/key_descriptor.js
+function table(entries) {
+  const out = { __proto__: null };
+  for (const alg in entries)
+    out[alg] = { ...entries[alg], alg };
+  return out;
+}
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/lib/jwe_algorithms.js
+var wrap = [
+  ["encrypt", "wrapKey"],
+  ["decrypt", "unwrapKey"]
+];
+var derive = [[], ["deriveBits"]];
+var none = [[], []];
+function rsaes(bits) {
+  return {
+    kty: ["RSA"],
+    mode: "key-encryption",
+    subtle: { name: "RSA-OAEP", hash: `SHA-${bits}` },
+    usages: wrap,
+    ops: ["wrapKey", "unwrapKey"]
+  };
+}
+function ecdh(mode) {
+  return {
+    kty: ["EC", "OKP"],
+    rawKeyFormats: ["raw"],
+    mode,
+    subtle: { name: "ECDH" },
+    resolve: ({ kty, crv, asymmetricKeyType }) => {
+      if (crv === "X25519" || asymmetricKeyType === "x25519")
+        return { name: "X25519" };
+      if (kty === "OKP")
+        throw new JOSENotSupported('Invalid or unsupported JWK "alg" (Algorithm) Parameter value');
+      return { name: "ECDH", namedCurve: crv };
+    },
+    usages: derive,
+    ops: [void 0, "deriveBits"]
+  };
+}
+function aeskw(bits, gcm = false) {
+  return {
+    kty: ["oct"],
+    mode: "key-wrapping",
+    secret: true,
+    subtle: { name: gcm ? "AES-GCM" : "AES-KW", length: bits },
+    usages: none,
+    ops: gcm ? ["encrypt", "decrypt"] : ["wrapKey", "unwrapKey"]
+  };
+}
+function pbes2() {
+  return {
+    kty: ["oct"],
+    mode: "key-wrapping",
+    secret: true,
+    subtle: { name: "PBKDF2" },
+    usages: none,
+    ops: ["deriveBits", "deriveBits"]
+  };
+}
+var JWE = table({
+  dir: {
+    kty: ["oct"],
+    mode: "direct-encryption",
+    secret: true,
+    subtle: { name: "AES-GCM" },
+    usages: none,
+    ops: ["encrypt", "decrypt"]
+  },
+  "RSA-OAEP": rsaes(1),
+  "RSA-OAEP-256": rsaes(256),
+  "RSA-OAEP-384": rsaes(384),
+  "RSA-OAEP-512": rsaes(512),
+  "ECDH-ES": ecdh("direct-key-agreement"),
+  "ECDH-ES+A128KW": ecdh("key-agreement-with-key-wrapping"),
+  "ECDH-ES+A192KW": ecdh("key-agreement-with-key-wrapping"),
+  "ECDH-ES+A256KW": ecdh("key-agreement-with-key-wrapping"),
+  A128KW: aeskw(128),
+  A192KW: aeskw(192),
+  A256KW: aeskw(256),
+  A128GCMKW: aeskw(128, true),
+  A192GCMKW: aeskw(192, true),
+  A256GCMKW: aeskw(256, true),
+  "PBES2-HS256+A128KW": pbes2(),
+  "PBES2-HS384+A192KW": pbes2(),
+  "PBES2-HS512+A256KW": pbes2()
+});
+var contentOps = ["encrypt", "decrypt"];
+function contentEncryption(bits, cbc = false) {
+  return {
+    kty: ["oct"],
+    secret: true,
+    subtle: { name: cbc ? "AES-CBC" : "AES-GCM", length: bits },
+    usages: none,
+    ops: contentOps,
+    cekBits: bits,
+    ivBits: cbc ? 128 : 96,
+    cbc
+  };
+}
+var ENC = table({
+  A128GCM: contentEncryption(128),
+  A192GCM: contentEncryption(192),
+  A256GCM: contentEncryption(256),
+  "A128CBC-HS256": contentEncryption(256, true),
+  "A192CBC-HS384": contentEncryption(384, true),
+  "A256CBC-HS512": contentEncryption(512, true)
+});
+function unsupported2(parameter, name) {
+  throw new JOSENotSupported(`Invalid or unsupported "${parameter}" (JWE ${name}) header value`);
+}
+function jweAlgorithm(alg) {
+  return (typeof alg == "string" ? JWE[alg] : void 0) ?? unsupported2("alg", "Algorithm");
+}
+function isJWECEKTransport(algorithm) {
+  return algorithm.mode === "key-wrapping" || algorithm.mode === "key-encryption" || algorithm.mode === "key-agreement-with-key-wrapping";
+}
+function jweEncryption(enc) {
+  return (typeof enc == "string" ? ENC[enc] : void 0) ?? unsupported2("enc", "Encryption Algorithm");
+}
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/lib/key_management.js
+function checkEcdhCryptoKey(key2, usage) {
+  if (key2.algorithm.name !== "ECDH" && key2.algorithm.name !== "X25519")
+    throw new TypeError("CryptoKey does not support this operation, its algorithm.name must be ECDH or X25519");
+  checkUsage(key2, usage);
+}
+async function aeskwWrap(alg, key2, cek) {
+  const cryptoKey = await rawKey(key2, jweAlgorithm(alg).subtle, "wrapKey", true), cryptoKeyCek = await crypto.subtle.importKey("raw", cek, { hash: "SHA-256", name: "HMAC" }, true, ["sign"]);
+  return new Uint8Array(await crypto.subtle.wrapKey("raw", cryptoKeyCek, cryptoKey, "AES-KW"));
+}
+function checkRsaKey(alg, key2, usage) {
+  checkCryptoKey(key2, jweAlgorithm(alg).subtle, usage), checkModulusLength(alg, key2);
+}
+async function deriveKey(p2s, alg, p2c, key2) {
+  if (!(p2s instanceof Uint8Array) || p2s.length < 8)
+    throw new JWEInvalid("PBES2 Salt Input must be 8 or more octets");
+  if (!Number.isSafeInteger(p2c) || Math.sign(p2c) !== 1)
+    throw new JWEInvalid("PBES2 Count Input must be a positive integer");
+  const salt = concat(encode(alg), Uint8Array.of(0), p2s), keyLengthBits = parseInt(alg.slice(13, 16), 10), subtleAlg = {
+    hash: `SHA-${alg.slice(8, 11)}`,
+    iterations: p2c,
+    name: "PBKDF2",
+    salt
+  }, cryptoKey = await rawKey(key2, jweAlgorithm(alg).subtle, "deriveBits");
+  return new Uint8Array(await crypto.subtle.deriveBits(subtleAlg, cryptoKey, keyLengthBits));
+}
+function lengthAndInput(input) {
+  return concat(uint32be(input.length), input);
+}
+async function concatKdf(Z, keyDataLength, OtherInfo) {
+  const dkLen = keyDataLength >> 3, hashLen = 32, reps = Math.ceil(dkLen / hashLen), dk = new Uint8Array(reps * hashLen);
+  for (let i = 1; i <= reps; i++) {
+    const hashResult = await digest("SHA-256", concat(uint32be(i), Z, OtherInfo));
+    dk.set(hashResult, (i - 1) * hashLen);
+  }
+  return dk.slice(0, dkLen);
+}
+async function ecdhesDeriveKey(publicKey, privateKey, algorithmId, keyDataLength, apu = new Uint8Array(), apv = new Uint8Array()) {
+  checkEcdhCryptoKey(publicKey), checkEcdhCryptoKey(privateKey, "deriveBits");
+  const otherInfo = concat(lengthAndInput(encode(algorithmId)), lengthAndInput(apu), lengthAndInput(apv), uint32be(keyDataLength)), Z = new Uint8Array(await crypto.subtle.deriveBits({
+    name: publicKey.algorithm.name,
+    public: publicKey
+  }, privateKey, publicKey.algorithm.name === "X25519" ? 256 : Math.ceil(parseInt(publicKey.algorithm.namedCurve.slice(-3), 10) / 8) << 3));
+  return concatKdf(Z, keyDataLength, otherInfo);
+}
+function assertEcdhKey(key2) {
+  assertCryptoKey(key2);
+  const curve = key2.algorithm.namedCurve;
+  if (curve !== "P-256" && curve !== "P-384" && curve !== "P-521" && key2.algorithm.name !== "X25519")
+    throw new JOSENotSupported("ECDH with the provided key is not allowed or not supported by your javascript runtime");
+}
+function partyInfo(joseHeader, name) {
+  const value = joseHeader[name];
+  if (value !== void 0) {
+    if (typeof value != "string")
+      throw new JWEInvalid(`JOSE Header "${name}" (Agreement Party${name === "apu" ? "U" : "V"}Info) invalid`);
+    return decodeBase64url(value, name, JWEInvalid);
+  }
+}
+function checkPartyInfo(apu, apv) {
+  if (!(apu === void 0 || apv === void 0 || apu.byteLength !== apv.byteLength)) {
+    for (let i = 0; i < apu.byteLength; i++)
+      if (apu[i] !== apv[i])
+        return;
+    throw new JWEInvalid('JOSE Header "apu" and "apv" values must be distinct');
+  }
+}
+async function encryptKeyManagement(entry, enc, inputKey, joseHeader, providedCek, providedParameters = {}) {
+  const { alg, mode } = entry, transport = isJWECEKTransport(entry);
+  if (providedCek !== void 0 && !transport)
+    throw new TypeError(`setContentEncryptionKey cannot be called with JWE "alg" (Algorithm) Header ${alg}`);
+  let key2 = await prepareKey(mode === "direct-encryption" ? enc : entry, inputKey, "encrypt");
+  if (mode === "direct-encryption")
+    return [key2, void 0, void 0];
+  const cek = transport ? providedCek ?? generateCek(enc) : void 0;
+  cek && checkCekLength(cek, enc.cekBits);
+  let encryptedKey, parameters;
+  switch (entry.subtle.name) {
+    case "ECDH": {
+      assertEcdhKey(key2);
+      const { apu: providedApu, apv: providedApv } = providedParameters;
+      providedApu !== void 0 && assertUint8Array(providedApu, '"apu"'), providedApv !== void 0 && assertUint8Array(providedApv, '"apv"');
+      const apu = providedApu ?? partyInfo(joseHeader, "apu"), apv = providedApv ?? partyInfo(joseHeader, "apv");
+      checkPartyInfo(apu, apv);
+      let ephemeralPrivateKey;
+      providedParameters.epk !== void 0 ? ephemeralPrivateKey = await prepareKey(entry, providedParameters.epk, "decrypt") : ephemeralPrivateKey = (await crypto.subtle.generateKey(key2.algorithm, true, ["deriveBits"])).privateKey;
+      const subtle = crypto.subtle;
+      let exportableEpk = ephemeralPrivateKey;
+      if (!exportableEpk.extractable) {
+        if (typeof subtle.getPublicKey != "function")
+          throw new TypeError('CryptoKey for "epk" must be extractable');
+        exportableEpk = await subtle.getPublicKey(ephemeralPrivateKey, []);
+      }
+      const { x, y, crv, kty } = await subtle.exportKey("jwk", exportableEpk), direct = mode === "direct-key-agreement", derivedKey = await ecdhesDeriveKey(key2, ephemeralPrivateKey, direct ? enc.alg : alg, direct ? enc.cekBits : parseInt(alg.slice(-5, -2), 10), apu, apv), epk = { x, crv, kty };
+      if (kty === "EC" && (epk.y = y), parameters = { epk }, providedApu !== void 0 && (parameters.apu = encode2(providedApu)), providedApv !== void 0 && (parameters.apv = encode2(providedApv)), direct)
+        return [derivedKey, void 0, parameters];
+      key2 = derivedKey;
+      break;
+    }
+    case "RSA-OAEP": {
+      assertCryptoKey(key2), checkRsaKey(alg, key2, "encrypt"), encryptedKey = new Uint8Array(await crypto.subtle.encrypt("RSA-OAEP", key2, cek));
+      break;
+    }
+    case "PBKDF2": {
+      const { p2c = 2048, p2s = crypto.getRandomValues(new Uint8Array(16)) } = providedParameters;
+      key2 = await deriveKey(p2s, alg, p2c, key2), parameters = { p2c, p2s: encode2(p2s) };
+      break;
+    }
+    case "AES-GCM": {
+      const iv = providedParameters.iv === void 0 ? crypto.getRandomValues(new Uint8Array(12)) : providedParameters.iv;
+      if (!(iv instanceof Uint8Array))
+        throw new TypeError('"iv" must be an instance of Uint8Array');
+      const wrapped = await encrypt(jweEncryption(alg.slice(0, -2)), cek, key2, iv, new Uint8Array());
+      encryptedKey = wrapped.ciphertext, parameters = { iv: encode2(wrapped.iv), tag: encode2(wrapped.tag) };
+    }
+  }
+  if (encryptedKey ??= await aeskwWrap(alg.slice(-6), key2, cek), !(encryptedKey instanceof Uint8Array) || !encryptedKey.byteLength)
+    throw new TypeError("JWE key management algorithm did not produce an Encrypted Key");
+  return [cek, encryptedKey, parameters];
+}
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/lib/deflate.js
+function validateZip(joseHeader, protectedHeader) {
+  if (joseHeader.zip !== void 0 && joseHeader.zip !== "DEF")
+    throw new JOSENotSupported('Unsupported JWE "zip" (Compression Algorithm) Header Parameter value.');
+  if (joseHeader.zip !== void 0 && !protectedHeader?.zip)
+    throw new JWEInvalid('JWE "zip" (Compression Algorithm) Header Parameter MUST be in a protected header.');
+}
+function supported(name) {
+  if (typeof globalThis[name] > "u")
+    throw new JOSENotSupported(`JWE "zip" (Compression Algorithm) Header Parameter requires the ${name} API.`);
+}
+async function transform(stream, input, maxLength = 1 / 0) {
+  const writer = stream.writable.getWriter();
+  writer.write(input).catch(() => {
+  }), writer.close().catch(() => {
+  });
+  const chunks = [];
+  let length = 0;
+  const reader = stream.readable.getReader();
+  for (; ; ) {
+    const { value, done } = await reader.read();
+    if (done)
+      break;
+    if (chunks.push(value), length += value.byteLength, maxLength !== 1 / 0 && length > maxLength)
+      throw await reader.cancel().catch(() => {
+      }), new JWEInvalid("Decompressed plaintext exceeded the configured limit");
+  }
+  return concat(...chunks);
+}
+async function compress(input) {
+  return supported("CompressionStream"), transform(new CompressionStream("deflate-raw"), input);
+}
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/lib/jwe_encrypt.js
+function checkDisjoint(protectedHeader, unprotectedHeader, sharedUnprotectedHeader) {
+  if (!isDisjoint(protectedHeader, unprotectedHeader, sharedUnprotectedHeader))
+    throw new JWEInvalid("JWE Protected, JWE Shared Unprotected and JWE Per-Recipient Header Parameter names must be disjoint");
+}
+function checkEncryptHeaders(input, options, sharedHeadersNormalized = false) {
+  if (!input[1] && !input[2] && !input[3])
+    throw new JWEInvalid("either setProtectedHeader, setUnprotectedHeader, or sharedUnprotectedHeader must be called before #encrypt()");
+  options !== void 0 && (input[8] = options?.crit);
+  let [, protectedHeader, unprotectedHeader, sharedUnprotectedHeader, aad, cek, iv, keyManagementParameters, crit] = input;
+  if (aad !== void 0 && assertUint8Array(aad, "JWE Additional Authenticated Data"), cek !== void 0 && assertUint8Array(cek, "JWE Content Encryption Key"), iv !== void 0 && assertUint8Array(iv, "JWE Initialization Vector"), !sharedHeadersNormalized && protectedHeader !== void 0 && (protectedHeader = serializeJoseHeader(JWEInvalid, protectedHeader)[0], input[1] = protectedHeader), unprotectedHeader !== void 0 && (unprotectedHeader = serializeJoseHeader(JWEInvalid, unprotectedHeader)[0], input[2] = unprotectedHeader), !sharedHeadersNormalized && sharedUnprotectedHeader !== void 0 && (sharedUnprotectedHeader = serializeJoseHeader(JWEInvalid, sharedUnprotectedHeader)[0], input[3] = sharedUnprotectedHeader), keyManagementParameters !== void 0 && !isObject(keyManagementParameters))
+    throw new TypeError("JWE Key Management Parameters must be an object");
+  checkDisjoint(protectedHeader, unprotectedHeader, sharedUnprotectedHeader);
+  const joseHeader = {
+    ...protectedHeader,
+    ...unprotectedHeader,
+    ...sharedUnprotectedHeader
+  };
+  validateCritDuplicates(JWEInvalid, protectedHeader), validateCrit(JWEInvalid, JWE_RECOGNIZED, crit, protectedHeader, joseHeader), validateZip(joseHeader, protectedHeader);
+  const { alg, enc } = joseHeader;
+  if (typeof alg != "string" || !alg)
+    throw new JWEInvalid('JWE "alg" (Algorithm) Header Parameter missing or invalid');
+  const algEntry = JWE[alg];
+  if (algEntry?.mode === "integrated-encryption") {
+    if (enc !== void 0)
+      throw new JWEInvalid('JWE "enc" (Encryption Algorithm) Header Parameter must not be present for integrated encryption');
+    if (cek !== void 0)
+      throw new TypeError(`setContentEncryptionKey cannot be called with JWE "alg" (Algorithm) Header ${alg}`);
+    if (iv !== void 0)
+      throw new TypeError(`setInitializationVector cannot be called with JWE "alg" (Algorithm) Header ${alg}`);
+    return [joseHeader, void 0, algEntry];
+  }
+  if (typeof enc != "string" || !enc)
+    throw new JWEInvalid('JWE "enc" (Encryption Algorithm) Header Parameter missing or invalid');
+  return [joseHeader, jweEncryption(enc), algEntry];
+}
+async function encryptJWE(input, checked, key2) {
+  const [joseHeader, encEntry, selected] = checked, [inputPlaintext, inputProtectedHeader, inputUnprotectedHeader, sharedUnprotectedHeader, aad, providedCek, inputIv, keyManagementParameters, , unprotectedParameters] = input;
+  let protectedHeader = inputProtectedHeader, unprotectedHeader = inputUnprotectedHeader;
+  const algEntry = selected ?? jweAlgorithm(joseHeader.alg);
+  let encryptedKey, parameters, cek;
+  algEntry.mode === "integrated-encryption" ? cek = await prepareKey(algEntry, key2, "encrypt") : [cek, encryptedKey, parameters] = await encryptKeyManagement(algEntry, encEntry, key2, joseHeader, providedCek, keyManagementParameters), parameters && (unprotectedParameters ? unprotectedHeader = unprotectedHeader ? { ...unprotectedHeader, ...parameters } : parameters : protectedHeader = protectedHeader ? { ...protectedHeader, ...parameters } : parameters, checkDisjoint(protectedHeader, unprotectedHeader, sharedUnprotectedHeader));
+  const encodedProtectedHeader = protectedHeader ? encode2(JSON.stringify(protectedHeader)) : "", encodedAad = aad?.byteLength ? encode2(aad) : void 0, additionalAuthenticatedData = encode(encodedAad ? `${encodedProtectedHeader}.${encodedAad}` : encodedProtectedHeader);
+  let plaintext = inputPlaintext;
+  joseHeader.zip === "DEF" && (plaintext = await compress(plaintext).catch((cause) => {
+    throw cause instanceof JOSENotSupported ? cause : new JWEInvalid("Failed to compress plaintext", { cause });
+  }));
+  let ciphertext, tag2, iv;
+  algEntry.mode === "integrated-encryption" ? [encryptedKey, ciphertext] = await algEntry.encrypt(cek, plaintext, additionalAuthenticatedData, protectedHeader, joseHeader, keyManagementParameters) : { ciphertext, tag: tag2, iv } = await encrypt(encEntry, plaintext, cek, inputIv, additionalAuthenticatedData);
+  const jwe = {
+    ciphertext: encode2(ciphertext)
+  };
+  return iv && (jwe.iv = encode2(iv)), tag2 && (jwe.tag = encode2(tag2)), encryptedKey?.byteLength && (jwe.encrypted_key = encode2(encryptedKey)), encodedAad && (jwe.aad = encodedAad), protectedHeader && (jwe.protected = encodedProtectedHeader), sharedUnprotectedHeader && (jwe.unprotected = sharedUnprotectedHeader), unprotectedHeader && (jwe.header = unprotectedHeader), jwe;
+}
+async function createJWE(input, key2, options) {
+  return encryptJWE(input, checkEncryptHeaders(input, options), key2);
+}
+function compactJWE(jwe) {
+  return [jwe.protected, jwe.encrypted_key, jwe.iv, jwe.ciphertext, jwe.tag].join(".");
+}
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/lib/jws_algorithms.js
+var sig = [["verify"], ["sign"]];
+function hmac(bits) {
+  const subtle = { name: "HMAC", hash: `SHA-${bits}` };
+  return { kty: ["oct"], secret: true, subtle, signing: subtle, usages: sig };
+}
+function rsa(bits, saltLength) {
+  const subtle = { name: saltLength ? "RSA-PSS" : "RSASSA-PKCS1-v1_5", hash: `SHA-${bits}` };
+  return {
+    kty: ["RSA"],
+    subtle,
+    signing: saltLength ? { ...subtle, saltLength } : subtle,
+    usages: sig,
+    minRsaBits: 2048
+  };
+}
+function ecdsa(crv, bits) {
+  return {
+    kty: ["EC"],
+    crv,
+    rawKeyFormats: ["raw"],
+    subtle: { name: "ECDSA", namedCurve: crv },
+    signing: { name: "ECDSA", hash: `SHA-${bits}` },
+    usages: sig
+  };
+}
+function eddsa() {
+  const subtle = { name: "Ed25519" };
+  return {
+    kty: ["OKP"],
+    crv: "Ed25519",
+    rawKeyFormats: ["raw"],
+    subtle,
+    signing: subtle,
+    usages: sig
+  };
+}
+function mldsa(parameterSet) {
+  const subtle = { name: `ML-DSA-${parameterSet}` };
+  return {
+    kty: ["AKP"],
+    rawKeyFormats: ["raw-public", "raw-seed"],
+    subtle,
+    signing: subtle,
+    usages: sig
+  };
+}
+var JWS = table({
+  HS256: hmac(256),
+  HS384: hmac(384),
+  HS512: hmac(512),
+  RS256: rsa(256),
+  RS384: rsa(384),
+  RS512: rsa(512),
+  PS256: rsa(256, 32),
+  PS384: rsa(384, 48),
+  PS512: rsa(512, 64),
+  ES256: ecdsa("P-256", 256),
+  ES384: ecdsa("P-384", 384),
+  ES512: ecdsa("P-521", 512),
+  EdDSA: eddsa(),
+  Ed25519: eddsa(),
+  "ML-DSA-44": mldsa(44),
+  "ML-DSA-65": mldsa(65),
+  "ML-DSA-87": mldsa(87)
+});
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/jwe/compact/encrypt.js
+var CompactEncrypt = class {
+  #input;
+  constructor(plaintext) {
+    assertUint8Array(plaintext, "plaintext"), this.#input = [plaintext];
+  }
+  setContentEncryptionKey(cek) {
+    return assertNotSet(this.#input[5], "setContentEncryptionKey"), this.#input[5] = cek, this;
+  }
+  setInitializationVector(iv) {
+    return assertNotSet(this.#input[6], "setInitializationVector"), this.#input[6] = iv, this;
+  }
+  setProtectedHeader(protectedHeader) {
+    return assertNotSet(this.#input[1], "setProtectedHeader"), this.#input[1] = protectedHeader, this;
+  }
+  setKeyManagementParameters(parameters) {
+    return assertNotSet(this.#input[7], "setKeyManagementParameters"), this.#input[7] = parameters, this;
+  }
+  async encrypt(key2, options) {
+    return compactJWE(await createJWE([...this.#input], key2, options));
+  }
+};
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/lib/key_algorithm.js
+var algArgument = '"alg" (Algorithm)';
+function unsupportedAlg(source = 'JWK "alg" (Algorithm) Parameter') {
+  throw new JOSENotSupported(`Invalid or unsupported ${source} value`);
+}
+function keyAlgorithm(alg, source) {
+  return (typeof alg == "string" ? JWS[alg] ?? JWE[alg] : void 0) ?? unsupportedAlg(source);
+}
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/lib/asn1.js
+var bytesEqual = (a, b) => {
+  if (a.byteLength !== b.length)
+    return false;
+  for (let i = 0; i < a.byteLength; i++)
+    if (a[i] !== b[i])
+      return false;
+  return true;
+};
+var createASN1State = (data) => ({ data, pos: 0 });
+var readByte = (state) => {
+  const byte = state.data[state.pos++];
+  if (byte === void 0)
+    throw new Error("Unexpected end of ASN.1 input");
+  return byte;
+};
+var parseLength = (state) => {
+  const first = readByte(state);
+  if (first & 128) {
+    const lengthOfLen = first & 127;
+    let length = 0;
+    for (let i = 0; i < lengthOfLen; i++)
+      length = length << 8 | readByte(state);
+    return length;
+  }
+  return first;
+};
+var expectTag = (state, expectedTag, errorMessage) => {
+  if (readByte(state) !== expectedTag)
+    throw new Error(errorMessage);
+};
+var getSubarray = (state, length) => {
+  if (length < 0 || state.pos + length > state.data.length)
+    throw new Error("Unexpected end of ASN.1 input");
+  const result = state.data.subarray(state.pos, state.pos + length);
+  return state.pos += length, result;
+};
+var parseAlgorithmOID = (state) => {
+  expectTag(state, 6, "Expected algorithm OID");
+  const oidLen = parseLength(state);
+  return getSubarray(state, oidLen);
+};
+function parseKeyHeader(state, keyFormat) {
+  if (expectTag(state, 48, `Invalid ${keyFormat === "spki" ? "SPKI" : "PKCS#8"} structure`), parseLength(state), keyFormat === "pkcs8") {
+    expectTag(state, 2, "Expected version field");
+    const length = parseLength(state);
+    state.pos += length;
+  }
+  expectTag(state, 48, "Expected algorithm identifier"), parseLength(state);
+}
+var parseECAlgorithmIdentifier = (state) => {
+  const algOid = parseAlgorithmOID(state);
+  if (bytesEqual(algOid, [43, 101, 110]))
+    return "X25519";
+  if (!bytesEqual(algOid, [42, 134, 72, 206, 61, 2, 1]))
+    throw new Error("Unsupported key algorithm");
+  expectTag(state, 6, "Expected curve OID");
+  const curveOidLen = parseLength(state), curveOid = getSubarray(state, curveOidLen);
+  if (bytesEqual(curveOid, [42, 134, 72, 206, 61, 3, 1, 7]))
+    return "P-256";
+  if (bytesEqual(curveOid, [43, 129, 4, 0, 34]))
+    return "P-384";
+  if (bytesEqual(curveOid, [43, 129, 4, 0, 35]))
+    return "P-521";
+  throw new Error("Unsupported named curve");
+};
+var genericImport = async (keyFormat, keyData, alg, options) => {
+  const extractable = validateExtractableOption(options?.extractable), entry = keyAlgorithm(alg, algArgument);
+  entry.secret && unsupportedAlg(algArgument);
+  const isPublic = keyFormat === "spki";
+  let algorithm;
+  if (entry.resolve)
+    try {
+      const state = createASN1State(keyData);
+      parseKeyHeader(state, keyFormat), algorithm = entry.resolve({ crv: parseECAlgorithmIdentifier(state) });
+    } catch (cause) {
+      throw new JOSENotSupported("Invalid or unsupported key format", { cause });
+    }
+  else
+    algorithm = entry.subtle;
+  return crypto.subtle.importKey(keyFormat, keyData, algorithm, extractable ?? isPublic, entry.usages[isPublic ? 0 : 1]);
+};
+var processPEMData = (pem, pattern) => decodeBase64(pem.replace(pattern, ""));
+var fromSPKI = (pem, alg, options) => {
+  const keyData = processPEMData(pem, /(?:-----(?:BEGIN|END) PUBLIC KEY-----|\s)/g);
+  return genericImport("spki", keyData, alg, options);
+};
+
+// node_modules/.pnpm/jose@6.3.1/node_modules/jose/dist/webapi/key/import.js
+async function importSPKI(spki, alg, options) {
+  if (typeof spki != "string" || spki.indexOf("-----BEGIN PUBLIC KEY-----") !== 0)
+    throw new TypeError('"spki" must be SPKI formatted string');
+  return fromSPKI(spki, alg, options);
+}
+
+// lib/diagnosticsPublicKey.ts
+var diagnosticsPublicKey = `-----BEGIN PUBLIC KEY-----
+MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAsbMdHpkIRUGGHDKXQMei
+OfR6VgDkt8T6PETyvkSnY683L5ocm+Bw05vGL0/mL5KJt0Xd3kM50zUeY/9vkKLP
+xIXjRNGtcMxoaN0JLlr+/H7N3njoQqZnjEpYVB+7UefSZw5LIn2PvVvIkqTO0ypH
+5pZQKW2AjNTWEWLSXPibzrqRiXxNK5n2xKS0B0GbC6a0PiD667sY5wlk37Cdy2RU
+kAWpr68eytmNG+akXJc6BgQ6DNFdTQtqWPjSlkjwgfwDnkU/f6vgWu9fQaSuiL1h
+edF6gSsh3iMf4KviH0I3p62+op+lrOSyqnZTEawr4sISo0Igtm6x3MtsXAL2gRz9
+bAvY6OTilFidszZvAIn+GenFKGs8wN+X38qO47gbHGDCVLYJelF7rxm+KYK7kCfa
+JIygmA2WWUJ8v89NFGN/98mNaIC/onz2PsoSDhtruGSiAz8AyH1yPsYRapByhj3b
+LPFBsPm8rPthnXxZNuMJuLmRYm2EwEbG9RJUXY5BxrudAgMBAAE=
+-----END PUBLIC KEY-----`;
+
+// src/browser/diagnostic-encryption.js
+var key;
+async function encryptRecognitionDiagnostic(record, publicKey = diagnosticsPublicKey) {
+  const bytes = new Blob([JSON.stringify(record)]).stream().pipeThrough(new CompressionStream("gzip"));
+  const compressed = new Uint8Array(await new Response(bytes).arrayBuffer());
+  const recipient = publicKey === diagnosticsPublicKey ? await (key ??= importSPKI(publicKey, "RSA-OAEP-256")) : await importSPKI(publicKey, "RSA-OAEP-256");
+  return new CompactEncrypt(compressed).setProtectedHeader({
+    alg: "RSA-OAEP-256",
+    enc: "A256GCM",
+    cty: "application/gzip"
+  }).encrypt(recipient);
+}
+
+// src/browser/recognition-feedback.js
+var recent = [];
+var listeners = /* @__PURE__ */ new Set();
+var limit = 20;
+function uuid() {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = bytes[6] & 15 | 64;
+  bytes[8] = bytes[8] & 63 | 128;
+  const value = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
+}
+function notify() {
+  for (const listener of listeners) listener();
+}
+async function imageData(png) {
+  if (typeof png === "string") return png;
+  return new Promise((resolve2, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve2(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(png);
+  });
+}
+function recognitionLog(selection, intent) {
+  return {
+    id: uuid(),
+    at: (/* @__PURE__ */ new Date()).toISOString(),
+    intent,
+    scope: selection.scope,
+    format: selection.format,
+    decimalPlaces: selection.decimalPlaces,
+    backgroundIncluded: selection.screen === true,
+    png: selection.png,
+    reads: []
+  };
+}
+function resultData(value) {
+  if (!value) return void 0;
+  const output = Object.fromEntries(["text", "latex", "answer", "status", "content", "type", "warning", "feedback", "review", "calculationSource"].filter((name) => typeof value[name] === "string" || typeof value[name] === "boolean").map((name) => [name, value[name]]));
+  for (const name of ["ink", "readings", "parts", "formulas", "sourceFormulas", "calculatorParts"])
+    if (Array.isArray(value[name])) output[name] = value[name].filter((item) => typeof item === "string");
+  if (Array.isArray(value.answers)) output.answers = value.answers.filter((item) => item && typeof item.value === "string").map(({ id, value: value2, calculation }) => ({ id: typeof id === "string" ? id : void 0, value: value2, calculation: typeof calculation === "string" ? calculation : void 0 }));
+  if (value.review && typeof value.review === "object") output.review = resultData(value.review);
+  return output;
+}
+async function recognitionDiagnostic(record, id, mode, { image = true, result = true } = {}) {
+  const { png, reads, output, source, scope, intent, format, decimalPlaces: decimalPlaces2, elapsedMs, outcome, backgroundIncluded } = record;
+  const input = reads[0]?.png || png;
+  const body = image ? { png: await imageData(input), ...recognitionRequest(format), formulaMode: "shared" } : void 0;
+  return {
+    schema: 1,
+    id,
+    at: record.at,
+    category: "recognition",
+    event: "recognize",
+    version: record.version,
+    payload: {
+      source,
+      scope,
+      intent,
+      format,
+      decimalPlaces: decimalPlaces2,
+      elapsedMs,
+      outcome,
+      backgroundIncluded,
+      mode,
+      recognitionId: record.id,
+      ...body ? { input: JSON.stringify(body) } : {},
+      ...image && input !== png ? { selectionImage: await imageData(png) } : {},
+      ...result && output ? { output: JSON.stringify(output) } : {},
+      reads: await Promise.all(reads.map(async (read) => ({
+        elapsedMs: read.elapsedMs,
+        outcome: read.outcome,
+        ...image ? { png: await imageData(read.png), ...read.reviewPng ? { reviewPng: await imageData(read.reviewPng) } : {} } : {},
+        ...result && read.output ? { output: read.output } : {}
+      })))
+    }
+  };
+}
+function recognitionFeedback({
+  header,
+  container,
+  local,
+  identity,
+  upload,
+  enqueue,
+  source,
+  version,
+  reveal,
+  report,
+  encrypt: encrypt2 = encryptRecognitionDiagnostic
+}) {
+  const trigger = document.createElement("button");
+  trigger.type = "button";
+  trigger.className = "inkFeedbackButton";
+  trigger.textContent = "!";
+  trigger.hidden = true;
+  header.append(trigger);
+  let owner, dialog;
+  const records = () => recent.filter((record) => record.owner === owner);
+  const update = () => {
+    const title = local("反馈识别错误", "Report recognition problem");
+    if (trigger.title !== title) trigger.title = title;
+    if (trigger.getAttribute("aria-label") !== title) trigger.setAttribute("aria-label", title);
+    if (trigger.hidden === !!records().length) trigger.hidden = !records().length;
+  };
+  listeners.add(update);
+  async function refresh() {
+    const state = await identity();
+    if (owner !== state.owner) {
+      dialog?.close();
+      owner = state.owner;
+    }
+    update();
+    return state;
+  }
+  async function send(record, mode, choices2, cache2) {
+    const state = await identity();
+    if (state.owner !== record.owner || !state.owner || mode === "automatic" && !state.auto) return false;
+    cache2.id ??= uuid();
+    cache2.envelope ??= await encrypt2(await recognitionDiagnostic(record, cache2.id, mode, choices2));
+    const current = await identity();
+    if (current.owner !== record.owner || mode === "automatic" && !current.auto) return false;
+    const receipt = await upload({ id: cache2.id, envelope: cache2.envelope, automatic: mode === "automatic", owner: record.owner });
+    if (receipt?.id !== cache2.id) throw Error(local("上传回执不匹配", "Upload receipt mismatch"));
+    return true;
+  }
+  async function automatic(record) {
+    const state = await identity();
+    if (!state.auto || state.owner !== record.owner || !record.consent || state.consent !== record.consent) return;
+    const id = uuid();
+    const envelope = await encrypt2(await recognitionDiagnostic(record, id, "automatic"));
+    await enqueue({ id, envelope, automatic: true, owner: record.owner, consent: record.consent });
+  }
+  function begin(selection, intent) {
+    const state = refresh().catch(() => ({}));
+    const record = recognitionLog(selection, intent);
+    const started = performance.now();
+    const trace = {
+      async read(png, execute, reviewPng) {
+        const start = performance.now();
+        try {
+          const value = await execute();
+          record.reads.push({ png, reviewPng, elapsedMs: Math.round(performance.now() - start), outcome: "ready", output: resultData(value) });
+          return value;
+        } catch (error) {
+          record.reads.push({ png, reviewPng, elapsedMs: Math.round(performance.now() - start), outcome: "error" });
+          throw error;
+        }
+      },
+      finish(output, outcome) {
+        const elapsedMs = Math.round(performance.now() - started);
+        void state.then((current) => {
+          if (!current.owner) return;
+          Object.assign(record, { owner: current.owner, consent: current.consent, source, version, output: resultData(output), outcome, elapsedMs });
+          recent.unshift(record);
+          if (recent.length > limit) recent.pop();
+          notify();
+          if (owner === current.owner) reveal();
+          if (current.auto) void automatic(record).catch(() => report?.(local("自动上传日志未能保存，可手动反馈。", "Could not save the automatic upload. You can send a report manually.")));
+        });
+      }
+    };
+    return trace;
+  }
+  trigger.addEventListener("click", async (event) => {
+    if (!event.isTrusted || dialog?.open) return;
+    await refresh().catch(() => {
+    });
+    const available = records();
+    if (!available.length) return;
+    dialog = document.createElement("dialog");
+    dialog.className = "inkFeedbackDialog";
+    const add = (parent, tag2, text) => {
+      const item = document.createElement(tag2);
+      if (text) item.textContent = text;
+      parent.append(item);
+      return item;
+    };
+    const heading = add(dialog, "h2", local("反馈识别错误", "Report recognition problem"));
+    dialog.setAttribute("aria-label", heading.textContent);
+    const describe = (record) => local(record.intent === "submit" ? "提交" : "识别", record.intent === "submit" ? "Submit" : "Recognize") + " · " + new Date(record.at).toLocaleTimeString() + " · " + (record.backgroundIncluded ? local("包含选中的网页背景", "Selected page background included") : local("仅笔迹", "Ink only"));
+    add(dialog, "p", local("是否提交上一次识别的日志记录？识别图片、结果和操作状态将加密发送。", "Send the last recognition log? The image, result and operation status will be encrypted."));
+    add(dialog, "p", describe(available[0]));
+    const details = add(dialog, "div");
+    details.className = "inkFeedbackDetails";
+    details.hidden = true;
+    const checkbox = (parent, name, checked) => {
+      const label = add(parent, "label");
+      const input = add(label, "input");
+      input.type = "checkbox";
+      input.checked = checked;
+      label.append(name);
+      return input;
+    };
+    const image = checkbox(details, local("识别图片（按当次背景选择）", "Recognition images (as originally selected)"), true);
+    const result = checkbox(details, local("识别结果", "Recognition results"), true);
+    add(details, "strong", local("选择识别记录", "Choose recognition records"));
+    const selected = available.map((record, i) => ({ record, input: checkbox(details, describe(record), i === 0), caches: /* @__PURE__ */ new Map() }));
+    const status = add(dialog, "output");
+    status.setAttribute("role", "status");
+    const controls2 = add(dialog, "div");
+    controls2.className = "inkFeedbackControls";
+    const close = add(controls2, "button", local("关闭", "Close"));
+    const more = add(controls2, "button", local("更多", "More"));
+    const submit = add(controls2, "button", local("确定提交", "Send report"));
+    submit.className = "primary";
+    close.onclick = () => dialog.close();
+    more.onclick = () => {
+      details.hidden = !details.hidden;
+      more.textContent = details.hidden ? local("更多", "More") : local("收起", "Less");
+    };
+    let sending = false;
+    dialog.addEventListener("cancel", (event2) => {
+      if (sending) event2.preventDefault();
+    });
+    submit.onclick = async () => {
+      if (sending) return;
+      const chosen = selected.filter((item) => item.input.checked);
+      if (!chosen.length) {
+        status.textContent = local("请选择至少一条记录", "Select at least one record");
+        return;
+      }
+      const choices2 = { image: image.checked, result: result.checked };
+      const cacheKey = JSON.stringify(choices2);
+      sending = true;
+      for (const button of controls2.children) button.disabled = true;
+      for (const input of details.querySelectorAll("input")) input.disabled = true;
+      status.textContent = local("正在上传…", "Uploading…");
+      try {
+        for (const item of chosen) {
+          if (!item.caches.has(cacheKey)) item.caches.set(cacheKey, {});
+          const cache2 = item.caches.get(cacheKey);
+          if (!cache2.sent) cache2.sent = await send(item.record, "feedback", choices2, cache2);
+          if (!cache2.sent) throw Error(local("请登录原账号后重试", "Sign into the original account and retry"));
+        }
+        status.textContent = local("反馈已提交", "Report sent");
+        submit.hidden = more.hidden = true;
+      } catch {
+        status.textContent = local("上传未完成，可重试。已成功的记录不会重复上传。", "Upload incomplete. Retry; completed records will not be resent.");
+      } finally {
+        sending = false;
+        for (const button of controls2.children) button.disabled = false;
+        for (const input of details.querySelectorAll("input")) input.disabled = false;
+      }
+    };
+    container.append(dialog);
+    const popup = dialog;
+    popup.addEventListener("close", () => {
+      popup.remove();
+      if (dialog === popup) dialog = void 0;
+      trigger.focus({ preventScroll: true });
+    }, { once: true });
+    dialog.showModal();
+  });
+  void refresh().catch(() => {
+  });
+  return { begin, refresh, dispose: () => {
+    listeners.delete(update);
+    dialog?.close();
+  } };
+}
+
+// browser/diagnostic-outbox.mjs
+var opening;
+function database() {
+  if (!opening) opening = new Promise((resolve2, reject) => {
+    const request = indexedDB.open("annotation-recognition-outbox", 1);
+    request.onupgradeneeded = () => {
+      const store = request.result.createObjectStore("records", { keyPath: "id" });
+      store.createIndex("owner", "owner");
+    };
+    request.onsuccess = () => resolve2(request.result);
+    request.onerror = () => reject(request.error);
+  }).catch((error) => {
+    opening = void 0;
+    throw error;
+  });
+  return opening;
+}
+async function operation(mode, run) {
+  const db = await database();
+  return new Promise((resolve2, reject) => {
+    const transaction = db.transaction("records", mode);
+    const request = run(transaction.objectStore("records"));
+    transaction.oncomplete = () => resolve2(request.result);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+function diagnosticOutbox({ identity, upload }) {
+  let draining;
+  async function flush() {
+    const current = await identity();
+    if (!current.owner) return;
+    const records = await operation("readonly", (store) => store.index("owner").getAll(current.owner));
+    for (const record of records.sort((a, b) => a.at - b.at)) {
+      const state = await identity();
+      if (state.owner !== current.owner) return;
+      if (!state.auto || !record.consent || record.consent !== state.consent || record.at < Date.now() - 30 * 864e5) {
+        await operation("readwrite", (store) => store.delete(record.id));
+        continue;
+      }
+      const receipt = await upload(record);
+      if (receipt?.id !== record.id) throw Error("Diagnostic receipt mismatch");
+      await operation("readwrite", (store) => store.delete(record.id));
+    }
+  }
+  const drain = () => draining ??= flush().catch(() => {
+  }).finally(() => {
+    draining = void 0;
+  });
+  return { drain, async enqueue(record) {
+    const state = await identity();
+    if (!state.auto || state.owner !== record.owner || !record.consent || record.consent !== state.consent) return false;
+    await operation("readwrite", (store) => store.put({ ...record, at: Date.now() }));
+    void drain();
+    return true;
+  } };
+}
+
 // src/renderer/annotation/captureResult.ts
 function captureResultSlot(slot, preview, parts, copy, fill, t, rows) {
   function control(parent, kind, child) {
@@ -1540,7 +2772,7 @@ var boardActions = Object.freeze({
   result: ["fill", "copy", "pin", "insert", "exact", "decimal", "back"]
 });
 function requireEffects(effects, keys) {
-  for (const key of keys) if (typeof effects[key] !== "function") throw Error("Missing board action: " + key);
+  for (const key2 of keys) if (typeof effects[key2] !== "function") throw Error("Missing board action: " + key2);
 }
 function assertGroup(name, pane) {
   const actual = [...pane.querySelectorAll("[data-ink-action]")].map((b) => b.dataset.inkAction);
@@ -1959,7 +3191,7 @@ async function asPng(blob) {
     reader.readAsDataURL(blob);
   });
 }
-async function decode(source) {
+async function decode2(source) {
   const image = new Image();
   image.src = await asPng(source);
   await image.decode();
@@ -2004,7 +3236,7 @@ function clearCalculationLine(pixels, width, height) {
 }
 async function prepareCalculationInk(png, format, screen = false) {
   if (screen || !format?.startsWith("calculator")) return png;
-  const image = await decode(png);
+  const image = await decode2(png);
   const { naturalWidth: width, naturalHeight: height } = image;
   const ratio = Math.min(3, 360 / height, Math.sqrt(4e6 / (width * height)));
   if (ratio <= 1) return png;
@@ -2094,15 +3326,15 @@ async function captureRecognition({
   const local = (zh, en) => english ? en : zh;
   const full = scope === "full";
   const title = full ? local("全屏识别", "Full-screen recognition") : local("区域识别", "Region recognition");
-  const ink = await decode(snapshot.png);
+  const ink = await decode2(snapshot.png);
   signal.throwIfAborted();
   const dialog = document.createElement("dialog");
   dialog.className = "inkCapture";
   dialog.dataset.scope = scope;
   dialog.setAttribute("aria-label", title);
   dialog.lang = english ? "en" : "zh-CN";
-  function add(parent, tag, text) {
-    const el = document.createElement(tag);
+  function add(parent, tag2, text) {
+    const el = document.createElement(tag2);
     if (text) el.textContent = text;
     parent.append(el);
     return el;
@@ -2237,7 +3469,7 @@ async function captureRecognition({
           await new Promise((resolve3) => requestAnimationFrame(() => requestAnimationFrame(resolve3)));
           capture.signal.throwIfAborted();
           const png = screenCapture ? await screenCapture(capture.signal, local) : await captureTab(capture.signal, local);
-          const background = await decode(png);
+          const background = await decode2(png);
           if (!capture.signal.aborted && dialog.open) preview(true, background);
         } catch (error) {
           if (dialog.open) {
@@ -2343,7 +3575,7 @@ async function captureRecognition({
     if (previous?.isConnected) previous.focus({ preventScroll: true });
   }
 }
-async function recognizeCapture({ read, valid, pin, fill, close, report, ...options }) {
+async function recognizeCapture({ read, valid, pin, fill, close, report, feedback, ...options }) {
   const { english, signal } = options;
   const current = async () => {
     if (signal.aborted) return false;
@@ -2354,29 +3586,38 @@ async function recognizeCapture({ read, valid, pin, fill, close, report, ...opti
   const selection = await captureRecognition(options);
   if (!selection || !await current()) return;
   report(english ? "Recognizing…" : "正在识别…");
-  const card = await read(selection);
-  if (!await current()) return;
-  report(card.warning || (english ? "Recognition complete" : "识别完成"));
-  if (!selection.exit || card.review) pin(card);
-  if (card.review) return;
-  if (options.intent === "submit") {
-    let written = false;
-    try {
-      written = await fill(card);
-    } finally {
-      if (!written && selection.exit && !signal.aborted) pin(card);
+  const trace = feedback?.begin({ ...selection, scope: options.scope }, options.intent);
+  let card, outcome = "error";
+  try {
+    card = await read(selection, trace);
+    if (!await current()) return;
+    report(card.warning || (english ? "Recognition complete" : "识别完成"));
+    if (!selection.exit || card.review) pin(card);
+    outcome = card.review ? "review" : "recognized";
+    if (card.review) return;
+    if (options.intent === "submit") {
+      let written = false;
+      outcome = "fill-failed";
+      try {
+        written = await fill(card);
+      } finally {
+        if (!written && selection.exit && !signal.aborted) pin(card);
+      }
+      if (!written || !await current()) return;
+      outcome = "filled";
     }
-    if (!written || !await current()) return;
-  }
-  if (selection.exit) {
-    try {
-      await navigator.clipboard.writeText(card.text);
-    } catch {
-      pin(card);
-      report(english ? "Use Copy on the result card." : "浏览器未允许自动复制，请在识别结果中点复制");
-      return;
+    if (selection.exit) {
+      try {
+        await navigator.clipboard.writeText(card.text);
+      } catch {
+        pin(card);
+        report(english ? "Use Copy on the result card." : "浏览器未允许自动复制，请在识别结果中点复制");
+        return;
+      }
+      if (await current()) close();
     }
-    if (await current()) close();
+  } finally {
+    trace?.finish(card, signal.aborted ? "aborted" : outcome);
   }
 }
 
@@ -2601,6 +3842,7 @@ export {
   captureRecognition,
   chooseBoardLanguage,
   decimalPlaces,
+  diagnosticOutbox,
   edgeTray,
   formatChooser,
   inkJournal,
@@ -2614,6 +3856,7 @@ export {
   prepareCalculationInk,
   project,
   recognitionCard,
+  recognitionFeedback,
   recognitionFormats,
   recognitionRequest,
   recognizeCapture,
