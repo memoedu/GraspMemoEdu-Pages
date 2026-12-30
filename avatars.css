@@ -3,11 +3,11 @@
   display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover;
 }
 .avatarTile {
-  background: url("./avatars.svg?v=047b406b483c958d") no-repeat;
+  background: url("./avatars.svg?v=bf1f759d5947c657") no-repeat;
   background-size: 500% 200%;
 }
 .avatarTile.avatarZine {
-  background-image: url("./avatars-zine.svg?v=047b406b483c958d");
+  background-image: url("./avatars-zine.svg?v=bf1f759d5947c657");
   background-size: 600% 300%;
 }
 dialog.avatarDialog {

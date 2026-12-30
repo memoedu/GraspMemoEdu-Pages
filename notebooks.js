@@ -1,11 +1,11 @@
-import {mountOutlineBranches} from './outline-disclosure.js?v=047b406b483c958d';
-import {notebookEditor} from './notebook-editor.js?v=047b406b483c958d';
-import {codeConversation} from './clipper-host.js?v=047b406b483c958d';
-import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=047b406b483c958d';
-import {t} from './i18n.js?v=047b406b483c958d';
-import {renderSavedOutputs} from './notebook-output.js?v=047b406b483c958d';
+import {mountOutlineBranches} from './outline-disclosure.js?v=bf1f759d5947c657';
+import {notebookEditor} from './notebook-editor.js?v=bf1f759d5947c657';
+import {codeConversation} from './clipper-host.js?v=bf1f759d5947c657';
+import {askModel, completeCode, reviewCode, dialogueCards, fenced} from './code-assistant.js?v=bf1f759d5947c657';
+import {t} from './i18n.js?v=bf1f759d5947c657';
+import {renderSavedOutputs} from './notebook-output.js?v=bf1f759d5947c657';
 import {decodeNotebook, downloadNotebook, editedNotebook, fetchNotebook, importNotebook, joined, notebookHref, notebookPath,
-  sourceBytes} from './notebook-source.js?v=047b406b483c958d';
+  sourceBytes} from './notebook-source.js?v=bf1f759d5947c657';
 
 function node(tag, className = '', text) {
   const item = document.createElement(tag);
