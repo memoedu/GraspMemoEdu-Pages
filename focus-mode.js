@@ -1,4 +1,5 @@
-import {t} from './i18n.js?v=37c0a959a3d9496c';
+import {t} from './i18n.js?v=6f2654ec3a4ee9ff';
+import {answerCodeEditor, focusAnswerFormula} from './formula-input.js?v=6f2654ec3a4ee9ff';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
@@ -77,20 +78,42 @@ function setupFullscreen(button, notice) {
   };
 }
 
-const learningSurface = '.appLayout:not([hidden]) .lesson, #portalContent:not([hidden])';
-const answerEditSurface = 'textarea.answerInput, .questionInteraction, .codeExercise .cm-content';
-const answerEditor = 'textarea.answerInput:not([readonly]), .questionInteraction input[type="text"]:not([readonly]), .questionInteraction textarea:not([readonly]), .codeExercise .cm-content[contenteditable="true"]';
+const learningSurface = '.appLayout:not([hidden]) .lesson, #portalContent:not([hidden]), .codeExercise';
+const answerEditSurface = 'textarea.answerInput, .passageBlankField, .questionInteraction, .formulaInput, .programmingEditor, .codeExercise .cm-content';
+const answerEditor = 'textarea.answerInput:not([readonly]), textarea.passageBlankField:not([readonly]), .questionInteraction input[type="text"]:not([readonly]), .questionInteraction textarea:not([readonly]), .programmingEditor .cm-content[contenteditable="true"], .codeExercise .cm-content[contenteditable="true"]';
+
+function focusAnswer(root) {
+  for (const control of root.querySelectorAll(answerEditor)) {
+    if (!control.closest(learningSurface) || control.closest('[hidden], [inert]') ||
+        control.matches(':disabled, [aria-disabled="true"]')) continue;
+    // The code workbench mounts the exercise outside the reader. Its stdin
+    // field is optional runtime input, so the program editor owns answer focus.
+    if (control.closest('.codeExercise') && !control.closest('.codeExerciseEditor')) continue;
+    if (control.matches('.formulaSourceHidden')) {
+      if (focusAnswerFormula(control)) return true;
+      const code = answerCodeEditor(control);
+      if (code && visibleControl(code.element)) { code.focus(); return true; }
+    }
+    if (!availableControl(control)) continue;
+    if (control !== document.activeElement) {
+      control.focus({preventScroll: true});
+      control.setSelectionRange?.(control.value.length, control.value.length);
+    }
+    if (document.activeElement === control) return true;
+  }
+  return false;
+}
 
 // A newly displayed question gets a caret, while prose keeps document focus.
 export function focusLearningPage(root = document, entering = false) {
   if (!document.body.classList.contains('learningFocus') ||
-      document.querySelector('dialog[open], :popover-open') ||
-      (document.activeElement !== document.body && !(entering && document.activeElement?.id === 'focusToggle'))) return;
-  const input = [...root.querySelectorAll(answerEditor)].find(control => control.closest(learningSurface) && availableControl(control));
-  if (input) {
-    input.focus({preventScroll: true});
-    input.setSelectionRange?.(input.value.length, input.value.length);
-  } else if (document.activeElement?.id === 'focusToggle') document.activeElement.blur();
+      document.querySelector('dialog[open], :popover-open')) return;
+  const active = document.activeElement;
+  // Navigation and the reader heading can retain focus while the next page loads.
+  // Background updates must respect an editor or a tool the learner is using.
+  if (active !== document.body && !(entering && active?.matches(
+    '#focusToggle, [data-page-key], .historyItem, .stepTitle, [id$="StepTitle"], #stepTitle, .focusNext'))) return;
+  if (!focusAnswer(root) && active?.id === 'focusToggle') active.blur();
 }
 
 const answerGroups = '.trainingRatings, .choiceActions, .choiceList, .judgmentItem, .structuredAssessmentTable tbody tr';
@@ -153,16 +176,22 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
   const extreme = () => enabled && extremeAvailable;
   // Escape belongs to an active answer editor before it belongs to fullscreen,
   // regardless of the learning layout. Fullscreen then sees the consumed event.
-  window.addEventListener('keydown', event => {
+  function leaveAnswerEditor(event, formula = false) {
     if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.repeat ||
         event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
         document.querySelector('dialog[open], :popover-open')) return;
     const target = event.target;
     if (!(target instanceof Element) || target.closest('[hidden], [inert]') ||
-        !target.closest(learningSurface) || !target.closest(answerEditSurface)) return;
+        !target.closest(learningSurface) || !target.closest(answerEditSurface) ||
+        (formula && !target.closest('.formulaInput'))) return;
     event.preventDefault();
-    target.blur();
-  });
+    if (formula) event.stopPropagation();
+    document.activeElement?.blur();
+  }
+  // The rich formula editor consumes Escape internally. Handle its exit before
+  // that keymap so the following arrow can turn the learning page.
+  window.addEventListener('keydown', event => leaveAnswerEditor(event, true), true);
+  window.addEventListener('keydown', event => leaveAnswerEditor(event));
   const showFullscreen = setupFullscreen(fullscreen, fullscreenNotice);
   const readerView = () => reading ? document.querySelector('#portalContent .readerView') : null;
   const render = () => {
@@ -172,6 +201,7 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
     }
     toggle.textContent = t(enabled ? 'focus.exit' : 'focus.enter');
     toggle.setAttribute('aria-pressed', String(enabled));
+    toggle.title = enabled ? t('focus.answerShortcut') : '';
     appearance.focus(enabled && !toolbar.hidden ? readerView() : null);
   };
   function readerHref(href, active = enabled) {
@@ -263,10 +293,14 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
   toggle.addEventListener('click', () => setEnabled(!enabled));
   window.addEventListener('keydown', event => {
     if (!enabled || toolbar.hidden || event.defaultPrevented || event.isComposing || event.repeat ||
-        event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        event.ctrlKey || event.metaKey || event.shiftKey) return;
     const target = event.target;
     if (!(target instanceof Element) || target.closest('[hidden], [inert]') ||
         document.querySelector('dialog[open], :popover-open')) return;
+    if (event.altKey) {
+      if (event.code === 'KeyA' && focusAnswer(document)) event.preventDefault();
+      return;
+    }
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') {
       focusAnswerShortcut(event, target, toggle);
       return;
@@ -276,7 +310,9 @@ export function createFocusMode({toolbar, toggle, fullscreen, fullscreenNotice, 
         (target !== document.body && !toolbar.contains(target) && !target.closest('#lessonContent, #portalContent'))) return;
     // An embedded exercise can have its own pager before the outer lesson controls.
     const controls = document.querySelectorAll(`[data-page-key="${event.key}"]`);
-    const control = [...controls].find(button => button.closest(learningSurface) && visibleControl(button));
+    const page = [...controls].find(button => button.closest(learningSurface) && visibleControl(button));
+    const control = page || (event.key === 'ArrowRight' && [...document.querySelectorAll('.focusCompletion > .focusNext[href]')]
+      .find(link => link.closest(learningSurface) && availableControl(link)));
     if (!control || control.matches(':disabled, [aria-disabled="true"]')) return;
     event.preventDefault();
     document.getSelection()?.removeAllRanges();

@@ -223,6 +223,7 @@ export const readerMessages = {
   'focus.noNext': ['学习已完成，当前范围内暂无可继续的任务。', 'Learning complete. No further tasks are available here.'],
   'focus.lookupFailed': ['进度已保存，未能读取下一项。', 'Progress saved. Could not load the next task.'],
   'focus.exit': ['退出专注模式', 'Exit Focus Mode'],
+  'focus.answerShortcut': ['Alt + A 聚焦答题框（Mac：Option + A）', 'Alt + A focuses the answer editor (Mac: Option + A)'],
   'focus.fullscreen': ['进入全屏', 'Enter fullscreen'],
   'focus.exitFullscreen': ['退出全屏', 'Exit fullscreen'],
   'focus.exitFullscreenFailed': ['未能退出全屏，请按 Esc。', 'Could not exit fullscreen. Press Esc.'],

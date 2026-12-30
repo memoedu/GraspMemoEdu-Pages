@@ -1,22 +1,22 @@
-import {mountCourseVisual} from './interactive-demo.js?v=37c0a959a3d9496c';
-import {pairEditions, translatableEdition} from './study-tools.js?v=37c0a959a3d9496c';
-import {bindReadingSelectionPage} from './content-lines.js?v=37c0a959a3d9496c';
-import {t, learningTitle} from './i18n.js?v=37c0a959a3d9496c';
-import {attachFormulaEditing} from './formula-input.js?v=37c0a959a3d9496c';
-import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=37c0a959a3d9496c';
-import {referenceAnswer, answerCallouts, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=37c0a959a3d9496c';
-import {enhanceTopicContent} from './topic-content.js?v=37c0a959a3d9496c';
-import {prepareMathContent} from './math-presentation.js?v=37c0a959a3d9496c';
-import {sourceAttributions} from './memory-chunk.js?v=37c0a959a3d9496c';
-import {mountPassageBlanks} from './composite-input.js?v=37c0a959a3d9496c';
-import {placeContentActions} from './content-report.js?v=37c0a959a3d9496c';
-import {answerAssessment, pointAssessment} from './point-assessment.js?v=37c0a959a3d9496c';
-import {setQuestionTools} from './question-tools.js?v=37c0a959a3d9496c';
-import {enableVoiceAnswer} from './voice-input.js?v=37c0a959a3d9496c';
-import {mountAnswerConversion} from './answer-conversion.js?v=37c0a959a3d9496c';
-import {fromWhiteboard} from './whiteboard-answer.js?v=37c0a959a3d9496c';
-import {writtenStep} from './written-answer.js?v=37c0a959a3d9496c';
-import {hintCallout} from './outline-disclosure.js?v=37c0a959a3d9496c';
+import {mountCourseVisual} from './interactive-demo.js?v=6f2654ec3a4ee9ff';
+import {pairEditions, translatableEdition} from './study-tools.js?v=6f2654ec3a4ee9ff';
+import {bindReadingSelectionPage} from './content-lines.js?v=6f2654ec3a4ee9ff';
+import {t, learningTitle} from './i18n.js?v=6f2654ec3a4ee9ff';
+import {attachFormulaEditing} from './formula-input.js?v=6f2654ec3a4ee9ff';
+import {questionInput, answerReady, choiceTypeField} from './question-input.js?v=6f2654ec3a4ee9ff';
+import {referenceAnswer, answerCallouts, submittedAnswer, appendAnswerSide} from './self-assessment.js?v=6f2654ec3a4ee9ff';
+import {enhanceTopicContent} from './topic-content.js?v=6f2654ec3a4ee9ff';
+import {prepareMathContent} from './math-presentation.js?v=6f2654ec3a4ee9ff';
+import {sourceAttributions} from './memory-chunk.js?v=6f2654ec3a4ee9ff';
+import {mountPassageBlanks} from './composite-input.js?v=6f2654ec3a4ee9ff';
+import {placeContentActions} from './content-report.js?v=6f2654ec3a4ee9ff';
+import {answerAssessment, pointAssessment} from './point-assessment.js?v=6f2654ec3a4ee9ff';
+import {setQuestionTools} from './question-tools.js?v=6f2654ec3a4ee9ff';
+import {enableVoiceAnswer} from './voice-input.js?v=6f2654ec3a4ee9ff';
+import {mountAnswerConversion} from './answer-conversion.js?v=6f2654ec3a4ee9ff';
+import {fromWhiteboard} from './whiteboard-answer.js?v=6f2654ec3a4ee9ff';
+import {writtenStep} from './written-answer.js?v=6f2654ec3a4ee9ff';
+import {hintCallout} from './outline-disclosure.js?v=6f2654ec3a4ee9ff';
 
 const node = (tag, cls = '', text) => {
   const item = document.createElement(tag); item.className = cls;
@@ -613,7 +613,7 @@ export function topicHistory(sections, {records = [], currentIntroduction, curre
 
 export function readerNavigation(target, {previous, next, onSelect, canNavigate = true,
   titleOf = readerStepTitle, idPrefix = '', primary, nextAsPrimary = false, extra = [], disabled = false,
-  previousLabel = '上一页', nextLabel = '下一页'} = {}) {
+  previousLabel = '上一页', nextLabel = '下一页', allowNextWithPrimary = false} = {}) {
   const footer = node('div', 'stepNavigation'), area = node('div', 'continueRow');
   const pageControl = (page, forward) => {
     const label = t(forward ? nextLabel : previousLabel);
@@ -628,7 +628,9 @@ export function readerNavigation(target, {previous, next, onSelect, canNavigate 
   if (previous && canNavigate) footer.append(navigation([pageControl(previous, false)]));
   footer.append(...extra);
   if (primary) area.append(primary);
-  else if (next && canNavigate) area.append(nextAsPrimary ? pageControl(next, true) : navigation([pageControl(next, true)]));
+  if (next && canNavigate && (!primary || allowNextWithPrimary)) {
+    area.append(!primary && nextAsPrimary ? pageControl(next, true) : navigation([pageControl(next, true)]));
+  }
   if (area.childElementCount) footer.append(area);
   if (footer.childElementCount) target.append(footer);
   return footer;
