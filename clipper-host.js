@@ -1,9 +1,9 @@
-import {prepareAudioPlayback} from './audio-playback.js?v=109f2907b4b3ab5b';
-import {codeCopyControls, copySelection} from './code-clipboard.js?v=109f2907b4b3ab5b';
-import {getLanguage} from './i18n.js?v=109f2907b4b3ab5b';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=109f2907b4b3ab5b';
-import {vocabularyChanged} from './vocabulary.js?v=109f2907b4b3ab5b';
-import {isTerm} from './vocabulary-text.js?v=109f2907b4b3ab5b';
+import {prepareAudioPlayback} from './audio-playback.js?v=dc8e313b26dd78c1';
+import {codeCopyControls, copySelection} from './code-clipboard.js?v=dc8e313b26dd78c1';
+import {getLanguage} from './i18n.js?v=dc8e313b26dd78c1';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=dc8e313b26dd78c1';
+import {vocabularyChanged} from './vocabulary.js?v=dc8e313b26dd78c1';
+import {isTerm} from './vocabulary-text.js?v=dc8e313b26dd78c1';
 
 // The distribution contains the same Workflow assembly and chat editor shipped to WebView2.
 const base=new URL('./vendor/knowledge-clipper/',import.meta.url);
@@ -11,7 +11,7 @@ const frameUrl=new URL('index.html',base);
 frameUrl.searchParams.set('v', new URL(import.meta.url).searchParams.get('v'));
 const chatUrl = new URL('chat/index.html', base);
 chatUrl.search = frameUrl.search;
-const readingStyle = new URL('./clipper.css?v=109f2907b4b3ab5b', import.meta.url);
+const readingStyle = new URL('./clipper.css?v=dc8e313b26dd78c1', import.meta.url);
 let activeAudio, audioOwner, pendingAudioOwner, latestPlayback=0, playbackRequest=0;
 let rules;
 const tx=(zh,en)=>getLanguage()==='en'?en:zh;

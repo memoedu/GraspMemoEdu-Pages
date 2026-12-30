@@ -1,4 +1,4 @@
-// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/98f8ad3e71e117db4a5c7b73756af288b55e39fb
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/78e2cbe605a53732242f6261c7dca22f269fc62a
 // src/browser/anchors.js
 var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
 var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);
@@ -764,7 +764,8 @@ function normalizeRecognition(value, outputFormat = "latex", multipleFormulas = 
     )),
     ...formulas ? { formulas } : {},
     ...sourceFormulas ? { sourceFormulas } : {},
-    ...calculatorParts ? { calculatorParts } : {}
+    ...calculatorParts ? { calculatorParts } : {},
+    ...typeof value.recognitionWarning === "string" && value.recognitionWarning.trim() && value.recognitionWarning.length <= 400 ? { recognitionWarning: value.recognitionWarning } : {}
   };
 }
 function normalizeOutput(text, format = "latex", detectedType) {
@@ -949,6 +950,7 @@ async function applyRecognition(result, recognized, decimalPlaces2, calculateWhi
   result.recognizedLatex = recognized.latex;
   result.detectedType = recognized.detectedType;
   result.model = recognized.model;
+  result.recognitionWarning = recognized.recognitionWarning;
   result.displayParts = recognized.sourceFormulas?.map((text) => ({
     text,
     latex: text
@@ -1026,6 +1028,11 @@ async function applyRecognition(result, recognized, decimalPlaces2, calculateWhi
       return false;
     }
   }
+  if (recognized.recognitionWarning) {
+    result.status = "review";
+    result.message = recognized.recognitionWarning;
+    return false;
+  }
   return true;
 }
 
@@ -1088,7 +1095,8 @@ async function recognitionCard(value, format, calculate, decimals, academyStudy 
     calculationSource,
     outputFormat: format,
     warning: ok ? void 0 : output.message,
-    review: !ok
+    review: !ok,
+    ...normalized2.recognitionWarning && normalized2.sourceFormulas ? { sourceReadings: normalized2.sourceFormulas } : {}
   };
 }
 function inlineParts(text) {
@@ -3067,7 +3075,7 @@ function resultRack(container, english = false) {
   rack.setAttribute("aria-label", english ? "Recognition results" : "识别结果");
   rack.setAttribute("aria-live", "polite");
   container.append(rack);
-  function pin({ text, displayParts, parts = [text], typeset, fill, fillPart, edit, insert }) {
+  function pin({ text, displayParts, parts = [text], typeset, fill, fillPart, edit, insert, matchedLabel, sourceReadings, warning }) {
     if (!text.trim()) return;
     const slot = document.createElement("div");
     const values = displayParts || parts.map((text2) => ({ text: text2 }));
@@ -3090,6 +3098,25 @@ function resultRack(container, english = false) {
     );
     const actions = document.createElement("div");
     actions.className = "inkPinActions";
+    const match = matchedLabel && document.createElement("div");
+    const matchLabel = match && document.createElement("span");
+    if (match) {
+      match.className = "inkResultMatch";
+      match.append(matchLabel, preview({ text: matchedLabel }));
+      slot.append(match);
+    }
+    if (sourceReadings?.length) {
+      const source = document.createElement("div");
+      source.className = "inkResultMatch";
+      for (const text2 of sourceReadings) source.append(preview({ text: text2, latex: text2 }));
+      slot.append(source);
+    }
+    if (warning) {
+      const notice = document.createElement("div");
+      notice.className = "inkResultMatch inkResultWarning";
+      notice.textContent = warning;
+      slot.append(notice);
+    }
     const add = (title, icon, run) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -3106,6 +3133,7 @@ function resultRack(container, english = false) {
     add("移除", "close", () => slot.remove());
     const labels = () => {
       relabel();
+      if (matchLabel) matchLabel.textContent = english ? "Matched option: " : "匹配选项：";
       for (const button of actions.children) {
         button.title = translate(button.dataset.label);
         button.setAttribute("aria-label", button.title);

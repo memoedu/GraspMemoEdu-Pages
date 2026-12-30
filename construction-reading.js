@@ -1,8 +1,8 @@
-import {mountContentOutline} from './outline-disclosure.js?v=109f2907b4b3ab5b';
-import {getLanguage} from './i18n.js?v=109f2907b4b3ab5b';
-import {refreshSubmission, bindSubmissionShortcut, answerReady, questionInput, choiceTypeField} from './question-input.js?v=109f2907b4b3ab5b';
-import {prepareMathContent} from './math-presentation.js?v=109f2907b4b3ab5b';
-import {prepareAnswerContent} from './self-assessment.js?v=109f2907b4b3ab5b';
+import {mountContentOutline} from './outline-disclosure.js?v=dc8e313b26dd78c1';
+import {getLanguage} from './i18n.js?v=dc8e313b26dd78c1';
+import {refreshSubmission, bindSubmissionShortcut, answerReady, questionInput, choiceTypeField} from './question-input.js?v=dc8e313b26dd78c1';
+import {prepareMathContent} from './math-presentation.js?v=dc8e313b26dd78c1';
+import {prepareAnswerContent} from './self-assessment.js?v=dc8e313b26dd78c1';
 
 const tr = (zh, en) => getLanguage() === 'en' ? en : zh;
 const node = (tag, cls = '', text) => {
