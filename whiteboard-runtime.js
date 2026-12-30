@@ -1,4 +1,4 @@
-// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/1c47f88cccb63ad2782150e38f4512741baafff9
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/6261921037a6f19a071f89b1b5e966c0f18f5b93
 // src/browser/anchors.js
 var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
 var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);
@@ -22,8 +22,8 @@ function anchorOf(node) {
   const zoom = rect.width / (node.offsetWidth || rect.width || 1);
   return { tag: node.tagName, id: node.id, quote: normalized(node), x: rect.x, y: rect.y, zoom: zoom || 1 };
 }
-function locate(bounds, scale, host) {
-  const hit = under((bounds.left + bounds.right) / (2 * scale), (bounds.top + bounds.bottom) / (2 * scale), host);
+function locate(bounds2, scale, host) {
+  const hit = under((bounds2.left + bounds2.right) / (2 * scale), (bounds2.top + bounds2.bottom) / (2 * scale), host);
   const block = hit?.closest(candidates);
   const parent = scrollParent(hit);
   const nested = parent !== document.scrollingElement;
@@ -1447,10 +1447,10 @@ function actionFlyout(strip, trigger, name, local, report, start) {
   let owner;
   const position = () => {
     const bar = root.getBoundingClientRect(), box = trigger.getBoundingClientRect();
-    const bounds = root.parentElement.getBoundingClientRect();
+    const bounds2 = root.parentElement.getBoundingClientRect();
     const center = box.left + box.width / 2;
-    pane.style.setProperty("--ink-limit", Math.max(0, bounds.width - 16) + "px");
-    const left = Math.max(bounds.left + 8, Math.min(center - pane.offsetWidth / 2, bounds.right - pane.offsetWidth - 8));
+    pane.style.setProperty("--ink-limit", Math.max(0, bounds2.width - 16) + "px");
+    const left = Math.max(bounds2.left + 8, Math.min(center - pane.offsetWidth / 2, bounds2.right - pane.offsetWidth - 8));
     pane.style.left = left - bar.left - root.clientLeft + "px";
     pane.style.top = trigger.parentElement.getBoundingClientRect().bottom - bar.top + 13 + "px";
     pane.style.setProperty("--ink-tip", center - left - pane.clientLeft + "px");
@@ -1621,9 +1621,9 @@ function resultEditor(parent, { local, report, preferences, save, typeset, calcu
   const assignments = document.createElement("div");
   assignments.className = "inkAssignments";
   substitution.append(duplicate, assignments);
-  const controls = document.createElement("div");
-  controls.className = "inkResultControls";
-  panel.append(preview, editor, controls);
+  const controls2 = document.createElement("div");
+  controls2.className = "inkResultControls";
+  panel.append(preview, editor, controls2);
   let binding, timer, epoch = 0, canCompute = true, defaultDecimal = false, plan;
   const fields = /* @__PURE__ */ new Map();
   const tray = parent.closest(".inkEdgeTray");
@@ -1635,7 +1635,7 @@ function resultEditor(parent, { local, report, preferences, save, typeset, calcu
     const top2 = `${offset}px`;
     if (rack.style.getPropertyValue("--ink-result-top") !== top2) rack.style.setProperty("--ink-result-top", top2);
   });
-  const add = (name, icon, zh, en, run) => command(controls, name, icon, local(zh, en), run, report);
+  const add = (name, icon, zh, en, run) => command(controls2, name, icon, local(zh, en), run, report);
   const write = add("fill", "paste", "填入", "Fill", async () => {
     if (!binding) return;
     const op = binding;
@@ -1665,7 +1665,7 @@ function resultEditor(parent, { local, report, preferences, save, typeset, calcu
   decimals.max = "14";
   decimals.title = local("小数位数", "Decimal places");
   decimals.setAttribute("aria-label", decimals.title);
-  controls.append(decimals);
+  controls2.append(decimals);
   const reset = () => {
     decimals.value = String(decimalPlaces(preferences()));
     resizeFields();
@@ -1751,7 +1751,7 @@ function resultEditor(parent, { local, report, preferences, save, typeset, calcu
     }
     duplicate.value = editor.value;
     substitution.hidden = !variables.length;
-    if (variables.length && substitution.parentElement !== panel) panel.insertBefore(substitution, controls);
+    if (variables.length && substitution.parentElement !== panel) panel.insertBefore(substitution, controls2);
     else if (!variables.length) substitution.remove();
     resizeFields();
   }
@@ -2006,12 +2006,12 @@ function inkRect(image, selection, local) {
   const pixels = ctx.getImageData(0, 0, w, h).data;
   for (let i = 0; i < pixels.length; i += 4)
     pixels[i + 3] = pixels[i] > 248 && pixels[i + 1] > 248 && pixels[i + 2] > 248 ? 0 : 255;
-  const bounds = inkBounds(pixels, w, h);
-  if (!bounds) throw Error(local("选区没有批注笔迹，请重新框选", "No ink here. Select your writing."));
-  const left = Math.max(0, Math.floor(bounds.x * width / w) - inkCropPadding);
-  const top2 = Math.max(0, Math.floor(bounds.y * height / h) - inkCropPadding);
-  const right = Math.min(width, Math.ceil((bounds.x + bounds.width) * width / w) + inkCropPadding);
-  const bottom = Math.min(height, Math.ceil((bounds.y + bounds.height) * height / h) + inkCropPadding);
+  const bounds2 = inkBounds(pixels, w, h);
+  if (!bounds2) throw Error(local("选区没有批注笔迹，请重新框选", "No ink here. Select your writing."));
+  const left = Math.max(0, Math.floor(bounds2.x * width / w) - inkCropPadding);
+  const top2 = Math.max(0, Math.floor(bounds2.y * height / h) - inkCropPadding);
+  const right = Math.min(width, Math.ceil((bounds2.x + bounds2.width) * width / w) + inkCropPadding);
+  const bottom = Math.min(height, Math.ceil((bounds2.y + bounds2.height) * height / h) + inkCropPadding);
   return { x: x + left, y: y + top2, width: right - left, height: bottom - top2 };
 }
 async function crop(image, selection, screen, local, page) {
@@ -2224,7 +2224,7 @@ async function captureRecognition({
           source = pixels;
         }
       });
-      async function finish(bounds2) {
+      async function finish(bounds3) {
         if (working || !dialog.open) return;
         places.blur();
         working = true;
@@ -2233,8 +2233,8 @@ async function captureRecognition({
         try {
           if ((await Promise.all(saves)).includes(false)) return;
           const ready = full && !screen && prepared ? await prepared : null;
-          const image = ready || await crop(source, bounds2, screen, local, page);
-          if (!signal.aborted && dialog.open) resolve2({ ...request, ...image, selection: bounds2, screen: !!screen, bitmapWidth: (screen || ink).naturalWidth });
+          const image = ready || await crop(source, bounds3, screen, local, page);
+          if (!signal.aborted && dialog.open) resolve2({ ...request, ...image, selection: bounds3, screen: !!screen, bitmapWidth: (screen || ink).naturalWidth });
         } catch (error) {
           report(error.message);
         } finally {
@@ -2265,7 +2265,7 @@ async function captureRecognition({
           y: (e.clientY - box.top) * source2.naturalHeight / box.height
         };
       }
-      const bounds = (e) => selectedRect(origin, point(e), (screen || ink).naturalWidth, (screen || ink).naturalHeight);
+      const bounds2 = (e) => selectedRect(origin, point(e), (screen || ink).naturalWidth, (screen || ink).naturalHeight);
       surface.onpointerdown = (e) => {
         if (working || origin || e.button !== 0 || !e.isPrimary) return;
         origin = { ...point(e), id: e.pointerId, left: e.clientX, top: e.clientY };
@@ -2285,7 +2285,7 @@ async function captureRecognition({
       };
       surface.onpointerup = (e) => {
         if (e.pointerId !== origin?.id) return;
-        const b = bounds(e);
+        const b = bounds2(e);
         reset();
         if (b.width >= 2 && b.height >= 2) void finish(b);
         else if (!screen) report(local("选区没有批注笔迹，请重新框选", "No ink here. Select your writing."));
@@ -2338,6 +2338,161 @@ async function recognizeCapture({ read, valid, pin, fill, close, report, ...opti
     }
     if (await current()) close();
   }
+}
+
+// src/browser/academy-interaction.js
+var controls = [
+  "button",
+  "a[href]",
+  "select",
+  "summary",
+  "input:is([type=button],[type=submit],[type=reset],[type=radio],[type=checkbox],[type=range])",
+  "label:has(input:is([type=radio],[type=checkbox]))",
+  "[role=button]",
+  "[role=link]",
+  "[role=radio]",
+  "[role=checkbox]",
+  "[role=combobox]",
+  "[role=option]",
+  "[role=switch]",
+  "[role=menuitem]",
+  "[role=menuitemradio]",
+  "[role=menuitemcheckbox]",
+  "[role=listbox]",
+  "[role=tab]",
+  "[role=slider]",
+  ".questionWidget-choiceLetterCircle",
+  ".choiceLetterCircle",
+  ".questionWidget-submitButton",
+  ".submitButton",
+  ".selectList",
+  ".selectListFrame",
+  ".selectListOption",
+  '[class*="selectListOption"]',
+  '[id^="stepButton-"]',
+  "#progressBarPreviousButton",
+  "#progressBarNextButton",
+  "#exitButton",
+  ".continueButton",
+  '[id^="continueButton"]',
+  '[id^="stepContinueButton-"]'
+].join(",");
+var writing = "input:not([type=button],[type=submit],[type=reset],[type=radio],[type=checkbox],[type=range],[type=hidden]),textarea,[contenteditable]:not([contenteditable=false]),[role=textbox],.mq-editable-field,.questionWidget-codeEditor";
+function bounds(element, view) {
+  if (element.closest("[hidden],[inert]")) return [];
+  const style = getComputedStyle(element);
+  if (style.visibility !== "visible" || style.pointerEvents === "none" || Number(style.opacity) === 0 || element.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false) return [];
+  return [...element.getClientRects()].map((rect) => ({
+    left: Math.max(0, rect.left - view.left),
+    top: Math.max(0, rect.top - view.top),
+    right: Math.min(view.width, rect.right - view.left),
+    bottom: Math.min(view.height, rect.bottom - view.top)
+  })).filter((rect) => rect.right > rect.left && rect.bottom > rect.top);
+}
+function interactionClip(width, height, openings, protectedFields) {
+  if (!openings.length) return "";
+  const cuts = [...new Set([...openings, ...protectedFields].flatMap((rect) => [rect.left, rect.right]))].sort((a, b) => a - b);
+  let path = `M0 0 H${width} V${height} H0 Z`;
+  for (let i = 1; i < cuts.length; i++) {
+    const left = cuts[i - 1], right = cuts[i];
+    const allowed = openings.filter((rect) => rect.left < right && rect.right > left);
+    if (!allowed.length) continue;
+    const blocked = protectedFields.filter((rect) => rect.left < right && rect.right > left);
+    const vertical = [...new Set([...allowed, ...blocked].flatMap((rect) => [rect.top, rect.bottom]))].sort((a, b) => a - b);
+    let start;
+    for (let j = 1; j < vertical.length; j++) {
+      const top2 = vertical[j - 1], bottom = vertical[j];
+      const covers = (rect) => rect.top < bottom && rect.bottom > top2;
+      if (allowed.some(covers) && !blocked.some(covers)) {
+        start ??= top2;
+      } else if (start !== void 0) {
+        path += ` M${left} ${start} H${right} V${top2} H${left} Z`;
+        start = void 0;
+      }
+    }
+    if (start !== void 0) path += ` M${left} ${start} H${right} V${vertical.at(-1)} H${left} Z`;
+  }
+  return `path(evenodd, "${path}")`;
+}
+function pageInteractionTargets(host, extra = []) {
+  const targets = new Set(document.querySelectorAll(controls));
+  for (const label of document.querySelectorAll("label[for]"))
+    if (label.control?.matches("input:is([type=radio],[type=checkbox])")) targets.add(label);
+  for (const element of document.querySelectorAll("div[class],span[class],td[class],tr[class],[onclick],[onmousedown]")) {
+    if (getComputedStyle(element).cursor === "pointer" && getComputedStyle(element.parentElement).cursor !== "pointer") targets.add(element);
+  }
+  const fields = [...document.querySelectorAll(writing)];
+  for (const target of targets) {
+    if (host.contains(target) || target.closest(writing) || target.querySelector(writing)) targets.delete(target);
+  }
+  for (const target of extra) if (!host.contains(target)) targets.add(target);
+  return { targets, fields };
+}
+function pageInteractionClip(host, view, extra = [], direct = true, interactive) {
+  const { targets, fields } = interactive || (direct ? pageInteractionTargets(host, extra) : { targets: extra, fields: [] });
+  return interactionClip(
+    view.width,
+    view.height,
+    [...direct ? targets : extra].flatMap((element) => bounds(element, view)),
+    direct ? fields.flatMap((element) => bounds(element, view)) : []
+  );
+}
+function academyInteraction(host, signal, onControl) {
+  let frame, active = false, raf = 0, targets = /* @__PURE__ */ new Set();
+  const observed = /* @__PURE__ */ new Set();
+  const resize = new ResizeObserver(() => schedule());
+  function schedule() {
+    if (active && !raf) raf = requestAnimationFrame(() => {
+      raf = 0;
+      refresh();
+    });
+  }
+  function refresh() {
+    if (!active || !frame || !frame.isConnected) return;
+    const view = frame.getBoundingClientRect();
+    if (!view.width || !view.height) return;
+    const interactive = pageInteractionTargets(host);
+    const { fields } = interactive;
+    targets = interactive.targets;
+    const next = /* @__PURE__ */ new Set([...targets, ...fields]);
+    for (const element of observed) if (!next.has(element)) {
+      resize.unobserve(element);
+      observed.delete(element);
+    }
+    for (const element of next) if (!observed.has(element)) {
+      resize.observe(element);
+      observed.add(element);
+    }
+    frame.style.clipPath = pageInteractionClip(host, view, [], true, interactive);
+  }
+  function set(next, enabled) {
+    if (frame && (!enabled || frame !== next)) frame.style.removeProperty("clip-path");
+    frame = next;
+    active = enabled && !!next;
+    if (active) refresh();
+    else {
+      cancelAnimationFrame(raf);
+      raf = 0;
+      resize.disconnect();
+      observed.clear();
+      targets.clear();
+    }
+  }
+  function guard(event) {
+    if (!active || !event.isTrusted || event.composedPath().includes(host)) return;
+    if (event.composedPath().some((el) => el.id === "annotationcapture-daily-xp")) return;
+    const target = event.target;
+    if (event.type === "selectstart" || target.closest?.(writing) || ![...targets].some((element) => element.contains(target))) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    } else if (event.type === "pointerdown" || event.type === "click") onControl();
+  }
+  for (const type of ["pointerdown", "mousedown", "click", "selectstart"])
+    document.addEventListener(type, guard, { capture: true, signal });
+  for (const type of ["scroll", "resize", "transitionend", "animationend", "pointerup"])
+    window.addEventListener(type, schedule, { capture: true, passive: true, signal });
+  signal.addEventListener("abort", () => set(void 0, false), { once: true });
+  return { set, schedule };
 }
 
 // browser/board-language.mjs
@@ -2399,6 +2554,7 @@ function interfaceLabels(pairs = {}) {
   return { text, local, apply };
 }
 export {
+  academyInteraction,
   asPng,
   boardActions,
   boardCommands,
@@ -2408,10 +2564,13 @@ export {
   edgeTray,
   formatChooser,
   inkJournal,
+  interactionClip,
   interfaceLabels,
   locate,
   mathAcademyRecognitionParts,
   numericDisplay,
+  pageInteractionClip,
+  pageInteractionTargets,
   prepareCalculationInk,
   project,
   recognitionCard,

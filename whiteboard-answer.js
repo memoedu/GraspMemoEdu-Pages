@@ -1,4 +1,4 @@
-import {personalBoardRecognition} from './whiteboard-account.js?v=e33dc839199dc5c0';
+import {personalBoardRecognition} from './whiteboard-account.js?v=f8c88db02c8b7143';
 
 const prefix = '\u241eGME-WHITEBOARD-1\n';
 
@@ -25,12 +25,14 @@ async function recognize(png, request, language, fields, signal) {
 }
 
 // The board only receives a transcription endpoint. The question form owns grading.
-export function questionWhiteboard({key, editable, canSubmit = editable, current, request, question, language,
+export function questionWhiteboard({key, round, historical = false, editable, canSubmit = editable, current, request, question, language,
   reading = false, correct = question.feedback?.correct ?? question.correct, submitted = question.answer_display ?? question.answer}) {
   if (!key || question.academy || question.hyperskill || question.interaction?.grading === 'unavailable') return;
   const ocrLanguage = language === 'en' ? 'en' : 'zh';
   const judged = typeof correct === 'boolean';
-  return {key, editable, canFill:Boolean(canSubmit && editable && !judged), isCurrent: current,
+  const questionKey = round == null ? null : key;
+  return {key: questionKey ? JSON.stringify(['question-attempt', key, historical ? ['view',round] : round]) : key, questionKey,
+    editable, canFill:Boolean(canSubmit && editable && !judged), isCurrent: current,
     tutor: reading || judged ? {question: !reading, correct: judged ? correct : null, submitted: whiteboardText(submitted)} : null,
     recognizeSelection: (png, signal, outputFormat, multipleFormulas) => recognize(png, request, ocrLanguage,
       {purpose: 'expression', ...(outputFormat ? {outputFormat} : {}), ...(multipleFormulas ? {multipleFormulas} : {})}, signal)};

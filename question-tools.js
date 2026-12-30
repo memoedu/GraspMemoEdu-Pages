@@ -1,19 +1,21 @@
-import {currentModal, icon, toolbarAction} from './tool-controls.js?v=e33dc839199dc5c0';
+import {currentModal, icon, toolbarAction} from './tool-controls.js?v=f8c88db02c8b7143';
 export {currentModal, toolbarAction};
-import {setVoiceContext} from './voice-context.js?v=e33dc839199dc5c0';
-import {getLanguage} from './i18n.js?v=e33dc839199dc5c0';
-import {holdCalculator} from './calculator-panel.js?v=e33dc839199dc5c0';
-import {focusNextLink} from './focus-mode.js?v=e33dc839199dc5c0';
-import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=e33dc839199dc5c0';
-import {unrestrictedCalculator} from './calculator-policy.js?v=e33dc839199dc5c0';
+import {setVoiceContext} from './voice-context.js?v=f8c88db02c8b7143';
+import {getLanguage} from './i18n.js?v=f8c88db02c8b7143';
+import {holdCalculator} from './calculator-panel.js?v=f8c88db02c8b7143';
+import {focusNextLink} from './focus-mode.js?v=f8c88db02c8b7143';
+import {calculatorIcon, calculatorToolGroups} from './calculator.js?v=f8c88db02c8b7143';
+import {unrestrictedCalculator} from './calculator-policy.js?v=f8c88db02c8b7143';
 import {configureWhiteboard, holdWhiteboard, openWhiteboard, pageAnnotationActive, prepareWhiteboard, questionToolSession,
-  syncPageAnnotation, togglePageAnnotation} from './whiteboard.js?v=e33dc839199dc5c0';
-import {questionWhiteboard} from './whiteboard-answer.js?v=e33dc839199dc5c0';
+  syncPageAnnotation, togglePageAnnotation, showQuestionWhiteboardHistory} from './whiteboard.js?v=f8c88db02c8b7143';
+import {canRecallWhiteboards} from './whiteboard-account.js?v=f8c88db02c8b7143';
+import {questionWhiteboard} from './whiteboard-answer.js?v=f8c88db02c8b7143';
 
 const toolbars = new WeakMap();
 const toolActions = new WeakMap();
 const toolExtensions = new WeakMap();
 const annotationOptions = new WeakMap();
+const annotationEntrances = new WeakMap();
 const sideBySideViewport = matchMedia('(min-width: 1100px)');
 const compactFocusViewport = matchMedia('(width < 1000px)');
 const compactTopicViewport = matchMedia('(max-width: 700px)');
@@ -325,15 +327,24 @@ function whiteboardExtension({launcher, key, language, status, context}) {
   option.dataset.pageAnnotationOption = '';
   option.setAttribute('aria-keyshortcuts', 'Alt+W');
   option.title = 'Alt + W';
+  const history = toolbarExtensionItem('', () => {
+    extension.hide(true);
+    void showQuestionWhiteboardHistory({anchor:extension.item,source:option,english:language()==='en',status,context});
+  });
   const extension = toolbarExtension(button, panel => {
     option.textContent = language() === 'en' ? 'Annotate page' : '全界面批注';
     option.setAttribute('aria-pressed', String(pageAnnotationActive(extension.item)));
     panel.replaceChildren(option);
+    if (context()?.whiteboard?.questionKey && canRecallWhiteboards()) {
+      history.textContent = language() === 'en' ? 'History' : '历史记录';
+      panel.append(history);
+    }
   }, {pen: true, preserveSelection: false, openOnFocus: !launcher, clickToOpen: !launcher,
     available: () => !launcher?.closest('.whiteboardOpen'),
     panelId: 'tool-extension-whiteboard-' + ++whiteboardMenuSequence});
   extension.item.classList.add('whiteboardExtension');
   annotationOptions.set(extension.item, option);
+  annotationEntrances.set(extension.item,()=>({key:key(),anchor:extension.item,source:option,english:language()==='en',status,context}));
   const label = () => {
     button.title = language() === 'en' ? 'Whiteboard' : '白板';
     button.setAttribute('aria-label', button.title);
@@ -555,7 +566,7 @@ export function installToolbars(host, voice, clipper, topicTools, marking, notes
     setTabStop(toolbar);
     if (lessonToolbar !== toolbar) setTabStop(lessonToolbar);
     if (notesToolbar !== toolbar) setTabStop(notesToolbar);
-    syncPageAnnotation();
+    syncPageAnnotation(annotationEntrances.get(questionToolbar?.querySelector('.whiteboardExtension'))?.());
   };
   syncToolbars = sync;
   sync();
