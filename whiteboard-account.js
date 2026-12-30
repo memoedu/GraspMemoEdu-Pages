@@ -1,6 +1,8 @@
 const extension = 'gdejildelbenfhefjohighebigmnmame';
 const editors = new Set();
 export const boardOwner = () => owner || 'guest';
+let historyAllowed = false;
+export const canRecallWhiteboards = () => historyAllowed;
 let owner, generation = 0, transport, preferences = {}, pending = {}, request;
 const preferenceKey = () => 'graspmemoedu:whiteboard-prefs:' + owner;
 const getSaved = () => {
@@ -28,6 +30,7 @@ function apply() {
 }
 
 export function setBoardIdentity(access, call) {
+  historyAllowed = access?.role === 'account' && access.is_advanced_learner === true;
   const next = access?.learner_id || '';
   const remote = next && access?.role === 'account' ? call : undefined;
   if (owner === next && transport === remote) return;

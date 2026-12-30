@@ -21,12 +21,19 @@
 .whiteboardCommands .inkShelf { min-width: 0; }
 .whiteboardCommands .whiteboardSubmit { width: auto; }
 .whiteboardCommands .inkShelf :is(input,button) { max-width: 100%; }
-.whiteboardPanel > .whiteboardStatus:not(:empty), .pageAnnotationLayer > .whiteboardStatus:not(:empty) {
+.whiteboardNotice:not([hidden]) {
+  display: flex; align-items: center; gap: 8px;
   position: absolute; z-index: 2; bottom: 74px; left: 50%; transform: translateX(-50%);
   color: white; background: #203b51; font: 0.8125rem/1.4 system-ui,sans-serif;
   padding: 8px 12px; border-radius: 10px; width: max-content; max-width: 90%;
-  pointer-events: none; box-shadow: 0 3px 10px #10293522;
+  pointer-events: auto; box-shadow: 0 3px 10px #10293522;
 }
+.whiteboardNotice[hidden] { display: none; }
+.whiteboardNotice.whiteboardGlobalNotice { position: fixed; z-index: 3000; }
+.whiteboardNotice .whiteboardStatus { margin: 0; padding: 0; }
+.whiteboardNoticeClose { flex-shrink: 0; border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 1.25rem; }
+.whiteboardHistory { max-width: min(440px, calc(100vw - 32px)); max-height: 80vh; overflow: auto; }
+.whiteboardHistory > button { display: block; width: 100%; margin-block: 6px; text-align: start; }
 .whiteboardPanel button { font: inherit; }
 .whiteboardPanel .whiteboardSubmit:disabled { background: var(--ma-border); border-color: var(--ma-border); color: var(--muted); opacity: 1; }
 .whiteboardPanel .whiteboardCommands button.inkTool.primaryButton.whiteboardTutor:not(:disabled) { background: var(--green); border-color: var(--green); }
@@ -48,6 +55,8 @@
   cursor: crosshair;
 }
 .pageAnnotationLayer iframe { display: block; border: 0; width: 100%; height: 100%; }
+.pageAnnotationLayer[data-direct-clicks] { pointer-events: none; }
+.pageAnnotationLayer[data-direct-clicks]:not([data-passing]) iframe { pointer-events: auto; }
 .pageAnnotationLayer[data-passing], .pageAnnotationLayer[data-passing] iframe { pointer-events:none; }
 .pageAnnotationLayer[data-passing] .whiteboardCommands { pointer-events:auto; }
 .pageAnnotationLayer:not([data-active]) { visibility: hidden; }

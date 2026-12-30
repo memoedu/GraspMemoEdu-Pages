@@ -1,7 +1,7 @@
-import {isOutlineHidden} from './outline-disclosure.js?v=e33dc839199dc5c0';
-import {drawLineMarquee, listenContentMarquee, marqueeHitsLine, wholeContentRange} from './content-lines.js?v=e33dc839199dc5c0';
-import {captureSelection, formulaAt} from './clipper-selection.js?v=e33dc839199dc5c0';
-import {clipperPng} from './clipper-host.js?v=e33dc839199dc5c0';
+import {isOutlineHidden} from './outline-disclosure.js?v=f8c88db02c8b7143';
+import {drawLineMarquee, listenContentMarquee, marqueeHitsLine, wholeContentRange} from './content-lines.js?v=f8c88db02c8b7143';
+import {captureSelection, formulaAt} from './clipper-selection.js?v=f8c88db02c8b7143';
+import {clipperPng} from './clipper-host.js?v=f8c88db02c8b7143';
 
 const preference = 'graspmemoedu:whiteboard-tutor';
 export function whiteboardTutorMode() {
