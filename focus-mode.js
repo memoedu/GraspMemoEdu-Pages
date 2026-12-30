@@ -1,5 +1,5 @@
-import {t} from './i18n.js?v=060c7db7a57106e0';
-import {answerCodeEditor, focusAnswerFormula} from './formula-input.js?v=060c7db7a57106e0';
+import {t} from './i18n.js?v=6f2654ec3a4ee9ff';
+import {answerCodeEditor, focusAnswerFormula} from './formula-input.js?v=6f2654ec3a4ee9ff';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
@@ -78,7 +78,7 @@ function setupFullscreen(button, notice) {
   };
 }
 
-const learningSurface = '.appLayout:not([hidden]) .lesson, #portalContent:not([hidden])';
+const learningSurface = '.appLayout:not([hidden]) .lesson, #portalContent:not([hidden]), .codeExercise';
 const answerEditSurface = 'textarea.answerInput, .passageBlankField, .questionInteraction, .formulaInput, .programmingEditor, .codeExercise .cm-content';
 const answerEditor = 'textarea.answerInput:not([readonly]), textarea.passageBlankField:not([readonly]), .questionInteraction input[type="text"]:not([readonly]), .questionInteraction textarea:not([readonly]), .programmingEditor .cm-content[contenteditable="true"], .codeExercise .cm-content[contenteditable="true"]';
 
@@ -86,6 +86,9 @@ function focusAnswer(root) {
   for (const control of root.querySelectorAll(answerEditor)) {
     if (!control.closest(learningSurface) || control.closest('[hidden], [inert]') ||
         control.matches(':disabled, [aria-disabled="true"]')) continue;
+    // The code workbench mounts the exercise outside the reader. Its stdin
+    // field is optional runtime input, so the program editor owns answer focus.
+    if (control.closest('.codeExercise') && !control.closest('.codeExerciseEditor')) continue;
     if (control.matches('.formulaSourceHidden')) {
       if (focusAnswerFormula(control)) return true;
       const code = answerCodeEditor(control);
