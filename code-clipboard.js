@@ -1,4 +1,4 @@
-import {t} from './i18n.js?v=f31890d968442a8e';
+import {t} from './i18n.js?v=d50af3b92248482c';
 
 const asElement = node => node?.nodeType === 1 ? node : node?.parentElement;
 
@@ -84,7 +84,7 @@ export function codeCopyControls(parent, current, language) {
     const range = doc.createRange();
     range.selectNodeContents(code);
     const source = codeRangeText(range);
-    const {copyIntoCodeWorkbench} = await import('./code-workbench.js?v=f31890d968442a8e');
+    const {copyIntoCodeWorkbench} = await import('./code-workbench.js?v=d50af3b92248482c');
     await copyIntoCodeWorkbench(null, source, language);
   });
   parent.append(button, open, status);

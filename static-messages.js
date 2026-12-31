@@ -84,6 +84,7 @@ export const staticMessages = {
   "nav.learn": ["学习", "Learn"],
   "nav.courses": ["课程", "Courses"],
   "nav.guide": ["指南", "Guide"],
+  "nav.glossary": ["术语表", "Glossary"],
   "nav.settings": ["设置", "Settings"],
   "nav.help": ["帮助", "Help"],
   "nav.support": ["反馈", "Feedback"],

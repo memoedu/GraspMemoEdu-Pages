@@ -1,17 +1,17 @@
-import {clipText as tx} from './clipper.js?v=f31890d968442a8e';
-import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=f31890d968442a8e';
-import {prepareMathContent} from './math-presentation.js?v=f31890d968442a8e';
-import {createReadingToolWindow} from './clipper-workspace.js?v=f31890d968442a8e';
-import {currentModal, toolbarExtensionItem} from './question-tools.js?v=f31890d968442a8e';
-import {selectionActions} from './selection-actions.js?v=f31890d968442a8e';
-import {automaticContext, clozeSourceRoute, coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedPageContext, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=f31890d968442a8e';
-import {annotationChange, markMergeChoice, markMergeActions} from './mark-history.js?v=f31890d968442a8e';
-import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=f31890d968442a8e';
-import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=f31890d968442a8e';
-import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=f31890d968442a8e';
-import {getLanguage} from './i18n.js?v=f31890d968442a8e';
-import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=f31890d968442a8e';
-import {mountTutorPoints} from './clipper-tutor-points.js?v=f31890d968442a8e';
+import {clipText as tx} from './clipper.js?v=d50af3b92248482c';
+import {displayFormulaRange, formulaAt, imageSelectionRange} from './clipper-selection.js?v=d50af3b92248482c';
+import {prepareMathContent} from './math-presentation.js?v=d50af3b92248482c';
+import {createReadingToolWindow} from './clipper-workspace.js?v=d50af3b92248482c';
+import {currentModal, toolbarExtensionItem} from './question-tools.js?v=d50af3b92248482c';
+import {selectionActions} from './selection-actions.js?v=d50af3b92248482c';
+import {automaticContext, clozeSourceRoute, coversSelection, cutsFor, editing, excluded, hasLegacyReadingLocation, markedBlocks, markedClipboard, markedPageContext, markedText, markingRange, pageMarkCommands, resolveMarks, selectionAnchor, snapshot} from './content-mark-anchors.js?v=d50af3b92248482c';
+import {annotationChange, markMergeChoice, markMergeActions} from './mark-history.js?v=d50af3b92248482c';
+import {prepareReadingAppearance, resetReadingAppearance} from './progressive-marking.js?v=d50af3b92248482c';
+import {bookmarkQueueExtension, currentPageBookmark} from './progressive-reading.js?v=d50af3b92248482c';
+import {queueStatusLabel, readingQueueOptions, readingQueues} from './reading-queue.js?v=d50af3b92248482c';
+import {getLanguage} from './i18n.js?v=d50af3b92248482c';
+import {commentFromOutline, outlineFrame, outlineFromComment} from './outline-frame.js?v=d50af3b92248482c';
+import {mountTutorPoints} from './clipper-tutor-points.js?v=d50af3b92248482c';
 
 const CARD_QUEUE = 'clipper/flashcard-queue';
 const cardQueueHref = mark => '#/free-study/reading?' + new URLSearchParams({cards: '1', card: mark});
@@ -404,7 +404,7 @@ export function installContentMarking({request, identity, scope, origin, toggle,
     const onAccount = connection;
     uploading.add(version);
     try {
-      const {captureMarkedImages} = await import('./clipper-host.js?v=f31890d968442a8e');
+      const {captureMarkedImages} = await import('./clipper-host.js?v=d50af3b92248482c');
       const images = await captureMarkedImages(entry.images);
       if (scope() !== onAccount) return;
       await request(CARD_QUEUE, {method: 'POST', body: {action: 'images', mark, version, images, context}});
