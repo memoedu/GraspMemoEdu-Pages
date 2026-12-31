@@ -1,6 +1,6 @@
-import {isOutlineHidden} from './outline-disclosure.js?v=d50af3b92248482c';
-import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=d50af3b92248482c';
-import {wholeContentRange} from './content-lines.js?v=d50af3b92248482c';
+import {isOutlineHidden} from './outline-disclosure.js?v=3d9c716ff6acc397';
+import {captureClipboard, captureSelection, expandFormulaRange, formulaSelector, imageReference, isFormula, mathSource} from './clipper-selection.js?v=3d9c716ff6acc397';
+import {wholeContentRange} from './content-lines.js?v=3d9c716ff6acc397';
 
 const ROOTS = '#portalContent, #lessonContent';
 const BLOCK = '[data-marking-block], [data-help-block], .courseContent, .answerContent, [data-tutor-content], .feedbackReason';

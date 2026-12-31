@@ -1,4 +1,4 @@
-import {getLanguage} from './i18n.js?v=d50af3b92248482c';
+import {getLanguage} from './i18n.js?v=3d9c716ff6acc397';
 
 const tr = (zh, en) => getLanguage() === 'en' ? en : zh;
 const node = (tag, cls, text) => {

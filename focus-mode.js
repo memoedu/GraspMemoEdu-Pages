@@ -1,5 +1,5 @@
-import {t} from './i18n.js?v=d50af3b92248482c';
-import {answerCodeEditor, focusAnswerFormula} from './formula-input.js?v=d50af3b92248482c';
+import {t} from './i18n.js?v=3d9c716ff6acc397';
+import {answerCodeEditor, focusAnswerFormula} from './formula-input.js?v=3d9c716ff6acc397';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);
@@ -82,13 +82,23 @@ const learningSurface = '.appLayout:not([hidden]) .lesson, #portalContent:not([h
 const answerEditSurface = 'textarea.answerInput, .passageBlankField, .questionInteraction, .formulaInput, .programmingEditor, .codeExercise .cm-content';
 const answerEditor = 'textarea.answerInput:not([readonly]), textarea.passageBlankField:not([readonly]), .questionInteraction input[type="text"]:not([readonly]), .questionInteraction textarea:not([readonly]), .programmingEditor .cm-content[contenteditable="true"], .codeExercise .cm-content[contenteditable="true"]';
 
+function answerSource(control) {
+  const source = control.matches('.cm-content')
+    ? control.closest('.programmingEditor')?.querySelector('textarea.answerInput')
+    : control;
+  if (!source?.matches('textarea, input[type="text"]')) return null;
+  // The workbench also contains stdin and standalone programs. Only the
+  // exercise program and fields belonging to a question are answer editors.
+  if (source.closest('.codeExercise')) return source.closest('.codeExerciseEditor') ? source : null;
+  return source.form || source.closest('.questionInteraction, .passageBlankField') ? source : null;
+}
+
 function focusAnswer(root) {
   for (const control of root.querySelectorAll(answerEditor)) {
+    const source = answerSource(control);
+    if (!source || source.disabled || source.readOnly) continue;
     if (!control.closest(learningSurface) || control.closest('[hidden], [inert]') ||
         control.matches(':disabled, [aria-disabled="true"]')) continue;
-    // The code workbench mounts the exercise outside the reader. Its stdin
-    // field is optional runtime input, so the program editor owns answer focus.
-    if (control.closest('.codeExercise') && !control.closest('.codeExerciseEditor')) continue;
     if (control.matches('.formulaSourceHidden')) {
       if (focusAnswerFormula(control)) return true;
       const code = answerCodeEditor(control);
@@ -109,9 +119,13 @@ export function focusLearningPage(root = document, entering = false) {
   if (!document.body.classList.contains('learningFocus') ||
       document.querySelector('dialog[open], :popover-open')) return;
   const active = document.activeElement;
+  const source = active && answerSource(active);
+  // A disabled CodeMirror surface can retain focus after submission, unlike
+  // a native disabled field. Give the page its keyboard navigation back.
+  if (source && root.contains(active) && (source.disabled || source.readOnly)) active.blur();
   // Navigation and the reader heading can retain focus while the next page loads.
   // Background updates must respect an editor or a tool the learner is using.
-  if (active !== document.body && !(entering && active?.matches(
+  if (document.activeElement !== document.body && !(entering && active?.matches(
     '#focusToggle, [data-page-key], .historyItem, .stepTitle, [id$="StepTitle"], #stepTitle, .focusNext'))) return;
   if (!focusAnswer(root) && active?.id === 'focusToggle') active.blur();
 }
