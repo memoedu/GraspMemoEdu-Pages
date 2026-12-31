@@ -1,7 +1,18 @@
-// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/b7174c9b4b6e0a6c3fc37c375dbfc9ba94df2994
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/caf15424e21d6e9efe6dc2f4a95b155e4f5f51cd
 // src/browser/anchors.js
 var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
 var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);
+var academy = () => /^(?:www\.)?mathacademy\.com$/.test(location.hostname);
+function staticQuote(node) {
+  if (!node.id || !academy() || !node.querySelector(".selectListFrame")) return;
+  const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  let text = "";
+  for (let child = walker.nextNode(); child; child = walker.nextNode()) {
+    if (!child.parentElement.closest(".selectListFrame")) text += child.data;
+    if (text.length >= 1e3) break;
+  }
+  return text.replace(/\s+/gu, " ").trim().slice(0, 500) || void 0;
+}
 function scrollParent(node) {
   for (let parent = node; parent && parent !== document.body; parent = parent.parentElement) {
     if (/auto|scroll/.test(getComputedStyle(parent).overflowY) && parent.scrollHeight > parent.clientHeight) return parent;
@@ -17,10 +28,13 @@ function wheel({ x, y, dx, dy }, host) {
   target.scrollBy(dx, dy);
   if (dy && target.scrollTop === before && target !== document.scrollingElement) window.scrollBy(dx, dy);
 }
-function anchorOf(node) {
+function geometry(node) {
   const rect = node.getBoundingClientRect();
   const zoom = rect.width / (node.offsetWidth || rect.width || 1);
-  return { tag: node.tagName, id: node.id, quote: normalized(node), x: rect.x, y: rect.y, zoom: zoom || 1 };
+  return { x: rect.x, y: rect.y, zoom: zoom || 1 };
+}
+function anchorOf(node) {
+  return { tag: node.tagName, id: node.id, quote: normalized(node), staticQuote: staticQuote(node), ...geometry(node) };
 }
 function locate(bounds2, scale, host) {
   const hit = under((bounds2.left + bounds2.right) / (2 * scale), (bounds2.top + bounds2.bottom) / (2 * scale), host);
@@ -28,14 +42,14 @@ function locate(bounds2, scale, host) {
   const parent = scrollParent(hit);
   const nested = parent !== document.scrollingElement;
   const anchor = { scale, x: window.scrollX, y: window.scrollY };
-  if (block && normalized(block)) return { ...anchor, block: anchorOf(block) };
+  if (block && (!nested || !block.contains(parent)) && normalized(block)) return { ...anchor, block: anchorOf(block) };
   if (nested) return { ...anchor, parent: anchorOf(parent), sx: parent.scrollLeft, sy: parent.scrollTop };
   return anchor;
 }
-function sameBlock(node, anchor) {
+function sameBlock(node, anchor, quote = normalized(node)) {
   if (node.tagName !== anchor.tag) return false;
-  if (normalized(node) === anchor.quote) return true;
-  return node.id === anchor.id && /^step-q\d+$/.test(node.id) && /^(?:www\.)?mathacademy\.com$/.test(location.hostname) && document.querySelectorAll("#" + node.id).length === 1;
+  if (quote === anchor.quote) return true;
+  return node.id === anchor.id && academy() && (/^step-q\d+$/.test(node.id) || anchor.staticQuote && staticQuote(node) === anchor.staticQuote) && document.querySelectorAll("#" + CSS.escape(node.id)).length === 1;
 }
 function resolve(anchor) {
   const direct = anchor.id && document.getElementById(anchor.id);
@@ -45,26 +59,52 @@ function resolve(anchor) {
   if (matches.length === 1) return matches[0];
 }
 function project(objects, scale, cache2) {
-  const duplicate = /* @__PURE__ */ new Map();
+  const duplicate = /* @__PURE__ */ new Map(), measured = /* @__PURE__ */ new Map();
+  function measure(node) {
+    if (!measured.has(node)) {
+      const visible2 = node.getClientRects().length;
+      const parent = visible2 && academy() && scrollParent(node);
+      let clip;
+      if (parent && parent !== document.scrollingElement) {
+        const box = parent.getBoundingClientRect();
+        clip = {
+          x: (box.left + parent.clientLeft) * scale,
+          y: (box.top + parent.clientTop) * scale,
+          width: parent.clientWidth * scale,
+          height: parent.clientHeight * scale
+        };
+      }
+      measured.set(node, { quote: normalized(node), pos: visible2 ? geometry(node) : null, clip, checks: /* @__PURE__ */ new Map() });
+    }
+    return measured.get(node);
+  }
+  function matches(node, wanted) {
+    const { quote, checks } = measure(node);
+    if (node.tagName === wanted.tag && quote === wanted.quote) return true;
+    const key2 = JSON.stringify([wanted.id, wanted.tag, wanted.staticQuote]);
+    if (!checks.has(key2)) checks.set(key2, sameBlock(node, wanted, quote));
+    return checks.get(key2);
+  }
   return objects.map(({ key: key2, anchor }) => {
     if (!anchor) return [key2, { x: 0, y: 0, scale: 1 }];
-    let dx = anchor.x - scrollX, dy = anchor.y - scrollY, zoom = 1;
+    let dx = anchor.x - scrollX, dy = anchor.y - scrollY, zoom = 1, clip;
     const wanted = anchor.block || anchor.parent;
     if (wanted) {
       let node = cache2.get(key2);
-      if (!node?.isConnected || !sameBlock(node, wanted)) {
-        const name = JSON.stringify(wanted);
+      if (!node?.isConnected || !matches(node, wanted)) {
+        const name = JSON.stringify([wanted.tag, wanted.id, wanted.quote, wanted.staticQuote]);
         if (!duplicate.has(name)) duplicate.set(name, resolve(wanted));
         node = duplicate.get(name);
       }
-      if (!node || !node.getClientRects().length) return [key2, { hidden: true }];
+      if (!node || !measure(node).pos) return [key2, { hidden: true }];
       cache2.set(key2, node);
-      const pos = anchorOf(node);
+      const pos = measure(node).pos;
+      clip = measure(node).clip;
       zoom = pos.zoom / wanted.zoom;
       dx = pos.x - wanted.x * zoom + (anchor.parent ? anchor.sx * zoom - node.scrollLeft : 0);
       dy = pos.y - wanted.y * zoom + (anchor.parent ? anchor.sy * zoom - node.scrollTop : 0);
     }
-    return [key2, { x: dx * scale, y: dy * scale, scale: scale / anchor.scale * zoom }];
+    return [key2, { x: dx * scale, y: dy * scale, scale: scale / anchor.scale * zoom, clip }];
   });
 }
 
@@ -73,11 +113,11 @@ function inkJournal({ layer, host, persist, message: message2, missing, transfor
   let records = [], revision = 0, scale = 2, history = /* @__PURE__ */ new Map(), last = "", error;
   const nodes = /* @__PURE__ */ new Map();
   let queue = Promise.resolve();
-  function view() {
+  function view(force = false) {
     if (!layer || !records.length) return;
     const positions = project(records, scale, nodes);
     const key2 = JSON.stringify(positions);
-    if (key2 === last) return;
+    if (!force && key2 === last) return;
     last = key2;
     missing(positions.filter(([, pos]) => pos.hidden).length);
     transform2(positions);
@@ -969,12 +1009,12 @@ async function applyRecognition(result, recognized, decimalPlaces2, calculateWhi
     (text) => displayPart(result, text)
   );
   if (calculatorOutput(format)) {
-    const academy = usesMathAcademyFormat(result);
+    const academy2 = usesMathAcademyFormat(result);
     const formulas = format === "calculatorDecimal" && recognized.calculatorParts ? recognized.calculatorParts : recognized.calculatorSupported === false ? void 0 : recognized.formulas ?? [recognized.latex];
     if (!formulas) {
       result.status = "review";
       result.message = "已识别原式，但计算器暂不支持这种写法";
-      if (academy) result.outputIssue = result.message;
+      if (academy2) result.outputIssue = result.message;
       return false;
     }
     async function calculate(formula) {
@@ -984,11 +1024,11 @@ async function applyRecognition(result, recognized, decimalPlaces2, calculateWhi
         format !== "calculator",
         decimalPlaces2
       );
-      if (academy && !latex) throw Error("公式格式不兼容");
-      const output = academy && latex ? mathAcademyOutput(latex) : text;
+      if (academy2 && !latex) throw Error("公式格式不兼容");
+      const output = academy2 && latex ? mathAcademyOutput(latex) : text;
       return {
         text: output,
-        latex: numericDisplay(output) ? void 0 : academy ? output : latex
+        latex: numericDisplay(output) ? void 0 : academy2 ? output : latex
       };
     }
     try {
@@ -1019,7 +1059,7 @@ async function applyRecognition(result, recognized, decimalPlaces2, calculateWhi
     } catch (error) {
       result.status = "review";
       result.message = error instanceof Error ? error.message : "计算未完成";
-      if (academy) result.outputIssue = result.message;
+      if (academy2) result.outputIssue = result.message;
       return false;
     }
   } else if (usesMathAcademyFormat(result)) {
@@ -3699,10 +3739,12 @@ var controls = [
 ].join(",");
 var writing = "input:not([type=button],[type=submit],[type=reset],[type=radio],[type=checkbox],[type=range],[type=hidden]),textarea,[contenteditable]:not([contenteditable=false]),[role=textbox],.mq-editable-field,.questionWidget-codeEditor";
 function bounds(element, view) {
+  const rects = [...element.getClientRects()].filter((rect) => rect.bottom > view.top && rect.top < view.top + view.height && rect.right > view.left && rect.left < view.left + view.width);
+  if (!rects.length) return [];
   if (element.closest("[hidden],[inert]")) return [];
   const style = getComputedStyle(element);
   if (style.visibility !== "visible" || style.pointerEvents === "none" || Number(style.opacity) === 0 || element.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false) return [];
-  return [...element.getClientRects()].map((rect) => ({
+  return rects.map((rect) => ({
     left: Math.max(0, rect.left - view.left),
     top: Math.max(0, rect.top - view.top),
     right: Math.min(view.width, rect.right - view.left),
@@ -3760,6 +3802,7 @@ function pageInteractionClip(host, view, extra = [], direct = true, interactive)
 }
 function academyInteraction(host, signal, onControl) {
   let board, frame, active = false, passing = false, raf = 0, targets = /* @__PURE__ */ new Set(), reserved2 = [], pen;
+  let direct = false, dirty = true, fields = [], banners = [];
   const observed = /* @__PURE__ */ new Set();
   const resize = new ResizeObserver(() => schedule());
   function schedule() {
@@ -3768,18 +3811,22 @@ function academyInteraction(host, signal, onControl) {
       refresh();
     });
   }
+  function invalidate() {
+    dirty = true;
+    schedule();
+  }
   function refreshTools(view = frame.getBoundingClientRect()) {
     const tab = { left: Math.max(0, view.width / 2 - 34), right: Math.min(view.width, view.width / 2 + 34), top: Math.max(0, view.height - 18), bottom: view.height };
     frame.style.clipPath = interactionClip(view.width, view.height, [tab, ...reserved2], [], true);
   }
-  function refresh() {
-    if (!active || !frame || !frame.isConnected) return;
-    const view = frame.getBoundingClientRect();
-    if (!view.width || !view.height) return;
-    const interactive = pageInteractionTargets(host);
-    const { fields } = interactive;
-    targets = interactive.targets;
-    const next = /* @__PURE__ */ new Set([...targets, ...fields]);
+  function discover(view) {
+    dirty = false;
+    ({ targets, fields } = direct ? pageInteractionTargets(host) : { targets: /* @__PURE__ */ new Set(), fields: [] });
+    const candidates2 = new Set(document.querySelectorAll("#header,header,nav,[role=banner],[role=navigation]"));
+    for (const x of [0.25, 0.5, 0.9]) for (const y of [1, 16, 48])
+      for (const node of document.elementsFromPoint(view.width * x, y)) candidates2.add(node);
+    banners = [...candidates2].filter((node) => node !== host && !host.contains(node) && ["fixed", "sticky"].includes(getComputedStyle(node).position));
+    const next = /* @__PURE__ */ new Set([...targets, ...fields, ...banners]);
     for (const element of observed) if (!next.has(element)) {
       resize.unobserve(element);
       observed.delete(element);
@@ -3788,19 +3835,41 @@ function academyInteraction(host, signal, onControl) {
       resize.observe(element);
       observed.add(element);
     }
-    board.surface.style.clipPath = interactionClip(
+  }
+  function refresh() {
+    if (!active || !frame || !frame.isConnected) return;
+    const view = frame.getBoundingClientRect();
+    if (!view.width || !view.height) return;
+    if (dirty) discover(view);
+    const covers = [];
+    for (const banner of banners) {
+      const box = banner.getBoundingClientRect();
+      if (box.bottom <= view.top || box.width < view.width / 2 || box.height > view.height / 3 || box.top > view.top + view.height / 4) continue;
+      const style = getComputedStyle(banner);
+      if (style.visibility !== "visible" || Number(style.opacity) === 0 || style.position === "sticky" && box.top > view.top + (parseFloat(style.top) || 0) + 1) continue;
+      covers.push({
+        left: Math.max(0, box.left - view.left),
+        top: Math.max(0, box.top - view.top),
+        right: Math.min(view.width, box.right - view.left),
+        bottom: Math.min(view.height, box.bottom - view.top)
+      });
+    }
+    const hit = interactionClip(
       view.width,
       view.height,
       [...targets].flatMap((element) => bounds(element, view)),
       fields.flatMap((element) => bounds(element, view))
     );
+    board.layer.style.clipPath = interactionClip(view.width, view.height, covers, []);
+    board.surface.style.clipPath = hit;
     refreshTools(view);
   }
-  function set(next, enabled, pass = false) {
+  function set(next, enabled, pass = false, clicks = true) {
     if (frame && (!enabled || board !== next)) {
       frame.style.removeProperty("clip-path");
       if (board === next) frame.style.pointerEvents = pass ? "none" : "auto";
       board.surface.hidden = true;
+      board.layer.style.removeProperty("clip-path");
       if (pen !== void 0) board.remotePointer({ type: "pointercancel", pointerId: pen });
       pen = void 0;
     }
@@ -3809,6 +3878,8 @@ function academyInteraction(host, signal, onControl) {
     frame = next?.iframe;
     active = enabled && !!frame;
     passing = pass;
+    direct = clicks;
+    dirty = true;
     if (active) {
       if (passing && pen !== void 0) {
         board.remotePointer({ type: "pointercancel", pointerId: pen });
@@ -3823,6 +3894,8 @@ function academyInteraction(host, signal, onControl) {
       resize.disconnect();
       observed.clear();
       targets.clear();
+      fields = [];
+      banners = [];
     }
   }
   function tools2(next, rects) {
@@ -3857,10 +3930,10 @@ function academyInteraction(host, signal, onControl) {
   }
   for (const type of ["pointerdown", "pointermove", "pointerup", "pointercancel", "lostpointercapture", "mousedown", "click", "selectstart"])
     document.addEventListener(type, guard, { capture: true, signal });
-  for (const type of ["scroll", "resize", "transitionend", "animationend", "pointerup"])
-    window.addEventListener(type, schedule, { capture: true, passive: true, signal });
+  for (const type of ["transitionend", "animationend", "pointerup"])
+    window.addEventListener(type, invalidate, { capture: true, passive: true, signal });
   signal.addEventListener("abort", () => set(void 0, false), { once: true });
-  return { set, schedule, tools: tools2 };
+  return { set, schedule, tools: tools2, invalidate };
 }
 
 // browser/board-language.mjs
