@@ -1,6 +1,6 @@
-import {setVoiceContext, voiceContext} from './voice-context.js?v=f93d889cc78ac3e6';
-import {getLanguage} from './i18n.js?v=f93d889cc78ac3e6';
-import {attachLiteralAnswer} from './formula-input.js?v=f93d889cc78ac3e6';
+import {setVoiceContext, voiceContext} from './voice-context.js?v=f31890d968442a8e';
+import {getLanguage} from './i18n.js?v=f31890d968442a8e';
+import {attachLiteralAnswer} from './formula-input.js?v=f31890d968442a8e';
 
 const targets = new WeakMap();
 const local = (zh, en) => getLanguage() === 'en' ? en : zh;

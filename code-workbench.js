@@ -1,8 +1,8 @@
-import {getLanguage, t} from './i18n.js?v=f93d889cc78ac3e6';
-import {errorHelp} from './code-assistant.js?v=f93d889cc78ac3e6';
-import {createToolSidebar} from './tool-sidebar.js?v=f93d889cc78ac3e6';
+import {getLanguage, t} from './i18n.js?v=f31890d968442a8e';
+import {errorHelp} from './code-assistant.js?v=f31890d968442a8e';
+import {createToolSidebar} from './tool-sidebar.js?v=f31890d968442a8e';
 import {codeButton, codeDiagnostics, codeNode, codeProgramLayout, codeTabStrip, codeTabs, fileRuntime, programFiles, maxProjectBytes,
-  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=f93d889cc78ac3e6';
+  mountCodeProject, newCodeProject, sourceBytes} from './code-project.js?v=f31890d968442a8e';
 
 const endpoint = 'personal-code/workspace';
 const storagePrefix = 'topic-code-workbench:';
@@ -417,14 +417,14 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       feedback.textContent = '';
       run.disabled = debug.disabled = true;
       try {
-        const runner = await (runnerPromise ??= import('./code-runner.js?v=f93d889cc78ac3e6'));
+        const runner = await (runnerPromise ??= import('./code-runner.js?v=f31890d968442a8e'));
         if (!result.isConnected || !opened) return;
         cancelActiveRun?.();
         const block = codeNode('div');
         result.replaceChildren(block);
         cancelActiveRun = () => runner.cancelRunner(block);
         if (runtime === 'latex' || runtime === 'tikz') {
-          const {latexPreview, tikzPreview} = await import('./latex-practice.js?v=f93d889cc78ac3e6');
+          const {latexPreview, tikzPreview} = await import('./latex-practice.js?v=f31890d968442a8e');
           const preview = runtime === 'tikz' ? tikzPreview() : latexPreview();
           block.append(preview.element);
           await preview.render(project.files[project.entry], true);
@@ -518,7 +518,7 @@ export function installCodeWorkbench({button, context, owner, request, javaExecu
       let completion;
       try {
         [completion] = await Promise.all([runtime === 'java'
-          ? import('./code-completion.js?v=f93d889cc78ac3e6') : undefined, pending.ready || load(pending)]);
+          ? import('./code-completion.js?v=f31890d968442a8e') : undefined, pending.ready || load(pending)]);
       } catch {
         announce(pending, 'code.workspaceLoadFailed');
         return;

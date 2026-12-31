@@ -1,6 +1,6 @@
-import {t} from './i18n.js?v=f93d889cc78ac3e6';
-import {codeEditor} from './code-workspace.js?v=f93d889cc78ac3e6';
-import {hintCallout} from './outline-disclosure.js?v=f93d889cc78ac3e6';
+import {t} from './i18n.js?v=f31890d968442a8e';
+import {codeEditor} from './code-workspace.js?v=f31890d968442a8e';
+import {hintCallout} from './outline-disclosure.js?v=f31890d968442a8e';
 
 let compiler;
 let executeTikz;
@@ -16,7 +16,7 @@ function renderTikz(source) {
   return request;
 }
 function loadCompiler() {
-  return compiler ??= import('./vendor/formula/latex-runtime.mjs?v=f93d889cc78ac3e6').catch(error => {
+  return compiler ??= import('./vendor/formula/latex-runtime.mjs?v=f31890d968442a8e').catch(error => {
     compiler = undefined;
     throw error;
   });
