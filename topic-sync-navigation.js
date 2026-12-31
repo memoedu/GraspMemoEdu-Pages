@@ -1,6 +1,6 @@
-import {getLanguage} from './i18n.js?v=f31890d968442a8e';
-import {installBodyEditor} from './topic-body-editor.js?v=f31890d968442a8e';
-import {toolbarAction} from './question-tools.js?v=f31890d968442a8e';
+import {getLanguage} from './i18n.js?v=d50af3b92248482c';
+import {installBodyEditor} from './topic-body-editor.js?v=d50af3b92248482c';
+import {toolbarAction} from './question-tools.js?v=d50af3b92248482c';
 
 const channel = 'graspmemoedu-remnote-v1';
 const tr = (zh, en) => getLanguage() === 'en' ? en : zh;

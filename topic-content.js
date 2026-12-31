@@ -1,11 +1,12 @@
-import {mountContentOutline, revealOutlineTarget} from './outline-disclosure.js?v=f31890d968442a8e';
-import {renderBacklinks} from './vendor/document-backlinks.mjs?v=f31890d968442a8e';
-import {t} from './i18n.js?v=f31890d968442a8e';
-import {prepareMathContent, setOptionContent} from './math-presentation.js?v=f31890d968442a8e';
-import {mountInteractiveDemos} from './interactive-demo.js?v=f31890d968442a8e';
-import {mountCodeBlocks} from './code-blocks.js?v=f31890d968442a8e';
-import {attachSourceAssist} from './code-assistant.js?v=f31890d968442a8e';
-import {enhanceSourceTables} from './source-tables.js?v=f31890d968442a8e';
+import {mountContentOutline, revealOutlineTarget} from './outline-disclosure.js?v=d50af3b92248482c';
+import {renderBacklinks} from './vendor/document-backlinks.mjs?v=d50af3b92248482c';
+import {t} from './i18n.js?v=d50af3b92248482c';
+import {prepareMathContent, setOptionContent} from './math-presentation.js?v=d50af3b92248482c';
+import {mountInteractiveDemos} from './interactive-demo.js?v=d50af3b92248482c';
+import {mountCodeBlocks} from './code-blocks.js?v=d50af3b92248482c';
+import {attachSourceAssist} from './code-assistant.js?v=d50af3b92248482c';
+import {enhanceSourceTables} from './source-tables.js?v=d50af3b92248482c';
+import {enhanceGlossary} from './glossary.js?v=d50af3b92248482c';
 
 export function referenceHref(target, anchor) {
   if (target.bank_id) {
@@ -75,6 +76,7 @@ export function enhanceTopicContent(root, references, options) {
       link.title = t('reader.referenceUnavailable');
     }
   }
+  void enhanceGlossary(root);
 }
 
 const optionCodePreference = 'graspMemoEdu.optionCodeBlocks';
@@ -198,7 +200,7 @@ export function enhanceSourceContent(root, {staticReading = false, whenVisible, 
   }
   mountCodeBlocks(root, {staticReading, whenVisible, signal});
   if (root.querySelector('pre[data-source-program]')) {
-    void import('./code-lesson-trace.js?v=f31890d968442a8e').then(({mountLessonTraces}) => {
+    void import('./code-lesson-trace.js?v=d50af3b92248482c').then(({mountLessonTraces}) => {
       if (!signal?.aborted) mountLessonTraces(root, signal);
     }).catch(() => {});
   }

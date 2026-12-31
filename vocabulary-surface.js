@@ -1,7 +1,7 @@
-import {captureSelection, formulaSelector, selectionTemplate} from './clipper-selection.js?v=f31890d968442a8e';
-import {currentModal} from './question-tools.js?v=f31890d968442a8e';
-import {isTerm, languageTag, wordSegments} from './vocabulary-text.js?v=f31890d968442a8e';
-import {wordPanel} from './vocabulary.js?v=f31890d968442a8e';
+import {captureSelection, formulaSelector, selectionTemplate} from './clipper-selection.js?v=d50af3b92248482c';
+import {currentModal} from './question-tools.js?v=d50af3b92248482c';
+import {isTerm, languageTag, wordSegments} from './vocabulary-text.js?v=d50af3b92248482c';
+import {wordPanel} from './vocabulary.js?v=d50af3b92248482c';
 
 const roots = '#portalContent,#lessonContent,[data-learning-page]';
 const blocks = 'address,article,aside,blockquote,br,dd,div,dl,dt,figcaption,figure,h1,h2,h3,h4,h5,h6,hr,li,main,ol,p,section,table,td,th,tr,ul';

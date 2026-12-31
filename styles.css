@@ -1017,3 +1017,26 @@ body[data-subject="english"] .passageBlankField:disabled { opacity: 1; }
   transform: rotate(-135deg);
 }
 .actionTooltip kbd { font: 0.75rem/1.5 monospace; color: #dbeafe; }
+.glossaryPage { max-width: 880px; margin: 0 auto 3rem; padding: 1.25rem 1rem; }
+.glossaryHeading { margin-bottom: 1.8rem; }
+.glossarySearch { width: 100%; box-sizing: border-box; padding: .7rem .85rem; margin: .75rem 0; border: 1px solid var(--border-color, #c3c8ce); border-radius: 6px; font: inherit; color: inherit; background: var(--card-background, Canvas); }
+.glossaryLetters { display: flex; flex-wrap: wrap; gap: .35rem; }
+.glossaryLetter { padding: .35rem .6rem; min-width: 2rem; background: transparent; color: var(--link-color); border: 1px solid var(--border-color, #c3c8ce); border-radius: 4px; cursor: pointer; }
+.glossaryLetter[aria-pressed=true] { background: var(--link-color); color: white; }
+.glossaryLetter:disabled { opacity: .4; cursor: default; }
+.glossaryLetterHeading { font-size: 1.35rem; margin: 1.75rem 0 .5rem; color: var(--link-color); }
+.glossaryEntry { border-bottom: 1px solid var(--border-color, #d7dce0); padding: .85rem 0 1.15rem; overflow-wrap: anywhere; }
+.glossaryEntry h2 { margin: 0 0 .5rem; font-size: 1.12rem; }
+.glossaryAlternate { font-weight: normal; margin-inline-start: .6rem; opacity: .8; }
+.glossaryDefinition, .glossarySecondary { margin: .35rem 0; line-height: 1.55; white-space: pre-line; }
+.glossarySecondary { font-size: .92em; opacity: .8; }
+.glossaryTeaching { margin: .65rem 0; }
+.glossaryPage a, .glossaryPopup a { color: var(--link-color); }
+.glossaryBacklinks summary { cursor: pointer; width: fit-content; color: var(--link-color); }
+.glossaryBacklinkList { max-height: 24rem; overflow: auto; margin-top: .5rem; overscroll-behavior: contain; }
+.glossaryBacklinkList ul { margin: .25rem 0; padding-inline-start: 1.5rem; }
+.glossaryBacklinkList li { margin-bottom: .35rem; }
+.glossaryReferenceLocation { opacity: .8; font-size: .9em; }
+.glossaryWord { text-decoration: underline dotted; text-decoration-color: var(--link-color); text-underline-offset: .2em; cursor: help; }
+.glossaryPopup { position: fixed; z-index: 1100; width: max-content; max-width: min(340px, calc(100vw - 16px)); max-height: 45vh; overflow: auto; padding: .8rem; background: var(--card-background, Canvas); color: var(--text-color, CanvasText); border: 1px solid var(--border-color, #bfc5cc); border-radius: 8px; box-shadow: 0 8px 24px #0002; font-size: .9rem; }
+.glossaryPopup a { display: inline-block; margin-top: .5rem; }
