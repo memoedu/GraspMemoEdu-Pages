@@ -1,6 +1,6 @@
-import {mountOutlineBranches, mountOutlineHeadings, revealOutlineTarget} from './outline-disclosure.js?v=3950eeabce86d051';
-import {bindProcessingTarget} from './reading-workbench.js?v=3950eeabce86d051';
-import {t} from './i18n.js?v=3950eeabce86d051';
+import {mountOutlineBranches, mountOutlineHeadings, revealOutlineTarget} from './outline-disclosure.js?v=ba0e9ecb43dbce3f';
+import {bindProcessingTarget} from './reading-workbench.js?v=ba0e9ecb43dbce3f';
+import {t} from './i18n.js?v=ba0e9ecb43dbce3f';
 
 const outlineGroups = 'details:is(.courseUnitGroup, .sourceReadingGroup):not([hidden])';
 
