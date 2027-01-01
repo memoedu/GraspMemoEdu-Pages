@@ -1,6 +1,6 @@
-import {t, getLanguage} from './i18n.js?v=3950eeabce86d051';
-import {subjectHref, subjectLabel, freeStudyHref} from './subjects.js?v=3950eeabce86d051';
-import {catalogPath} from './catalog-workspace.js?v=3950eeabce86d051';
+import {t, getLanguage} from './i18n.js?v=ba0e9ecb43dbce3f';
+import {subjectHref, subjectLabel, freeStudyHref} from './subjects.js?v=ba0e9ecb43dbce3f';
+import {catalogPath} from './catalog-workspace.js?v=ba0e9ecb43dbce3f';
 
 const icons = {
   courses: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
