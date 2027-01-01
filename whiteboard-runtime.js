@@ -1,8 +1,348 @@
-// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/caf15424e21d6e9efe6dc2f4a95b155e4f5f51cd
+// Corresponding GPLv3 source: https://github.com/Rowan-memoedu/AnnotationCapture/tree/dfb0cd63b5b0141fefa6f0d8e0230f84fae134c3
+// node_modules/.pnpm/@noble+hashes@2.2.0/node_modules/@noble/hashes/utils.js
+function isBytes(a) {
+  return a instanceof Uint8Array || ArrayBuffer.isView(a) && a.constructor.name === "Uint8Array" && "BYTES_PER_ELEMENT" in a && a.BYTES_PER_ELEMENT === 1;
+}
+function abytes(value, length, title = "") {
+  const bytes = isBytes(value);
+  const len = value?.length;
+  const needsLen = length !== void 0;
+  if (!bytes || needsLen && len !== length) {
+    const prefix = title && `"${title}" `;
+    const ofLen = needsLen ? ` of length ${length}` : "";
+    const got = bytes ? `length=${len}` : `type=${typeof value}`;
+    const message2 = prefix + "expected Uint8Array" + ofLen + ", got " + got;
+    if (!bytes)
+      throw new TypeError(message2);
+    throw new RangeError(message2);
+  }
+  return value;
+}
+function aexists(instance, checkFinished = true) {
+  if (instance.destroyed)
+    throw new Error("Hash instance has been destroyed");
+  if (checkFinished && instance.finished)
+    throw new Error("Hash#digest() has already been called");
+}
+function aoutput(out, instance) {
+  abytes(out, void 0, "digestInto() output");
+  const min = instance.outputLen;
+  if (out.length < min) {
+    throw new RangeError('"digestInto() output" expected to be of length >=' + min);
+  }
+}
+function clean(...arrays) {
+  for (let i = 0; i < arrays.length; i++) {
+    arrays[i].fill(0);
+  }
+}
+function createView(arr) {
+  return new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
+}
+function rotr(word, shift) {
+  return word << 32 - shift | word >>> shift;
+}
+var hasHexBuiltin = /* @__PURE__ */ (() => (
+  // @ts-ignore
+  typeof Uint8Array.from([]).toHex === "function" && typeof Uint8Array.fromHex === "function"
+))();
+var hexes = /* @__PURE__ */ Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, "0"));
+function bytesToHex(bytes) {
+  abytes(bytes);
+  if (hasHexBuiltin)
+    return bytes.toHex();
+  let hex = "";
+  for (let i = 0; i < bytes.length; i++) {
+    hex += hexes[bytes[i]];
+  }
+  return hex;
+}
+function createHasher(hashCons, info = {}) {
+  const hashC = (msg, opts) => hashCons(opts).update(msg).digest();
+  const tmp = hashCons(void 0);
+  hashC.outputLen = tmp.outputLen;
+  hashC.blockLen = tmp.blockLen;
+  hashC.canXOF = tmp.canXOF;
+  hashC.create = (opts) => hashCons(opts);
+  Object.assign(hashC, info);
+  return Object.freeze(hashC);
+}
+var oidNist = (suffix) => ({
+  // Current NIST hashAlgs suffixes used here fit in one DER subidentifier octet.
+  // Larger suffix values would need base-128 OID encoding and a different length byte.
+  oid: Uint8Array.from([6, 9, 96, 134, 72, 1, 101, 3, 4, 2, suffix])
+});
+
+// node_modules/.pnpm/@noble+hashes@2.2.0/node_modules/@noble/hashes/_md.js
+function Chi(a, b, c) {
+  return a & b ^ ~a & c;
+}
+function Maj(a, b, c) {
+  return a & b ^ a & c ^ b & c;
+}
+var HashMD = class {
+  blockLen;
+  outputLen;
+  canXOF = false;
+  padOffset;
+  isLE;
+  // For partial updates less than block size
+  buffer;
+  view;
+  finished = false;
+  length = 0;
+  pos = 0;
+  destroyed = false;
+  constructor(blockLen, outputLen, padOffset, isLE) {
+    this.blockLen = blockLen;
+    this.outputLen = outputLen;
+    this.padOffset = padOffset;
+    this.isLE = isLE;
+    this.buffer = new Uint8Array(blockLen);
+    this.view = createView(this.buffer);
+  }
+  update(data) {
+    aexists(this);
+    abytes(data);
+    const { view, buffer, blockLen } = this;
+    const len = data.length;
+    for (let pos = 0; pos < len; ) {
+      const take = Math.min(blockLen - this.pos, len - pos);
+      if (take === blockLen) {
+        const dataView = createView(data);
+        for (; blockLen <= len - pos; pos += blockLen)
+          this.process(dataView, pos);
+        continue;
+      }
+      buffer.set(data.subarray(pos, pos + take), this.pos);
+      this.pos += take;
+      pos += take;
+      if (this.pos === blockLen) {
+        this.process(view, 0);
+        this.pos = 0;
+      }
+    }
+    this.length += data.length;
+    this.roundClean();
+    return this;
+  }
+  digestInto(out) {
+    aexists(this);
+    aoutput(out, this);
+    this.finished = true;
+    const { buffer, view, blockLen, isLE } = this;
+    let { pos } = this;
+    buffer[pos++] = 128;
+    clean(this.buffer.subarray(pos));
+    if (this.padOffset > blockLen - pos) {
+      this.process(view, 0);
+      pos = 0;
+    }
+    for (let i = pos; i < blockLen; i++)
+      buffer[i] = 0;
+    view.setBigUint64(blockLen - 8, BigInt(this.length * 8), isLE);
+    this.process(view, 0);
+    const oview = createView(out);
+    const len = this.outputLen;
+    if (len % 4)
+      throw new Error("_sha2: outputLen must be aligned to 32bit");
+    const outLen = len / 4;
+    const state = this.get();
+    if (outLen > state.length)
+      throw new Error("_sha2: outputLen bigger than state");
+    for (let i = 0; i < outLen; i++)
+      oview.setUint32(4 * i, state[i], isLE);
+  }
+  digest() {
+    const { buffer, outputLen } = this;
+    this.digestInto(buffer);
+    const res = buffer.slice(0, outputLen);
+    this.destroy();
+    return res;
+  }
+  _cloneInto(to) {
+    to ||= new this.constructor();
+    to.set(...this.get());
+    const { blockLen, buffer, length, finished, destroyed, pos } = this;
+    to.destroyed = destroyed;
+    to.finished = finished;
+    to.length = length;
+    to.pos = pos;
+    if (length % blockLen)
+      to.buffer.set(buffer);
+    return to;
+  }
+  clone() {
+    return this._cloneInto();
+  }
+};
+var SHA256_IV = /* @__PURE__ */ Uint32Array.from([
+  1779033703,
+  3144134277,
+  1013904242,
+  2773480762,
+  1359893119,
+  2600822924,
+  528734635,
+  1541459225
+]);
+
+// node_modules/.pnpm/@noble+hashes@2.2.0/node_modules/@noble/hashes/sha2.js
+var SHA256_K = /* @__PURE__ */ Uint32Array.from([
+  1116352408,
+  1899447441,
+  3049323471,
+  3921009573,
+  961987163,
+  1508970993,
+  2453635748,
+  2870763221,
+  3624381080,
+  310598401,
+  607225278,
+  1426881987,
+  1925078388,
+  2162078206,
+  2614888103,
+  3248222580,
+  3835390401,
+  4022224774,
+  264347078,
+  604807628,
+  770255983,
+  1249150122,
+  1555081692,
+  1996064986,
+  2554220882,
+  2821834349,
+  2952996808,
+  3210313671,
+  3336571891,
+  3584528711,
+  113926993,
+  338241895,
+  666307205,
+  773529912,
+  1294757372,
+  1396182291,
+  1695183700,
+  1986661051,
+  2177026350,
+  2456956037,
+  2730485921,
+  2820302411,
+  3259730800,
+  3345764771,
+  3516065817,
+  3600352804,
+  4094571909,
+  275423344,
+  430227734,
+  506948616,
+  659060556,
+  883997877,
+  958139571,
+  1322822218,
+  1537002063,
+  1747873779,
+  1955562222,
+  2024104815,
+  2227730452,
+  2361852424,
+  2428436474,
+  2756734187,
+  3204031479,
+  3329325298
+]);
+var SHA256_W = /* @__PURE__ */ new Uint32Array(64);
+var SHA2_32B = class extends HashMD {
+  constructor(outputLen) {
+    super(64, outputLen, 8, false);
+  }
+  get() {
+    const { A, B, C, D, E, F, G, H } = this;
+    return [A, B, C, D, E, F, G, H];
+  }
+  // prettier-ignore
+  set(A, B, C, D, E, F, G, H) {
+    this.A = A | 0;
+    this.B = B | 0;
+    this.C = C | 0;
+    this.D = D | 0;
+    this.E = E | 0;
+    this.F = F | 0;
+    this.G = G | 0;
+    this.H = H | 0;
+  }
+  process(view, offset) {
+    for (let i = 0; i < 16; i++, offset += 4)
+      SHA256_W[i] = view.getUint32(offset, false);
+    for (let i = 16; i < 64; i++) {
+      const W15 = SHA256_W[i - 15];
+      const W2 = SHA256_W[i - 2];
+      const s0 = rotr(W15, 7) ^ rotr(W15, 18) ^ W15 >>> 3;
+      const s1 = rotr(W2, 17) ^ rotr(W2, 19) ^ W2 >>> 10;
+      SHA256_W[i] = s1 + SHA256_W[i - 7] + s0 + SHA256_W[i - 16] | 0;
+    }
+    let { A, B, C, D, E, F, G, H } = this;
+    for (let i = 0; i < 64; i++) {
+      const sigma1 = rotr(E, 6) ^ rotr(E, 11) ^ rotr(E, 25);
+      const T1 = H + sigma1 + Chi(E, F, G) + SHA256_K[i] + SHA256_W[i] | 0;
+      const sigma0 = rotr(A, 2) ^ rotr(A, 13) ^ rotr(A, 22);
+      const T2 = sigma0 + Maj(A, B, C) | 0;
+      H = G;
+      G = F;
+      F = E;
+      E = D + T1 | 0;
+      D = C;
+      C = B;
+      B = A;
+      A = T1 + T2 | 0;
+    }
+    A = A + this.A | 0;
+    B = B + this.B | 0;
+    C = C + this.C | 0;
+    D = D + this.D | 0;
+    E = E + this.E | 0;
+    F = F + this.F | 0;
+    G = G + this.G | 0;
+    H = H + this.H | 0;
+    this.set(A, B, C, D, E, F, G, H);
+  }
+  roundClean() {
+    clean(SHA256_W);
+  }
+  destroy() {
+    this.destroyed = true;
+    this.set(0, 0, 0, 0, 0, 0, 0, 0);
+    clean(this.buffer);
+  }
+};
+var _SHA256 = class extends SHA2_32B {
+  // We cannot use array here since array allows indexing by variable
+  // which means optimizer/compiler cannot use registers.
+  A = SHA256_IV[0] | 0;
+  B = SHA256_IV[1] | 0;
+  C = SHA256_IV[2] | 0;
+  D = SHA256_IV[3] | 0;
+  E = SHA256_IV[4] | 0;
+  F = SHA256_IV[5] | 0;
+  G = SHA256_IV[6] | 0;
+  H = SHA256_IV[7] | 0;
+  constructor() {
+    super(32);
+  }
+};
+var sha256 = /* @__PURE__ */ createHasher(
+  () => new _SHA256(),
+  /* @__PURE__ */ oidNist(1)
+);
+
 // src/browser/anchors.js
 var candidates = "p,li,h1,h2,h3,h4,h5,h6,pre,td,blockquote,figure,img,[data-question-id],[id^='step-'],[id^='question-'],.questionWidget";
 var normalized = (node) => (node.tagName === "IMG" ? node.currentSrc : node.textContent || "").replace(/\s+/gu, " ").trim().slice(0, 500);
 var academy = () => /^(?:www\.)?mathacademy\.com$/.test(location.hostname);
+var digest = (value) => bytesToHex(sha256(new TextEncoder().encode(JSON.stringify(value))));
 function staticQuote(node) {
   if (!node.id || !academy() || !node.querySelector(".selectListFrame")) return;
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
@@ -34,7 +374,15 @@ function geometry(node) {
   return { x: rect.x, y: rect.y, zoom: zoom || 1 };
 }
 function anchorOf(node) {
-  return { tag: node.tagName, id: node.id, quote: normalized(node), staticQuote: staticQuote(node), ...geometry(node) };
+  const quote = normalized(node), fixed = staticQuote(node);
+  if (academy()) return {
+    tag: node.tagName,
+    idHash: node.id ? digest(node.id) : void 0,
+    quoteHash: digest(quote),
+    staticQuoteHash: fixed ? digest(fixed) : void 0,
+    ...geometry(node)
+  };
+  return { tag: node.tagName, id: node.id, quote, staticQuote: fixed, ...geometry(node) };
 }
 function locate(bounds2, scale, host) {
   const hit = under((bounds2.left + bounds2.right) / (2 * scale), (bounds2.top + bounds2.bottom) / (2 * scale), host);
@@ -48,10 +396,24 @@ function locate(bounds2, scale, host) {
 }
 function sameBlock(node, anchor, quote = normalized(node)) {
   if (node.tagName !== anchor.tag) return false;
+  if (anchor.quoteHash) {
+    if (digest(quote) === anchor.quoteHash) return true;
+    if (!anchor.idHash || !node.id || digest(node.id) !== anchor.idHash || !academy()) return false;
+    const fixed = staticQuote(node);
+    return (/^step-q\d+$/.test(node.id) || anchor.staticQuoteHash && fixed && digest(fixed) === anchor.staticQuoteHash) && document.querySelectorAll("#" + CSS.escape(node.id)).length === 1;
+  }
   if (quote === anchor.quote) return true;
   return node.id === anchor.id && academy() && (/^step-q\d+$/.test(node.id) || anchor.staticQuote && staticQuote(node) === anchor.staticQuote) && document.querySelectorAll("#" + CSS.escape(node.id)).length === 1;
 }
 function resolve(anchor) {
+  if (anchor.quoteHash) {
+    if (!/^[A-Z][A-Z0-9-]*$/.test(anchor.tag)) return;
+    const elements = Array.from(document.getElementsByTagName(anchor.tag));
+    const direct2 = anchor.idHash && elements.find((node) => node.id && digest(node.id) === anchor.idHash);
+    if (direct2 && sameBlock(direct2, anchor)) return direct2;
+    const matches2 = elements.filter((node) => node.getClientRects().length && digest(normalized(node)) === anchor.quoteHash);
+    return matches2.length === 1 ? matches2[0] : void 0;
+  }
   const direct = anchor.id && document.getElementById(anchor.id);
   if (direct && sameBlock(direct, anchor)) return direct;
   if (!anchor.quote || !/^[A-Z][A-Z0-9-]*$/.test(anchor.tag)) return;
@@ -81,7 +443,7 @@ function project(objects, scale, cache2) {
   function matches(node, wanted) {
     const { quote, checks } = measure(node);
     if (node.tagName === wanted.tag && quote === wanted.quote) return true;
-    const key2 = JSON.stringify([wanted.id, wanted.tag, wanted.staticQuote]);
+    const key2 = JSON.stringify([wanted.id, wanted.tag, wanted.staticQuote, wanted.idHash, wanted.quoteHash, wanted.staticQuoteHash]);
     if (!checks.has(key2)) checks.set(key2, sameBlock(node, wanted, quote));
     return checks.get(key2);
   }
@@ -92,7 +454,7 @@ function project(objects, scale, cache2) {
     if (wanted) {
       let node = cache2.get(key2);
       if (!node?.isConnected || !matches(node, wanted)) {
-        const name = JSON.stringify([wanted.tag, wanted.id, wanted.quote, wanted.staticQuote]);
+        const name = JSON.stringify([wanted.tag, wanted.id, wanted.quote, wanted.staticQuote, wanted.idHash, wanted.quoteHash, wanted.staticQuoteHash]);
         if (!duplicate.has(name)) duplicate.set(name, resolve(wanted));
         node = duplicate.get(name);
       }
@@ -1238,7 +1600,7 @@ function decodeBase64(encoded, url = false) {
     bytes[i] = binary.charCodeAt(i);
   return bytes;
 }
-async function digest(algorithm, data) {
+async function digest2(algorithm, data) {
   return new Uint8Array(await crypto.subtle.digest(algorithm, data));
 }
 
@@ -1463,7 +1825,7 @@ function normalizeJwk(jwk) {
     throw new TypeError('"ext" (Extractable) Parameter must be a boolean');
   if (normalized2.key_ops !== void 0) {
     const value = normalized2.key_ops, keyOps = Array.isArray(value) ? [...value] : void 0;
-    if (!keyOps || keyOps.some((operation2) => typeof operation2 != "string") || new Set(keyOps).size !== keyOps.length)
+    if (!keyOps || keyOps.some((operation) => typeof operation != "string") || new Set(keyOps).size !== keyOps.length)
       throw new TypeError('"key_ops" (Key Operations) Parameter must be an array of unique strings');
     normalized2.key_ops = keyOps;
   }
@@ -1683,7 +2045,7 @@ function lengthAndInput(input) {
 async function concatKdf(Z, keyDataLength, OtherInfo) {
   const dkLen = keyDataLength >> 3, hashLen = 32, reps = Math.ceil(dkLen / hashLen), dk = new Uint8Array(reps * hashLen);
   for (let i = 1; i <= reps; i++) {
-    const hashResult = await digest("SHA-256", concat(uint32be(i), Z, OtherInfo));
+    const hashResult = await digest2("SHA-256", concat(uint32be(i), Z, OtherInfo));
     dk.set(hashResult, (i - 1) * hashLen);
   }
   return dk.slice(0, dkLen);
@@ -2133,7 +2495,9 @@ function resultData(value) {
   return output;
 }
 async function recognitionDiagnostic(record, id, mode, { image = true, result = true } = {}) {
+  if (mode !== "feedback") throw Error("Recognition logs require manual feedback");
   const { png, reads, output, source, scope, intent, format, decimalPlaces: decimalPlaces2, elapsedMs, outcome, backgroundIncluded } = record;
+  result = result && (!record.protectedContent || backgroundIncluded && image);
   const input = reads[0]?.png || png;
   const body = image ? { png: await imageData(input), ...recognitionRequest(format), formulaMode: "shared" } : void 0;
   return {
@@ -2172,11 +2536,10 @@ function recognitionFeedback({
   local,
   identity,
   upload,
-  enqueue,
   source,
   version,
   reveal,
-  report,
+  protectedContent = false,
   encrypt: encrypt2 = encryptRecognitionDiagnostic
 }) {
   const trigger = document.createElement("button");
@@ -2203,34 +2566,29 @@ function recognitionFeedback({
     update();
     return state;
   }
-  async function send(record, mode, choices2, cache2) {
+  async function send(record, choices2, cache2) {
     const state = await identity();
-    if (state.owner !== record.owner || !state.owner || mode === "automatic" && !state.auto) return false;
+    if (state.owner !== record.owner || !state.owner) return false;
     cache2.id ??= uuid();
-    cache2.envelope ??= await encrypt2(await recognitionDiagnostic(record, cache2.id, mode, choices2));
+    cache2.envelope ??= await encrypt2(await recognitionDiagnostic(record, cache2.id, "feedback", choices2));
     const current = await identity();
-    if (current.owner !== record.owner || mode === "automatic" && !current.auto) return false;
-    const receipt = await upload({ id: cache2.id, envelope: cache2.envelope, automatic: mode === "automatic", owner: record.owner });
+    if (current.owner !== record.owner) return false;
+    const receipt = await upload({ id: cache2.id, envelope: cache2.envelope, automatic: false, owner: record.owner });
     if (receipt?.id !== cache2.id) throw Error(local("上传回执不匹配", "Upload receipt mismatch"));
     return true;
-  }
-  async function automatic(record) {
-    const state = await identity();
-    if (!state.auto || state.owner !== record.owner || !record.consent || state.consent !== record.consent) return;
-    const id = uuid();
-    const envelope = await encrypt2(await recognitionDiagnostic(record, id, "automatic"));
-    await enqueue({ id, envelope, automatic: true, owner: record.owner, consent: record.consent });
   }
   function begin(selection, intent) {
     const state = refresh().catch(() => ({}));
     const record = recognitionLog(selection, intent);
+    record.protectedContent = protectedContent;
+    const retainResult = !protectedContent || record.backgroundIncluded;
     const started = performance.now();
     const trace = {
       async read(png, execute, reviewPng) {
         const start = performance.now();
         try {
           const value = await execute();
-          record.reads.push({ png, reviewPng, elapsedMs: Math.round(performance.now() - start), outcome: "ready", output: resultData(value) });
+          record.reads.push({ png, reviewPng, elapsedMs: Math.round(performance.now() - start), outcome: "ready", output: retainResult ? resultData(value) : void 0 });
           return value;
         } catch (error) {
           record.reads.push({ png, reviewPng, elapsedMs: Math.round(performance.now() - start), outcome: "error" });
@@ -2241,12 +2599,11 @@ function recognitionFeedback({
         const elapsedMs = Math.round(performance.now() - started);
         void state.then((current) => {
           if (!current.owner) return;
-          Object.assign(record, { owner: current.owner, consent: current.consent, source, version, output: resultData(output), outcome, elapsedMs });
+          Object.assign(record, { owner: current.owner, source, version, output: retainResult ? resultData(output) : void 0, outcome, elapsedMs });
           recent.unshift(record);
           if (recent.length > limit) recent.pop();
           notify();
           if (owner === current.owner) reveal();
-          if (current.auto) void automatic(record).catch(() => report?.(local("自动上传日志未能保存，可手动反馈。", "Could not save the automatic upload. You can send a report manually.")));
         });
       }
     };
@@ -2269,11 +2626,11 @@ function recognitionFeedback({
     const heading = add(dialog, "h2", local("反馈识别错误", "Report recognition problem"));
     dialog.setAttribute("aria-label", heading.textContent);
     const describe = (record) => local(record.intent === "submit" ? "提交" : "识别", record.intent === "submit" ? "Submit" : "Recognize") + " · " + new Date(record.at).toLocaleTimeString() + " · " + (record.backgroundIncluded ? local("包含选中的网页背景", "Selected page background included") : local("仅笔迹", "Ink only"));
-    add(dialog, "p", local("是否提交上一次识别的日志记录？识别图片、结果和操作状态将加密发送。", "Send the last recognition log? The image, result and operation status will be encrypted."));
+    add(dialog, "p", local("请选择本次要发送的识别记录。仅主动确认后加密发送所选内容。", "Choose the recognition records to send. Selected content is encrypted and sent only after you confirm."));
     add(dialog, "p", describe(available[0]));
     const details = add(dialog, "div");
     details.className = "inkFeedbackDetails";
-    details.hidden = true;
+    details.hidden = !protectedContent;
     const checkbox = (parent, name, checked) => {
       const label = add(parent, "label");
       const input = add(label, "input");
@@ -2282,10 +2639,29 @@ function recognitionFeedback({
       label.append(name);
       return input;
     };
-    const image = checkbox(details, local("识别图片（按当次背景选择）", "Recognition images (as originally selected)"), true);
-    const result = checkbox(details, local("识别结果", "Recognition results"), true);
+    const image = checkbox(details, local("识别图片（按当次背景选择）", "Recognition images (as originally selected)"), !protectedContent);
+    const result = checkbox(details, local("识别结果", "Recognition results"), !protectedContent);
+    if (protectedContent) add(details, "p", local("仅笔迹识别不会附带可能关联题面的识别结果。若纳入网页背景，需同时选择图片和结果才发送结果。", "Ink-only reports omit results that may contain question content. With page background, both image and result must be selected to send results."));
     add(details, "strong", local("选择识别记录", "Choose recognition records"));
-    const selected = available.map((record, i) => ({ record, input: checkbox(details, describe(record), i === 0), caches: /* @__PURE__ */ new Map() }));
+    const selected = available.map((record, i) => {
+      const input = checkbox(details, describe(record), i === 0);
+      if (protectedContent) {
+        const preview = add(details, "details");
+        add(preview, "summary", local("预览识别图片", "Preview recognition images"));
+        preview.addEventListener("toggle", async () => {
+          if (!preview.open || preview.querySelector("img")) return;
+          const images = [record.png, ...record.reads.flatMap((read) => [read.png, read.reviewPng])].filter(Boolean);
+          for (const png of new Set(images)) {
+            const picture = add(preview, "img");
+            picture.alt = local("当次识别选区", "Recognition selection");
+            picture.style.maxWidth = "100%";
+            picture.style.maxHeight = "25vh";
+            picture.src = await imageData(png);
+          }
+        });
+      }
+      return { record, input, caches: /* @__PURE__ */ new Map() };
+    });
     const status = add(dialog, "output");
     status.setAttribute("role", "status");
     const controls2 = add(dialog, "div");
@@ -2303,8 +2679,8 @@ function recognitionFeedback({
     dialog.addEventListener("cancel", (event2) => {
       if (sending) event2.preventDefault();
     });
-    submit.onclick = async () => {
-      if (sending) return;
+    submit.onclick = async (event2) => {
+      if (sending || !event2.isTrusted) return;
       const chosen = selected.filter((item) => item.input.checked);
       if (!chosen.length) {
         status.textContent = local("请选择至少一条记录", "Select at least one record");
@@ -2320,7 +2696,7 @@ function recognitionFeedback({
         for (const item of chosen) {
           if (!item.caches.has(cacheKey)) item.caches.set(cacheKey, {});
           const cache2 = item.caches.get(cacheKey);
-          if (!cache2.sent) cache2.sent = await send(item.record, "feedback", choices2, cache2);
+          if (!cache2.sent) cache2.sent = await send(item.record, choices2, cache2);
           if (!cache2.sent) throw Error(local("请登录原账号后重试", "Sign into the original account and retry"));
         }
         status.textContent = local("反馈已提交", "Report sent");
@@ -2347,63 +2723,6 @@ function recognitionFeedback({
   return { begin, refresh, dispose: () => {
     listeners.delete(update);
     dialog?.close();
-  } };
-}
-
-// browser/diagnostic-outbox.mjs
-var opening;
-function database() {
-  if (!opening) opening = new Promise((resolve2, reject) => {
-    const request = indexedDB.open("annotation-recognition-outbox", 1);
-    request.onupgradeneeded = () => {
-      const store = request.result.createObjectStore("records", { keyPath: "id" });
-      store.createIndex("owner", "owner");
-    };
-    request.onsuccess = () => resolve2(request.result);
-    request.onerror = () => reject(request.error);
-  }).catch((error) => {
-    opening = void 0;
-    throw error;
-  });
-  return opening;
-}
-async function operation(mode, run) {
-  const db = await database();
-  return new Promise((resolve2, reject) => {
-    const transaction = db.transaction("records", mode);
-    const request = run(transaction.objectStore("records"));
-    transaction.oncomplete = () => resolve2(request.result);
-    transaction.onabort = () => reject(transaction.error);
-  });
-}
-function diagnosticOutbox({ identity, upload }) {
-  let draining;
-  async function flush() {
-    const current = await identity();
-    if (!current.owner) return;
-    const records = await operation("readonly", (store) => store.index("owner").getAll(current.owner));
-    for (const record of records.sort((a, b) => a.at - b.at)) {
-      const state = await identity();
-      if (state.owner !== current.owner) return;
-      if (!state.auto || !record.consent || record.consent !== state.consent || record.at < Date.now() - 30 * 864e5) {
-        await operation("readwrite", (store) => store.delete(record.id));
-        continue;
-      }
-      const receipt = await upload(record);
-      if (receipt?.id !== record.id) throw Error("Diagnostic receipt mismatch");
-      await operation("readwrite", (store) => store.delete(record.id));
-    }
-  }
-  const drain = () => draining ??= flush().catch(() => {
-  }).finally(() => {
-    draining = void 0;
-  });
-  return { drain, async enqueue(record) {
-    const state = await identity();
-    if (!state.auto || state.owner !== record.owner || !record.consent || record.consent !== state.consent) return false;
-    await operation("readwrite", (store) => store.put({ ...record, at: Date.now() }));
-    void drain();
-    return true;
   } };
 }
 
@@ -4002,7 +4321,6 @@ export {
   captureRecognition,
   chooseBoardLanguage,
   decimalPlaces,
-  diagnosticOutbox,
   edgeTab,
   edgeTray,
   formatChooser,

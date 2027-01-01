@@ -4,23 +4,11 @@ export const boardOwner = () => owner || 'guest';
 let historyAllowed = false;
 export const canRecallWhiteboards = () => historyAllowed;
 let owner, generation = 0, transport, diagnosticTransport, preferences = {}, pending = {}, request;
-const uploadKey = () => 'graspmemoedu:recognition-upload:' + owner;
 export function recognitionUploadIdentity() {
-  let consent;
-  try { consent = owner && localStorage.getItem(uploadKey()) || undefined; } catch {}
-  return {owner, auto:!!consent, consent};
+  return {owner};
 }
-export function setRecognitionUpload(enabled) {
-  if (!owner) return false;
-  try {
-    if (enabled === true) localStorage.setItem(uploadKey(), crypto.randomUUID());
-    else localStorage.removeItem(uploadKey());
-  }
-  catch { return false; }
-  return recognitionUploadIdentity().auto;
-}
-export function uploadRecognitionDiagnostic({id, envelope, owner:expected, automatic, consent}) {
-  if (!diagnosticTransport || !owner || expected !== owner || (automatic && (!consent || recognitionUploadIdentity().consent!==consent)))
+export function uploadRecognitionDiagnostic({id, envelope, owner:expected, automatic}) {
+  if (!diagnosticTransport || !owner || expected !== owner || automatic !== false)
     throw Error('Whiteboard identity or upload preference changed.');
   return diagnosticTransport('whiteboard/feedback', {method:'POST', body:{id,envelope,automatic}, timeout:125000});
 }

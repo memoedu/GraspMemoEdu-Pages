@@ -1,26 +1,26 @@
-import {revealOutlineTarget} from './outline-disclosure.js?v=3d9c716ff6acc397';
-import {mountCourseVisual} from './interactive-demo.js?v=3d9c716ff6acc397';
-import {pairEditions, translatableEdition} from './study-tools.js?v=3d9c716ff6acc397';
-import {annotationChange} from './mark-history.js?v=3d9c716ff6acc397';
-import {bindReadingSelectionPage} from './content-lines.js?v=3d9c716ff6acc397';
+import {revealOutlineTarget} from './outline-disclosure.js?v=3950eeabce86d051';
+import {mountCourseVisual} from './interactive-demo.js?v=3950eeabce86d051';
+import {pairEditions, translatableEdition} from './study-tools.js?v=3950eeabce86d051';
+import {annotationChange} from './mark-history.js?v=3950eeabce86d051';
+import {bindReadingSelectionPage} from './content-lines.js?v=3950eeabce86d051';
 import {bindProcessingTarget, connectLinkQueue, continueReadingButton, mountReadingWorkbench, readingHref as libraryUrl,
-  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=3d9c716ff6acc397';
-import {getLanguage, t, translateMessage} from './i18n.js?v=3d9c716ff6acc397';
-import {enhanceTopicContent, renderQuestionOption} from './topic-content.js?v=3d9c716ff6acc397';
-import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=3d9c716ff6acc397';
-import {setOptionContent} from './math-presentation.js?v=3d9c716ff6acc397';
-import {referenceAnswer} from './self-assessment.js?v=3d9c716ff6acc397';
-import {sourceAttributions} from './memory-chunk.js?v=3d9c716ff6acc397';
-import {markablePage} from './content-report.js?v=3d9c716ff6acc397';
-import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=3d9c716ff6acc397';
-import {createVisibleContent} from './visible-content.js?v=3d9c716ff6acc397';
-import {createToolSidebar} from './tool-sidebar.js?v=3d9c716ff6acc397';
-import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=3d9c716ff6acc397';
-import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=3d9c716ff6acc397';
-import {toolbarExtension} from './question-tools.js?v=3d9c716ff6acc397';
-import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=3d9c716ff6acc397';
+  readingHome as freeReading, readingProcessing, workbenchEntry} from './reading-workbench.js?v=3950eeabce86d051';
+import {getLanguage, t, translateMessage} from './i18n.js?v=3950eeabce86d051';
+import {enhanceTopicContent, renderQuestionOption} from './topic-content.js?v=3950eeabce86d051';
+import {readerNavigation, readingFields, readingSectionHeading, staticStepBlanks} from './learning-ui.js?v=3950eeabce86d051';
+import {setOptionContent} from './math-presentation.js?v=3950eeabce86d051';
+import {referenceAnswer} from './self-assessment.js?v=3950eeabce86d051';
+import {sourceAttributions} from './memory-chunk.js?v=3950eeabce86d051';
+import {markablePage} from './content-report.js?v=3950eeabce86d051';
+import {createOutlineExpansion, createOutlineGroup, renderTaskTree} from './task-tree.js?v=3950eeabce86d051';
+import {createVisibleContent} from './visible-content.js?v=3950eeabce86d051';
+import {createToolSidebar} from './tool-sidebar.js?v=3950eeabce86d051';
+import {hasLegacyReadingLocation, legacyReadingLocations, resolveMarks} from './content-mark-anchors.js?v=3950eeabce86d051';
+import {queueLabel, queueStatusLabel, readingQueueControls, readingQueueOptions, readingQueues} from './reading-queue.js?v=3950eeabce86d051';
+import {toolbarExtension} from './question-tools.js?v=3950eeabce86d051';
+import {personalDocumentReader, personalDocumentShelf} from './reading-documents.js?v=3950eeabce86d051';
 
-import {literatureLibrary, mountLiteratureReader} from './literature-reader.js?v=3d9c716ff6acc397';
+import {literatureLibrary, mountLiteratureReader} from './literature-reader.js?v=3950eeabce86d051';
 
 const tx = (zh, en) => getLanguage() === 'en' ? en : zh;
 const endpoint = 'progressive-reading';

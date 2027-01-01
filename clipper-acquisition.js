@@ -1,5 +1,5 @@
-import {toolbarExtensionItem} from './question-tools.js?v=3d9c716ff6acc397';
-import {selectionActions} from './selection-actions.js?v=3d9c716ff6acc397';
+import {toolbarExtensionItem} from './question-tools.js?v=3950eeabce86d051';
+import {selectionActions} from './selection-actions.js?v=3950eeabce86d051';
 
 const textActions = {
   read: ['读', 'Read'], card: ['卡', 'Card'], excerpt: ['摘', 'Excerpt'], ask: ['问', 'Ask'],

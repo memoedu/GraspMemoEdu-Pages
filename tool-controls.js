@@ -1,4 +1,4 @@
-import {boardOwner} from './whiteboard-account.js?v=3d9c716ff6acc397';
+import {boardOwner} from './whiteboard-account.js?v=3950eeabce86d051';
 
 const svgNamespace = 'http://www.w3.org/2000/svg';
 
