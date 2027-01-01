@@ -1,4 +1,4 @@
-import {personalBoardRecognition} from './whiteboard-account.js?v=3d9c716ff6acc397';
+import {personalBoardRecognition} from './whiteboard-account.js?v=3950eeabce86d051';
 
 const prefix = '\u241eGME-WHITEBOARD-1\n';
 

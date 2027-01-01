@@ -1,5 +1,5 @@
-import {t} from './i18n.js?v=3d9c716ff6acc397';
-import {answerCodeEditor, focusAnswerFormula} from './formula-input.js?v=3d9c716ff6acc397';
+import {t} from './i18n.js?v=3950eeabce86d051';
+import {answerCodeEditor, focusAnswerFormula} from './formula-input.js?v=3950eeabce86d051';
 
 export function focusReaderRoute({path}) {
   return /^\/(?:topic\/[^/]+(?:\/content)?|review\/[^/]+\/[^/]+|banks\/[^/]+(?:\/[^/]+)?|courses\/[^/]+(?:\/progress)?|reviews(?:\/[^/]+)?)$/.test(path);

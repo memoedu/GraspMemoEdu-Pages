@@ -1,27 +1,20 @@
 import {edgeTray, toolStrip, boardCommands, resultEditor, decimalPlaces, toolIcon, submitTools, resultRack, formatChooser,
   recognizeCapture, recognitionCard, recognitionRequest, chooseBoardLanguage, validLanguage, interfaceLabels, numericDisplay, prepareCalculationInk, pageInteractionClip,
-  recognitionFeedback, diagnosticOutbox} from './whiteboard-runtime.js?v=3d9c716ff6acc397';
+  recognitionFeedback} from './whiteboard-runtime.js?v=3950eeabce86d051';
 import {observeBoard, boardPreferences, boardOwner, currentBoardPreferences, canRecallWhiteboards,
-  recognitionUploadIdentity, setRecognitionUpload, uploadRecognitionDiagnostic} from './whiteboard-account.js?v=3d9c716ff6acc397';
-import {boardDraft, whiteboardHistory} from './whiteboard-drafts.js?v=3d9c716ff6acc397';
-import {questionToolSession} from './tool-controls.js?v=3d9c716ff6acc397';
+  recognitionUploadIdentity, uploadRecognitionDiagnostic} from './whiteboard-account.js?v=3950eeabce86d051';
+import {boardDraft, whiteboardHistory} from './whiteboard-drafts.js?v=3950eeabce86d051';
+import {questionToolSession} from './tool-controls.js?v=3950eeabce86d051';
 export {questionToolSession};
-import {createToolSidebar} from './tool-sidebar.js?v=3d9c716ff6acc397';
-import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=3d9c716ff6acc397';
-import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=3d9c716ff6acc397';
-import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=3d9c716ff6acc397';
-import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=3d9c716ff6acc397';
+import {createToolSidebar} from './tool-sidebar.js?v=3950eeabce86d051';
+import {calculate, calculateSelectedFormula, storedExpression, warmCalculator} from './calculator-engine.js?v=3950eeabce86d051';
+import {assignableVariable, normalizeVariableName, permitsKey, permitsModule} from './calculator-policy.js?v=3950eeabce86d051';
+import {chooseWhiteboardFolder, whiteboardFolder, saveWhiteboard, restoreWhiteboard} from './whiteboard-archive.js?v=3950eeabce86d051';
+import {refreshVoiceInput, voiceFieldPending} from './voice-input.js?v=3950eeabce86d051';
 
-import {whiteboardDocument} from './whiteboard-editor.js?v=3d9c716ff6acc397';
-import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=3d9c716ff6acc397';
-import {boardFormula, formulaLatex, prepareBoardFormula, whiteboardDiagnostic} from './whiteboard-formula.js?v=3d9c716ff6acc397';
-
-const recognitionOutbox = diagnosticOutbox({identity:recognitionUploadIdentity, upload:uploadRecognitionDiagnostic});
-if (globalThis.window) {
-  window.addEventListener('online', () => void recognitionOutbox.drain());
-  window.addEventListener('focus', () => void recognitionOutbox.drain());
-  setInterval(() => void recognitionOutbox.drain(), 30000);
-}
+import {whiteboardDocument} from './whiteboard-editor.js?v=3950eeabce86d051';
+import {openWhiteboardTutoring, selectTutorContent, tutorAvailable, warmWhiteboardTutoring, whiteboardTutorMode} from './whiteboard-tutor.js?v=3950eeabce86d051';
+import {boardFormula, formulaLatex, prepareBoardFormula, whiteboardDiagnostic} from './whiteboard-formula.js?v=3950eeabce86d051';
 
 const languageKey = 'graspmemoedu:whiteboard-language';
 const boardLabels = interfaceLabels({'区域识别':'Region recognition','全屏识别':'Full-screen recognition','小数识别':'Decimal recognition',
@@ -369,7 +362,7 @@ function floatingBoardTools({container, frame, header, context, english, status,
   }
   const read = control(header, '识别', 'Recognize', () => actions.start('recognize'), 'ocr');
   const feedback = recognitionFeedback({header, container, local, identity:recognitionUploadIdentity,
-    upload:uploadRecognitionDiagnostic, enqueue:record => recognitionOutbox.enqueue(record), report,
+    upload:uploadRecognitionDiagnostic,
     source:'GraspMemoEdu', version:new URL(import.meta.url).searchParams.get('v') || 'development', reveal:() => tray.near(true)});
   const format = node('div', 'inkDetail inkShelf');
   format.hidden = true;
@@ -512,18 +505,8 @@ function floatingBoardTools({container, frame, header, context, english, status,
     const ctx = context();
     const select = formatChooser(format, {preferences:currentBoardPreferences(), english, save:boardPreferences,
       canCalculate:canCalculate(ctx), canCas:permitsModule(ctx.question.calculate, 'symbolic'), cancel:back, report});
-    const autoUpload = node('input');
-    autoUpload.type = 'checkbox';
-    autoUpload.checked = recognitionUploadIdentity().auto;
-    autoUpload.disabled = !recognitionUploadIdentity().owner;
-    const uploadLabel = node('label');
-    uploadLabel.append(autoUpload, local('自动上传识别日志（加密）', 'Automatically upload recognition logs (encrypted)'));
-    uploadLabel.title = local('仅上传本次实际识别的图片、结果和操作状态。仅对本浏览器及当前身份生效。',
-      'Only actual recognition images, results and operation status are uploaded for this browser and identity.');
-    autoUpload.addEventListener('change', () => {
-      autoUpload.checked = setRecognitionUpload(autoUpload.checked);
-      void recognitionOutbox.drain();
-    });
+    const uploadLabel = node('p');
+    uploadLabel.textContent = local('识别日志仅在手动确认反馈时加密发送。', 'Recognition logs are encrypted and sent only when you confirm a report.');
     format.lastElementChild.before(uploadLabel);
     if (permitsModule(ctx.question.calculate, 'symbolic')) {
       const cas = node('input');
