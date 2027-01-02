@@ -1,8 +1,8 @@
-import {mountContentOutline} from './outline-disclosure.js?v=ba0e9ecb43dbce3f';
-import {ct, contextError} from './context-library-messages.js?v=ba0e9ecb43dbce3f';
-import {sourceAttributions} from './memory-chunk.js?v=ba0e9ecb43dbce3f';
-import {markablePage, readingPageToggle} from './content-report.js?v=ba0e9ecb43dbce3f';
-import {downloadText, readingMarkdown} from './study-export.js?v=ba0e9ecb43dbce3f';
+import {mountContentOutline} from './outline-disclosure.js?v=8954db23b8b7c09c';
+import {ct, contextError} from './context-library-messages.js?v=8954db23b8b7c09c';
+import {sourceAttributions} from './memory-chunk.js?v=8954db23b8b7c09c';
+import {markablePage, readingPageToggle} from './content-report.js?v=8954db23b8b7c09c';
+import {downloadText, readingMarkdown} from './study-export.js?v=8954db23b8b7c09c';
 /* Shared reading component. Content is rendered as text, including dictionary output. */
 const node = (tag, cls = '', text) => {
   const el = document.createElement(tag); el.className = cls;

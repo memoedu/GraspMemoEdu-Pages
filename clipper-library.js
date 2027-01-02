@@ -1,7 +1,7 @@
-import {prepareAudioPlayback} from './audio-playback.js?v=ba0e9ecb43dbce3f';
-import {cardCallout, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=ba0e9ecb43dbce3f';
-import {clipText as tx} from './clipper.js?v=ba0e9ecb43dbce3f';
-import {appendReviewQueueIcon} from './learning-ui.js?v=ba0e9ecb43dbce3f';
+import {prepareAudioPlayback} from './audio-playback.js?v=8954db23b8b7c09c';
+import {cardCallout, selfAssessmentChoices, showAnswerButton} from './self-assessment.js?v=8954db23b8b7c09c';
+import {clipText as tx} from './clipper.js?v=8954db23b8b7c09c';
+import {appendReviewQueueIcon} from './learning-ui.js?v=8954db23b8b7c09c';
 
 const shared = new URL('./vendor/knowledge-clipper/', import.meta.url);
 let renderer;
